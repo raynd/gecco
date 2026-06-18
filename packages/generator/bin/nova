@@ -1,0 +1,41 @@
+#!/usr/bin/env node
+
+const { spawnSync } = require('child_process');
+const path = require('path');
+const fs = require('fs');
+
+// Determine the binary path based on platform
+const platform = process.platform;
+const arch = process.arch;
+
+let binaryName = 'nova';
+if (platform === 'win32') {
+  binaryName = 'nova.exe';
+}
+
+// Check for prebuilt binary first
+const prebuiltPath = path.join(__dirname, '..', 'prebuilt', `${platform}-${arch}`, binaryName);
+const localBuildPath = path.join(__dirname, '..', 'target', 'release', binaryName);
+const debugBuildPath = path.join(__dirname, '..', 'target', 'debug', binaryName);
+
+let binaryPath;
+
+if (fs.existsSync(prebuiltPath)) {
+  binaryPath = prebuiltPath;
+} else if (fs.existsSync(localBuildPath)) {
+  binaryPath = localBuildPath;
+} else if (fs.existsSync(debugBuildPath)) {
+  binaryPath = debugBuildPath;
+} else {
+  console.error('Nova binary not found. Run `pnpm build` in the generator package first.');
+  console.error('Or install prebuilt binaries via npm.');
+  process.exit(1);
+}
+
+// Execute the binary with all arguments passed through
+const result = spawnSync(binaryPath, process.argv.slice(2), {
+  stdio: 'inherit',
+  env: process.env,
+});
+
+process.exit(result.status ?? 1);

@@ -1,0 +1,21 @@
+[package]
+name = "cli"
+version = "0.1.0"
+edition = "2021"
+description = "Nova — Design system CLI for token generation"
+
+[[bin]]
+name = "nova"
+path = "src/main.rs"
+
+[dependencies]
+generator-core = { path = "../generator-core" }
+adapter-yaml = { path = "../adapter-yaml" }
+adapter-css = { path = "../adapter-css" }
+adapter-scss = { path = "../adapter-scss" }
+adapter-js = { path = "../adapter-js" }
+adapter-json = { path = "../adapter-json" }
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_yaml = "0.9"
+anyhow = "1"

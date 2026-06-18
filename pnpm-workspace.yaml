@@ -1,0 +1,4 @@
+packages:
+  - 'packages/generator'
+  - 'packages/foundation/*'
+  - 'docs'

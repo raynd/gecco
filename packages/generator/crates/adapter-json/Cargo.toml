@@ -1,0 +1,9 @@
+[package]
+name = "adapter-json"
+version = "0.1.0"
+edition = "2021"
+description = "JSON renderer adapter — produces JSON output from computed tokens"
+
+[dependencies]
+generator-core = { path = "../generator-core" }
+anyhow = "1"

@@ -1,0 +1,38 @@
+{
+  "name": "nova",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nova — Hexagonal design system with Rust CLI token generation",
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "pnpm build:typography",
+    "build:typography": "pnpm -F @nova/generator build && cd packages/generator && cargo run --bin nova -- typo build --format css",
+    "build:colors": "echo 'Colors domain not implemented yet'",
+    "build:spacing": "echo 'Spacing domain not implemented yet'",
+    "build:all": "pnpm build:typography",
+    "dev:docs": "pnpm --filter @nova/docs dev",
+    "build:docs": "pnpm --filter @nova/docs build",
+    "lint": "pnpm lint:js && pnpm lint:css",
+    "lint:fix": "pnpm lint:js:fix && pnpm lint:css:fix",
+    "lint:js": "eslint .",
+    "lint:js:fix": "eslint . --fix",
+    "lint:css": "stylelint \"packages/**/*.css\"",
+    "lint:css:fix": "stylelint \"packages/**/*.css\" --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "clean": "rm -rf node_modules packages/*/node_modules packages/*/*/node_modules dist packages/*/build packages/generator/target"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.28.0",
+    "eslint": "^9.28.0",
+    "eslint-config-prettier": "^10.1.0",
+    "globals": "^16.1.0",
+    "prettier": "^3.6.0",
+    "stylelint": "^16.18.0",
+    "stylelint-config-standard": "^38.0.0"
+  }
+}

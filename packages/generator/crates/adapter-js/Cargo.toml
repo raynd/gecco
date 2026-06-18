@@ -1,0 +1,9 @@
+[package]
+name = "adapter-js"
+version = "0.1.0"
+edition = "2021"
+description = "JS renderer adapter — produces ES module exports from computed tokens"
+
+[dependencies]
+generator-core = { path = "../generator-core" }
+anyhow = "1"

@@ -1,0 +1,47 @@
+$schema: "https://www.designtokens.org/schemas/2025.10/format.json"
+$type: dimension
+$description: "Modular scale presets for typography — standard musical/mathematical ratios"
+
+# These presets can be referenced by name in typography.yaml
+# Example: scales.vps: minor-third
+
+scale:
+  minor-second:
+    $type: number
+    $value: 1.067
+    $description: "Subtle, nearly imperceptible progression"
+
+  major-second:
+    $type: number
+    $value: 1.125
+    $description: "Gentle progression, good for body-heavy layouts"
+
+  minor-third:
+    $type: number
+    $value: 1.200
+    $description: "Balanced, versatile for most designs"
+
+  major-third:
+    $type: number
+    $value: 1.250
+    $description: "Classic typographic ratio"
+
+  perfect-fourth:
+    $type: number
+    $value: 1.333
+    $description: "Strong contrast, good for editorial"
+
+  augmented-fourth:
+    $type: number
+    $value: 1.414
+    $description: "Dramatic, mathematical (√2)"
+
+  perfect-fifth:
+    $type: number
+    $value: 1.500
+    $description: "Bold contrast, expressive headlines"
+
+  golden-ratio:
+    $type: number
+    $value: 1.618
+    $description: "Classical proportions (φ)"

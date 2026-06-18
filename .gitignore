@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+packages/foundation/*/build/
+storybook-static/
+docs/.astro/
+docs/dist/
+
+# Rust / Cargo
+packages/generator/target/
+target/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Environment
+.env
+.env.local
+
+# Lock files (keep pnpm-lock.yaml and Cargo.lock)
+package-lock.json
+yarn.lock
