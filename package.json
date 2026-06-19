@@ -2,31 +2,33 @@
   "name": "artx",
   "version": "0.1.0",
   "private": true,
-  "description": "Artx — Hexagonal design system with Rust CLI token generation",
-  "engines": {
-    "node": ">=18.0.0",
-    "pnpm": ">=9.0.0"
+  "description": "Artx — Design system CLI for token generation",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/raynd/artx.git"
   },
   "type": "module",
   "scripts": {
-    "build": "pnpm build:typography",
-    "build:typography": "cd packages/generator && cargo build && cargo run --bin artx -- typo build --format css",
-    "build:colors": "echo 'Colors domain not implemented yet'",
-    "build:spacing": "echo 'Spacing domain not implemented yet'",
-    "build:all": "pnpm build:typography",
-    "dev:docs": "pnpm --filter @artx/docs dev",
-    "build:docs": "pnpm --filter @artx/docs build",
-    "dev:web": "pnpm --filter @artx/web dev",
-    "build:web": "pnpm --filter @artx/web build",
+    "build": "pnpm build:cli && pnpm build:create && pnpm build:website",
+    "build:cli": "pnpm --filter @raynd/artx-cli build",
+    "build:create": "pnpm --filter @raynd/artx-create build",
+    "build:website": "pnpm --filter artx-website build",
+    "clean": "rm -rf node_modules packages/*/node_modules packages/artx-cli/target",
+    "cli": "cargo run --manifest-path packages/artx-cli/Cargo.toml --",
+    "dev:website": "pnpm --filter artx-website dev",
+    "format": "biome format --write .",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
-    "format": "biome format --write .",
-    "format:check": "biome format .",
-    "check": "biome check --write .",
-    "clean": "rm -rf node_modules packages/*/node_modules packages/*/*/node_modules dist packages/*/build packages/generator/target"
+    "sort-pkg": "sort-package-json 'package.json' 'packages/*/package.json'",
+    "test": "pnpm test:cli",
+    "test:cli": "pnpm --filter @raynd/artx-cli test"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.0",
     "typescript": "^5.7.0"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=9.0.0"
   }
 }
