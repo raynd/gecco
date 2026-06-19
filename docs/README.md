@@ -7,8 +7,8 @@ Developer documentation for contributing to Artx.
 ```
 artx/
 ├── packages/
-│   ├── artx-cli/           # Rust CLI (@artx/cli)
-│   ├── artx-create/        # Project scaffolder (artx-create)
+│   ├── artx-cli/           # Rust CLI (@raynd/artx-cli)
+│   ├── artx-create/        # Project scaffolder (@raynd/artx-create)
 │   └── artx-website/       # Public marketing website (artx.dev)
 ├── templates/              # Starter templates
 ├── schemas/                # JSON schemas
@@ -322,21 +322,94 @@ responsive:
 - ES modules
 - 2-space indentation
 
+## Pre-commit Hooks
+
+The project uses **husky** + **lint-staged** + **commitlint** for pre-commit checks:
+
+- **lint-staged**: Runs Biome on staged `.ts`, `.js`, `.json` files
+- **commitlint**: Enforces [Conventional Commits](https://www.conventionalcommits.org/)
+
+### Commit Message Format
+
+```
+<type>: <description>
+
+# Examples:
+feat: add color domain support
+fix: correct viewport cascade order
+ci: update GitHub Actions to Node.js 24
+docs: update installation instructions
+```
+
+Valid types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
+
+## Publishing
+
+Packages are published to **GitHub Packages** (not npm):
+
+| Package | Registry |
+|---------|----------|
+| `@raynd/artx-cli` | `npm.pkg.github.com` |
+| `@raynd/artx-create` | `npm.pkg.github.com` |
+
+### Current Version
+
+`0.1.6`
+
+### Consuming Packages
+
+Users need a `.npmrc` file with GitHub Packages auth:
+
+```
+@raynd:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=<PAT_WITH_READ_PACKAGES_SCOPE>
+```
+
+### Creating a Release
+
+```sh
+# Bump version in both package.json files
+# packages/artx-cli/package.json
+# packages/artx-create/package.json
+
+# Commit and tag
+git add -A
+git commit -m "chore: bump version to 0.1.7"
+git tag v0.1.7
+git push && git push --tags
+```
+
+The `release.yml` workflow will:
+1. Build binaries for all 5 platforms
+2. Create GitHub release with binaries
+3. Publish `@raynd/artx-cli` to GitHub Packages
+4. Publish `@raynd/artx-create` to GitHub Packages
+
 ## CI/CD
 
 ### On push/PR to main (`ci.yml`)
 
-1. Test Rust CLI
+1. Test Rust CLI (`cargo test --all`)
 2. Build TypeScript packages
-3. Lint
-4. Build matrix (all platforms)
+3. Lint with Biome
 
 ### On tag `v*` (`release.yml`)
 
-1. Build binaries for all platforms
-2. Create GitHub release
-3. Publish `@artx/cli` to npm
-4. Publish `artx-create` to npm
+1. Build binaries for all platforms (macOS x64/arm64, Linux x64/arm64, Windows x64)
+2. Create GitHub release with binaries
+3. Publish `@raynd/artx-cli` to GitHub Packages
+4. Publish `@raynd/artx-create` to GitHub Packages
+
+### GitHub Actions Versions
+
+All actions use Node.js 24 compatible versions:
+- `actions/checkout@v5`
+- `actions/setup-node@v5`
+- `actions/cache@v5`
+- `actions/upload-artifact@v6`
+- `actions/download-artifact@v7`
+- `pnpm/action-setup@v6`
+- `softprops/action-gh-release@v3`
 
 ## Contributing
 
@@ -344,4 +417,5 @@ responsive:
 2. Create a feature branch
 3. Make changes with tests
 4. Run `pnpm test:cli` and `pnpm lint`
-5. Submit a pull request
+5. Commit with conventional commit message (enforced by commitlint)
+6. Submit a pull request

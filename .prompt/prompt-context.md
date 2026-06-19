@@ -28,7 +28,7 @@ pnpm dev:website          # Run website locally
 ```
 artx/
 ├── packages/
-│   ├── artx-cli/                 # Rust CLI (@artx/cli)
+│   ├── artx-cli/                 # Rust CLI (@raynd/artx-cli)
 │   │   ├── Cargo.toml
 │   │   ├── package.json          # npm wrapper
 │   │   ├── scripts/postinstall.js
@@ -41,7 +41,7 @@ artx/
 │   │       ├── artx-render-json/ # JSON renderer
 │   │       └── artx-cli/         # CLI entry point
 │   │
-│   ├── artx-create/              # Scaffolder (artx-create)
+│   ├── artx-create/              # Scaffolder (@raynd/artx-create)
 │   │   ├── src/                  # TypeScript source
 │   │   └── dist/                 # Built output
 │   │
@@ -91,9 +91,14 @@ artx/
 │   ├── ci.yml                    # Test + build on push/PR
 │   └── release.yml               # Publish on tag (v*)
 │
+├── .husky/                       # Git hooks
+│   ├── pre-commit                # Runs lint-staged
+│   └── commit-msg                # Runs commitlint
+│
 ├── .editorconfig
 ├── .npmrc
 ├── biome.json
+├── commitlint.config.js          # Conventional commits config
 ├── pnpm-workspace.yaml
 └── package.json
 ```
@@ -109,7 +114,55 @@ artx/
 | Scaffolder | TypeScript (@clack/prompts, handlebars) |
 | Website | Astro (static) |
 | Linting | Biome |
+| Pre-commit | husky + lint-staged + commitlint |
 | CI/CD | GitHub Actions |
+| Registry | GitHub Packages |
+
+---
+
+## Publishing
+
+Packages are published to **GitHub Packages** (not npm):
+
+| Package | Registry | Current Version |
+|---------|----------|-----------------|
+| `@raynd/artx-cli` | `npm.pkg.github.com` | `0.1.6` |
+| `@raynd/artx-create` | `npm.pkg.github.com` | `0.1.6` |
+
+### Consuming Packages
+
+Users need a `.npmrc` file with GitHub Packages auth:
+
+```
+@raynd:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=<PAT_WITH_READ_PACKAGES_SCOPE>
+```
+
+### User Workflow
+
+```sh
+# Create .npmrc with auth token first
+cd my-project
+pnpm dlx @raynd/artx-create    # Interactive scaffolding
+cd my-design-system
+pnpm install                   # Installs @raynd/artx-cli (downloads binary)
+# Fill in token values in tokens/*.yaml
+pnpm build                     # Runs artx build → generates CSS/SCSS/JS
+```
+
+### Creating a Release
+
+```sh
+# Bump version in both package.json files
+# packages/artx-cli/package.json
+# packages/artx-create/package.json
+
+# Commit and tag
+git add -A
+git commit -m "chore: bump version to 0.1.7"
+git tag v0.1.7
+git push && git push --tags
+```
 
 ---
 
@@ -409,24 +462,53 @@ fontSize[viewport] = base × scale^step × responsive[viewport]
 
 ---
 
+## Pre-commit Hooks
+
+The project uses **husky** + **lint-staged** + **commitlint**:
+
+- **lint-staged**: Runs Biome on staged `.ts`, `.js`, `.json` files
+- **commitlint**: Enforces [Conventional Commits](https://www.conventionalcommits.org/)
+
+### Commit Message Format
+
+```
+<type>: <description>
+
+# Examples:
+feat: add color domain support
+fix: correct viewport cascade order
+ci: update GitHub Actions to Node.js 24
+docs: update installation instructions
+```
+
+Valid types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
+
+---
+
 ## CI/CD
 
 ### `ci.yml` — On push/PR to main
 
 1. **test-rust**: Run `cargo test --all`
 2. **test-typescript**: Build `artx-create`, run lint
-3. **build-matrix**: Build binaries for:
-   - macOS (x64, arm64)
-   - Linux (x64, arm64)
-   - Windows (x64)
 
 ### `release.yml` — On tag `v*`
 
-1. Build all platform binaries
+1. Build all platform binaries (macOS x64/arm64, Linux x64/arm64, Windows x64)
 2. Package as `.tar.gz` (Unix) or `.zip` (Windows)
 3. Create GitHub release with binaries
-4. Publish `@artx/cli` to npm
-5. Publish `artx-create` to npm
+4. Publish `@raynd/artx-cli` to GitHub Packages
+5. Publish `@raynd/artx-create` to GitHub Packages
+
+### GitHub Actions Versions (Node.js 24 compatible)
+
+- `actions/checkout@v5`
+- `actions/setup-node@v5`
+- `actions/cache@v5`
+- `actions/upload-artifact@v6`
+- `actions/download-artifact@v7`
+- `pnpm/action-setup@v6`
+- `softprops/action-gh-release@v3`
 
 ---
 
@@ -478,12 +560,12 @@ fontSize[viewport] = base × scale^step × responsive[viewport]
   - Typography showcase
   - Gradient wordmark logo (placeholder)
 - CI/CD (GitHub Actions)
+- Pre-commit hooks (husky + lint-staged + commitlint)
+- GitHub Packages publishing (v0.1.6)
 
 ### 🚧 Open Tasks
 
-1. **Publish first release**:
-   - Add `NPM_TOKEN` secret to GitHub
-   - Tag: `git tag v0.1.0 && git push --tags`
+1. **Test playground project**: Initialize fresh project in `artx-playground` repo
 
 2. **Website content**: Expand documentation pages
 
@@ -514,12 +596,22 @@ fontSize[viewport] = base × scale^step × responsive[viewport]
 
 4. **Theme default**: Website defaults to light mode. Dark mode is opt-in via toggle.
 
-6. **Astro curly braces**: In `.astro` files, escape `{` and `}` in code examples as `{'{'}` and `{'}'}` to avoid JSX parsing errors.
+5. **Astro curly braces**: In `.astro` files, escape `{` and `}` in code examples as `{'{'}` and `{'}'}` to avoid JSX parsing errors.
 
-7. **SVG in Astro**: CSS variables don't work directly in SVG `fill`/`stroke` attributes. Use CSS classes with hardcoded colors, then override in `[data-theme="dark"]` selectors.
+6. **SVG in Astro**: CSS variables don't work directly in SVG `fill`/`stroke` attributes. Use CSS classes with hardcoded colors, then override in `[data-theme="dark"]` selectors.
+
+7. **TTY required for artx-create**: Running `pnpm dlx @raynd/artx-create` in a piped/non-interactive terminal fails with `ERR_TTY_INIT_FAILED`. Must run in real terminal.
+
+8. **GitHub Packages auth**: Even for reading packages, users need a PAT with `read:packages` scope in `.npmrc`.
+
+9. **Conventional commits**: Commitlint enforces prefixes like `feat:`, `fix:`, `ci:`, `docs:`. Non-conforming commits are rejected by pre-commit hook.
+
+10. **Version bumping**: When making releases, bump versions in both `packages/artx-cli/package.json` and `packages/artx-create/package.json`.
 
 ---
 
-## Repository
+## Repositories
 
-**GitHub:** `git@github.com:raynd/artx.git`
+**Main repo:** `git@github.com:raynd/artx.git`
+
+**Playground repo:** `git@github.com:raynd/artx-playground.git` (for testing package consumption)
