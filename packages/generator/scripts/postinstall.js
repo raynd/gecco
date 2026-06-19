@@ -2,15 +2,15 @@
 
 /**
  * Postinstall script for @artx/generator
- * 
+ *
  * This script runs after npm install to:
  * 1. Check if prebuilt binaries are available for this platform
  * 2. If not, attempt to build from source (requires Rust toolchain)
  */
 
-const { execSync, spawnSync } = require('child_process');
-const path = require('path');
-const fs = require('fs');
+const { execSync, spawnSync } = require('node:child_process');
+const path = require('node:path');
+const fs = require('node:fs');
 
 const platform = process.platform;
 const arch = process.arch;

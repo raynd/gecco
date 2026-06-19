@@ -1,8 +1,0 @@
-node_modules/
-dist/
-build/
-packages/design-system/tokens/build/
-pnpm-lock.yaml
-*.yaml
-docs/.astro/
-storybook-static/

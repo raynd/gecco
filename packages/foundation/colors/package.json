@@ -3,8 +3,5 @@
   "version": "0.1.0",
   "description": "Color design tokens (planned)",
   "private": true,
-  "files": [
-    "src/",
-    "README.md"
-  ]
+  "files": ["src/", "README.md"]
 }

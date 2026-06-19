@@ -68,8 +68,8 @@ function onMouseMove(e: MouseEvent) {
   const currentPos = direction === 'horizontal' ? e.clientX : e.clientY;
   const delta = currentPos - startPos;
 
-  const minSize = parseInt(prevPanel.dataset.minSize || '100', 10);
-  const maxSize = parseInt(prevPanel.dataset.maxSize || '800', 10);
+  const minSize = Number.parseInt(prevPanel.dataset.minSize || '100', 10);
+  const maxSize = Number.parseInt(prevPanel.dataset.maxSize || '800', 10);
 
   let newPrevSize = startPrevSize + delta;
   let newNextSize = startNextSize - delta;
@@ -84,7 +84,7 @@ function onMouseMove(e: MouseEvent) {
     newNextSize = startPrevSize + startNextSize - maxSize;
   }
 
-  const nextMinSize = parseInt(nextPanel.dataset.minSize || '100', 10);
+  const nextMinSize = Number.parseInt(nextPanel.dataset.minSize || '100', 10);
   if (newNextSize < nextMinSize) {
     newNextSize = nextMinSize;
     newPrevSize = startPrevSize + startNextSize - nextMinSize;
@@ -137,8 +137,8 @@ function onKeyDown(e: KeyboardEvent) {
   e.preventDefault();
 
   const currentSize = direction === 'horizontal' ? prevPanel.offsetWidth : prevPanel.offsetHeight;
-  const minSize = parseInt(prevPanel.dataset.minSize || '100', 10);
-  const maxSize = parseInt(prevPanel.dataset.maxSize || '800', 10);
+  const minSize = Number.parseInt(prevPanel.dataset.minSize || '100', 10);
+  const maxSize = Number.parseInt(prevPanel.dataset.maxSize || '800', 10);
 
   let newSize = currentSize + delta;
   newSize = Math.max(minSize, Math.min(maxSize, newSize));
@@ -172,7 +172,7 @@ function loadSavedSizes() {
 
     const saved = localStorage.getItem(`artx-panel-${id}`);
     if (saved) {
-      const size = parseInt(saved, 10);
+      const size = Number.parseInt(saved, 10);
       const direction = panel.dataset.panelDirection || 'horizontal';
 
       if (direction === 'horizontal') {

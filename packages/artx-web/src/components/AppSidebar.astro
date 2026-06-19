@@ -19,6 +19,8 @@ interface NavSection {
 interface Props {
   sections?: NavSection[];
   class?: string;
+  style?: string;
+  [key: `data-${string}`]: string | number | undefined;
 }
 
 const defaultSections: NavSection[] = [
@@ -33,22 +35,18 @@ const defaultSections: NavSection[] = [
   },
   {
     title: 'Components',
-    items: [
-      { label: 'Coming soon', href: '/components', isComingSoon: true },
-    ],
+    items: [{ label: 'Coming soon', href: '/components', isComingSoon: true }],
   },
   {
     title: 'Resources',
-    items: [
-      { label: 'GitHub', href: 'https://github.com/raynd/artx' },
-    ],
+    items: [{ label: 'GitHub', href: 'https://github.com/raynd/artx' }],
   },
 ];
 
-const { sections = defaultSections, class: className } = Astro.props;
+const { sections = defaultSections, class: className, style, ...dataAttrs } = Astro.props;
 ---
 
-<aside class:list={['app-sidebar', className]}>
+<aside class:list={['app-sidebar', className]} style={style} {...dataAttrs}>
   <nav class="sidebar-nav">
     {sections.map((section) => (
       <div class="nav-section">

@@ -5,7 +5,7 @@
  * Run `artx typo build --format css` to regenerate.
  */
 
-@import '@artx/foundation-typography/css';
+@import "@artx/foundation-typography/css";
 
 /* ============================================
    Base Styles
@@ -75,7 +75,7 @@ a:hover {
 }
 
 code {
-  font-family: 'JetBrains Mono', ui-monospace, 'Fira Code', monospace;
+  font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
   font-size: 0.875em;
   background: var(--artx-color-bg-muted);
   padding: 0.125em 0.375em;
@@ -83,7 +83,7 @@ code {
 }
 
 pre {
-  font-family: 'JetBrains Mono', ui-monospace, 'Fira Code', monospace;
+  font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
   font-size: var(--ds-type-pica-font-size);
   line-height: 1.6;
   background: var(--artx-color-bg-subtle);

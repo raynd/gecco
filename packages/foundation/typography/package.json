@@ -9,9 +9,5 @@
     "./js": "./build/js/typo.mjs",
     "./json": "./build/json/typo.json"
   },
-  "files": [
-    "build/",
-    "src/",
-    "README.md"
-  ]
+  "files": ["build/", "src/", "README.md"]
 }
