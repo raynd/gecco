@@ -1,5 +1,5 @@
 packages:
   - 'packages/generator'
   - 'packages/foundation/*'
-  - 'packages/showcase'
+  - 'packages/artx-web'
   - 'docs'

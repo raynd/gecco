@@ -27,17 +27,7 @@ importers:
         specifier: ^0.33.0
         version: 0.33.5
 
-  packages/foundation/breakpoints: {}
-
-  packages/foundation/colors: {}
-
-  packages/foundation/spacing: {}
-
-  packages/foundation/typography: {}
-
-  packages/generator: {}
-
-  packages/showcase:
+  packages/artx-web:
     dependencies:
       '@artx/foundation-typography':
         specifier: workspace:*
@@ -48,6 +38,16 @@ importers:
       astro:
         specifier: ^5.7.0
         version: 5.18.1(@types/node@24.12.2)(rollup@4.60.2)(typescript@6.0.3)
+
+  packages/foundation/breakpoints: {}
+
+  packages/foundation/colors: {}
+
+  packages/foundation/spacing: {}
+
+  packages/foundation/typography: {}
+
+  packages/generator: {}
 
 packages:
 
