@@ -150,6 +150,20 @@ pnpm install                   # Installs @raynd/artx-cli (downloads binary)
 pnpm build                     # Runs artx build → generates CSS/SCSS/JS
 ```
 
+### artx-create Usage
+
+```sh
+# Interactive (requires TTY)
+pnpm dlx @raynd/artx-create
+
+# Non-interactive (works in CI)
+pnpm dlx @raynd/artx-create my-project --template default --prefix ds
+pnpm dlx @raynd/artx-create my-project -t minimal -p acme
+
+# Help
+pnpm dlx @raynd/artx-create --help
+```
+
 ### Creating a Release
 
 ```sh
@@ -159,10 +173,15 @@ pnpm build                     # Runs artx build → generates CSS/SCSS/JS
 
 # Commit and tag
 git add -A
-git commit -m "chore: bump version to 0.1.7"
-git tag v0.1.7
+git commit -m "chore: bump version to 0.1.8"
+git tag v0.1.8
 git push && git push --tags
 ```
+
+This triggers the release workflow which:
+1. Builds binaries for all platforms (darwin-x64, darwin-arm64, linux-x64, linux-arm64, windows-x64)
+2. Attaches them to the GitHub Release
+3. Publishes `@raynd/artx-cli` and `@raynd/artx-create` to GitHub Packages
 
 ---
 
@@ -549,7 +568,11 @@ Valid types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`
 - DTCG-compliant YAML format (W3C Design Tokens Community Group spec 2025.10)
 - JSON schemas for config validation
 - Starter templates (default, minimal)
-- Scaffolder (artx-create)
+- Scaffolder (artx-create) with:
+  - Interactive mode (requires TTY)
+  - Non-interactive mode: `artx-create my-project --template default --prefix ds`
+  - CLI flags: `-t/--template`, `-p/--prefix`, `-h/--help`, `-v/--version`
+  - Graceful TTY detection with helpful error messages
 - Website with:
   - Landing page (centered hero, features, architecture, code tabs, CTA)
   - Layout system (3 variants)
@@ -560,6 +583,7 @@ Valid types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`
   - Typography showcase
   - Gradient wordmark logo (placeholder)
 - CI/CD (GitHub Actions) - all Node.js 24 compatible
+- Release workflow with proper binary artifact attachment
 - Pre-commit hooks (husky + lint-staged + commitlint)
 - GitHub Packages publishing (v0.1.7)
 - Starlight developer documentation (33 pages)
@@ -574,17 +598,33 @@ Valid types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`
   - All lint issues fixed
   - Stale files removed (guides/example.md, reference/example.md, package-lock.json)
   - READMEs updated with correct package names
+- Playground repo tested:
+  - End-to-end workflow verified (manually scaffolded project)
+  - `pnpm build` generates CSS/SCSS/JS/JSON correctly
+  - `pnpm validate` and `pnpm clean` work
+  - Pushed to `git@github.com:raynd/artx-playground.git`
 
 ### 🚧 Next Steps
 
-1. **Test playground project**:
-   - Run in real terminal (needs TTY): `cd artx-playground && pnpm dlx @raynd/artx-create`
-   - Verify `pnpm install` downloads binary via postinstall
-   - Test `pnpm build` generates CSS/SCSS/JS/JSON
+1. **Create release v0.1.8** to trigger fixed release workflow:
+   ```sh
+   git tag v0.1.8
+   git push origin v0.1.8
+   ```
+   This will attach prebuilt binaries to the GitHub Release.
 
-2. **Create examples**: React, Tailwind, minimal integrations
+2. **Test full user workflow** in real terminal:
+   ```sh
+   cd artx-playground
+   pnpm dlx @raynd/artx-create my-tokens --template default --prefix acme
+   cd my-tokens
+   pnpm install  # Should download binary via postinstall
+   pnpm build    # Should generate tokens
+   ```
 
-3. **Logo redesign**:
+3. **Create examples**: React, Tailwind, minimal integrations
+
+4. **Logo redesign**:
    - Current: Simple CSS gradient text using Inter Bold
    - Needs: Professional typographical logo with gradient
    - Use design tool (Figma, Illustrator) or commission designer
