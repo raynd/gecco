@@ -1,0 +1,49 @@
+{
+  "name": "@raynd/artx-create",
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "version": "0.1.0",
+  "description": "Create a new Artx design system project",
+  "keywords": [
+    "create",
+    "artx",
+    "design-system",
+    "design-tokens",
+    "dtcg",
+    "scaffolder"
+  ],
+  "homepage": "https://github.com/raynd/artx#readme",
+  "bugs": {
+    "url": "https://github.com/raynd/artx/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/raynd/artx",
+    "directory": "packages/artx-create"
+  },
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "artx-create": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch"
+  },
+  "dependencies": {
+    "@clack/prompts": "^0.7.0",
+    "handlebars": "^4.7.8",
+    "picocolors": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

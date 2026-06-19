@@ -1,0 +1,57 @@
+{
+  "name": "@raynd/artx-cli",
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "version": "0.1.0",
+  "description": "Artx — Design system CLI for token generation",
+  "keywords": [
+    "design-system",
+    "design-tokens",
+    "dtcg",
+    "css",
+    "scss",
+    "typography",
+    "cli"
+  ],
+  "homepage": "https://github.com/raynd/artx#readme",
+  "bugs": {
+    "url": "https://github.com/raynd/artx/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/raynd/artx",
+    "directory": "packages/artx-cli"
+  },
+  "license": "MIT",
+  "bin": {
+    "artx": "./bin/artx"
+  },
+  "files": [
+    "bin/",
+    "scripts/",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "cargo build --release",
+    "build:debug": "cargo build",
+    "dev": "cargo run --",
+    "postinstall": "node scripts/postinstall.js",
+    "test": "cargo test"
+  },
+  "dependencies": {
+    "tar": "^7.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "os": [
+    "darwin",
+    "linux",
+    "win32"
+  ],
+  "cpu": [
+    "x64",
+    "arm64"
+  ]
+}
