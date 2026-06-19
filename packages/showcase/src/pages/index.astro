@@ -1,0 +1,87 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Design System">
+  <header class="hero">
+    <h1 class="hero-title">Artx</h1>
+    <p class="hero-lead">
+      A hexagonal design system with Rust-powered token generation.
+      Foundations for typography, colors, spacing, and components.
+    </p>
+  </header>
+
+  <section class="features">
+    <div class="feature">
+      <h2>Foundations</h2>
+      <p>Design tokens computed from modular scales with responsive multipliers. Typography, colors, and spacing that adapt to every viewport.</p>
+      <a href="/foundations/typography">Explore Typography →</a>
+    </div>
+    <div class="feature">
+      <h2>Generator CLI</h2>
+      <p>Rust CLI that outputs CSS, SCSS, JS, and JSON from DTCG-compliant YAML. Fast, type-safe, and npm-installable.</p>
+      <a href="https://github.com/raynd/artx">View on GitHub →</a>
+    </div>
+    <div class="feature">
+      <h2>Components</h2>
+      <p>Framework-agnostic UI components built on the foundation tokens. Web Components that work everywhere.</p>
+      <span class="coming-soon">Coming soon</span>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero {
+    margin-bottom: 4rem;
+  }
+
+  .hero-title {
+    font-size: var(--ds-type-atlas-font-size);
+    line-height: var(--ds-type-atlas-line-height);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    margin-bottom: 1rem;
+  }
+
+  .hero-lead {
+    font-size: var(--ds-type-great-primer-font-size);
+    line-height: var(--ds-type-great-primer-line-height);
+    color: var(--artx-color-fg-muted);
+    max-width: 40rem;
+  }
+
+  .features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 2rem;
+  }
+
+  .feature {
+    padding: 1.5rem;
+    background: var(--artx-color-bg-subtle);
+    border: 1px solid var(--artx-color-border);
+    border-radius: 0.5rem;
+  }
+
+  .feature h2 {
+    font-size: var(--ds-type-double-pica-font-size);
+    line-height: var(--ds-type-double-pica-line-height);
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+  }
+
+  .feature p {
+    color: var(--artx-color-fg-muted);
+    margin-bottom: 1rem;
+  }
+
+  .feature a {
+    font-weight: 500;
+  }
+
+  .coming-soon {
+    font-size: var(--ds-type-pica-font-size);
+    color: var(--artx-color-fg-muted);
+    font-style: italic;
+  }
+</style>

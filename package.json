@@ -16,6 +16,8 @@
     "build:all": "pnpm build:typography",
     "dev:docs": "pnpm --filter @artx/docs dev",
     "build:docs": "pnpm --filter @artx/docs build",
+    "dev:showcase": "pnpm --filter @artx/showcase dev",
+    "build:showcase": "pnpm --filter @artx/showcase build",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "clean": "rm -rf node_modules packages/*/node_modules packages/*/*/node_modules dist packages/*/build packages/generator/target"

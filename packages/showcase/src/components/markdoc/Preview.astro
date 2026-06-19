@@ -1,0 +1,39 @@
+---
+interface Props {
+  title?: string;
+}
+
+const { title } = Astro.props;
+---
+
+<div class="preview">
+  {title && <div class="preview-header">{title}</div>}
+  <div class="preview-content">
+    <slot />
+  </div>
+</div>
+
+<style>
+  .preview {
+    margin: 1.5rem 0;
+    border: 1px solid var(--artx-color-border);
+    border-radius: 0.5rem;
+    overflow: hidden;
+  }
+
+  .preview-header {
+    padding: 0.75rem 1rem;
+    font-size: var(--ds-type-brevier-font-size);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--artx-color-fg-muted);
+    background: var(--artx-color-bg-subtle);
+    border-bottom: 1px solid var(--artx-color-border);
+  }
+
+  .preview-content {
+    padding: 2rem;
+    background: var(--artx-color-bg);
+  }
+</style>

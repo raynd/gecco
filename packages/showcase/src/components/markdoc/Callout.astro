@@ -1,0 +1,60 @@
+---
+interface Props {
+  type?: 'note' | 'warning' | 'tip' | 'danger';
+  title?: string;
+}
+
+const { type = 'note', title } = Astro.props;
+
+const typeConfig = {
+  note: { icon: 'ℹ️', color: '#3b82f6' },
+  warning: { icon: '⚠️', color: '#f59e0b' },
+  tip: { icon: '💡', color: '#10b981' },
+  danger: { icon: '🚨', color: '#ef4444' },
+};
+
+const config = typeConfig[type];
+---
+
+<aside class="callout" style={`--callout-color: ${config.color}`}>
+  <div class="callout-header">
+    <span class="callout-icon">{config.icon}</span>
+    {title && <span class="callout-title">{title}</span>}
+  </div>
+  <div class="callout-content">
+    <slot />
+  </div>
+</aside>
+
+<style>
+  .callout {
+    padding: 1rem 1.25rem;
+    margin: 1.5rem 0;
+    background: color-mix(in srgb, var(--callout-color) 10%, var(--artx-color-bg));
+    border-left: 3px solid var(--callout-color);
+    border-radius: 0 0.5rem 0.5rem 0;
+  }
+
+  .callout-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .callout-icon {
+    font-size: 1.125rem;
+  }
+
+  .callout-title {
+    font-weight: 600;
+  }
+
+  .callout-content {
+    color: var(--artx-color-fg);
+  }
+
+  .callout-content :global(p:last-child) {
+    margin-bottom: 0;
+  }
+</style>
