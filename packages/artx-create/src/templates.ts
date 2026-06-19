@@ -1,7 +1,7 @@
-import { readFile, readdir, stat } from "node:fs/promises";
-import { dirname, extname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import Handlebars from "handlebars";
+import { readFile, readdir, stat } from 'node:fs/promises';
+import { dirname, extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import Handlebars from 'handlebars';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -26,11 +26,11 @@ export interface TemplateFile {
 async function findTemplatesDir(): Promise<string> {
   const possiblePaths = [
     // Monorepo templates directory (from dist/templates.js)
-    join(__dirname, "..", "..", "..", "templates"),
+    join(__dirname, '..', '..', '..', 'templates'),
     // Development path
-    join(__dirname, "..", "templates"),
+    join(__dirname, '..', 'templates'),
     // Installed path
-    join(__dirname, "..", "..", "templates"),
+    join(__dirname, '..', '..', 'templates'),
   ];
 
   for (const templatesPath of possiblePaths) {
@@ -44,7 +44,7 @@ async function findTemplatesDir(): Promise<string> {
     }
   }
 
-  throw new Error("Templates directory not found. Using inline templates.");
+  throw new Error('Templates directory not found. Using inline templates.');
 }
 
 /**
@@ -52,7 +52,7 @@ async function findTemplatesDir(): Promise<string> {
  */
 async function readDirRecursive(
   dir: string,
-  basePath = "",
+  basePath = '',
 ): Promise<Array<{ path: string; content: string }>> {
   const entries = await readdir(dir, { withFileTypes: true });
   const files: Array<{ path: string; content: string }> = [];
@@ -65,7 +65,7 @@ async function readDirRecursive(
       const subFiles = await readDirRecursive(fullPath, relativePath);
       files.push(...subFiles);
     } else if (entry.isFile()) {
-      const content = await readFile(fullPath, "utf-8");
+      const content = await readFile(fullPath, 'utf-8');
       files.push({ path: relativePath, content });
     }
   }
@@ -78,12 +78,12 @@ async function readDirRecursive(
  * Format: https://www.designtokens.org/tr/2025.10/format/
  */
 function getInlineTemplates(template: string): TemplateFile[] {
-  const isDefault = template === "default";
+  const isDefault = template === 'default';
 
   const baseTemplates: TemplateFile[] = [
     {
-      sourcePath: "package.json.hbs",
-      outputPath: "package.json",
+      sourcePath: 'package.json.hbs',
+      outputPath: 'package.json',
       isHandlebars: true,
       content: `{
   "name": "{{projectName}}",
@@ -103,8 +103,8 @@ function getInlineTemplates(template: string): TemplateFile[] {
 `,
     },
     {
-      sourcePath: "artx.config.yaml.hbs",
-      outputPath: "artx.config.yaml",
+      sourcePath: 'artx.config.yaml.hbs',
+      outputPath: 'artx.config.yaml',
       isHandlebars: true,
       content: isDefault
         ? `# Artx Configuration
@@ -148,8 +148,8 @@ domains:
 `,
     },
     {
-      sourcePath: "README.md.hbs",
-      outputPath: "README.md",
+      sourcePath: 'README.md.hbs',
+      outputPath: 'README.md',
       isHandlebars: true,
       content: `# {{projectName}}
 
@@ -178,7 +178,7 @@ npm run validate
           ? `
 │   ├── scales.yaml
 │   └── breakpoints.yaml`
-          : ""
+          : ''
       }
 ├── build/              # Generated output
 └── artx.config.yaml
@@ -194,7 +194,7 @@ ${
 - \`build/typography/scss/tokens.scss\`
 - \`build/typography/js/tokens.mjs\`
 - \`build/typography/json/tokens.json\``
-    : "- `build/css/tokens.css`"
+    : '- `build/css/tokens.css`'
 }
 
 ## Token Prefix
@@ -214,8 +214,8 @@ Token files follow the [Design Tokens Community Group specification](https://www
 `,
     },
     {
-      sourcePath: ".gitignore",
-      outputPath: ".gitignore",
+      sourcePath: '.gitignore',
+      outputPath: '.gitignore',
       isHandlebars: false,
       content: `# Build output
 /build/
@@ -244,8 +244,8 @@ npm-debug.log*
   if (isDefault) {
     baseTemplates.push(
       {
-        sourcePath: "tokens/typography.yaml",
-        outputPath: "tokens/typography.yaml",
+        sourcePath: 'tokens/typography.yaml',
+        outputPath: 'tokens/typography.yaml',
         isHandlebars: false,
         content: `# Typography Tokens
 # DTCG-compliant: https://www.designtokens.org/tr/2025.10/format/
@@ -355,8 +355,8 @@ typography:
 `,
       },
       {
-        sourcePath: "tokens/scales.yaml",
-        outputPath: "tokens/scales.yaml",
+        sourcePath: 'tokens/scales.yaml',
+        outputPath: 'tokens/scales.yaml',
         isHandlebars: false,
         content: `# Scale Tokens
 # DTCG-compliant: https://www.designtokens.org/tr/2025.10/format/
@@ -387,8 +387,8 @@ scale:
 `,
       },
       {
-        sourcePath: "tokens/breakpoints.yaml",
-        outputPath: "tokens/breakpoints.yaml",
+        sourcePath: 'tokens/breakpoints.yaml',
+        outputPath: 'tokens/breakpoints.yaml',
         isHandlebars: false,
         content: `# Breakpoint Tokens
 # DTCG-compliant: https://www.designtokens.org/tr/2025.10/format/
@@ -437,8 +437,8 @@ breakpoint:
   } else {
     // Minimal template - DTCG compliant
     baseTemplates.push({
-      sourcePath: "tokens/typography.yaml",
-      outputPath: "tokens/typography.yaml",
+      sourcePath: 'tokens/typography.yaml',
+      outputPath: 'tokens/typography.yaml',
       isHandlebars: false,
       content: `# Typography Tokens (Minimal)
 # DTCG-compliant: https://www.designtokens.org/tr/2025.10/format/
@@ -496,9 +496,7 @@ typography:
 /**
  * Gets all template files for a given template type
  */
-export async function getTemplateFiles(
-  template: string,
-): Promise<TemplateFile[]> {
+export async function getTemplateFiles(template: string): Promise<TemplateFile[]> {
   try {
     const templatesDir = await findTemplatesDir();
     const templateDir = join(templatesDir, template);
@@ -512,7 +510,7 @@ export async function getTemplateFiles(
     const files = await readDirRecursive(templateDir);
 
     return files.map(({ path, content }) => {
-      const isHandlebars = extname(path) === ".hbs";
+      const isHandlebars = extname(path) === '.hbs';
       const outputPath = isHandlebars ? path.slice(0, -4) : path;
 
       return {
@@ -531,7 +529,7 @@ export async function getTemplateFiles(
  * Register custom Handlebars helpers
  */
 function registerHelpers(): void {
-  Handlebars.registerHelper("eq", (a: unknown, b: unknown): boolean => a === b);
+  Handlebars.registerHelper('eq', (a: unknown, b: unknown): boolean => a === b);
 }
 
 registerHelpers();
@@ -539,10 +537,7 @@ registerHelpers();
 /**
  * Processes a template file with Handlebars
  */
-export function processTemplate(
-  file: TemplateFile,
-  context: Record<string, unknown>,
-): string {
+export function processTemplate(file: TemplateFile, context: Record<string, unknown>): string {
   if (!file.isHandlebars) {
     return file.content;
   }

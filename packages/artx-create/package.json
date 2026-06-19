@@ -5,14 +5,7 @@
   },
   "version": "0.1.2",
   "description": "Create a new Artx design system project",
-  "keywords": [
-    "create",
-    "artx",
-    "design-system",
-    "design-tokens",
-    "dtcg",
-    "scaffolder"
-  ],
+  "keywords": ["create", "artx", "design-system", "design-tokens", "dtcg", "scaffolder"],
   "homepage": "https://github.com/raynd/artx#readme",
   "bugs": {
     "url": "https://github.com/raynd/artx/issues"
@@ -27,9 +20,7 @@
   "bin": {
     "artx-create": "./dist/index.js"
   },
-  "files": [
-    "dist"
-  ],
+  "files": ["dist"],
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch"

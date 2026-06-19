@@ -5,15 +5,7 @@
   },
   "version": "0.1.2",
   "description": "Artx — Design system CLI for token generation",
-  "keywords": [
-    "design-system",
-    "design-tokens",
-    "dtcg",
-    "css",
-    "scss",
-    "typography",
-    "cli"
-  ],
+  "keywords": ["design-system", "design-tokens", "dtcg", "css", "scss", "typography", "cli"],
   "homepage": "https://github.com/raynd/artx#readme",
   "bugs": {
     "url": "https://github.com/raynd/artx/issues"
@@ -27,11 +19,7 @@
   "bin": {
     "artx": "./bin/artx"
   },
-  "files": [
-    "bin/",
-    "scripts/",
-    "README.md"
-  ],
+  "files": ["bin/", "scripts/", "README.md"],
   "scripts": {
     "build": "cargo build --release",
     "build:debug": "cargo build",
@@ -45,13 +33,6 @@
   "engines": {
     "node": ">=18.0.0"
   },
-  "os": [
-    "darwin",
-    "linux",
-    "win32"
-  ],
-  "cpu": [
-    "x64",
-    "arm64"
-  ]
+  "os": ["darwin", "linux", "win32"],
+  "cpu": ["x64", "arm64"]
 }
