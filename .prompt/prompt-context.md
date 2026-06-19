@@ -1,4 +1,4 @@
-# Prompt Context — Nova Design System
+# Prompt Context — Artx Design System
 
 > Project guide. Hand this to any new thread so they can pick up immediately.
 
@@ -6,7 +6,7 @@
 
 ## Overview
 
-**Nova** is a hexagonal design system with a Rust CLI (`@nova/generator`) for token generation. The system separates pure design logic (domain) from sources (YAML, Figma) and outputs (CSS, SCSS, JS, JSON) via ports and adapters.
+**Artx** is a hexagonal design system with a Rust CLI (`@artx/generator`) for token generation. The system separates pure design logic (domain) from sources (YAML, Figma) and outputs (CSS, SCSS, JS, JSON) via ports and adapters.
 
 **Key insight:** The CLI is an installable npm package that users pull into their own monorepos.
 
@@ -17,11 +17,11 @@
 ```
 nova/
 ├── packages/
-│   ├── generator/                       # @nova/generator — the hexagonal engine
+│   ├── generator/                       # @artx/generator — the hexagonal engine
 │   │   ├── package.json                 # npm package entry
 │   │   ├── Cargo.toml                   # Rust workspace root
-│   │   ├── nova.config.yaml             # Dev config for testing
-│   │   ├── bin/nova                     # Node wrapper script
+│   │   ├── artx.config.yaml             # Dev config for testing
+│   │   ├── bin/artx                     # Node wrapper script
 │   │   ├── scripts/postinstall.js       # Build from source if needed
 │   │   └── crates/
 │   │       ├── generator-core/          # Domain + Ports (the hexagon)
@@ -41,10 +41,10 @@ nova/
 │   │       ├── adapter-scss/            # Renderer: SCSS variables
 │   │       ├── adapter-js/              # Renderer: ES modules
 │   │       ├── adapter-json/            # Renderer: JSON
-│   │       └── cli/                     # Binary: "nova" (composition root)
+│   │       └── cli/                     # Binary: "artx" (composition root)
 │   │           └── src/
 │   │               ├── main.rs          # Entry point, dispatches to commands
-│   │               ├── workspace.rs     # nova.config.yaml loading
+│   │               ├── workspace.rs     # artx.config.yaml loading
 │   │               ├── output.rs        # Renderer selection utilities
 │   │               └── commands/        # Domain command modules
 │   │                   ├── mod.rs
@@ -75,15 +75,15 @@ nova/
 
 ```sh
 # Install the generator
-pnpm add -D @nova/generator
+pnpm add -D @artx/generator
 
-# Create nova.config.yaml pointing to your token definitions
+# Create artx.config.yaml pointing to your token definitions
 # Run commands
-nova typo validate
-nova typo build --format css
-nova typo build --format scss
-nova typo build --format js
-nova typo build --format json
+artx typo validate
+artx typo build --format css
+artx typo build --format scss
+artx typo build --format js
+artx typo build --format json
 ```
 
 ### For Development (in this repo)
@@ -96,11 +96,11 @@ cd packages/generator && cargo build
 cd packages/generator && cargo test
 
 # Validate config
-cd packages/generator && cargo run --bin nova -- typo validate
+cd packages/generator && cargo run --bin artx -- typo validate
 
 # Generate tokens
-cd packages/generator && cargo run --bin nova -- typo build --dry-run
-cd packages/generator && cargo run --bin nova -- typo build --format css
+cd packages/generator && cargo run --bin artx -- typo build --dry-run
+cd packages/generator && cargo run --bin artx -- typo build --format css
 ```
 
 ---
@@ -206,7 +206,7 @@ typography:
 
 ## 5. Configuration
 
-### nova.config.yaml
+### artx.config.yaml
 
 ```yaml
 typo:
@@ -304,7 +304,7 @@ Components use working tokens: `font-size: var(--ds-type-body-copy-font-size);`
 | Architecture | Hexagonal (Ports & Adapters) |
 | CLI | Rust (clap 4, serde, serde_yaml, anyhow, thiserror) |
 | Domain | `generator-core` crate — pure logic |
-| Package | npm (`@nova/generator`) with Rust binary |
+| Package | npm (`@artx/generator`) with Rust binary |
 | Docs | Astro 5 + Starlight |
 
 ---
@@ -320,7 +320,7 @@ Components use working tokens: `font-size: var(--ds-type-body-copy-font-size);`
 
 ### Remaining
 - **Publish to npm** — Set up CI/CD for cross-platform binary builds
-- **`nova init` command** — Scaffold starter config files
+- **`artx init` command** — Scaffold starter config files
 - **Future domains** — Colors, spacing, motion
 - **Future source adapters** — Figma API, Tokens Studio
 - **Future renderer adapters** — DTCG JSON export, Tailwind config
@@ -333,11 +333,11 @@ Components use working tokens: `font-size: var(--ds-type-body-copy-font-size);`
 # From packages/generator/
 cargo build                              # Build CLI
 cargo test                               # Run tests
-cargo run --bin nova -- typo validate    # Validate config
-cargo run --bin nova -- typo build       # Generate CSS
-cargo run --bin nova -- typo build --format scss --dry-run  # Preview SCSS
+cargo run --bin artx -- typo validate    # Validate config
+cargo run --bin artx -- typo build       # Generate CSS
+cargo run --bin artx -- typo build --format scss --dry-run  # Preview SCSS
 
 # From repo root
 pnpm install                             # Install dependencies
-pnpm -F @nova/generator build            # Build via npm script
+pnpm -F @artx/generator build            # Build via npm script
 ```

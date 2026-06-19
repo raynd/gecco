@@ -1,14 +1,14 @@
 ---
 title: Configuration
-description: Configure the Nova CLI with nova.config.yaml.
+description: Configure the Artx CLI with artx.config.yaml.
 ---
 
-Nova reads configuration from `nova.config.yaml` in the current directory.
+Artx reads configuration from `artx.config.yaml` in the current directory.
 
 ## Configuration File
 
 ```yaml
-# nova.config.yaml
+# artx.config.yaml
 
 typo:
   # Input files
@@ -113,7 +113,7 @@ spacing:
 
 ## Environment Variables
 
-Nova supports environment variable substitution (coming soon):
+Artx supports environment variable substitution (coming soon):
 
 ```yaml
 typo:

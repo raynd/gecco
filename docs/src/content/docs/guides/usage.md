@@ -1,6 +1,6 @@
 ---
 title: Using in Your Project
-description: How to use Nova tokens in your own project.
+description: How to use Artx tokens in your own project.
 ---
 
 ## Installing Generated Tokens
@@ -12,7 +12,7 @@ Copy the generated files from `packages/foundation/typography/build/` to your pr
 ### Option 2: npm Package (Future)
 
 ```sh
-pnpm add @nova/foundation-typography
+pnpm add @artx/foundation-typography
 ```
 
 ## Using CSS Tokens
@@ -20,7 +20,7 @@ pnpm add @nova/foundation-typography
 ### Import
 
 ```css
-@import '@nova/foundation-typography/build/css/typo.css';
+@import '@artx/foundation-typography/build/css/typo.css';
 /* or copy and import locally */
 @import './tokens/typo.css';
 ```
@@ -62,7 +62,7 @@ If you need viewport-specific values (rare), use the suffixed tokens:
 ## Using SCSS Tokens
 
 ```scss
-@import '@nova/foundation-typography/build/scss/typo.scss';
+@import '@artx/foundation-typography/build/scss/typo.scss';
 
 .body-text {
   font-size: $ds-type-body-copy-font-size-vps;
@@ -76,7 +76,7 @@ If you need viewport-specific values (rare), use the suffixed tokens:
 ## Using JavaScript Tokens
 
 ```js
-import tokens from '@nova/foundation-typography/build/js/typo.mjs';
+import tokens from '@artx/foundation-typography/build/js/typo.mjs';
 
 // Access values
 const bodyFontSize = tokens['ds-type-body-copy'].vps['font-size'];

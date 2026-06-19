@@ -2,7 +2,7 @@
 name = "generator-core"
 version = "0.1.0"
 edition = "2021"
-description = "Nova generator domain core — pure logic, ports & domain models"
+description = "Artx generator domain core — pure logic, ports & domain models"
 
 [dependencies]
 thiserror = "2"

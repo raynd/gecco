@@ -3,7 +3,7 @@ title: Typography Overview
 description: Responsive typography system with modular scales.
 ---
 
-Nova's typography system computes font sizes using **modular scales** combined with **per-token responsive multipliers**. This gives you precise control over how each type style scales across viewports.
+Artx's typography system computes font sizes using **modular scales** combined with **per-token responsive multipliers**. This gives you precise control over how each type style scales across viewports.
 
 ## The Formula
 
@@ -53,7 +53,7 @@ Body text scales subtly (1.5rem → 1.7rem), while display headings scale dramat
 
 ## Type Scale
 
-Nova uses traditional typographic names based on historic type sizes:
+Artx uses traditional typographic names based on historic type sizes:
 
 | Token | Step | Group | Description |
 |-------|------|-------|-------------|
@@ -125,7 +125,7 @@ Components use **working tokens** — responsive switching is automatic:
 ## Configuration
 
 ```yaml
-# nova.config.yaml
+# artx.config.yaml
 typo:
   config: ../foundation/typography/src/typography.yaml
   scales: ../foundation/typography/src/scales.yaml

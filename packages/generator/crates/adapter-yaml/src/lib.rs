@@ -1,4 +1,4 @@
-//! YAML source adapter for Nova.
+//! YAML source adapter for Artx.
 //!
 //! This adapter implements the `TokenSource` port, reading DTCG-compliant
 //! YAML configuration files and converting them to domain models.

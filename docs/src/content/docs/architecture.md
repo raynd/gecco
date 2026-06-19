@@ -1,9 +1,9 @@
 ---
 title: Architecture
-description: Hexagonal Architecture (Ports & Adapters) — how Nova separates domain logic from sources and outputs.
+description: Hexagonal Architecture (Ports & Adapters) — how Artx separates domain logic from sources and outputs.
 ---
 
-Nova uses **hexagonal architecture** (also called ports & adapters) to separate pure design logic from external concerns like file I/O, YAML parsing, and CSS generation.
+Artx uses **hexagonal architecture** (also called ports & adapters) to separate pure design logic from external concerns like file I/O, YAML parsing, and CSS generation.
 
 ## Why Hexagonal?
 
@@ -136,7 +136,7 @@ pub struct ComputedToken {
 ```
 packages/generator/
 ├── Cargo.toml                    # Rust workspace root
-├── nova.config.yaml              # Dev configuration
+├── artx.config.yaml              # Dev configuration
 └── crates/
     ├── generator-core/           # THE HEXAGON
     │   └── src/
@@ -176,7 +176,7 @@ packages/generator/
 ## Data Flow
 
 ```
-1. CLI parses arguments and loads nova.config.yaml
+1. CLI parses arguments and loads artx.config.yaml
    ↓
 2. YAML adapter reads typography.yaml, scales.yaml, breakpoints.yaml
    ↓
@@ -249,5 +249,5 @@ impl TokenRenderer for TailwindRenderer {
 | CLI | clap 4 |
 | Serialization | serde, serde_yaml |
 | Error handling | anyhow, thiserror |
-| Package | npm (`@nova/generator`) |
+| Package | npm (`@artx/generator`) |
 | Docs | Astro 5 + Starlight |

@@ -3,16 +3,16 @@ title: Foundation Overview
 description: Design foundations — the building blocks of your design system.
 ---
 
-Nova organizes design tokens into **foundations** — the primitive building blocks that all UI is built upon. Each foundation is a separate package that can be consumed independently.
+Artx organizes design tokens into **foundations** — the primitive building blocks that all UI is built upon. Each foundation is a separate package that can be consumed independently.
 
 ## Available Foundations
 
 | Foundation | Package | Status |
 |------------|---------|--------|
-| [Breakpoints](/foundation/breakpoints) | `@nova/foundation-breakpoints` | ✅ Active |
-| [Typography](/foundation/typography/overview) | `@nova/foundation-typography` | ✅ Active |
-| [Colors](/foundation/colors) | `@nova/foundation-colors` | 🚧 Planned |
-| [Spacing](/foundation/spacing) | `@nova/foundation-spacing` | 🚧 Planned |
+| [Breakpoints](/foundation/breakpoints) | `@artx/foundation-breakpoints` | ✅ Active |
+| [Typography](/foundation/typography/overview) | `@artx/foundation-typography` | ✅ Active |
+| [Colors](/foundation/colors) | `@artx/foundation-colors` | 🚧 Planned |
+| [Spacing](/foundation/spacing) | `@artx/foundation-spacing` | 🚧 Planned |
 
 ## Project Structure
 
@@ -64,7 +64,7 @@ group:
 
 ## Vendor Extensions
 
-Nova uses `$extensions.ds` for computation metadata that isn't part of the DTCG spec:
+Artx uses `$extensions.ds` for computation metadata that isn't part of the DTCG spec:
 
 ```yaml
 typography:
@@ -83,14 +83,14 @@ typography:
           vpxxl: 1.133
 ```
 
-This keeps the format DTCG-compliant while enabling Nova's computation features.
+This keeps the format DTCG-compliant while enabling Artx's computation features.
 
 ## Generation Pipeline
 
 ```
 foundation/typography/src/typography.yaml
                ↓
-       nova typo build
+       artx typo build
                ↓
 foundation/typography/build/css/typo.css
 ```

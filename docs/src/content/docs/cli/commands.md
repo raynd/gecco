@@ -1,12 +1,12 @@
 ---
 title: Commands
-description: Nova CLI command reference.
+description: Artx CLI command reference.
 ---
 
 ## Command Structure
 
 ```
-nova
+artx
 └── typo                    Typography token generation
     ├── validate            Validate configuration
     ├── build               Generate tokens
@@ -18,7 +18,7 @@ nova
 Validate the YAML configuration without generating output.
 
 ```sh
-nova typo validate
+artx typo validate
 ```
 
 ### Output
@@ -38,7 +38,7 @@ Error: Missing required field 'scale' in typography.$extensions.ds
 Generate typography tokens from YAML configuration.
 
 ```sh
-nova typo build [OPTIONS]
+artx typo build [OPTIONS]
 ```
 
 ### Options
@@ -53,20 +53,20 @@ nova typo build [OPTIONS]
 
 ```sh
 # Generate CSS (default)
-nova typo build
+artx typo build
 
 # Generate SCSS
-nova typo build --format scss
+artx typo build --format scss
 
 # Generate JavaScript ES module
-nova typo build --format js
+artx typo build --format js
 
 # Generate JSON
-nova typo build --format json
+artx typo build --format json
 
 # Preview without writing
-nova typo build --dry-run
-nova typo build --format scss --dry-run
+artx typo build --dry-run
+artx typo build --format scss --dry-run
 ```
 
 ### Output Files
@@ -121,7 +121,7 @@ nova typo build --format scss --dry-run
 Remove generated token files.
 
 ```sh
-nova typo clean
+artx typo clean
 ```
 
 ### Output
@@ -149,15 +149,15 @@ nova typo clean
 
 ## CI/CD Usage
 
-Nova is designed to work well in CI/CD pipelines:
+Artx is designed to work well in CI/CD pipelines:
 
 ### Quiet Mode
 
 Use `-q` / `--quiet` to suppress success messages:
 
 ```sh
-nova typo build --format css -q
-nova typo validate -q
+artx typo build --format css -q
+artx typo validate -q
 ```
 
 ### GitHub Actions Example
@@ -183,15 +183,15 @@ jobs:
         run: cd packages/generator && cargo build --release
       
       - name: Validate config
-        run: cd packages/generator && cargo run --release --bin nova -- typo validate -q
+        run: cd packages/generator && cargo run --release --bin artx -- typo validate -q
       
       - name: Generate tokens
         run: |
           cd packages/generator
-          cargo run --release --bin nova -- typo build --format css -q
-          cargo run --release --bin nova -- typo build --format scss -q
-          cargo run --release --bin nova -- typo build --format js -q
-          cargo run --release --bin nova -- typo build --format json -q
+          cargo run --release --bin artx -- typo build --format css -q
+          cargo run --release --bin artx -- typo build --format scss -q
+          cargo run --release --bin artx -- typo build --format js -q
+          cargo run --release --bin artx -- typo build --format json -q
       
       - name: Commit generated files
         run: |
@@ -206,20 +206,20 @@ jobs:
 
 ```sh
 # Verify output without writing files
-nova typo build --dry-run > /dev/null && echo "Build OK"
+artx typo build --dry-run > /dev/null && echo "Build OK"
 ```
 
 ## Future Commands
 
 ```sh
 # Colors (planned)
-nova colors validate
-nova colors build
+artx colors validate
+artx colors build
 
 # Spacing (planned)
-nova spacing validate
-nova spacing build
+artx spacing validate
+artx spacing build
 
 # Initialize new project (planned)
-nova init
+artx init
 ```

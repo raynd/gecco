@@ -3,7 +3,7 @@ title: YAML Format Reference
 description: Complete DTCG YAML format for typography tokens.
 ---
 
-Nova uses DTCG-compliant YAML with vendor extensions for computation.
+Artx uses DTCG-compliant YAML with vendor extensions for computation.
 
 ## Full Example
 
@@ -171,7 +171,7 @@ This resolves to the value at `font.family.sans.$value`.
 
 ## Vendor Extensions
 
-The `$extensions.ds` namespace contains Nova-specific metadata:
+The `$extensions.ds` namespace contains Artx-specific metadata:
 
 ```yaml
 $extensions:

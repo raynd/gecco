@@ -1,9 +1,9 @@
 ---
 title: Generator CLI
-description: Nova CLI for design token generation.
+description: Artx CLI for design token generation.
 ---
 
-The Nova generator (`@nova/generator`) is a Rust-powered CLI that computes design tokens from DTCG-compliant YAML and outputs CSS, SCSS, JS, and JSON.
+The Artx generator (`@artx/generator`) is a Rust-powered CLI that computes design tokens from DTCG-compliant YAML and outputs CSS, SCSS, JS, and JSON.
 
 ## Why Rust?
 
@@ -14,7 +14,7 @@ The Nova generator (`@nova/generator`) is a Rust-powered CLI that computes desig
 
 ## Architecture
 
-Nova uses hexagonal architecture:
+Artx uses hexagonal architecture:
 
 ```
 ┌─────────────────┐     ┌───────────────────┐     ┌──────────────────┐
@@ -49,16 +49,16 @@ packages/generator/crates/
 cd packages/generator && cargo build
 
 # Validate configuration
-cargo run --bin nova -- typo validate
+cargo run --bin artx -- typo validate
 
 # Generate tokens
-cargo run --bin nova -- typo build --format css
-cargo run --bin nova -- typo build --format scss
-cargo run --bin nova -- typo build --format js
-cargo run --bin nova -- typo build --format json
+cargo run --bin artx -- typo build --format css
+cargo run --bin artx -- typo build --format scss
+cargo run --bin artx -- typo build --format js
+cargo run --bin artx -- typo build --format json
 
 # Preview output
-cargo run --bin nova -- typo build --dry-run
+cargo run --bin artx -- typo build --dry-run
 
 # Run tests
 cargo test
@@ -67,5 +67,5 @@ cargo test
 ## Next Steps
 
 - [Installation](/cli/installation) — Build and install the CLI
-- [Configuration](/cli/configuration) — Configure `nova.config.yaml`
+- [Configuration](/cli/configuration) — Configure `artx.config.yaml`
 - [Commands](/cli/commands) — Full command reference

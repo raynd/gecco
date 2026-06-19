@@ -1,9 +1,9 @@
 ---
-title: Extending Nova
-description: How to extend Nova with custom adapters and domains.
+title: Extending Artx
+description: How to extend Artx with custom adapters and domains.
 ---
 
-Nova's hexagonal architecture makes it easy to add new sources and outputs without modifying core logic.
+Artx's hexagonal architecture makes it easy to add new sources and outputs without modifying core logic.
 
 ## Adding a Source Adapter
 

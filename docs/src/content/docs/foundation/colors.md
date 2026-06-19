@@ -50,9 +50,9 @@ color:
 ## Future CLI Commands
 
 ```sh
-nova colors validate
-nova colors build --format css
-nova colors build --format scss
-nova colors build --format js
-nova colors build --format json
+artx colors validate
+artx colors build --format css
+artx colors build --format scss
+artx colors build --format js
+artx colors build --format json
 ```

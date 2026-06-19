@@ -1,8 +1,8 @@
 {
-  "name": "nova",
+  "name": "artx",
   "version": "0.1.0",
   "private": true,
-  "description": "Nova — Hexagonal design system with Rust CLI token generation",
+  "description": "Artx — Hexagonal design system with Rust CLI token generation",
   "engines": {
     "node": ">=18.0.0",
     "pnpm": ">=9.0.0"
@@ -10,12 +10,12 @@
   "type": "module",
   "scripts": {
     "build": "pnpm build:typography",
-    "build:typography": "cd packages/generator && cargo build && cargo run --bin nova -- typo build --format css",
+    "build:typography": "cd packages/generator && cargo build && cargo run --bin artx -- typo build --format css",
     "build:colors": "echo 'Colors domain not implemented yet'",
     "build:spacing": "echo 'Spacing domain not implemented yet'",
     "build:all": "pnpm build:typography",
-    "dev:docs": "pnpm --filter @nova/docs dev",
-    "build:docs": "pnpm --filter @nova/docs build",
+    "dev:docs": "pnpm --filter @artx/docs dev",
+    "build:docs": "pnpm --filter @artx/docs build",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "clean": "rm -rf node_modules packages/*/node_modules packages/*/*/node_modules dist packages/*/build packages/generator/target"

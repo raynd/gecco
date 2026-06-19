@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Postinstall script for @nova/generator
+ * Postinstall script for @artx/generator
  * 
  * This script runs after npm install to:
  * 1. Check if prebuilt binaries are available for this platform
@@ -16,24 +16,24 @@ const platform = process.platform;
 const arch = process.arch;
 
 const prebuiltDir = path.join(__dirname, '..', 'prebuilt', `${platform}-${arch}`);
-const binaryName = platform === 'win32' ? 'nova.exe' : 'nova';
+const binaryName = platform === 'win32' ? 'artx.exe' : 'artx';
 const prebuiltBinary = path.join(prebuiltDir, binaryName);
 
 // Check if prebuilt binary exists
 if (fs.existsSync(prebuiltBinary)) {
-  console.log(`✓ Nova: Using prebuilt binary for ${platform}-${arch}`);
+  console.log(`✓ Artx: Using prebuilt binary for ${platform}-${arch}`);
   process.exit(0);
 }
 
 // No prebuilt binary — try to build from source
-console.log(`Nova: No prebuilt binary for ${platform}-${arch}, attempting to build from source...`);
+console.log(`Artx: No prebuilt binary for ${platform}-${arch}, attempting to build from source...`);
 
 // Check if Rust is installed
 try {
   execSync('cargo --version', { stdio: 'pipe' });
 } catch {
   console.error('');
-  console.error('Nova requires Rust to build from source.');
+  console.error('Artx requires Rust to build from source.');
   console.error('Install Rust: https://rustup.rs');
   console.error('');
   console.error('Or wait for prebuilt binaries to be available for your platform.');
@@ -48,7 +48,7 @@ if (!fs.existsSync(path.join(generatorDir, 'Cargo.toml'))) {
   process.exit(1);
 }
 
-console.log('Building nova (this may take a minute)...');
+console.log('Building artx (this may take a minute)...');
 
 const result = spawnSync('cargo', ['build', '--release'], {
   cwd: generatorDir,
@@ -56,8 +56,8 @@ const result = spawnSync('cargo', ['build', '--release'], {
 });
 
 if (result.status === 0) {
-  console.log('✓ Nova: Built successfully from source');
+  console.log('✓ Artx: Built successfully from source');
 } else {
-  console.error('Failed to build Nova from source.');
+  console.error('Failed to build Artx from source.');
   process.exit(result.status ?? 1);
 }

@@ -8,9 +8,9 @@ const fs = require('fs');
 const platform = process.platform;
 const arch = process.arch;
 
-let binaryName = 'nova';
+let binaryName = 'artx';
 if (platform === 'win32') {
-  binaryName = 'nova.exe';
+  binaryName = 'artx.exe';
 }
 
 // Check for prebuilt binary first
@@ -27,7 +27,7 @@ if (fs.existsSync(prebuiltPath)) {
 } else if (fs.existsSync(debugBuildPath)) {
   binaryPath = debugBuildPath;
 } else {
-  console.error('Nova binary not found. Run `pnpm build` in the generator package first.');
+  console.error('Artx binary not found. Run `pnpm build` in the generator package first.');
   console.error('Or install prebuilt binaries via npm.');
   process.exit(1);
 }

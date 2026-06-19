@@ -1,6 +1,6 @@
 //! Typography domain command handler.
 //!
-//! Handles `nova typo` subcommands:
+//! Handles `artx typo` subcommands:
 //!
 //! - `build` — Generate typography tokens
 //! - `validate` — Validate configuration

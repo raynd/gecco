@@ -3,7 +3,7 @@ title: Breakpoints
 description: Viewport breakpoints for responsive design.
 ---
 
-Breakpoints define the viewport widths where your design adapts. Nova keeps breakpoints in a separate foundation package so they can be shared across typography, spacing, and other domains.
+Breakpoints define the viewport widths where your design adapts. Artx keeps breakpoints in a separate foundation package so they can be shared across typography, spacing, and other domains.
 
 ## Breakpoint Definitions
 
@@ -85,7 +85,7 @@ The CLI reads breakpoint names dynamically from the YAML — no hardcoded values
 
 ## Mobile-First Cascade
 
-Nova uses a **mobile-first** approach. Styles are defined for the smallest viewport, then progressively enhanced:
+Artx uses a **mobile-first** approach. Styles are defined for the smallest viewport, then progressively enhanced:
 
 ```css
 /* Base styles (mobile) */
@@ -134,7 +134,7 @@ Missing viewports **inherit from the previous** (mobile-first cascade):
 Point the CLI to your breakpoints file:
 
 ```yaml
-# nova.config.yaml
+# artx.config.yaml
 typo:
   breakpoints: ../foundation/breakpoints/src/breakpoints.yaml
 ```

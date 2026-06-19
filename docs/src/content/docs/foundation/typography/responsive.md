@@ -22,7 +22,7 @@ But this doesn't match how typography *should* scale:
 
 ## The Solution: Per-Token Multipliers
 
-Nova lets you define responsive multipliers for each token:
+Artx lets you define responsive multipliers for each token:
 
 ```yaml
 body-copy:

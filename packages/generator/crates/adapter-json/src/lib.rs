@@ -1,4 +1,4 @@
-//! JSON renderer for Nova.
+//! JSON renderer for Artx.
 //!
 //! This adapter implements the `TokenRenderer` port, generating structured
 //! JSON output organized by token name and viewport.

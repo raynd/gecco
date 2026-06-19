@@ -1,4 +1,4 @@
-# @nova/foundation-typography
+# @artx/foundation-typography
 
 Typography design tokens — font sizes and line heights with modular scale computation.
 
@@ -48,7 +48,7 @@ Body text scales subtly (1.5rem → 1.7rem), while display headings scale dramat
 ## Usage
 
 ```css
-@import '@nova/foundation-typography/build/css/typo.css';
+@import '@artx/foundation-typography/build/css/typo.css';
 
 .heading {
   font-size: var(--ds-type-trafalgar-font-size);

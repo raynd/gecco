@@ -1,4 +1,4 @@
-//! CSS custom properties renderer for Nova.
+//! CSS custom properties renderer for Artx.
 //!
 //! This adapter implements the `TokenRenderer` port, generating CSS output
 //! with a two-layer token architecture:

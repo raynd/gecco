@@ -67,9 +67,9 @@ inset:
 ## Future CLI Commands
 
 ```sh
-nova spacing validate
-nova spacing build --format css
-nova spacing build --format scss
-nova spacing build --format js
-nova spacing build --format json
+artx spacing validate
+artx spacing build --format css
+artx spacing build --format scss
+artx spacing build --format js
+artx spacing build --format json
 ```

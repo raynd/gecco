@@ -1,6 +1,6 @@
 //! Workspace configuration loader.
 //!
-//! This module handles loading and parsing the `nova.config.yaml` configuration
+//! This module handles loading and parsing the `artx.config.yaml` configuration
 //! file. It searches for the config file starting from the current directory
 //! and walking up through parent directories.
 //!
@@ -10,7 +10,7 @@
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
-const CONFIG_FILENAME: &str = "nova.config.yaml";
+const CONFIG_FILENAME: &str = "artx.config.yaml";
 
 #[derive(Debug, Deserialize)]
 struct RawCliConfig {
@@ -80,7 +80,7 @@ pub fn load() -> Option<CliConfig> {
     }
 }
 
-/// Resolves relative paths against the directory containing nova.config.yaml.
+/// Resolves relative paths against the directory containing artx.config.yaml.
 fn resolve(raw: RawCliConfig, base: &Path) -> CliConfig {
     CliConfig {
         typo: raw.typo.map(|t| TypoDefaults {

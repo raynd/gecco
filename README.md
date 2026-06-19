@@ -1,8 +1,8 @@
-# Nova
+# Artx
 
 **Hexagonal design system with Rust CLI for token generation**
 
-Nova separates design logic from sources and outputs using ports and adapters. The CLI (`@nova/generator`) is an npm-installable package that generates responsive typography tokens from DTCG-compliant YAML.
+Artx separates design logic from sources and outputs using ports and adapters. The CLI (`@artx/generator`) is an npm-installable package that generates responsive typography tokens from DTCG-compliant YAML.
 
 ```
 ┌─────────────────┐     ┌───────────────────┐     ┌──────────────────┐
@@ -17,10 +17,10 @@ Nova separates design logic from sources and outputs using ports and adapters. T
 ```
 nova/
 ├── packages/
-│   ├── generator/                    # @nova/generator — the hexagonal engine
+│   ├── generator/                    # @artx/generator — the hexagonal engine
 │   │   ├── package.json              # npm package
 │   │   ├── Cargo.toml                # Rust workspace
-│   │   ├── nova.config.yaml          # Dev config
+│   │   ├── artx.config.yaml          # Dev config
 │   │   └── crates/
 │   │       ├── generator-core/       # Domain + Ports (the hexagon)
 │   │       ├── adapter-yaml/         # YAML source adapter
@@ -28,7 +28,7 @@ nova/
 │   │       ├── adapter-scss/         # SCSS renderer
 │   │       ├── adapter-js/           # JS renderer
 │   │       ├── adapter-json/         # JSON renderer
-│   │       └── cli/                  # "nova" binary
+│   │       └── cli/                  # "artx" binary
 │   │
 │   └── foundation/                   # Design token definitions
 │       ├── typography/               # ✅ Active — fonts, scales, responsive
@@ -61,7 +61,7 @@ pnpm install
 # Build the CLI and generate tokens
 cd packages/generator
 cargo build
-cargo run --bin nova -- typo build --format css
+cargo run --bin artx -- typo build --format css
 ```
 
 ## CLI Commands
@@ -70,23 +70,23 @@ cargo run --bin nova -- typo build --format css
 # From packages/generator/
 
 # Validate configuration
-cargo run --bin nova -- typo validate
+cargo run --bin artx -- typo validate
 
 # Generate tokens
-cargo run --bin nova -- typo build                   # CSS (default)
-cargo run --bin nova -- typo build --format scss     # SCSS
-cargo run --bin nova -- typo build --format js       # ES modules
-cargo run --bin nova -- typo build --format json     # JSON
+cargo run --bin artx -- typo build                   # CSS (default)
+cargo run --bin artx -- typo build --format scss     # SCSS
+cargo run --bin artx -- typo build --format js       # ES modules
+cargo run --bin artx -- typo build --format json     # JSON
 
 # Preview without writing
-cargo run --bin nova -- typo build --dry-run
+cargo run --bin artx -- typo build --dry-run
 ```
 
 **Output:** `packages/foundation/typography/build/{css,scss,js,json}/typo.*`
 
 ## Typography System
 
-Nova computes responsive typography using modular scales:
+Artx computes responsive typography using modular scales:
 
 ```
 fontSize[viewport] = base × scale^step × responsive[viewport]
@@ -110,7 +110,7 @@ With `base: 1.5rem` and `scale: major-third (1.25)`:
 
 ## Architecture
 
-Nova uses **hexagonal architecture** (ports & adapters):
+Artx uses **hexagonal architecture** (ports & adapters):
 
 | Layer | Crate | Purpose |
 |-------|-------|---------|
@@ -179,7 +179,7 @@ cargo test       # Run all tests (11 tests)
 - [x] DTCG-compliant YAML format
 - [x] CSS, SCSS, JS, JSON renderers
 - [x] Breakpoints as separate foundation package
-- [ ] `nova init` command for scaffolding
+- [ ] `artx init` command for scaffolding
 - [ ] Colors domain
 - [ ] Spacing domain
 - [ ] Figma API source adapter

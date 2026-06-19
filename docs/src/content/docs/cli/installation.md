@@ -1,6 +1,6 @@
 ---
 title: Installation
-description: Install the Nova CLI from source or npm.
+description: Install the Artx CLI from source or npm.
 ---
 
 ## Prerequisites
@@ -19,9 +19,9 @@ cargo build --release
 ### Run Directly
 
 ```sh
-cargo run --bin nova -- --help
-cargo run --bin nova -- typo validate
-cargo run --bin nova -- typo build --format css
+cargo run --bin artx -- --help
+cargo run --bin artx -- typo validate
+cargo run --bin artx -- typo build --format css
 ```
 
 ### Install Globally
@@ -30,7 +30,7 @@ cargo run --bin nova -- typo build --format css
 cargo install --path crates/cli
 ```
 
-This places the `nova` binary in `~/.cargo/bin/`. Ensure this directory is in your `PATH`:
+This places the `artx` binary in `~/.cargo/bin/`. Ensure this directory is in your `PATH`:
 
 ```sh
 export PATH="$HOME/.cargo/bin:$PATH"
@@ -39,20 +39,20 @@ export PATH="$HOME/.cargo/bin:$PATH"
 ### Verify
 
 ```sh
-nova --help
+artx --help
 ```
 
 ## From npm (Coming Soon)
 
 ```sh
 # npm
-npm install -D @nova/generator
+npm install -D @artx/generator
 
 # pnpm
-pnpm add -D @nova/generator
+pnpm add -D @artx/generator
 
 # yarn
-yarn add -D @nova/generator
+yarn add -D @artx/generator
 ```
 
 The npm package includes a postinstall script that:

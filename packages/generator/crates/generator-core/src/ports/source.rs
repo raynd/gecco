@@ -28,6 +28,6 @@ pub trait TokenSource {
 
     /// Validates the source configuration without producing output.
     ///
-    /// Used by `nova typo validate` to check configuration before building.
+    /// Used by `artx typo validate` to check configuration before building.
     fn validate(&self) -> Result<()>;
 }

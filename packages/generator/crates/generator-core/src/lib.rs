@@ -1,6 +1,6 @@
-//! Nova Generator — Core domain and ports.
+//! Artx Generator — Core domain and ports.
 //!
-//! This crate contains the hexagonal core of the Nova design system:
+//! This crate contains the hexagonal core of the Artx design system:
 //!
 //! - **Domain**: Pure computation logic with no I/O dependencies
 //! - **Ports**: Trait contracts for source and renderer adapters

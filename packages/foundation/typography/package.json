@@ -1,5 +1,5 @@
 {
-  "name": "@nova/foundation-typography",
+  "name": "@artx/foundation-typography",
   "version": "0.1.0",
   "description": "Typography design tokens — font sizes and line heights with modular scale computation",
   "private": true,

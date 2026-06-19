@@ -1,4 +1,4 @@
-//! SCSS variables renderer for Nova.
+//! SCSS variables renderer for Artx.
 //!
 //! This adapter implements the `TokenRenderer` port, generating SCSS output
 //! with Sass variables for each computed token value.

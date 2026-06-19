@@ -1,11 +1,11 @@
 [package]
-name = "cli"
+name = "artx-cli"
 version = "0.1.0"
 edition = "2021"
-description = "Nova — Design system CLI for token generation"
+description = "Artx — Design system CLI for token generation"
 
 [[bin]]
-name = "nova"
+name = "artx"
 path = "src/main.rs"
 
 [dependencies]

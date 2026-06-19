@@ -1,4 +1,4 @@
-//! ES module renderer for Nova.
+//! ES module renderer for Artx.
 //!
 //! This adapter implements the `TokenRenderer` port, generating JavaScript
 //! ES module output with named exports for each computed token value.

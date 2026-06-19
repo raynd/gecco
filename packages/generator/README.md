@@ -1,8 +1,8 @@
-# @nova/generator
+# @artx/generator
 
 **Rust-powered CLI for design token generation**
 
-The Nova generator is the hexagonal engine that computes design tokens from DTCG-compliant YAML and outputs CSS, SCSS, JS, and JSON.
+The Artx generator is the hexagonal engine that computes design tokens from DTCG-compliant YAML and outputs CSS, SCSS, JS, and JSON.
 
 ## Installation
 
@@ -10,10 +10,10 @@ The Nova generator is the hexagonal engine that computes design tokens from DTCG
 
 ```sh
 # npm
-npm install -D @nova/generator
+npm install -D @artx/generator
 
 # pnpm
-pnpm add -D @nova/generator
+pnpm add -D @artx/generator
 ```
 
 ### From source
@@ -23,7 +23,7 @@ cd packages/generator
 cargo build --release
 
 # Run directly
-cargo run --bin nova -- --help
+cargo run --bin artx -- --help
 
 # Or install globally
 cargo install --path crates/cli
@@ -31,7 +31,7 @@ cargo install --path crates/cli
 
 ## Quick Start
 
-1. **Create configuration** (`nova.config.yaml`):
+1. **Create configuration** (`artx.config.yaml`):
 
 ```yaml
 typo:
@@ -50,23 +50,23 @@ typo:
 2. **Run commands**:
 
 ```sh
-nova typo validate               # Check configuration
-nova typo build                  # Generate CSS (default)
-nova typo build --format scss    # Generate SCSS
-nova typo build --format js      # Generate ES modules
-nova typo build --format json    # Generate JSON
-nova typo build --dry-run        # Preview output
+artx typo validate               # Check configuration
+artx typo build                  # Generate CSS (default)
+artx typo build --format scss    # Generate SCSS
+artx typo build --format js      # Generate ES modules
+artx typo build --format json    # Generate JSON
+artx typo build --dry-run        # Preview output
 ```
 
 ## Commands
 
 | Command | Description |
 |---------|-------------|
-| `nova typo validate` | Validate YAML configuration |
-| `nova typo build` | Generate typography tokens (CSS default) |
-| `nova typo build --format <fmt>` | Generate specific format |
-| `nova typo build --dry-run` | Print to stdout without writing |
-| `nova typo clean` | Remove generated files |
+| `artx typo validate` | Validate YAML configuration |
+| `artx typo build` | Generate typography tokens (CSS default) |
+| `artx typo build --format <fmt>` | Generate specific format |
+| `artx typo build --dry-run` | Print to stdout without writing |
+| `artx typo clean` | Remove generated files |
 
 ### Output Formats
 
@@ -79,7 +79,7 @@ nova typo build --dry-run        # Preview output
 
 ## Typography YAML Format
 
-Nova uses DTCG-compliant YAML with vendor extensions for computation:
+Artx uses DTCG-compliant YAML with vendor extensions for computation:
 
 ```yaml
 $schema: "https://www.designtokens.org/schemas/2025.10/format.json"
@@ -172,12 +172,12 @@ Defined in `scales.yaml`:
 
 ## Architecture
 
-Nova uses **hexagonal architecture** (ports & adapters):
+Artx uses **hexagonal architecture** (ports & adapters):
 
 ```
 packages/generator/
 ├── Cargo.toml                    # Rust workspace root
-├── nova.config.yaml              # Dev configuration
+├── artx.config.yaml              # Dev configuration
 └── crates/
     ├── generator-core/           # THE HEXAGON
     │   └── src/
@@ -196,7 +196,7 @@ packages/generator/
     ├── adapter-scss/             # Renderer: SCSS variables
     ├── adapter-js/               # Renderer: ES modules
     ├── adapter-json/             # Renderer: JSON
-    └── cli/                      # Composition root ("nova" binary)
+    └── cli/                      # Composition root ("artx" binary)
 ```
 
 ### Ports (Contracts)
@@ -270,10 +270,10 @@ cargo test    # 11 tests pass
 
 ## Future Work
 
-- [ ] `nova init` command for scaffolding
+- [ ] `artx init` command for scaffolding
 - [ ] Cross-platform prebuilt binaries
-- [ ] Colors domain (`nova colors build`)
-- [ ] Spacing domain (`nova spacing build`)
+- [ ] Colors domain (`artx colors build`)
+- [ ] Spacing domain (`artx spacing build`)
 - [ ] Figma API source adapter
 - [ ] Tokens Studio source adapter
 - [ ] Tailwind config renderer

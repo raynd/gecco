@@ -1,4 +1,4 @@
-//! Nova CLI — Design system token generator.
+//! Artx CLI — Design system token generator.
 //!
 //! This is the composition root that wires together:
 //!
@@ -36,14 +36,14 @@ use clap::Parser;
 
 use commands::typo::TypoCommand;
 
-/// Nova — Design system CLI for token generation.
+/// Artx — Design system CLI for token generation.
 #[derive(Parser)]
 #[command(
-    name = "nova",
+    name = "artx",
     version,
-    about = "Nova — Design system CLI for token generation",
+    about = "Artx — Design system CLI for token generation",
     long_about = "Generate design tokens (CSS, SCSS, JS, JSON) from DTCG-compliant YAML configuration.\n\n\
-                  Part of the Nova design system — hexagonal architecture with Rust CLI."
+                  Part of the Artx design system — hexagonal architecture with Rust CLI."
 )]
 struct Cli {
     #[command(subcommand)]

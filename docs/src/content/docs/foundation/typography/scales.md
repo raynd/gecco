@@ -3,7 +3,7 @@ title: Modular Scales
 description: Typographic scale presets for harmonious type sizing.
 ---
 
-Modular scales create harmonious relationships between type sizes using mathematical ratios. Nova includes presets from [Type Scale](https://typescale.com/).
+Modular scales create harmonious relationships between type sizes using mathematical ratios. Artx includes presets from [Type Scale](https://typescale.com/).
 
 ## Available Presets
 
@@ -87,7 +87,7 @@ scale:
 ### major-third (1.250) — **Default**
 - **Use when:** You want classic typographic harmony
 - **Best for:** Editorial, branding, product marketing
-- **This is:** Nova's default — strong contrast without being extreme
+- **This is:** Artx's default — strong contrast without being extreme
 
 ### perfect-fourth (1.333)
 - **Use when:** You want bold editorial impact
