@@ -21,14 +21,22 @@
     "lint:fix": "biome check --write .",
     "sort-pkg": "sort-package-json 'package.json' 'packages/*/package.json'",
     "test": "pnpm test:cli",
-    "test:cli": "pnpm --filter @raynd/artx-cli test"
+    "test:cli": "pnpm --filter @raynd/artx-cli test",
+    "prepare": "husky"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.0",
+    "@commitlint/cli": "^21.0.2",
+    "@commitlint/config-conventional": "^21.0.2",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.0.7",
     "typescript": "^5.7.0"
   },
   "engines": {
     "node": ">=18.0.0",
     "pnpm": ">=9.0.0"
+  },
+  "lint-staged": {
+    "*.{js,ts,json,md}": "biome check --write --no-errors-on-unmatched"
   }
 }
