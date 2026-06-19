@@ -559,15 +559,23 @@ Valid types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`
   - Config-driven navigation
   - Typography showcase
   - Gradient wordmark logo (placeholder)
-- CI/CD (GitHub Actions)
+- CI/CD (GitHub Actions) - all Node.js 24 compatible
 - Pre-commit hooks (husky + lint-staged + commitlint)
-- GitHub Packages publishing (v0.1.6)
+- GitHub Packages publishing (v0.1.7)
+- Starlight developer documentation (31 pages)
+  - Architecture, API, CLI, Token Format, Adapters, Contributing
+  - Links to Rust docs and W3C DTCG spec
 
-### 🚧 Open Tasks
+### 🚧 Next Steps
 
-1. **Test playground project**: Initialize fresh project in `artx-playground` repo
+1. **Test playground project**:
+   - Run in real terminal (needs TTY): `cd artx-playground && pnpm dlx @raynd/artx-create`
+   - Verify `pnpm install` downloads binary via postinstall
+   - Test `pnpm build` generates CSS/SCSS/JS/JSON
 
-2. **Website content**: Expand documentation pages
+2. **Clean up Starlight docs**:
+   - Remove example pages: `docs/src/content/docs/guides/example.md`, `reference/example.md`
+   - Add `site` URL to `docs/astro.config.mjs` for sitemap
 
 3. **Create examples**: React, Tailwind, minimal integrations
 
@@ -583,6 +591,7 @@ Valid types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`
 - Spacing domain (`$type: dimension`)
 - Figma API source adapter
 - Watch mode (`artx build --watch`)
+- Deploy docs site (GitHub Pages or Vercel)
 
 ---
 
