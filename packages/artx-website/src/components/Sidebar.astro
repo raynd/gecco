@@ -1,0 +1,142 @@
+---
+import { isDivider, isGroup, navigation } from '@/config';
+
+interface Props {
+  currentPath: string;
+}
+
+const { currentPath } = Astro.props;
+
+function isActive(href: string): boolean {
+  if (href === '/') {
+    return currentPath === '/';
+  }
+  return currentPath.startsWith(href);
+}
+---
+
+<aside class="sidebar">
+  <nav class="sidebar-nav">
+    {navigation.map((entry) => {
+      if (isDivider(entry)) {
+        return <hr class="divider" />;
+      }
+
+      if (isGroup(entry)) {
+        return (
+          <div class="nav-group">
+            {entry.title && <h4 class="group-title">{entry.title}</h4>}
+            <ul class="nav-list">
+              {entry.items.map((item) => (
+                <li>
+                  <a
+                    href={item.status === 'planned' ? undefined : item.href}
+                    class:list={[
+                      'nav-item',
+                      { active: isActive(item.href) },
+                      { planned: item.status === 'planned' },
+                    ]}
+                    aria-disabled={item.status === 'planned'}
+                  >
+                    {item.title}
+                    {item.status === 'planned' && <span class="badge">Soon</span>}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      }
+    })}
+  </nav>
+</aside>
+
+<style>
+  .sidebar {
+    grid-area: sidebar;
+    position: sticky;
+    top: var(--header-height);
+    height: calc(100vh - var(--header-height));
+    width: var(--sidebar-width);
+    padding: var(--space-xl) var(--space-lg);
+    border-right: 1px solid var(--color-border);
+    overflow-y: auto;
+    background: var(--color-bg);
+  }
+
+  .sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+  }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--color-border);
+    margin: var(--space-sm) 0;
+  }
+
+  .nav-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+  }
+
+  .group-title {
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-tertiary);
+    padding: var(--space-xs) 0;
+  }
+
+  .nav-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-sm) var(--space-sm);
+    border-radius: 6px;
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+    transition: all 0.15s;
+  }
+
+  .nav-item:hover:not(.planned) {
+    color: var(--color-text);
+    background: var(--color-bg-tertiary);
+  }
+
+  .nav-item.active {
+    color: var(--color-accent);
+    background: var(--color-accent-bg);
+  }
+
+  .nav-item.planned {
+    color: var(--color-text-tertiary);
+    cursor: not-allowed;
+  }
+
+  .badge {
+    font-size: 0.65rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--color-bg-tertiary);
+    color: var(--color-text-tertiary);
+  }
+
+  @media (max-width: 768px) {
+    .sidebar {
+      display: none;
+    }
+  }
+</style>

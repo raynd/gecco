@@ -1,0 +1,94 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "config.schema.json",
+  "title": "Artx Configuration",
+  "description": "Configuration file for the Artx design system CLI",
+  "type": "object",
+  "required": ["domains"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "settings": {
+      "type": "object",
+      "description": "Global settings",
+      "properties": {
+        "prefix": {
+          "type": "string",
+          "default": "ds",
+          "description": "Token prefix used in generated output"
+        },
+        "output": {
+          "type": "string",
+          "default": "./build",
+          "description": "Default output directory"
+        }
+      }
+    },
+    "domains": {
+      "type": "object",
+      "description": "Token domains to generate",
+      "additionalProperties": {
+        "$ref": "#/definitions/domain"
+      }
+    }
+  },
+  "definitions": {
+    "domain": {
+      "type": "object",
+      "required": ["source", "output"],
+      "properties": {
+        "source": {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "enum": ["yaml", "figma"],
+              "description": "Source type"
+            },
+            "config": {
+              "type": "string",
+              "description": "Path to main configuration file"
+            },
+            "scales": {
+              "type": "string",
+              "description": "Path to scales definition file"
+            },
+            "breakpoints": {
+              "type": "string",
+              "description": "Path to breakpoints definition file"
+            }
+          }
+        },
+        "output": {
+          "type": "object",
+          "required": ["directory"],
+          "properties": {
+            "directory": { "type": "string" },
+            "filename": { "type": "string", "default": "tokens" },
+            "formats": {
+              "type": "array",
+              "items": { "enum": ["css", "scss", "js", "json"] },
+              "default": ["css"]
+            }
+          }
+        },
+        "naming": {
+          "type": "object",
+          "properties": {
+            "static": {
+              "type": "string",
+              "description": "Pattern for static (viewport-specific) token names"
+            },
+            "working": {
+              "type": "string",
+              "description": "Pattern for working (responsive) token names"
+            }
+          }
+        },
+        "subject": {
+          "type": "string",
+          "description": "Subject identifier used in naming patterns"
+        }
+      }
+    }
+  }
+}

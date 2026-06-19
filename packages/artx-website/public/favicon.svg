@@ -1,0 +1,11 @@
+<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Geometric A with gradient accent -->
+  <path d="M4 28L14 4H18L28 28H22L20 22H12L10 28H4ZM13.5 18H18.5L16 10L13.5 18Z" fill="#111827"/>
+  <circle cx="26" cy="6" r="4" fill="url(#g)"/>
+  <defs>
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#8b5cf6"/>
+    </linearGradient>
+  </defs>
+</svg>

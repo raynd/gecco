@@ -1,7 +1,0 @@
-{
-  "name": "@artx/foundation-spacing",
-  "version": "0.1.0",
-  "description": "Spacing design tokens (planned)",
-  "private": true,
-  "files": ["src/", "README.md"]
-}

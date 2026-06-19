@@ -1,0 +1,63 @@
+---
+title: Foundation
+description: Design principles and token architecture
+---
+
+# Foundation
+
+Artx is built on a clear set of design principles that guide how tokens are structured, computed, and generated.
+
+## Core Principles
+
+### 1. Single Source of Truth
+
+All design decisions live in YAML files following the DTCG specification. No magic numbers scattered across CSS files.
+
+### 2. Computed, Not Hardcoded
+
+Typography sizes are computed from modular scales and responsive multipliers — not manually specified pixel values.
+
+### 3. Separation of Concerns
+
+Sources (YAML, Figma) are separate from outputs (CSS, SCSS, JS). Add new formats without changing your token definitions.
+
+## Token Domains
+
+Artx organizes tokens into domains:
+
+| Domain | Status | Description |
+|--------|--------|-------------|
+| Typography | ✅ Ready | Font sizes, line heights, modular scales |
+| Colors | 🚧 Planned | Color palettes, semantic colors |
+| Spacing | 🚧 Planned | Spacing scale, layout tokens |
+
+## DTCG Format
+
+Tokens follow the [W3C Design Tokens Community Group](https://www.designtokens.org/) specification:
+
+```yaml
+font:
+  family:
+    sans:
+      $type: fontFamily
+      $value: ["Inter", "system-ui", "sans-serif"]
+      $description: "Primary sans-serif font stack"
+```
+
+Artx-specific computation metadata lives in `$extensions.ds`:
+
+```yaml
+typography:
+  body:
+    $type: typography
+    $value:
+      fontFamily: "{font.family.sans}"
+      fontWeight: 400
+    $extensions:
+      ds:
+        group: body
+        step: 0
+        responsive:
+          sm: 1
+          xl: 1.125
+```

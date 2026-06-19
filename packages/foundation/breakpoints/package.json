@@ -1,7 +1,0 @@
-{
-  "name": "@artx/foundation-breakpoints",
-  "version": "0.1.0",
-  "description": "Responsive breakpoint tokens — viewport definitions for the design system",
-  "private": true,
-  "files": ["src/", "README.md"]
-}

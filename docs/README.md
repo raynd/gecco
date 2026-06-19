@@ -1,0 +1,347 @@
+# Artx — Internal Documentation
+
+Developer documentation for contributing to Artx.
+
+## Project Structure
+
+```
+artx/
+├── packages/
+│   ├── artx-cli/           # Rust CLI (@artx/cli)
+│   ├── artx-create/        # Project scaffolder (artx-create)
+│   └── artx-website/       # Public marketing website (artx.dev)
+├── templates/              # Starter templates
+├── schemas/                # JSON schemas
+├── examples/               # Example integrations (planned)
+└── docs/                   # Internal docs (you are here)
+```
+
+## Development
+
+```sh
+# Install dependencies
+pnpm install
+
+# Run CLI via cargo (dev mode)
+pnpm cli --help
+pnpm cli init my-project
+pnpm cli build
+pnpm cli validate
+
+# Build CLI (release binary)
+pnpm build:cli
+
+# Run tests
+pnpm test:cli
+
+# Run website locally
+pnpm dev:website
+```
+
+## Architecture
+
+Artx uses **hexagonal architecture** (ports & adapters):
+
+```
+┌─────────────────┐     ┌───────────────────┐     ┌──────────────────┐
+│  Source Adapter │────▶│      Domain       │────▶│ Renderer Adapter │
+│  (YAML/Figma)   │     │  (Pure Logic)     │     │ (CSS/SCSS/JS)    │
+└─────────────────┘     └───────────────────┘     └──────────────────┘
+```
+
+### Crate Structure
+
+| Crate | Purpose |
+|-------|---------|
+| `artx-core` | Domain models, computation, naming (no I/O) |
+| `artx-source-yaml` | YAML source adapter |
+| `artx-render-css` | CSS custom properties renderer |
+| `artx-render-scss` | SCSS variables renderer |
+| `artx-render-js` | ES modules renderer |
+| `artx-render-json` | JSON renderer |
+| `artx-cli` | CLI entry point, wires adapters |
+
+## CLI Commands
+
+### `artx init`
+
+Initialize a new project.
+
+```sh
+artx init                     # Current directory
+artx init my-project          # Create in ./my-project
+artx init --template minimal  # Use minimal template
+artx init --prefix acme       # Custom token prefix
+artx init --force             # Overwrite existing files
+artx init --quiet             # Suppress output
+```
+
+### `artx build`
+
+Generate tokens.
+
+```sh
+artx build                    # Build all domains
+artx build typography         # Build specific domain
+artx build --format css       # Override output format
+artx build --dry-run          # Preview without writing files
+artx build --quiet            # Suppress success messages
+```
+
+### `artx validate`
+
+Validate configuration without generating output.
+
+```sh
+artx validate                 # Validate all domains
+artx validate typography      # Validate specific domain
+artx validate --quiet         # Suppress success messages
+```
+
+### `artx clean`
+
+Remove generated files.
+
+```sh
+artx clean                    # Clean all domains
+artx clean typography         # Clean specific domain
+artx clean --quiet            # Suppress success messages
+```
+
+## Configuration
+
+### `artx.config.yaml`
+
+```yaml
+settings:
+  prefix: "ds"                    # Token prefix
+
+domains:
+  typography:
+    source:
+      type: yaml                  # Source type (yaml, figma)
+      config: ./tokens/typography.yaml
+      scales: ./tokens/scales.yaml
+      breakpoints: ./tokens/breakpoints.yaml
+    output:
+      directory: ./build/typography
+      filename: tokens
+      formats: [css, scss, js, json]
+    naming:
+      static: "{prefix}-type-{name}-{property}-{viewport}"
+      working: "{prefix}-type-{name}-{property}"
+    subject: type
+```
+
+## DTCG Token Format
+
+Tokens follow the [W3C Design Tokens Community Group](https://www.designtokens.org/) specification.
+
+### Typography Token
+
+```yaml
+typography:
+  body:
+    $type: typography
+    $description: "Base body text"
+    $value:
+      fontFamily: "{font.family.sans}"
+      fontWeight: 400
+    $extensions:
+      ds:
+        group: body
+        step: 0                   # Position in modular scale
+        responsive:               # Per-viewport multipliers
+          sm: 1
+          md: 1.067
+          xl: 1.133
+        lineHeight:               # Per-viewport line heights
+          sm: 1.6
+```
+
+### Scale Token
+
+```yaml
+scale:
+  major-third:
+    $type: number
+    $value: 1.250
+    $description: "Classic typographic ratio"
+```
+
+### Breakpoint Token
+
+```yaml
+breakpoint:
+  sm:
+    $type: dimension
+    $value:
+      value: 640
+      unit: px
+    $description: "Small viewport"
+```
+
+## Typography Computation
+
+```
+fontSize[viewport] = base × scale^step × responsive[viewport]
+```
+
+- **base**: Base font size at step 0 (e.g., `1rem`)
+- **scale**: Modular ratio (e.g., `1.25` for major-third)
+- **step**: Position in scale (negative = smaller, positive = larger)
+- **responsive**: Per-viewport multiplier
+
+### Example
+
+```
+base = 1rem
+scale = 1.25 (major-third)
+step = 2 (heading)
+responsive[xl] = 1.3
+
+fontSize = 1 × 1.25² × 1.3 = 2.03rem
+```
+
+## Token Naming
+
+Configurable patterns with placeholders:
+
+| Placeholder | Description | Example |
+|-------------|-------------|---------|
+| `{prefix}` | Global namespace | `ds` |
+| `{subject}` | Token domain | `type` |
+| `{group}` | Semantic group | `heading` |
+| `{name}` | Token name | `body` |
+| `{property}` | CSS property | `font-size` |
+| `{viewport}` | Breakpoint | `sm` |
+
+### Output Patterns
+
+- **Static**: `{prefix}-{subject}-{name}-{property}-{viewport}` → `ds-type-body-font-size-sm`
+- **Working**: `{prefix}-{subject}-{name}-{property}` → `ds-type-body-font-size`
+
+## Output Formats
+
+### CSS
+
+```css
+:root {
+  --ds-type-body-font-size-sm: 1rem;
+  --ds-type-body-font-size-md: 1.067rem;
+}
+
+:root {
+  --ds-type-body-font-size: var(--ds-type-body-font-size-sm);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --ds-type-body-font-size: var(--ds-type-body-font-size-md);
+  }
+}
+```
+
+### SCSS
+
+```scss
+$ds-type-body-font-size-sm: 1rem;
+$ds-type-body-font-size-md: 1.067rem;
+```
+
+### JavaScript
+
+```js
+export const dsTypeBodyFontSizeSm = '1rem';
+export const dsTypeBodyFontSizeMd = '1.067rem';
+```
+
+### JSON
+
+```json
+{
+  "ds-type-body-font-size-sm": "1rem",
+  "ds-type-body-font-size-md": "1.067rem"
+}
+```
+
+## Modular Scales
+
+| Scale | Ratio | Use Case |
+|-------|-------|----------|
+| Minor Second | 1.067 | Subtle, dense UI |
+| Major Second | 1.125 | Body-heavy layouts |
+| Minor Third | 1.200 | Balanced, versatile |
+| Major Third | 1.250 | Classic typographic ratio |
+| Perfect Fourth | 1.333 | Editorial, strong contrast |
+| Augmented Fourth | 1.414 | Dramatic (√2) |
+| Perfect Fifth | 1.500 | Bold contrast |
+| Golden Ratio | 1.618 | Classical proportions (φ) |
+
+## Mobile-First Cascade
+
+Missing viewport values inherit from the previous viewport:
+
+```yaml
+responsive:
+  sm: 1.0
+  xl: 1.5
+# Result: sm=1.0, md=1.0, lg=1.0, xl=1.5, 2xl=1.5
+```
+
+## Scripts Reference
+
+| Script | Description |
+|--------|-------------|
+| `pnpm cli <args>` | Run CLI via cargo (dev mode) |
+| `pnpm dev:website` | Start website dev server |
+| `pnpm build` | Build all packages |
+| `pnpm build:cli` | Build Rust CLI (release) |
+| `pnpm build:create` | Build scaffolder |
+| `pnpm build:website` | Build website |
+| `pnpm test` | Run all tests |
+| `pnpm test:cli` | Run Rust tests |
+| `pnpm lint` | Lint with Biome |
+| `pnpm lint:fix` | Lint and auto-fix |
+| `pnpm format` | Format code |
+| `pnpm sort-pkg` | Sort package.json files |
+| `pnpm clean` | Remove build artifacts |
+
+## Code Conventions
+
+### Rust
+
+- Domain code has no I/O or serde
+- Adapters implement port traits
+- Use `anyhow` for CLI errors, `thiserror` for domain errors
+- 4-space indentation
+
+### TypeScript
+
+- Strict mode enabled
+- ES modules
+- 2-space indentation
+
+## CI/CD
+
+### On push/PR to main (`ci.yml`)
+
+1. Test Rust CLI
+2. Build TypeScript packages
+3. Lint
+4. Build matrix (all platforms)
+
+### On tag `v*` (`release.yml`)
+
+1. Build binaries for all platforms
+2. Create GitHub release
+3. Publish `@artx/cli` to npm
+4. Publish `artx-create` to npm
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make changes with tests
+4. Run `pnpm test:cli` and `pnpm lint`
+5. Submit a pull request

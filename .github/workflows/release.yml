@@ -110,7 +110,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
           registry-url: "https://npm.pkg.github.com"
           scope: "@raynd"
 
@@ -144,7 +144,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
           registry-url: "https://npm.pkg.github.com"
           scope: "@raynd"
 
@@ -157,7 +157,12 @@ jobs:
         run: pnpm install
 
       - name: Build
-        run: pnpm build:create
+        working-directory: packages/artx-create
+        run: pnpm build
+
+      - name: Verify build
+        working-directory: packages/artx-create
+        run: ls -la dist/
 
       - name: Update version from tag
         run: |

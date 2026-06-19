@@ -1,0 +1,109 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "scales.schema.json",
+  "title": "Artx Modular Scales",
+  "description": "Modular scale presets for typography using standard musical and mathematical ratios",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Reference to the Design Tokens Community Group schema"
+    },
+    "$type": {
+      "type": "string",
+      "const": "dimension",
+      "description": "Token type identifier for the file"
+    },
+    "$description": {
+      "type": "string",
+      "description": "Human-readable description of the scales file"
+    },
+    "scale": {
+      "$ref": "#/definitions/scaleCollection"
+    }
+  },
+  "required": ["scale"],
+  "definitions": {
+    "scaleCollection": {
+      "type": "object",
+      "description": "Collection of modular scale presets that can be referenced by name in typography tokens",
+      "properties": {
+        "minor-second": {
+          "$ref": "#/definitions/scaleToken",
+          "description": "1.067 — Subtle, nearly imperceptible progression"
+        },
+        "major-second": {
+          "$ref": "#/definitions/scaleToken",
+          "description": "1.125 — Gentle progression, good for body-heavy layouts"
+        },
+        "minor-third": {
+          "$ref": "#/definitions/scaleToken",
+          "description": "1.200 — Balanced, versatile for most designs"
+        },
+        "major-third": {
+          "$ref": "#/definitions/scaleToken",
+          "description": "1.250 — Classic typographic ratio"
+        },
+        "perfect-fourth": {
+          "$ref": "#/definitions/scaleToken",
+          "description": "1.333 — Strong contrast, good for editorial"
+        },
+        "augmented-fourth": {
+          "$ref": "#/definitions/scaleToken",
+          "description": "1.414 — Dramatic, mathematical (√2)"
+        },
+        "perfect-fifth": {
+          "$ref": "#/definitions/scaleToken",
+          "description": "1.500 — Bold contrast, expressive headlines"
+        },
+        "golden-ratio": {
+          "$ref": "#/definitions/scaleToken",
+          "description": "1.618 — Classical proportions (φ)"
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/scaleToken"
+      }
+    },
+    "scaleToken": {
+      "type": "object",
+      "description": "A modular scale ratio token",
+      "required": ["$type", "$value"],
+      "properties": {
+        "$type": {
+          "type": "string",
+          "const": "number",
+          "description": "Token type (must be 'number' for scale ratios)"
+        },
+        "$value": {
+          "type": "number",
+          "exclusiveMinimum": 1,
+          "maximum": 3,
+          "description": "The scale ratio value (typically between 1.0 and 2.0)"
+        },
+        "$description": {
+          "type": "string",
+          "description": "Human-readable description of the scale's characteristics and recommended use cases"
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "$type": "number",
+      "$description": "Modular scale presets for typography",
+      "scale": {
+        "minor-third": {
+          "$type": "number",
+          "$value": 1.2,
+          "$description": "Balanced, versatile for most designs"
+        },
+        "major-third": {
+          "$type": "number",
+          "$value": 1.25,
+          "$description": "Classic typographic ratio"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+---
+title: Getting Started
+description: Set up your first Artx project
+---
+
+# Getting Started
+
+Get up and running with Artx in under 5 minutes.
+
+## Quick Start
+
+```sh
+# Create a new project
+npx artx-create my-design-system
+cd my-design-system
+
+# Install dependencies
+npm install
+
+# Generate tokens
+npx @artx/cli build
+
+# Output is in ./build/
+```
+
+## Project Structure
+
+After running `artx-create`, you'll have:
+
+```
+my-design-system/
+├── artx.config.yaml          # Main configuration
+├── tokens/
+│   ├── typography.yaml       # Typography tokens
+│   ├── scales.yaml           # Modular scale presets
+│   └── breakpoints.yaml      # Viewport breakpoints
+├── build/                    # Generated output
+│   ├── css/
+│   ├── scss/
+│   ├── js/
+│   └── json/
+└── package.json
+```
+
+## Configuration
+
+The `artx.config.yaml` file defines your token domains:
+
+```yaml
+settings:
+  prefix: "ds"
+
+domains:
+  typography:
+    source:
+      type: yaml
+      config: ./tokens/typography.yaml
+      scales: ./tokens/scales.yaml
+      breakpoints: ./tokens/breakpoints.yaml
+    output:
+      directory: ./build
+      formats: [css, scss, js, json]
+    subject: type
+```
+
+## Next Steps
+
+- [Foundation](/foundation) — Learn the design principles
+- [Typography](/foundation/typography) — Understand modular scales
+- [CLI Reference](/cli) — Full command reference

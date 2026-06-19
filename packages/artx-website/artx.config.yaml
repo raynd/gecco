@@ -1,0 +1,21 @@
+# Artx Configuration for artx-website
+# Generates tokens that the website itself uses
+
+settings:
+  prefix: "artx"
+
+domains:
+  typography:
+    source:
+      type: yaml
+      config: ./tokens/typography.yaml
+      scales: ./tokens/scales.yaml
+      breakpoints: ./tokens/breakpoints.yaml
+    output:
+      directory: ./src/styles/tokens
+      filename: typography
+      formats: [css, json]
+    naming:
+      static: "{prefix}-{name}-{property}-{viewport}"
+      working: "{prefix}-{name}-{property}"
+    subject: ""

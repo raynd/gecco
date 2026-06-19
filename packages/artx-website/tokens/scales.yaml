@@ -1,0 +1,45 @@
+# DTCG-compliant scales
+# https://www.designtokens.org/
+
+$type: number
+
+scale:
+  minor-second:
+    $type: number
+    $value: 1.067
+    $description: "Subtle, dense UI"
+
+  major-second:
+    $type: number
+    $value: 1.125
+    $description: "Body-heavy layouts"
+
+  minor-third:
+    $type: number
+    $value: 1.200
+    $description: "Balanced, versatile"
+
+  major-third:
+    $type: number
+    $value: 1.250
+    $description: "Classic typographic ratio"
+
+  perfect-fourth:
+    $type: number
+    $value: 1.333
+    $description: "Editorial, strong contrast"
+
+  augmented-fourth:
+    $type: number
+    $value: 1.414
+    $description: "Dramatic (√2)"
+
+  perfect-fifth:
+    $type: number
+    $value: 1.500
+    $description: "Bold contrast"
+
+  golden-ratio:
+    $type: number
+    $value: 1.618
+    $description: "Classical proportions (φ)"

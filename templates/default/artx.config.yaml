@@ -1,0 +1,21 @@
+# Artx Configuration
+# See: https://github.com/raynd/artx
+
+settings:
+  prefix: "{{tokenPrefix}}"
+
+domains:
+  typography:
+    source:
+      type: yaml
+      config: ./tokens/typography.yaml
+      scales: ./tokens/scales.yaml
+      breakpoints: ./tokens/breakpoints.yaml
+    output:
+      directory: ./build/typography
+      filename: tokens
+      formats: [css, scss, js, json]
+    naming:
+      static: "{prefix}-type-{name}-{property}-{viewport}"
+      working: "{prefix}-type-{name}-{property}"
+    subject: type

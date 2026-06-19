@@ -1,0 +1,269 @@
+---
+import DocsLayout from '@/layouts/DocsLayout.astro';
+---
+
+<DocsLayout title="CLI" description="Artx command-line interface reference">
+  <h1>CLI Reference</h1>
+  <p class="lead">
+    The Artx CLI generates design tokens from DTCG-compliant YAML configuration.
+  </p>
+
+  <section id="installation">
+    <h2>Installation</h2>
+    <p>Install the CLI globally via npm:</p>
+    <pre><code>npm install -g @artx/cli</code></pre>
+    <p>Or use npx for one-off commands:</p>
+    <pre><code>npx @artx/cli build</code></pre>
+  </section>
+
+  <section id="commands">
+    <h2>Commands</h2>
+
+    <div class="command">
+      <h3><code>artx init [directory]</code></h3>
+      <p>Initialize a new Artx project with starter templates.</p>
+      <table class="flags-table">
+        <thead>
+          <tr>
+            <th>Flag</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>--template &lt;name&gt;</code></td>
+            <td>Template to use: <code>default</code>, <code>minimal</code></td>
+          </tr>
+          <tr>
+            <td><code>--prefix &lt;prefix&gt;</code></td>
+            <td>Token prefix (default: <code>ds</code>)</td>
+          </tr>
+          <tr>
+            <td><code>--force</code></td>
+            <td>Overwrite existing files</td>
+          </tr>
+          <tr>
+            <td><code>--quiet</code></td>
+            <td>Suppress output</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="command">
+      <h3><code>artx build [domain]</code></h3>
+      <p>Generate tokens from configuration.</p>
+      <table class="flags-table">
+        <thead>
+          <tr>
+            <th>Flag</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>--format &lt;fmt&gt;</code></td>
+            <td>Override output format: <code>css</code>, <code>scss</code>, <code>js</code>, <code>json</code></td>
+          </tr>
+          <tr>
+            <td><code>--dry-run</code></td>
+            <td>Preview output without writing files</td>
+          </tr>
+          <tr>
+            <td><code>--quiet</code></td>
+            <td>Suppress success messages</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="command">
+      <h3><code>artx validate [domain]</code></h3>
+      <p>Validate configuration without generating output.</p>
+      <table class="flags-table">
+        <thead>
+          <tr>
+            <th>Flag</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>--quiet</code></td>
+            <td>Suppress success messages</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="command">
+      <h3><code>artx clean [domain]</code></h3>
+      <p>Remove generated files.</p>
+      <table class="flags-table">
+        <thead>
+          <tr>
+            <th>Flag</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>--quiet</code></td>
+            <td>Suppress success messages</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="configuration">
+    <h2>Configuration</h2>
+    <p>Artx looks for <code>artx.config.yaml</code> in the current directory:</p>
+    <pre><code>{`settings:
+  prefix: "ds"                    # Token prefix
+
+domains:
+  typography:
+    source:
+      type: yaml                  # Source type
+      config: ./tokens/typography.yaml
+      scales: ./tokens/scales.yaml
+      breakpoints: ./tokens/breakpoints.yaml
+    output:
+      directory: ./build/typography
+      filename: tokens
+      formats: [css, scss, js, json]
+    naming:
+      static: "{prefix}-type-{name}-{property}-{viewport}"
+      working: "{prefix}-type-{name}-{property}"
+    subject: type`}</code></pre>
+  </section>
+
+  <section id="output">
+    <h2>Output Formats</h2>
+    <p>Artx generates multiple output formats from a single source:</p>
+
+    <div class="output-examples">
+      <div class="output-example">
+        <h4>CSS</h4>
+        <pre><code>{`:root {
+  --ds-type-body-font-size-sm: 1rem;
+  --ds-type-body-font-size-md: 1.067rem;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --ds-type-body-font-size: var(--ds-type-body-font-size-md);
+  }
+}`}</code></pre>
+      </div>
+
+      <div class="output-example">
+        <h4>SCSS</h4>
+        <pre><code>{`$ds-type-body-font-size-sm: 1rem;
+$ds-type-body-font-size-md: 1.067rem;`}</code></pre>
+      </div>
+
+      <div class="output-example">
+        <h4>JavaScript</h4>
+        <pre><code>{`export const dsTypeBodyFontSizeSm = '1rem';
+export const dsTypeBodyFontSizeMd = '1.067rem';`}</code></pre>
+      </div>
+
+      <div class="output-example">
+        <h4>JSON</h4>
+        <pre><code>{`{
+  "ds-type-body-font-size-sm": "1rem",
+  "ds-type-body-font-size-md": "1.067rem"
+}`}</code></pre>
+      </div>
+    </div>
+  </section>
+</DocsLayout>
+
+<style>
+  .lead {
+    font-size: 1.25rem;
+    color: var(--color-text-secondary);
+    margin-bottom: var(--space-2xl);
+  }
+
+  section {
+    margin-bottom: var(--space-3xl);
+  }
+
+  section h2 {
+    margin-top: 0;
+    margin-bottom: var(--space-md);
+  }
+
+  .command {
+    margin-bottom: var(--space-xl);
+    padding: var(--space-lg);
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+  }
+
+  .command h3 {
+    margin: 0 0 var(--space-sm) 0;
+    font-size: 1rem;
+  }
+
+  .command h3 code {
+    background: none;
+    padding: 0;
+    font-size: 1rem;
+  }
+
+  .command > p {
+    margin: 0 0 var(--space-md) 0;
+    font-size: 0.9rem;
+  }
+
+  .flags-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+
+  .flags-table th,
+  .flags-table td {
+    text-align: left;
+    padding: var(--space-sm) var(--space-md);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .flags-table th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-tertiary);
+    font-weight: 500;
+  }
+
+  .flags-table td {
+    color: var(--color-text-secondary);
+  }
+
+  .flags-table td:first-child {
+    width: 200px;
+  }
+
+  .output-examples {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: var(--space-md);
+    margin-top: var(--space-lg);
+  }
+
+  .output-example h4 {
+    font-size: 0.9rem;
+    margin: 0 0 var(--space-sm) 0;
+  }
+
+  .output-example pre {
+    margin: 0;
+    font-size: 0.85rem;
+  }
+</style>

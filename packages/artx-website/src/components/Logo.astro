@@ -1,0 +1,43 @@
+---
+/**
+ * Artx Logo Component
+ *
+ * Clean modern wordmark with gradient and distinctive styling.
+ */
+
+interface Props {
+  size?: 'sm' | 'md' | 'lg';
+  class?: string;
+}
+
+const { size = 'md', class: className } = Astro.props;
+
+const sizes = {
+  sm: '1.25rem',
+  md: '1.5rem',
+  lg: '2.25rem',
+};
+
+const fontSize = sizes[size];
+---
+
+<span class:list={['logo', className]} style={`font-size: ${fontSize}`}>
+  <span class="text">artx</span>
+</span>
+
+<style>
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+  }
+
+  .text {
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #d946ef 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+</style>

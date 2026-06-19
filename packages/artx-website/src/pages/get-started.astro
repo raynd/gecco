@@ -1,0 +1,200 @@
+---
+import Callout from '@/components/Callout.astro';
+import DocsLayout from '@/layouts/DocsLayout.astro';
+---
+
+<DocsLayout title="Get Started" description="Set up your first Artx project in under 5 minutes">
+  <h1>Get Started</h1>
+  <p class="lead">
+    Get up and running with Artx in under 5 minutes.
+  </p>
+
+  <section id="quick-start">
+    <h2>Quick Start</h2>
+    <p>The fastest way to start is with the scaffolder:</p>
+    <pre><code>{`# Create a new project
+npx artx-create my-design-system
+cd my-design-system
+
+# Install dependencies
+npm install
+
+# Generate tokens
+npx @artx/cli build
+
+# Output is in ./build/`}</code></pre>
+  </section>
+
+  <section id="project-structure">
+    <h2>Project Structure</h2>
+    <p>After running <code>artx-create</code>, you'll have:</p>
+    <pre><code>{`my-design-system/
+├── artx.config.yaml          # Main configuration
+├── tokens/
+│   ├── typography.yaml       # Typography tokens
+│   ├── scales.yaml           # Modular scale presets
+│   └── breakpoints.yaml      # Viewport breakpoints
+├── build/                    # Generated output
+│   └── typography/
+│       ├── css/tokens.css
+│       ├── scss/tokens.scss
+│       ├── js/tokens.mjs
+│       └── json/tokens.json
+└── package.json`}</code></pre>
+  </section>
+
+  <section id="configuration">
+    <h2>Configuration</h2>
+    <p>The <code>artx.config.yaml</code> file defines your token domains:</p>
+    <pre><code>{`settings:
+  prefix: "ds"
+
+domains:
+  typography:
+    source:
+      type: yaml
+      config: ./tokens/typography.yaml
+      scales: ./tokens/scales.yaml
+      breakpoints: ./tokens/breakpoints.yaml
+    output:
+      directory: ./build/typography
+      formats: [css, scss, js, json]
+    subject: type`}</code></pre>
+  </section>
+
+  <section id="using-tokens">
+    <h2>Using Tokens</h2>
+
+    <h3>In CSS</h3>
+    <p>Import the generated CSS and use custom properties:</p>
+    <pre><code>{`@import './build/typography/css/tokens.css';
+
+.heading {
+  font-size: var(--ds-type-heading-lg-font-size);
+  line-height: var(--ds-type-heading-lg-line-height);
+}
+
+.body-text {
+  font-size: var(--ds-type-body-md-font-size);
+}`}</code></pre>
+
+    <h3>In JavaScript/TypeScript</h3>
+    <p>Import the generated ES module:</p>
+    <pre><code>{`import {
+  dsTypeHeadingLgFontSize,
+  dsTypeBodyMdFontSize
+} from './build/typography/js/tokens.mjs';
+
+const styles = {
+  fontSize: dsTypeHeadingLgFontSize,
+};`}</code></pre>
+
+    <h3>In SCSS</h3>
+    <p>Import the generated SCSS variables:</p>
+    <pre><code>{`@import './build/typography/scss/tokens.scss';
+
+.heading {
+  font-size: $ds-type-heading-lg-font-size-sm;
+
+  @media (min-width: 768px) {
+    font-size: $ds-type-heading-lg-font-size-md;
+  }
+}`}</code></pre>
+  </section>
+
+  <section id="customize">
+    <h2>Customizing Tokens</h2>
+    <p>Edit <code>tokens/typography.yaml</code> to customize your type scale:</p>
+    <pre><code>{`typography:
+  $type: typography
+  $extensions:
+    ds:
+      scale: major-third      # Change the modular ratio
+      base:
+        fontSize: 1rem        # Change the base size
+
+  # Add your own type styles
+  hero:
+    $type: typography
+    $value:
+      fontFamily: "{font.family.sans}"
+      fontWeight: 700
+    $extensions:
+      ds:
+        group: display
+        step: 6               # Large step for hero text
+        responsive:
+          sm: 1
+          lg: 1.5             # Scale up on large screens
+        lineHeight:
+          sm: 1.1`}</code></pre>
+
+    <Callout type="tip" title="Rebuild after changes">
+      Run <code>artx build</code> after modifying token files to regenerate outputs.
+    </Callout>
+  </section>
+
+  <section id="next-steps">
+    <h2>Next Steps</h2>
+    <ul class="next-steps-list">
+      <li>
+        <a href="/foundation/typography">Typography Guide</a>
+        <span>— Learn modular scales and responsive sizing</span>
+      </li>
+      <li>
+        <a href="/cli">CLI Reference</a>
+        <span>— Full command documentation</span>
+      </li>
+      <li>
+        <a href="/schemas">DTCG Schema</a>
+        <span>— Token format specification</span>
+      </li>
+    </ul>
+  </section>
+</DocsLayout>
+
+<style>
+  .lead {
+    font-size: 1.25rem;
+    color: var(--color-text-secondary);
+    margin-bottom: var(--space-2xl);
+  }
+
+  section {
+    margin-bottom: var(--space-3xl);
+  }
+
+  section h2 {
+    margin-top: 0;
+    margin-bottom: var(--space-md);
+  }
+
+  section h3 {
+    font-size: 1rem;
+    margin-top: var(--space-xl);
+    margin-bottom: var(--space-sm);
+  }
+
+  .next-steps-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+  }
+
+  .next-steps-list li {
+    padding: var(--space-md);
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+  }
+
+  .next-steps-list a {
+    font-weight: 500;
+  }
+
+  .next-steps-list span {
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+  }
+</style>

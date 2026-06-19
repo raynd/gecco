@@ -1,0 +1,40 @@
+# DTCG-compliant breakpoints
+# https://www.designtokens.org/
+
+$type: dimension
+
+breakpoint:
+  sm:
+    $type: dimension
+    $value:
+      value: 640
+      unit: px
+    $description: "Small viewport (mobile landscape)"
+
+  md:
+    $type: dimension
+    $value:
+      value: 768
+      unit: px
+    $description: "Medium viewport (tablet)"
+
+  lg:
+    $type: dimension
+    $value:
+      value: 1024
+      unit: px
+    $description: "Large viewport (desktop)"
+
+  xl:
+    $type: dimension
+    $value:
+      value: 1280
+      unit: px
+    $description: "Extra large viewport"
+
+  2xl:
+    $type: dimension
+    $value:
+      value: 1536
+      unit: px
+    $description: "2x large viewport"

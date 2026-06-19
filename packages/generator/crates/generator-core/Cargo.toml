@@ -1,9 +1,0 @@
-[package]
-name = "generator-core"
-version = "0.1.0"
-edition = "2021"
-description = "Artx generator domain core — pure logic, ports & domain models"
-
-[dependencies]
-thiserror = "2"
-anyhow = "1"

@@ -1,5 +1,8 @@
 packages:
-  - 'packages/generator'
-  - 'packages/foundation/*'
-  - 'packages/artx-web'
-  - 'docs'
+  - "packages/artx-cli"
+  - "packages/artx-create"
+  - "packages/artx-website"
+allowBuilds:
+  '@biomejs/biome': true
+  esbuild: true
+  sharp: true

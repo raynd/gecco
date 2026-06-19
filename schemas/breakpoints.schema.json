@@ -1,0 +1,129 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "breakpoints.schema.json",
+  "title": "Artx Breakpoints",
+  "description": "Responsive breakpoint tokens for media queries in the Artx design system",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Reference to the Design Tokens Community Group schema"
+    },
+    "$type": {
+      "type": "string",
+      "const": "dimension",
+      "description": "Token type identifier for the file"
+    },
+    "$description": {
+      "type": "string",
+      "description": "Human-readable description of the breakpoints file"
+    },
+    "breakpoint": {
+      "$ref": "#/definitions/breakpointCollection"
+    }
+  },
+  "required": ["breakpoint"],
+  "definitions": {
+    "breakpointCollection": {
+      "type": "object",
+      "description": "Collection of viewport breakpoint tokens for responsive design",
+      "properties": {
+        "vps": {
+          "$ref": "#/definitions/breakpointToken",
+          "description": "Small viewport — Mobile landscape (≥576px)"
+        },
+        "vpm": {
+          "$ref": "#/definitions/breakpointToken",
+          "description": "Medium viewport — Tablet portrait (≥768px)"
+        },
+        "vpl": {
+          "$ref": "#/definitions/breakpointToken",
+          "description": "Large viewport — Laptop / small desktops (≥992px)"
+        },
+        "vpxl": {
+          "$ref": "#/definitions/breakpointToken",
+          "description": "Extra-large viewport — Desktop / standard monitors (≥1200px)"
+        },
+        "vpxxl": {
+          "$ref": "#/definitions/breakpointToken",
+          "description": "Extra-extra-large viewport — Large desktop / Full HD and above (≥1920px)"
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/breakpointToken"
+      }
+    },
+    "breakpointToken": {
+      "type": "object",
+      "description": "A breakpoint dimension token defining a min-width value for media queries",
+      "required": ["$type", "$value"],
+      "properties": {
+        "$type": {
+          "type": "string",
+          "const": "dimension",
+          "description": "Token type (must be 'dimension' for breakpoints)"
+        },
+        "$value": {
+          "type": "object",
+          "description": "DTCG-compliant dimension value with numeric value and unit",
+          "required": ["value", "unit"],
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Numeric value of the breakpoint"
+            },
+            "unit": {
+              "type": "string",
+              "enum": ["px", "em", "rem"],
+              "description": "Unit of measurement"
+            }
+          },
+          "additionalProperties": false
+        },
+        "$description": {
+          "type": "string",
+          "description": "Human-readable description of the breakpoint's intended use and device targets"
+        }
+      }
+    },
+    "breakpointName": {
+      "type": "string",
+      "enum": ["vps", "vpm", "vpl", "vpxl", "vpxxl"],
+      "description": "Standard viewport breakpoint identifiers used throughout the Artx design system"
+    }
+  },
+  "examples": [
+    {
+      "$type": "dimension",
+      "$description": "Responsive breakpoint tokens for media queries",
+      "breakpoint": {
+        "vps": {
+          "$type": "dimension",
+          "$value": { "value": 576, "unit": "px" },
+          "$description": "Mobile — phone landscape"
+        },
+        "vpm": {
+          "$type": "dimension",
+          "$value": { "value": 768, "unit": "px" },
+          "$description": "Tablet — portrait"
+        },
+        "vpl": {
+          "$type": "dimension",
+          "$value": { "value": 992, "unit": "px" },
+          "$description": "Laptop — small desktops"
+        },
+        "vpxl": {
+          "$type": "dimension",
+          "$value": { "value": 1200, "unit": "px" },
+          "$description": "Desktop — standard monitors"
+        },
+        "vpxxl": {
+          "$type": "dimension",
+          "$value": { "value": 1920, "unit": "px" },
+          "$description": "Large desktop — Full HD and above"
+        }
+      }
+    }
+  ]
+}

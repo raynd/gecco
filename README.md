@@ -1,112 +1,196 @@
 # Artx
 
-**Hexagonal design system with Rust CLI for token generation**
+**Design system CLI for token generation**
 
-Artx separates design logic from sources and outputs using ports and adapters. The CLI (`@artx/generator`) is an npm-installable package that generates responsive typography tokens from DTCG-compliant YAML.
+Artx is a tool for generating design tokens (CSS, SCSS, JS, JSON) from DTCG-compliant YAML configuration. Built with Rust for speed and reliability.
 
 ```
 ┌─────────────────┐     ┌───────────────────┐     ┌──────────────────┐
-│  YAML Config    │────▶│  Compute Engine   │────▶│  CSS / SCSS /    │
-│  (DTCG format)  │     │  (pure domain)    │     │  JS / JSON       │
+│  YAML / Figma   │────▶│  Compute Engine   │────▶│  CSS / SCSS /    │
+│  (sources)      │     │  (pure domain)    │     │  JS / JSON       │
 └─────────────────┘     └───────────────────┘     └──────────────────┘
     TokenSource              Domain                  TokenRenderer
+```
+
+## Quick Start
+
+### Create a New Project
+
+```bash
+# Scaffold a new design system
+npx create-artx my-design-system
+cd my-design-system
+
+# Generate tokens
+artx build
+
+# Output is in ./build/
+```
+
+### Manual Setup
+
+```bash
+# Install the CLI
+npm install -g @artx/cli
+
+# Create config
+cat > artx.config.yaml << EOF
+settings:
+  prefix: "ds"
+
+domains:
+  typography:
+    source:
+      type: yaml
+      config: ./tokens/typography.yaml
+    output:
+      directory: ./build/typography
+      formats: [css, scss, js, json]
+    subject: type
+EOF
+
+# Generate tokens
+artx build
 ```
 
 ## Project Structure
 
 ```
-nova/
-├── packages/
-│   ├── generator/                    # @artx/generator — the hexagonal engine
-│   │   ├── package.json              # npm package
-│   │   ├── Cargo.toml                # Rust workspace
-│   │   ├── artx.config.yaml          # Dev config
-│   │   └── crates/
-│   │       ├── generator-core/       # Domain + Ports (the hexagon)
-│   │       ├── adapter-yaml/         # YAML source adapter
-│   │       ├── adapter-css/          # CSS renderer
-│   │       ├── adapter-scss/         # SCSS renderer
-│   │       ├── adapter-js/           # JS renderer
-│   │       ├── adapter-json/         # JSON renderer
-│   │       └── cli/                  # "artx" binary
-│   │
-│   └── foundation/                   # Design token definitions
-│       ├── typography/               # ✅ Active — fonts, scales, responsive
-│       │   ├── src/typography.yaml   # DTCG token definitions
-│       │   ├── src/scales.yaml       # Modular scale presets
-│       │   └── build/                # Generated output
-│       ├── breakpoints/              # ✅ Active — viewport breakpoints
-│       │   └── src/breakpoints.yaml
-│       ├── colors/                   # 🚧 Planned
-│       └── spacing/                  # 🚧 Planned
+artx/
+├── bin/
+│   └── artx/                    # Rust CLI (artx-cli)
+│       └── crates/
+│           ├── artx-core/       # Domain + Ports (hexagonal core)
+│           ├── artx-source-yaml/# YAML source adapter
+│           ├── artx-render-*/   # Output renderers (CSS, SCSS, JS, JSON)
+│           └── artx-cli/        # Binary entry point
 │
-├── docs/                             # Astro 5 + Starlight documentation
-├── package.json                      # Monorepo root
-└── pnpm-workspace.yaml
-```
-
-## Quick Start
-
-### Prerequisites
-
-- [Node.js](https://nodejs.org/) >= 18
-- [pnpm](https://pnpm.io/) >= 9
-- [Rust](https://www.rust-lang.org/) >= 1.70
-
-### Install & Build
-
-```sh
-pnpm install
-
-# Build the CLI and generate tokens
-cd packages/generator
-cargo build
-cargo run --bin artx -- typo build --format css
+├── packages/
+│   └── create-artx/             # npx create-artx scaffolder
+│
+├── templates/                   # Starter templates
+│   ├── default/                 # Full typography setup
+│   └── minimal/                 # Lightweight starter
+│
+├── schemas/                     # JSON schemas for validation
+│
+├── docs/                        # Documentation (Starlight)
+│
+└── examples/
+    └── artx-foundation/         # Reference implementation
 ```
 
 ## CLI Commands
 
-```sh
-# From packages/generator/
+```bash
+# Build all domains
+artx build
+
+# Build specific domain
+artx build typography
+
+# Override output format
+artx build typography --format css
+
+# Preview without writing files
+artx build --dry-run
 
 # Validate configuration
-cargo run --bin artx -- typo validate
+artx validate
 
-# Generate tokens
-cargo run --bin artx -- typo build                   # CSS (default)
-cargo run --bin artx -- typo build --format scss     # SCSS
-cargo run --bin artx -- typo build --format js       # ES modules
-cargo run --bin artx -- typo build --format json     # JSON
+# Clean generated files
+artx clean
 
-# Preview without writing
-cargo run --bin artx -- typo build --dry-run
+# Initialize new project (alternative to create-artx)
+artx init
 ```
 
-**Output:** `packages/foundation/typography/build/{css,scss,js,json}/typo.*`
+## Configuration
 
-## Typography System
-
-Artx computes responsive typography using modular scales:
-
-```
-fontSize[viewport] = base × scale^step × responsive[viewport]
-```
-
-### Example: Atlas (display heading)
+### `artx.config.yaml`
 
 ```yaml
-atlas:
-  $extensions:
-    ds:
-      step: 6
-      responsive:
-        vps: 1        # 1× at mobile
-        vpxxl: 2.4    # 2.4× at large desktop
+# Artx Configuration
+# See: https://github.com/raynd/artx
+
+settings:
+  prefix: "ds"                    # Token prefix
+
+domains:
+  typography:
+    source:
+      type: yaml
+      config: ./tokens/typography.yaml
+      scales: ./tokens/scales.yaml
+      breakpoints: ./tokens/breakpoints.yaml
+    
+    output:
+      directory: ./build/typography
+      filename: tokens
+      formats: [css, scss, js, json]
+    
+    naming:
+      static: "{prefix}-type-{name}-{property}-{viewport}"
+      working: "{prefix}-type-{name}-{property}"
+    
+    subject: type
 ```
 
-With `base: 1.5rem` and `scale: major-third (1.25)`:
-- **vps:** `1.5 × 1.25^6 × 1 = 5.72rem`
-- **vpxxl:** `1.5 × 1.25^6 × 2.4 = 13.73rem`
+### Token Definition (`typography.yaml`)
+
+Token files follow the [DTCG specification](https://www.designtokens.org/tr/2025.10/format/):
+
+```yaml
+# Typography Tokens
+# DTCG-compliant: https://www.designtokens.org/tr/2025.10/format/
+
+$type: typography
+
+font:
+  family:
+    sans:
+      $type: fontFamily
+      $value: ["system-ui", "-apple-system", "sans-serif"]
+
+typography:
+  $type: typography
+  $extensions:
+    ds:
+      scale: major-third          # 1.25 ratio
+      base:
+        fontSize: 1rem
+
+  body:
+    $type: typography
+    $description: "Standard body text"
+    $value:
+      fontFamily: "{font.family.sans}"
+      fontWeight: 400
+    $extensions:
+      ds:
+        group: body
+        step: 0                   # Base size
+        responsive:
+          sm: 1                   # 1× at mobile
+          xl: 1.125               # 1.125× at desktop
+        lineHeight:
+          sm: 1.5
+
+  heading:
+    $type: typography
+    $value:
+      fontFamily: "{font.family.sans}"
+      fontWeight: 700
+    $extensions:
+      ds:
+        group: heading
+        step: 2                   # 2 steps up the scale
+        responsive:
+          sm: 1
+          xl: 1.4
+        lineHeight:
+          sm: 1.2
+```
 
 ## Architecture
 
@@ -114,63 +198,62 @@ Artx uses **hexagonal architecture** (ports & adapters):
 
 | Layer | Crate | Purpose |
 |-------|-------|---------|
-| **Domain** | `generator-core` | Pure logic — models, naming, computation |
-| **Ports** | `generator-core` | Traits: `TokenSource`, `TokenRenderer` |
-| **Source Adapters** | `adapter-yaml` | Parse YAML, map to domain models |
-| **Renderer Adapters** | `adapter-css/scss/js/json` | Format tokens for output |
-| **CLI** | `cli` | Composition root, wires adapters |
+| **Domain** | `artx-core` | Pure logic — models, naming, computation |
+| **Ports** | `artx-core` | Traits: `TokenSource`, `TokenRenderer` |
+| **Source Adapters** | `artx-source-yaml` | Parse YAML, map to domain models |
+| **Renderer Adapters** | `artx-render-*` | Format tokens for output |
+| **CLI** | `artx-cli` | Composition root, wires adapters |
 
-### Key Rules
+### Key Principles
 
 1. **Domain depends on nothing** — no I/O, no serde
 2. **Ports are traits** — contracts between layers
 3. **Adapters implement ports** — each knows one format
 4. **CLI is the composition root** — wires everything together
 
-## DTCG Compliance
+## Typography Computation
 
-Token definitions follow the [W3C Design Tokens Community Group](https://www.designtokens.org/) format:
-
-```yaml
-$schema: "https://www.designtokens.org/schemas/2025.10/format.json"
-$type: typography
-
-typography:
-  $extensions:
-    ds:
-      scale: major-third
-      base:
-        fontSize: 1.5rem
-
-  body-copy:
-    $type: typography
-    $description: "Standard body text"
-    $extensions:
-      ds:
-        group: body
-        step: 0
-        responsive:
-          vps: 1
-          vpxxl: 1.133
-        lineHeight:
-          vps: 1.5
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 400
+```
+fontSize[viewport] = base × scale^step × responsive[viewport]
 ```
 
-## Documentation
+- **base**: Base font size at step 0 (e.g., `1rem`)
+- **scale**: Modular ratio (e.g., `1.25` for major-third)
+- **step**: Position in scale (negative = smaller, positive = larger)
+- **responsive**: Per-viewport multiplier
 
-```sh
-pnpm dev:docs    # Start docs server (port 4321)
+## Development
+
+### Prerequisites
+
+- [Rust](https://www.rust-lang.org/) >= 1.70
+- [Node.js](https://nodejs.org/) >= 18
+- [pnpm](https://pnpm.io/) >= 9
+
+### Build
+
+```bash
+# Build CLI
+pnpm build:cli
+
+# Run tests
+pnpm test:cli
+
+# Build scaffolder
+pnpm build:create-artx
+
+# Build docs
+pnpm build:docs
 ```
 
-## Testing
+### Project Layout
 
-```sh
-cd packages/generator
-cargo test       # Run all tests (11 tests)
-```
+- **`bin/artx/`** — Rust CLI workspace
+- **`packages/create-artx/`** — npm scaffolding package
+- **`templates/`** — Starter templates for new projects
+- **`schemas/`** — JSON schemas for validation
+- **`examples/artx-foundation/`** — Reference implementation
+- **`docs/`** — Starlight documentation
 
 ## Roadmap
 
@@ -178,12 +261,13 @@ cargo test       # Run all tests (11 tests)
 - [x] Responsive multipliers per token
 - [x] DTCG-compliant YAML format
 - [x] CSS, SCSS, JS, JSON renderers
-- [x] Breakpoints as separate foundation package
-- [ ] `artx init` command for scaffolding
+- [x] Hexagonal architecture
+- [ ] `artx init` command
+- [ ] `create-artx` scaffolder
 - [ ] Colors domain
 - [ ] Spacing domain
 - [ ] Figma API source adapter
-- [ ] npm package publishing with prebuilt binaries
+- [ ] npm package publishing
 
 ## License
 

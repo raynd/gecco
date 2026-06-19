@@ -1,0 +1,43 @@
+# Breakpoint Tokens
+# DTCG-compliant responsive breakpoints for media queries
+#
+# Format: https://www.designtokens.org/tr/2025.10/format/
+
+$type: dimension
+$description: "Responsive breakpoint tokens for media queries"
+
+breakpoint:
+  sm:
+    $type: dimension
+    $value:
+      value: 640
+      unit: px
+    $description: "Small — Mobile landscape (≥640px)"
+
+  md:
+    $type: dimension
+    $value:
+      value: 768
+      unit: px
+    $description: "Medium — Tablet portrait (≥768px)"
+
+  lg:
+    $type: dimension
+    $value:
+      value: 1024
+      unit: px
+    $description: "Large — Laptop / small desktops (≥1024px)"
+
+  xl:
+    $type: dimension
+    $value:
+      value: 1280
+      unit: px
+    $description: "Extra-large — Desktop (≥1280px)"
+
+  2xl:
+    $type: dimension
+    $value:
+      value: 1536
+      unit: px
+    $description: "2X large — Wide screens (≥1536px)"

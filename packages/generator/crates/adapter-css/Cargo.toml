@@ -1,9 +1,0 @@
-[package]
-name = "adapter-css"
-version = "0.1.0"
-edition = "2021"
-description = "CSS renderer adapter — produces CSS custom properties from computed tokens"
-
-[dependencies]
-generator-core = { path = "../generator-core" }
-anyhow = "1"
