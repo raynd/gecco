@@ -1,0 +1,345 @@
+---
+title: Token Naming
+description: The pattern-based system for generating consistent token names.
+---
+
+import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Artx uses a flexible pattern-based naming system to generate consistent token names across different output formats. This system supports both static (viewport-suffixed) and working (responsive) token patterns.
+
+## TokenNaming
+
+The `TokenNaming` struct defines two naming patterns for different use cases:
+
+```rust
+pub struct TokenNaming {
+    pub static_pattern: String,
+    pub working_pattern: String,
+}
+```
+
+### Fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `static_pattern` | `String` | Pattern for viewport-specific tokens (includes viewport suffix) |
+| `working_pattern` | `String` | Pattern for responsive tokens (no viewport suffix) |
+
+### Example
+
+```rust
+let naming = TokenNaming {
+    static_pattern: "{prefix}-{subject}-{name}-{property}-{viewport}".to_string(),
+    working_pattern: "{prefix}-{subject}-{name}-{property}".to_string(),
+};
+```
+
+---
+
+## Placeholders
+
+Patterns use curly-brace placeholders that are replaced with actual values during token generation:
+
+| Placeholder | Description | Example Value |
+|-------------|-------------|---------------|
+| `{prefix}` | Global namespace prefix | `"art"`, `"ds"` |
+| `{subject}` | Token category/subject | `"type"`, `"color"`, `"space"` |
+| `{group}` | Semantic grouping | `"heading"`, `"body"`, `"display"` |
+| `{name}` | Specific token name | `"heading-xl"`, `"body-copy"` |
+| `{property}` | CSS property identifier | `"font-size"`, `"line-height"` |
+| `{viewport}` | Target viewport | `"mobile"`, `"tablet"`, `"desktop"` |
+
+### Placeholder Resolution
+
+```rust
+// Given this context:
+let context = NamingContext {
+    prefix: "art",
+    subject: "type",
+    group: "heading",
+    name: "heading-xl",
+    property: "font-size",
+    viewport: "desktop",
+};
+
+// And this pattern:
+let pattern = "{prefix}-{subject}-{name}-{property}-{viewport}";
+
+// Produces:
+// "art-type-heading-xl-font-size-desktop"
+```
+
+---
+
+## NamingContext
+
+The `NamingContext` struct provides values for placeholder substitution:
+
+```rust
+pub struct NamingContext<'a> {
+    pub prefix: &'a str,
+    pub subject: &'a str,
+    pub group: &'a str,
+    pub name: &'a str,
+    pub property: &'a str,
+    pub viewport: &'a str,
+}
+```
+
+### Lifetimes
+
+The [`'a` lifetime parameter](https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html) indicates that all string references in `NamingContext` must live at least as long as the context itself. This enables zero-copy pattern resolution without allocating new strings for each field.
+
+```rust
+fn generate_token_name<'a>(
+    pattern: &str,
+    context: &NamingContext<'a>,
+) -> String {
+    pattern
+        .replace("{prefix}", context.prefix)
+        .replace("{subject}", context.subject)
+        .replace("{group}", context.group)
+        .replace("{name}", context.name)
+        .replace("{property}", context.property)
+        .replace("{viewport}", context.viewport)
+}
+```
+
+<Aside type="tip">
+Using `&str` references instead of `String` avoids cloning when the source data already exists elsewhere (e.g., in `RenderContext` or `ComputedToken`).
+</Aside>
+
+---
+
+## Static vs Working Patterns
+
+Artx generates two types of tokens to support different CSS strategies:
+
+### Static Pattern (Viewport-Suffixed)
+
+Static tokens include the viewport in their name. Use these when you need explicit control over which value applies at each breakpoint.
+
+```rust
+let static_pattern = "{prefix}-{subject}-{name}-{property}-{viewport}";
+
+// Generates:
+// --art-type-heading-xl-font-size-mobile
+// --art-type-heading-xl-font-size-tablet
+// --art-type-heading-xl-font-size-desktop
+```
+
+**CSS Output:**
+
+```css
+:root {
+  --art-type-heading-xl-font-size-mobile: 1.5625rem;
+  --art-type-heading-xl-font-size-tablet: 1.7578rem;
+  --art-type-heading-xl-font-size-desktop: 1.9531rem;
+}
+```
+
+**Use Case:** When components need to reference a specific viewport's value regardless of current screen size.
+
+### Working Pattern (Responsive)
+
+Working tokens switch values automatically via media queries. The token name has no viewport suffix.
+
+```rust
+let working_pattern = "{prefix}-{subject}-{name}-{property}";
+
+// Generates a single token name:
+// --art-type-heading-xl-font-size
+
+// That changes value at each breakpoint
+```
+
+**CSS Output:**
+
+```css
+:root {
+  --art-type-heading-xl-font-size: 1.5625rem;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --art-type-heading-xl-font-size: 1.7578rem;
+  }
+}
+
+@media (min-width: 80rem) {
+  :root {
+    --art-type-heading-xl-font-size: 1.9531rem;
+  }
+}
+```
+
+**Use Case:** Default for most applications—tokens automatically respond to viewport changes.
+
+---
+
+## Pattern Examples
+
+### Minimal Pattern
+
+```rust
+let naming = TokenNaming {
+    static_pattern: "{name}-{viewport}".to_string(),
+    working_pattern: "{name}".to_string(),
+};
+
+// Static:  "heading-xl-desktop"
+// Working: "heading-xl"
+```
+
+### Namespaced Pattern
+
+```rust
+let naming = TokenNaming {
+    static_pattern: "{prefix}-{subject}-{group}-{name}-{property}-{viewport}".to_string(),
+    working_pattern: "{prefix}-{subject}-{group}-{name}-{property}".to_string(),
+};
+
+// Static:  "art-type-heading-heading-xl-font-size-desktop"
+// Working: "art-type-heading-heading-xl-font-size"
+```
+
+### BEM-Inspired Pattern
+
+```rust
+let naming = TokenNaming {
+    static_pattern: "{prefix}__{subject}--{name}--{property}--{viewport}".to_string(),
+    working_pattern: "{prefix}__{subject}--{name}--{property}".to_string(),
+};
+
+// Static:  "art__type--heading-xl--font-size--desktop"
+// Working: "art__type--heading-xl--font-size"
+```
+
+---
+
+## Usage in Rendering
+
+Token naming is applied during the rendering phase:
+
+```rust
+use std::collections::HashMap;
+
+fn render_css_variable(
+    token: &ComputedToken,
+    naming: &TokenNaming,
+    render_context: &RenderContext,
+    is_static: bool,
+) -> String {
+    let context = NamingContext {
+        prefix: &render_context.prefix,
+        subject: &render_context.subject,
+        group: &token.group,
+        name: &token.name,
+        property: "font-size",
+        viewport: &token.viewport,
+    };
+    
+    let pattern = if is_static {
+        &naming.static_pattern
+    } else {
+        &naming.working_pattern
+    };
+    
+    let name = generate_token_name(pattern, &context);
+    
+    format!("--{}: {};", name, token.font_size)
+}
+```
+
+---
+
+## Best Practices
+
+### Keep Patterns Consistent
+
+Choose a pattern structure and apply it across all token types (typography, color, spacing):
+
+```rust
+// Consistent structure across subjects
+let typography_naming = TokenNaming {
+    static_pattern: "{prefix}-{subject}-{name}-{property}-{viewport}".to_string(),
+    working_pattern: "{prefix}-{subject}-{name}-{property}".to_string(),
+};
+
+// Same structure, different subject
+let color_naming = TokenNaming {
+    static_pattern: "{prefix}-color-{name}-{viewport}".to_string(),
+    working_pattern: "{prefix}-color-{name}".to_string(),
+};
+```
+
+### Use Semantic Names
+
+The `{name}` placeholder should contain semantic, purpose-driven values:
+
+```rust
+// ✓ Good: Semantic names
+name: "body-copy"
+name: "heading-primary"
+name: "caption-small"
+
+// ✗ Avoid: Size-based or cryptic names
+name: "text-16"
+name: "h1"
+name: "ts-3"
+```
+
+### Consider CSS Variable Limits
+
+CSS custom property names have practical limits. Keep generated names readable but not excessively long:
+
+```rust
+// ✓ Good: Clear but concise
+"{prefix}-{subject}-{name}-{property}-{viewport}"
+// → "art-type-heading-xl-font-size-desktop" (38 chars)
+
+// ✗ Verbose: Unnecessarily long
+"{prefix}-design-system-{subject}-category-{group}-semantic-group-{name}-token-name-{property}-css-property-{viewport}"
+// → Much too long
+```
+
+<Aside type="caution">
+While CSS has no hard limit on custom property name length, extremely long names hurt developer experience and increase file size.
+</Aside>
+
+---
+
+## Validation
+
+Pattern validation should check for:
+
+1. **Required placeholders** — Ensure `{viewport}` appears in static patterns
+2. **Valid placeholder names** — Reject unknown placeholders like `{foo}`
+3. **No empty results** — Patterns should produce non-empty names
+
+```rust
+fn validate_pattern(pattern: &str, is_static: bool) -> Result<(), ValidationError> {
+    // Check for viewport in static patterns
+    if is_static && !pattern.contains("{viewport}") {
+        return Err(ValidationError::MissingViewport);
+    }
+    
+    // Check for unknown placeholders
+    let known = ["{prefix}", "{subject}", "{group}", "{name}", "{property}", "{viewport}"];
+    let re = regex::Regex::new(r"\{[^}]+\}").unwrap();
+    
+    for cap in re.find_iter(pattern) {
+        if !known.contains(&cap.as_str()) {
+            return Err(ValidationError::UnknownPlaceholder(cap.as_str().to_string()));
+        }
+    }
+    
+    Ok(())
+}
+```
+
+## See Also
+
+- [Domain Models](/api/domain-models) — The token data structures
+- [Typography Computation](/api/typography-computation) — How token values are computed
+- [Ports](/api/ports) — The `TokenRenderer` trait that uses naming patterns

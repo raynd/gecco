@@ -1,0 +1,201 @@
+---
+title: Source Adapters
+description: Overview of TokenSource trait implementations that bring data into the Artx domain.
+---
+
+import { Card, CardGrid, Aside } from '@astrojs/starlight/components';
+
+Source adapters are the **input boundary** of Artx's hexagonal architecture. They implement the `TokenSource` trait and are responsible for loading external data into the domain.
+
+## Core Responsibilities
+
+Source adapters have three critical responsibilities:
+
+<CardGrid>
+  <Card title="Own All I/O" icon="document">
+    All file system access, network requests, and data reading happens exclusively in adapters—never in the domain.
+  </Card>
+  <Card title="Parse Format-Specific Data" icon="setting">
+    YAML parsing, JSON deserialization, and format-specific validation are adapter concerns, not domain concerns.
+  </Card>
+  <Card title="Return Resolved Models" icon="approve-check">
+    Adapters must return fully resolved domain models with no unresolved references or lazy loading.
+  </Card>
+  <Card title="Shield the Domain" icon="shield">
+    The domain never sees file paths, YAML structures, API responses, or any external format details.
+  </Card>
+</CardGrid>
+
+## The TokenSource Trait
+
+```rust
+pub trait TokenSource {
+    /// Load typography configuration into domain models.
+    /// All references must be resolved before returning.
+    fn load_typography(&self) -> Result<TypographyInput>;
+    
+    /// Validate source configuration without fully loading.
+    /// Use for fast-fail validation before expensive operations.
+    fn validate(&self) -> Result<()>;
+}
+```
+
+<Aside>
+The `TokenSource` trait is defined in `artx-core` and implemented by source adapter crates like `artx-source-yaml`.
+</Aside>
+
+## Data Flow
+
+```
+┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
+│   External      │     │    Source       │     │     Domain      │
+│   Format        │────▶│    Adapter      │────▶│     Models      │
+│                 │     │                 │     │                 │
+│  • YAML files   │     │  • Parse        │     │  • TypographyInput
+│  • JSON API     │     │  • Validate     │     │  • TypeDefinition
+│  • TOML config  │     │  • Resolve refs │     │  • ScaleConfig   │
+└─────────────────┘     └─────────────────┘     └─────────────────┘
+```
+
+The source adapter acts as a **translator** between external formats and domain models:
+
+1. **Read**: Load raw data from files, APIs, or other external sources
+2. **Parse**: Convert format-specific syntax into intermediate structures
+3. **Validate**: Ensure data meets format and schema requirements
+4. **Resolve**: Resolve all references, aliases, and lazy values
+5. **Transform**: Convert to domain models and return
+
+## Why Fully Resolved Models?
+
+<Aside type="caution">
+Source adapters **must** return fully resolved domain models. The domain should never need to call back to an adapter to resolve a reference.
+</Aside>
+
+This constraint exists for several reasons:
+
+### Determinism
+
+```rust
+// ❌ Bad: Domain has unresolved reference
+let token = Token {
+    name: "body".to_string(),
+    font_size: Reference("scale.base"),  // Unresolved!
+};
+
+// ✅ Good: Domain receives resolved value
+let token = Token {
+    name: "body".to_string(),
+    font_size: "1rem".to_string(),  // Already resolved
+};
+```
+
+### Testability
+
+Domain logic can be tested with simple, concrete values without mocking file systems or resolution services.
+
+### Separation of Concerns
+
+Reference resolution is I/O-adjacent (it may require reading additional files). Keeping it in adapters maintains the pure domain boundary.
+
+## Available Source Adapters
+
+| Adapter | Crate | Description |
+|---------|-------|-------------|
+| [YamlSource](/adapters/yaml-source/) | `artx-source-yaml` | Loads tokens from YAML files following DTCG conventions |
+| JsonSource | `artx-source-json` | Loads tokens from JSON files (planned) |
+| TomlSource | `artx-source-toml` | Loads tokens from TOML files (planned) |
+
+## Implementing a Custom Source
+
+To create a new source adapter:
+
+```rust
+use std::path::PathBuf;
+use artx_core::{TokenSource, TypographyInput, Result};
+
+pub struct CustomSource {
+    config_path: PathBuf,
+}
+
+impl CustomSource {
+    pub fn new(config_path: PathBuf) -> Self {
+        Self { config_path }
+    }
+}
+
+impl TokenSource for CustomSource {
+    fn load_typography(&self) -> Result<TypographyInput> {
+        // 1. Read from external source (I/O happens here)
+        let raw_data = std::fs::read_to_string(&self.config_path)?;
+        
+        // 2. Parse format-specific syntax
+        let parsed: MyFormatData = parse_my_format(&raw_data)?;
+        
+        // 3. Resolve all references
+        let resolved = resolve_all_references(&parsed)?;
+        
+        // 4. Transform to domain models
+        let typography_input = transform_to_domain(resolved)?;
+        
+        Ok(typography_input)
+    }
+    
+    fn validate(&self) -> Result<()> {
+        // Fast-fail validation without full loading
+        if !self.config_path.exists() {
+            return Err(Error::NotFound(self.config_path.clone()));
+        }
+        
+        let raw_data = std::fs::read_to_string(&self.config_path)?;
+        validate_my_format(&raw_data)?;
+        
+        Ok(())
+    }
+}
+```
+
+## Error Handling
+
+Source adapters should provide detailed, actionable errors:
+
+```rust
+#[derive(Debug, thiserror::Error)]
+pub enum SourceError {
+    #[error("File not found: {0}")]
+    NotFound(PathBuf),
+    
+    #[error("Failed to read file: {0}")]
+    IoError(#[from] std::io::Error),
+    
+    #[error("Parse error at line {line}, column {column}: {message}")]
+    ParseError {
+        line: usize,
+        column: usize,
+        message: String,
+    },
+    
+    #[error("Unresolved reference: {reference} in {context}")]
+    UnresolvedReference {
+        reference: String,
+        context: String,
+    },
+    
+    #[error("Validation failed: {0}")]
+    ValidationError(String),
+}
+```
+
+<Aside type="tip">
+Include file paths, line numbers, and context in error messages to help users locate and fix issues quickly.
+</Aside>
+
+## Next Steps
+
+<CardGrid>
+  <Card title="YamlSource" icon="document">
+    Learn about the [YAML source adapter](/adapters/yaml-source/) and supported file formats.
+  </Card>
+  <Card title="Renderer Adapters" icon="right-arrow">
+    See how [renderer adapters](/adapters/renderer/) take data out of the domain.
+  </Card>
+</CardGrid>

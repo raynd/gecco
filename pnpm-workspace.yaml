@@ -2,7 +2,8 @@ packages:
   - "packages/artx-cli"
   - "packages/artx-create"
   - "packages/artx-website"
+  - "docs"
 allowBuilds:
-  '@biomejs/biome': true
+  "@biomejs/biome": true
   esbuild: true
   sharp: true

@@ -12,7 +12,7 @@ interface Props {
 
 const { size = 'md', class: className } = Astro.props;
 
-const sizes = {
+const sizes: Record<'sm' | 'md' | 'lg', string> = {
   sm: '1.25rem',
   md: '1.5rem',
   lg: '2.25rem',

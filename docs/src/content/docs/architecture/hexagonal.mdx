@@ -1,0 +1,462 @@
+---
+title: Hexagonal Architecture
+description: Deep dive into Artx's implementation of the hexagonal (ports and adapters) architecture pattern.
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Artx implements the **hexagonal architecture** pattern (also known as ports and adapters), originally described by Alistair Cockburn. This architecture isolates the domain core from external concerns, making the system highly testable and adaptable.
+
+## What is Hexagonal Architecture?
+
+The hexagonal architecture organizes code into three distinct layers:
+
+```
+                          ┌─────────────────────────────────┐
+                          │         PRIMARY ADAPTERS        │
+                          │  (driving - initiate actions)   │
+                          │                                 │
+                          │   CLI, API, Tests, Web UI       │
+                          └───────────────┬─────────────────┘
+                                          │
+                                          ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                                   PORTS                                     │
+│                          (trait definitions)                                │
+│                                                                             │
+│   pub trait TokenSource {                  pub trait TokenRenderer {        │
+│       fn load(...) -> Result<TokenSet>;        fn render(...) -> Result;   │
+│   }                                        }                                │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                          │
+                                          ▼
+          ┌───────────────────────────────────────────────────────────┐
+          │                                                           │
+          │                      DOMAIN CORE                          │
+          │                                                           │
+          │    Pure business logic, models, and computation           │
+          │    No I/O, no serialization, no external dependencies     │
+          │                                                           │
+          └───────────────────────────────────────────────────────────┘
+                                          │
+                                          ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                                   PORTS                                     │
+│                          (trait definitions)                                │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                          │
+                                          ▼
+                          ┌─────────────────────────────────┐
+                          │       SECONDARY ADAPTERS        │
+                          │   (driven - respond to core)    │
+                          │                                 │
+                          │   File System, Database, APIs   │
+                          └─────────────────────────────────┘
+```
+
+## Ports: The Boundaries
+
+Ports are [Rust traits](https://doc.rust-lang.org/book/ch10-02-traits.html) that define how the domain core interacts with the outside world. They are the contracts that adapters must fulfill.
+
+<Aside>
+Traits in Rust define shared behavior that types can implement. They're perfect for defining ports because they specify *what* needs to be done without dictating *how*.
+</Aside>
+
+### TokenSource Port
+
+The `TokenSource` trait defines how token definitions are loaded into the system:
+
+```rust
+/// Port for loading design tokens from external sources.
+/// 
+/// This trait abstracts over the source format (YAML, JSON, TOML, etc.)
+/// and handles deserialization into domain models.
+pub trait TokenSource {
+    /// Load tokens from a file path.
+    fn load(&self, path: &Path) -> Result<TokenSet, SourceError>;
+    
+    /// Load tokens from a string (useful for testing).
+    fn load_from_str(&self, content: &str) -> Result<TokenSet, SourceError>;
+}
+```
+
+**Key characteristics:**
+- Handles **deserialization** (serde concerns stay in the adapter)
+- Returns domain models (`TokenSet`)
+- Error type is adapter-specific but convertible to domain errors
+
+### TokenRenderer Port
+
+The `TokenRenderer` trait defines how processed tokens are rendered to output formats:
+
+```rust
+/// Port for rendering design tokens to output formats.
+/// 
+/// This trait abstracts over the output format (CSS, SCSS, JS, JSON, etc.)
+/// and handles serialization from domain models.
+pub trait TokenRenderer {
+    /// The output type produced by this renderer.
+    type Output;
+    
+    /// Render a token set to the target format.
+    fn render(&self, tokens: &TokenSet) -> Result<Self::Output, RenderError>;
+    
+    /// Optional: render to a file.
+    fn render_to_file(&self, tokens: &TokenSet, path: &Path) -> Result<(), RenderError> {
+        let output = self.render(tokens)?;
+        // Write to file...
+        Ok(())
+    }
+}
+```
+
+**Key characteristics:**
+- Handles **serialization** (serde concerns stay in the adapter)
+- Consumes domain models (`TokenSet`)
+- Flexible output type via associated type
+
+## Adapters: The Implementations
+
+Adapters implement port traits for specific technologies or formats. They contain all I/O and serialization logic.
+
+### Source Adapters
+
+<Tabs>
+  <TabItem label="YAML">
+```rust
+// artx-source-yaml/src/lib.rs
+
+use artx_core::{TokenSet, Token};
+use serde::Deserialize;
+
+pub struct YamlSource;
+
+impl TokenSource for YamlSource {
+    fn load(&self, path: &Path) -> Result<TokenSet, SourceError> {
+        // Read file (I/O)
+        let content = std::fs::read_to_string(path)?;
+        
+        // Deserialize (serde)
+        let raw: YamlTokenFile = serde_yaml::from_str(&content)?;
+        
+        // Convert to domain models
+        Ok(raw.into_token_set())
+    }
+    
+    fn load_from_str(&self, content: &str) -> Result<TokenSet, SourceError> {
+        let raw: YamlTokenFile = serde_yaml::from_str(content)?;
+        Ok(raw.into_token_set())
+    }
+}
+
+// Internal representation with serde - never exposed to domain
+#[derive(Deserialize)]
+struct YamlTokenFile {
+    tokens: HashMap<String, YamlToken>,
+}
+```
+  </TabItem>
+  <TabItem label="Future: JSON">
+```rust
+// artx-source-json/src/lib.rs (hypothetical)
+
+pub struct JsonSource;
+
+impl TokenSource for JsonSource {
+    fn load(&self, path: &Path) -> Result<TokenSet, SourceError> {
+        let content = std::fs::read_to_string(path)?;
+        let raw: JsonTokenFile = serde_json::from_str(&content)?;
+        Ok(raw.into_token_set())
+    }
+    
+    fn load_from_str(&self, content: &str) -> Result<TokenSet, SourceError> {
+        let raw: JsonTokenFile = serde_json::from_str(content)?;
+        Ok(raw.into_token_set())
+    }
+}
+```
+  </TabItem>
+</Tabs>
+
+### Render Adapters
+
+<Tabs>
+  <TabItem label="CSS">
+```rust
+// artx-render-css/src/lib.rs
+
+use artx_core::{TokenSet, naming};
+
+pub struct CssRenderer {
+    pub selector: String,  // e.g., ":root"
+}
+
+impl TokenRenderer for CssRenderer {
+    type Output = String;
+    
+    fn render(&self, tokens: &TokenSet) -> Result<String, RenderError> {
+        let mut css = format!("{} {{\n", self.selector);
+        
+        for token in tokens.iter() {
+            let var_name = naming::to_css_var(&token.path());
+            let value = token.resolved_value();
+            css.push_str(&format!("  {}: {};\n", var_name, value));
+        }
+        
+        css.push_str("}\n");
+        Ok(css)
+    }
+}
+```
+  </TabItem>
+  <TabItem label="SCSS">
+```rust
+// artx-render-scss/src/lib.rs
+
+pub struct ScssRenderer;
+
+impl TokenRenderer for ScssRenderer {
+    type Output = String;
+    
+    fn render(&self, tokens: &TokenSet) -> Result<String, RenderError> {
+        let mut scss = String::new();
+        
+        for token in tokens.iter() {
+            let var_name = naming::to_scss_var(&token.path());
+            let value = token.resolved_value();
+            scss.push_str(&format!("{}: {};\n", var_name, value));
+        }
+        
+        Ok(scss)
+    }
+}
+```
+  </TabItem>
+  <TabItem label="JavaScript">
+```rust
+// artx-render-js/src/lib.rs
+
+pub struct JsRenderer {
+    pub export_name: String,
+}
+
+impl TokenRenderer for JsRenderer {
+    type Output = String;
+    
+    fn render(&self, tokens: &TokenSet) -> Result<String, RenderError> {
+        let mut js = format!("export const {} = {{\n", self.export_name);
+        
+        for token in tokens.iter() {
+            let key = naming::to_camel_case(&token.path());
+            let value = token.resolved_value();
+            js.push_str(&format!("  {}: \"{}\",\n", key, value));
+        }
+        
+        js.push_str("};\n");
+        Ok(js)
+    }
+}
+```
+  </TabItem>
+  <TabItem label="JSON">
+```rust
+// artx-render-json/src/lib.rs
+
+use serde_json::{Map, Value};
+
+pub struct JsonRenderer {
+    pub pretty: bool,
+}
+
+impl TokenRenderer for JsonRenderer {
+    type Output = String;
+    
+    fn render(&self, tokens: &TokenSet) -> Result<String, RenderError> {
+        let map: Map<String, Value> = tokens
+            .iter()
+            .map(|t| (t.path().to_string(), Value::String(t.resolved_value())))
+            .collect();
+        
+        let output = if self.pretty {
+            serde_json::to_string_pretty(&map)?
+        } else {
+            serde_json::to_string(&map)?
+        };
+        
+        Ok(output)
+    }
+}
+```
+  </TabItem>
+</Tabs>
+
+## Why No Serde in Domain?
+
+<Aside type="caution" title="Critical Design Decision">
+The domain core (`artx-core`) has **zero serde dependencies**. All serialization and deserialization happens in adapters.
+</Aside>
+
+### The Problem with Serde in Domain
+
+```rust
+// ❌ BAD: Domain model with serde
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Token {
+    pub name: String,
+    pub value: String,
+}
+```
+
+This couples your domain to:
+- Specific field names in serialized formats
+- Serde's attribute requirements
+- Format-specific annotations (`#[serde(rename = "...")]`)
+
+### The Solution: Adapter-Owned Types
+
+```rust
+// ✅ GOOD: Domain model is pure
+// artx-core/src/token.rs
+#[derive(Debug, Clone, PartialEq)]
+pub struct Token {
+    name: String,
+    value: TokenValue,
+}
+
+// Adapter owns the serializable representation
+// artx-source-yaml/src/types.rs
+#[derive(Deserialize)]
+pub(crate) struct YamlToken {
+    #[serde(rename = "$value")]
+    pub value: String,
+    #[serde(rename = "$type")]
+    pub token_type: Option<String>,
+}
+
+impl From<YamlToken> for Token {
+    fn from(yaml: YamlToken) -> Self {
+        Token::new(&yaml.name, yaml.value.parse().unwrap())
+    }
+}
+```
+
+### Benefits
+
+| Aspect | With Serde in Domain | Without Serde |
+|--------|---------------------|---------------|
+| Testing | Requires serialization setup | Pure unit tests |
+| Format changes | May break domain | Isolated to adapter |
+| Compile time | Slower (proc macros) | Faster core builds |
+| Flexibility | Constrained by serde | Full control |
+
+## Dependency Flow
+
+The dependency graph enforces the hexagonal boundaries:
+
+```
+┌─────────────┐
+│  artx-cli   │
+└──────┬──────┘
+       │ depends on
+       ▼
+┌──────────────────────────────────────────────────────────┐
+│                       ADAPTERS                           │
+│                                                          │
+│  ┌─────────────────┐    ┌──────────────────────────────┐ │
+│  │artx-source-yaml │    │ artx-render-{css,scss,js,json}│ │
+│  │                 │    │                              │ │
+│  │ • serde         │    │ • serde (for json only)      │ │
+│  │ • serde_yaml    │    │ • format-specific logic      │ │
+│  └────────┬────────┘    └──────────────┬───────────────┘ │
+│           │                            │                 │
+└───────────┼────────────────────────────┼─────────────────┘
+            │                            │
+            │      depends on            │
+            ▼                            ▼
+       ┌────────────────────────────────────┐
+       │            artx-core               │
+       │                                    │
+       │  • NO serde                        │
+       │  • NO std::fs                      │
+       │  • NO std::io                      │
+       │  • Pure computation only           │
+       └────────────────────────────────────┘
+```
+
+<Aside type="note">
+Notice that `artx-core` sits at the bottom with no external dependencies for I/O or serialization. All arrows point **inward** toward the domain.
+</Aside>
+
+## Testing Strategy
+
+The hexagonal architecture enables layered testing:
+
+### Unit Tests (Domain)
+
+```rust
+#[cfg(test)]
+mod tests {
+    use artx_core::{Token, TokenSet, resolve_references};
+    
+    #[test]
+    fn test_reference_resolution() {
+        // Pure domain logic - no mocks needed
+        let mut set = TokenSet::new();
+        set.add(Token::new("base", "#007bff"));
+        set.add(Token::new("primary", "{base}"));
+        
+        let resolved = resolve_references(&set);
+        
+        assert_eq!(resolved.get("primary").unwrap().value(), "#007bff");
+    }
+}
+```
+
+### Integration Tests (Adapters)
+
+```rust
+#[cfg(test)]
+mod tests {
+    use artx_source_yaml::YamlSource;
+    use artx_render_css::CssRenderer;
+    
+    #[test]
+    fn test_yaml_to_css_pipeline() {
+        let source = YamlSource;
+        let tokens = source.load_from_str(r#"
+            colors:
+              primary:
+                $value: "#007bff"
+        "#).unwrap();
+        
+        let renderer = CssRenderer { selector: ":root".into() };
+        let css = renderer.render(&tokens).unwrap();
+        
+        assert!(css.contains("--colors-primary: #007bff"));
+    }
+}
+```
+
+### Mock Adapters for Testing
+
+```rust
+// Test adapter that captures output
+struct MockRenderer {
+    pub calls: RefCell<Vec<TokenSet>>,
+}
+
+impl TokenRenderer for MockRenderer {
+    type Output = ();
+    
+    fn render(&self, tokens: &TokenSet) -> Result<(), RenderError> {
+        self.calls.borrow_mut().push(tokens.clone());
+        Ok(())
+    }
+}
+```
+
+## Learn More
+
+- [Rust Traits](https://doc.rust-lang.org/book/ch10-02-traits.html) - Official Rust documentation on traits
+- [Crate Structure](/architecture/crates/) - Detailed breakdown of each crate
+- [Architecture Overview](/architecture/overview/) - High-level system design

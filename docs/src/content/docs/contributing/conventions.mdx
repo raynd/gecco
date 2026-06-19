@@ -1,0 +1,206 @@
+---
+title: Code Conventions
+description: Coding standards and style guidelines for contributing to Artx.
+---
+
+import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+
+This document outlines the coding conventions and style guidelines for the Artx project.
+
+## Rust Conventions
+
+### Architecture Rules
+
+The codebase follows [hexagonal architecture](/architecture/hexagonal/). These rules are enforced by code review:
+
+<CardGrid>
+  <Card title="Pure Domain Core" icon="star">
+    Domain code in `artx-core` has **no I/O** and **no serde**. All computation is pure and deterministic.
+  </Card>
+  <Card title="Adapters Implement Ports" icon="puzzle">
+    Source and render adapters implement port traits defined in the core. This keeps the domain isolated from external concerns.
+  </Card>
+</CardGrid>
+
+### Error Handling
+
+| Context | Error Type | Example |
+|---------|------------|---------|
+| CLI/Application | `anyhow::Result` | File I/O, orchestration |
+| Domain logic | `thiserror` | Custom error enums |
+
+```rust
+// Domain errors with thiserror
+#[derive(Debug, thiserror::Error)]
+pub enum TokenError {
+    #[error("circular reference detected: {0}")]
+    CircularReference(String),
+
+    #[error("unresolved reference: {0}")]
+    UnresolvedReference(String),
+}
+
+// CLI errors with anyhow
+fn load_config(path: &Path) -> anyhow::Result<Config> {
+    let content = std::fs::read_to_string(path)
+        .context("failed to read config file")?;
+    // ...
+}
+```
+
+### Style Guide
+
+- **Indentation:** 4 spaces (see `.editorconfig`)
+- **Line length:** 100 characters maximum
+- **Imports:** Group by std, external crates, then internal modules
+- **Documentation:** All public items must have doc comments
+
+For comprehensive Rust style guidance, refer to the official [Rust Style Guide](https://doc.rust-lang.org/nightly/style-guide/).
+
+<Aside type="note">
+  Run `cargo fmt` before committing to ensure consistent formatting. The CI will fail on unformatted code.
+</Aside>
+
+## TypeScript Conventions
+
+TypeScript is used for the scaffolder (`artx-create`) and documentation site.
+
+### Configuration
+
+- **Strict mode:** Enabled in all `tsconfig.json` files
+- **Module system:** ES modules (`"type": "module"` in `package.json`)
+- **Indentation:** 2 spaces (see `.editorconfig`)
+
+### Style Guide
+
+```typescript
+// Use explicit types for function signatures
+function formatToken(name: string, value: string): string {
+  return `--${name}: ${value};`;
+}
+
+// Prefer const assertions for literal types
+const SUPPORTED_FORMATS = ['css', 'scss', 'js', 'json'] as const;
+type Format = (typeof SUPPORTED_FORMATS)[number];
+
+// Use interfaces for object shapes
+interface TokenDefinition {
+  name: string;
+  value: string;
+  description?: string;
+}
+```
+
+## Commit Conventions
+
+We use [Conventional Commits](https://www.conventionalcommits.org/) enforced by [commitlint](https://commitlint.js.org/).
+
+### Commit Message Format
+
+```
+<type>(<scope>): <description>
+
+[optional body]
+
+[optional footer(s)]
+```
+
+### Commit Types
+
+| Type | Description |
+|------|-------------|
+| `feat` | A new feature |
+| `fix` | A bug fix |
+| `docs` | Documentation changes |
+| `style` | Code style changes (formatting, no logic changes) |
+| `refactor` | Code changes that neither fix bugs nor add features |
+| `perf` | Performance improvements |
+| `test` | Adding or updating tests |
+| `build` | Build system or dependency changes |
+| `ci` | CI/CD configuration changes |
+| `chore` | Other changes (tooling, config) |
+| `revert` | Revert a previous commit |
+
+### Examples
+
+```bash
+# Feature with scope
+feat(core): add support for color token references
+
+# Bug fix
+fix(cli): handle missing config file gracefully
+
+# Documentation
+docs(readme): update installation instructions
+
+# Breaking change (note the !)
+feat(api)!: rename TokenSet to TokenCollection
+```
+
+<Aside type="caution">
+  Commits that don't follow this format will be rejected by the pre-commit hook.
+</Aside>
+
+## Pre-commit Hooks
+
+The project uses [husky](https://typicode.github.io/husky/) and [lint-staged](https://github.com/lint-staged/lint-staged) for pre-commit validation.
+
+### What Runs on Commit
+
+1. **lint-staged** — Runs Biome on staged TypeScript/JavaScript/JSON files
+2. **commitlint** — Validates commit message format
+
+### Linting Tools
+
+| Tool | Scope | Configuration |
+|------|-------|---------------|
+| [Biome](https://biomejs.dev/) | TypeScript, JavaScript, JSON | `biome.json` |
+| `cargo fmt` | Rust | Default rustfmt |
+| `cargo clippy` | Rust | Default clippy |
+
+### Manual Linting
+
+```bash
+# Lint all files
+pnpm lint
+
+# Fix auto-fixable issues
+pnpm lint:fix
+
+# Format all files
+pnpm format
+
+# Rust formatting (run from packages/artx-cli)
+cargo fmt
+
+# Rust linting (run from packages/artx-cli)
+cargo clippy --all-targets --all-features
+```
+
+## Editor Configuration
+
+The `.editorconfig` file ensures consistent formatting across editors:
+
+```ini
+# Rust files
+[*.rs]
+indent_style = space
+indent_size = 4
+
+# TypeScript/JavaScript
+[*.{ts,js,mjs,json}]
+indent_style = space
+indent_size = 2
+
+# Markdown/MDX
+[*.{md,mdx}]
+indent_style = space
+indent_size = 2
+```
+
+Most editors support EditorConfig natively or via plugins.
+
+## Next Steps
+
+- Set up your [Development Environment](/contributing/development/)
+- Learn about [Testing](/contributing/testing/) practices

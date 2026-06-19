@@ -1,0 +1,320 @@
+---
+title: Quick Start
+description: Build your first design tokens with Artx in just a few minutes.
+---
+
+import { Tabs, TabItem, Aside, Steps, FileTree } from '@astrojs/starlight/components';
+
+This guide walks you through creating and compiling your first design tokens with Artx.
+
+## Create a New Project
+
+The fastest way to get started is with the project scaffolder:
+
+<Tabs>
+  <TabItem label="npm">
+    ```bash
+    npx @raynd/artx-create my-design-system
+    cd my-design-system
+    ```
+  </TabItem>
+  <TabItem label="pnpm">
+    ```bash
+    pnpm dlx @raynd/artx-create my-design-system
+    cd my-design-system
+    ```
+  </TabItem>
+</Tabs>
+
+This creates a project with the following structure:
+
+<FileTree>
+- my-design-system/
+  - artx.config.yaml  Configuration file
+  - tokens/
+    - typography.yaml  Typography token definitions
+    - scales.yaml  Modular scale definitions
+    - breakpoints.yaml  Responsive breakpoints
+  - build/  Generated output (after build)
+  - package.json
+</FileTree>
+
+## Build Your Tokens
+
+Generate output files by running:
+
+```bash
+artx build
+```
+
+This compiles your tokens into the `build/` directory:
+
+```
+build/
+├── typography/
+│   ├── tokens.css      # CSS custom properties
+│   ├── tokens.scss     # SCSS variables
+│   ├── tokens.js       # JavaScript module
+│   └── tokens.json     # Raw JSON data
+```
+
+## Manual Setup
+
+If you prefer to set up manually or add Artx to an existing project:
+
+<Steps>
+
+1. **Create the configuration file**
+
+   Create `artx.config.yaml` in your project root:
+
+   ```yaml title="artx.config.yaml"
+   settings:
+     prefix: "ds"  # Token prefix (e.g., --ds-type-body-font-size)
+
+   domains:
+     typography:
+       source:
+         type: yaml
+         config: ./tokens/typography.yaml
+       output:
+         directory: ./build/typography
+         filename: tokens
+         formats: [css, scss, js, json]
+       subject: type
+   ```
+
+2. **Create a tokens directory**
+
+   ```bash
+   mkdir tokens
+   ```
+
+3. **Define your first tokens**
+
+   Create `tokens/typography.yaml` following the [DTCG specification](https://tr.designtokens.org/format/):
+
+   ```yaml title="tokens/typography.yaml"
+   $type: typography
+
+   font:
+     family:
+       sans:
+         $type: fontFamily
+         $value: ["system-ui", "-apple-system", "sans-serif"]
+       mono:
+         $type: fontFamily
+         $value: ["ui-monospace", "monospace"]
+
+   typography:
+     $type: typography
+     $extensions:
+       ds:
+         scale: major-third  # 1.25 ratio
+         base:
+           fontSize: 1rem
+
+     body:
+       $type: typography
+       $description: "Standard body text"
+       $value:
+         fontFamily: "{font.family.sans}"
+         fontWeight: 400
+       $extensions:
+         ds:
+           group: body
+           step: 0
+           lineHeight:
+             sm: 1.5
+
+     heading-1:
+       $type: typography
+       $description: "Primary heading"
+       $value:
+         fontFamily: "{font.family.sans}"
+         fontWeight: 700
+       $extensions:
+         ds:
+           group: heading
+           step: 4
+           lineHeight:
+             sm: 1.2
+   ```
+
+4. **Build your tokens**
+
+   ```bash
+   artx build
+   ```
+
+</Steps>
+
+## Understanding the Output
+
+### CSS Output
+
+```css title="build/typography/tokens.css"
+:root {
+  /* Font Families */
+  --ds-font-family-sans: system-ui, -apple-system, sans-serif;
+  --ds-font-family-mono: ui-monospace, monospace;
+
+  /* Body Typography */
+  --ds-type-body-font-size: 1rem;
+  --ds-type-body-font-weight: 400;
+  --ds-type-body-line-height: 1.5;
+  --ds-type-body-font-family: var(--ds-font-family-sans);
+
+  /* Heading Typography */
+  --ds-type-heading-1-font-size: 2.441rem;  /* 1rem × 1.25^4 */
+  --ds-type-heading-1-font-weight: 700;
+  --ds-type-heading-1-line-height: 1.2;
+  --ds-type-heading-1-font-family: var(--ds-font-family-sans);
+}
+```
+
+### JavaScript Output
+
+```javascript title="build/typography/tokens.js"
+export const fontFamilySans = "system-ui, -apple-system, sans-serif";
+export const fontFamilyMono = "ui-monospace, monospace";
+
+export const typeBodyFontSize = "1rem";
+export const typeBodyFontWeight = 400;
+export const typeBodyLineHeight = 1.5;
+
+export const typeHeading1FontSize = "2.441rem";
+export const typeHeading1FontWeight = 700;
+export const typeHeading1LineHeight = 1.2;
+```
+
+## CLI Commands
+
+Here are the essential commands you'll use:
+
+```bash
+# Build all domains
+artx build
+
+# Build a specific domain
+artx build typography
+
+# Preview without writing files
+artx build --dry-run
+
+# Validate your configuration
+artx validate
+
+# Clean generated files
+artx clean
+```
+
+## Adding Responsive Typography
+
+Artx supports responsive tokens that change across breakpoints. First, define your breakpoints:
+
+```yaml title="tokens/breakpoints.yaml"
+breakpoints:
+  sm:
+    $type: dimension
+    $value: 0px
+  md:
+    $type: dimension
+    $value: 768px
+  lg:
+    $type: dimension
+    $value: 1024px
+  xl:
+    $type: dimension
+    $value: 1280px
+```
+
+Then add responsive multipliers to your tokens:
+
+```yaml title="tokens/typography.yaml"
+heading-1:
+  $type: typography
+  $value:
+    fontFamily: "{font.family.sans}"
+    fontWeight: 700
+  $extensions:
+    ds:
+      group: heading
+      step: 4
+      responsive:
+        sm: 1       # Base size at mobile
+        md: 1.1     # 10% larger at tablet
+        xl: 1.25    # 25% larger at desktop
+      lineHeight:
+        sm: 1.2
+```
+
+Update your config to include the breakpoints file:
+
+```yaml title="artx.config.yaml"
+domains:
+  typography:
+    source:
+      type: yaml
+      config: ./tokens/typography.yaml
+      breakpoints: ./tokens/breakpoints.yaml
+    # ... rest of config
+```
+
+This generates viewport-specific tokens:
+
+```css
+:root {
+  --ds-type-heading-1-font-size-sm: 2.441rem;
+  --ds-type-heading-1-font-size-md: 2.685rem;
+  --ds-type-heading-1-font-size-xl: 3.052rem;
+}
+```
+
+## Using Tokens in Your Project
+
+### In CSS
+
+```css
+.heading {
+  font-size: var(--ds-type-heading-1-font-size);
+  font-weight: var(--ds-type-heading-1-font-weight);
+  line-height: var(--ds-type-heading-1-line-height);
+}
+```
+
+### In JavaScript/React
+
+```jsx
+import { typeHeading1FontSize, typeHeading1FontWeight } from './build/typography/tokens.js';
+
+const Heading = ({ children }) => (
+  <h1 style={{ 
+    fontSize: typeHeading1FontSize, 
+    fontWeight: typeHeading1FontWeight 
+  }}>
+    {children}
+  </h1>
+);
+```
+
+### In SCSS
+
+```scss
+@import './build/typography/tokens.scss';
+
+.heading {
+  font-size: $ds-type-heading-1-font-size;
+  font-weight: $ds-type-heading-1-font-weight;
+  line-height: $ds-type-heading-1-line-height;
+}
+```
+
+## Next Steps
+
+Now that you've built your first tokens, explore these topics:
+
+- [DTCG Specification](/tokens/dtcg/) — Learn about the token format in depth
+- [Typography Tokens](/tokens/typography/) — Advanced typography configuration
+- [CLI Configuration](/cli/configuration/) — Full configuration reference
+- [Output Formats](/cli/output-formats/) — Customize output for each format

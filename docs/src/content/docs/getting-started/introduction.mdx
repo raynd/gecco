@@ -1,0 +1,89 @@
+---
+title: Introduction
+description: Learn about Artx, a high-performance design token compiler built with Rust that transforms DTCG-compliant tokens into CSS, SCSS, JavaScript, and JSON.
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+## What is Artx?
+
+Artx is a **design token compiler** that transforms design tokens defined in YAML into production-ready output formats. Built with [Rust](https://doc.rust-lang.org/) for speed and reliability, Artx generates CSS, SCSS, JavaScript, and JSON from a single source of truth.
+
+```
+┌─────────────────┐     ┌───────────────────┐     ┌──────────────────┐
+│  YAML / Figma   │────▶│  Compute Engine   │────▶│  CSS / SCSS /    │
+│  (sources)      │     │  (pure domain)    │     │  JS / JSON       │
+└─────────────────┘     └───────────────────┘     └──────────────────┘
+    TokenSource              Domain                  TokenRenderer
+```
+
+## Key Features
+
+<CardGrid>
+  <Card title="DTCG Compliant" icon="approve-check">
+    Tokens follow the [W3C Design Tokens Community Group specification](https://tr.designtokens.org/format/), ensuring interoperability with other design tools.
+  </Card>
+  <Card title="Multiple Output Formats" icon="document">
+    Generate CSS custom properties, SCSS variables, JavaScript modules, and JSON files from a single token definition.
+  </Card>
+  <Card title="Responsive Typography" icon="setting">
+    Built-in support for modular scales, fluid typography, and viewport-based responsive tokens.
+  </Card>
+  <Card title="Fast & Reliable" icon="rocket">
+    Written in Rust for blazing-fast compilation and type-safe token processing.
+  </Card>
+</CardGrid>
+
+## How It Works
+
+Artx uses a **hexagonal architecture** (ports & adapters) that separates concerns cleanly:
+
+1. **Source Adapters** parse your token definitions (YAML, Figma API)
+2. **Domain Engine** computes derived values (scales, responsive sizes)
+3. **Renderer Adapters** output tokens in your chosen formats
+
+This architecture makes Artx extensible — add new source formats or output renderers without modifying the core logic.
+
+## Output Formats
+
+| Format | Description | Use Case |
+|--------|-------------|----------|
+| **CSS** | Custom properties with `:root` declarations | Web applications, native CSS |
+| **SCSS** | Sass variables and maps | Sass/SCSS projects |
+| **JavaScript** | ES modules with typed exports | React, Vue, Svelte apps |
+| **JSON** | Raw token data | Build tools, documentation |
+
+## DTCG Specification
+
+Artx tokens follow the [W3C Design Tokens Community Group (DTCG) specification](https://tr.designtokens.org/format/). This standardized format ensures your tokens are:
+
+- **Portable** across different tools and platforms
+- **Self-documenting** with built-in description and metadata support
+- **Extensible** via the `$extensions` property for tool-specific features
+
+```yaml
+# Example DTCG token
+body:
+  $type: typography
+  $description: "Standard body text"
+  $value:
+    fontFamily: ["system-ui", "sans-serif"]
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.5
+```
+
+## Next Steps
+
+<CardGrid>
+  <LinkCard
+    title="Installation"
+    description="Install the Artx CLI via npm"
+    href="/getting-started/installation/"
+  />
+  <LinkCard
+    title="Quick Start"
+    description="Build your first design tokens in minutes"
+    href="/getting-started/quick-start/"
+  />
+</CardGrid>

@@ -6,7 +6,7 @@ interface Props {
 
 const { type = 'info', title } = Astro.props;
 
-const icons = {
+const icons: Record<'info' | 'warning' | 'tip' | 'note', string> = {
   info: '💡',
   warning: '⚠️',
   tip: '✨',

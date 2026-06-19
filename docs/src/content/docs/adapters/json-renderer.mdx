@@ -1,0 +1,609 @@
+---
+title: JSON Renderer
+description: Generate structured JSON output for tooling integration and data exchange.
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+The JSON renderer produces structured JSON output suitable for tooling integration, design system documentation, and data exchange with other systems.
+
+## Overview
+
+The JSON renderer produces:
+
+- **Structured data**: Machine-readable token definitions
+- **Full metadata**: All computed values with viewport information
+- **Multiple formats**: Flat list, grouped by type, or grouped by viewport
+
+## Renderer Implementation
+
+```rust
+use std::path::PathBuf;
+use std::collections::HashMap;
+use serde::Serialize;
+use artx_core::{
+    TokenRenderer, ComputedToken, TokenNaming, 
+    RenderContext, Result
+};
+
+pub struct JsonRenderer {
+    /// Output format style
+    pub format: JsonFormat,
+    
+    /// Pretty print with indentation
+    pub pretty: bool,
+    
+    /// Include metadata (generated timestamp, version, etc.)
+    pub include_metadata: bool,
+}
+
+#[derive(Clone, Copy)]
+pub enum JsonFormat {
+    /// Flat array of all tokens
+    Flat,
+    /// Grouped by type name
+    ByType,
+    /// Grouped by viewport
+    ByViewport,
+    /// DTCG-compatible format
+    Dtcg,
+}
+
+impl Default for JsonRenderer {
+    fn default() -> Self {
+        Self {
+            format: JsonFormat::ByType,
+            pretty: true,
+            include_metadata: true,
+        }
+    }
+}
+
+impl JsonRenderer {
+    pub fn new() -> Self {
+        Self::default()
+    }
+    
+    /// Create a flat format renderer
+    pub fn flat() -> Self {
+        Self {
+            format: JsonFormat::Flat,
+            ..Self::default()
+        }
+    }
+    
+    /// Create a DTCG-compatible renderer
+    pub fn dtcg() -> Self {
+        Self {
+            format: JsonFormat::Dtcg,
+            ..Self::default()
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct JsonOutput {
+    #[serde(rename = "$schema", skip_serializing_if = "Option::is_none")]
+    schema: Option<String>,
+    
+    #[serde(skip_serializing_if = "Option::is_none")]
+    metadata: Option<Metadata>,
+    
+    tokens: serde_json::Value,
+}
+
+#[derive(Serialize)]
+struct Metadata {
+    generated: String,
+    generator: String,
+    version: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TokenData {
+    name: String,
+    viewport: String,
+    font_size: String,
+    line_height: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    letter_spacing: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    font_weight: Option<u32>,
+}
+
+impl TokenRenderer for JsonRenderer {
+    fn render(
+        &self,
+        tokens: &[ComputedToken],
+        naming: &TokenNaming,
+        context: &RenderContext,
+    ) -> Result<String> {
+        let token_data: Vec<TokenData> = tokens
+            .iter()
+            .map(|t| TokenData {
+                name: naming.apply_static(&t.name, &t.viewport, context),
+                viewport: t.viewport.clone(),
+                font_size: t.font_size.clone(),
+                line_height: t.line_height,
+                letter_spacing: t.letter_spacing.clone(),
+                font_weight: t.font_weight,
+            })
+            .collect();
+        
+        let tokens_json = match self.format {
+            JsonFormat::Flat => self.render_flat(&token_data)?,
+            JsonFormat::ByType => self.render_by_type(&token_data, tokens)?,
+            JsonFormat::ByViewport => self.render_by_viewport(&token_data, tokens)?,
+            JsonFormat::Dtcg => self.render_dtcg(&token_data, tokens)?,
+        };
+        
+        let output = JsonOutput {
+            schema: if matches!(self.format, JsonFormat::Dtcg) {
+                Some("https://tr.designtokens.org/format/".to_string())
+            } else {
+                None
+            },
+            metadata: if self.include_metadata {
+                Some(Metadata {
+                    generated: chrono::Utc::now().to_rfc3339(),
+                    generator: "artx".to_string(),
+                    version: env!("CARGO_PKG_VERSION").to_string(),
+                })
+            } else {
+                None
+            },
+            tokens: tokens_json,
+        };
+        
+        let json_string = if self.pretty {
+            serde_json::to_string_pretty(&output)?
+        } else {
+            serde_json::to_string(&output)?
+        };
+        
+        Ok(json_string)
+    }
+    
+    fn extension(&self) -> &str {
+        "json"
+    }
+    
+    fn output_subdir(&self) -> &str {
+        "json"
+    }
+}
+
+impl JsonRenderer {
+    fn render_flat(&self, tokens: &[TokenData]) -> Result<serde_json::Value> {
+        Ok(serde_json::to_value(tokens)?)
+    }
+    
+    fn render_by_type(
+        &self, 
+        token_data: &[TokenData],
+        tokens: &[ComputedToken]
+    ) -> Result<serde_json::Value> {
+        let mut grouped: HashMap<&str, Vec<&TokenData>> = HashMap::new();
+        
+        for (i, token) in tokens.iter().enumerate() {
+            grouped
+                .entry(&token.name)
+                .or_default()
+                .push(&token_data[i]);
+        }
+        
+        Ok(serde_json::to_value(grouped)?)
+    }
+    
+    fn render_by_viewport(
+        &self,
+        token_data: &[TokenData],
+        tokens: &[ComputedToken]
+    ) -> Result<serde_json::Value> {
+        let mut grouped: HashMap<&str, Vec<&TokenData>> = HashMap::new();
+        
+        for (i, token) in tokens.iter().enumerate() {
+            grouped
+                .entry(&token.viewport)
+                .or_default()
+                .push(&token_data[i]);
+        }
+        
+        Ok(serde_json::to_value(grouped)?)
+    }
+    
+    fn render_dtcg(
+        &self,
+        _token_data: &[TokenData],
+        tokens: &[ComputedToken]
+    ) -> Result<serde_json::Value> {
+        // DTCG format with $value, $type, $description
+        let mut output = serde_json::Map::new();
+        
+        for token in tokens {
+            let key = format!("{}-{}", token.name, token.viewport);
+            
+            let mut token_obj = serde_json::Map::new();
+            token_obj.insert(
+                "$type".to_string(), 
+                serde_json::Value::String("typography".to_string())
+            );
+            
+            let mut value = serde_json::Map::new();
+            value.insert(
+                "fontSize".to_string(),
+                serde_json::Value::String(token.font_size.clone())
+            );
+            value.insert(
+                "lineHeight".to_string(),
+                serde_json::Value::Number(
+                    serde_json::Number::from_f64(token.line_height).unwrap()
+                )
+            );
+            
+            if let Some(ref spacing) = token.letter_spacing {
+                value.insert(
+                    "letterSpacing".to_string(),
+                    serde_json::Value::String(spacing.clone())
+                );
+            }
+            
+            if let Some(weight) = token.font_weight {
+                value.insert(
+                    "fontWeight".to_string(),
+                    serde_json::Value::Number(weight.into())
+                );
+            }
+            
+            token_obj.insert(
+                "$value".to_string(),
+                serde_json::Value::Object(value)
+            );
+            
+            token_obj.insert(
+                "$description".to_string(),
+                serde_json::Value::String(
+                    format!("{} typography for {} viewport", token.name, token.viewport)
+                )
+            );
+            
+            output.insert(key, serde_json::Value::Object(token_obj));
+        }
+        
+        Ok(serde_json::Value::Object(output))
+    }
+}
+```
+
+## Output Examples
+
+<Tabs>
+  <TabItem label="By Type (Default)">
+```json
+{
+  "metadata": {
+    "generated": "2024-01-15T10:30:00Z",
+    "generator": "artx",
+    "version": "0.1.0"
+  },
+  "tokens": {
+    "body": [
+      {
+        "name": "art-type-body-sm",
+        "viewport": "sm",
+        "fontSize": "1rem",
+        "lineHeight": 1.5
+      },
+      {
+        "name": "art-type-body-md",
+        "viewport": "md",
+        "fontSize": "1rem",
+        "lineHeight": 1.5
+      },
+      {
+        "name": "art-type-body-lg",
+        "viewport": "lg",
+        "fontSize": "1.125rem",
+        "lineHeight": 1.5
+      }
+    ],
+    "h1": [
+      {
+        "name": "art-type-h1-sm",
+        "viewport": "sm",
+        "fontSize": "2.074rem",
+        "lineHeight": 1.1,
+        "letterSpacing": "-0.02em",
+        "fontWeight": 700
+      },
+      {
+        "name": "art-type-h1-md",
+        "viewport": "md",
+        "fontSize": "2.441rem",
+        "lineHeight": 1.1,
+        "letterSpacing": "-0.02em",
+        "fontWeight": 700
+      },
+      {
+        "name": "art-type-h1-lg",
+        "viewport": "lg",
+        "fontSize": "3.157rem",
+        "lineHeight": 1.1,
+        "letterSpacing": "-0.02em",
+        "fontWeight": 700
+      }
+    ]
+  }
+}
+```
+  </TabItem>
+  <TabItem label="Flat">
+```json
+{
+  "metadata": {
+    "generated": "2024-01-15T10:30:00Z",
+    "generator": "artx",
+    "version": "0.1.0"
+  },
+  "tokens": [
+    {
+      "name": "art-type-body-sm",
+      "viewport": "sm",
+      "fontSize": "1rem",
+      "lineHeight": 1.5
+    },
+    {
+      "name": "art-type-body-md",
+      "viewport": "md",
+      "fontSize": "1rem",
+      "lineHeight": 1.5
+    },
+    {
+      "name": "art-type-h1-sm",
+      "viewport": "sm",
+      "fontSize": "2.074rem",
+      "lineHeight": 1.1,
+      "letterSpacing": "-0.02em",
+      "fontWeight": 700
+    },
+    {
+      "name": "art-type-h1-md",
+      "viewport": "md",
+      "fontSize": "2.441rem",
+      "lineHeight": 1.1,
+      "letterSpacing": "-0.02em",
+      "fontWeight": 700
+    }
+  ]
+}
+```
+  </TabItem>
+  <TabItem label="By Viewport">
+```json
+{
+  "metadata": {
+    "generated": "2024-01-15T10:30:00Z",
+    "generator": "artx",
+    "version": "0.1.0"
+  },
+  "tokens": {
+    "sm": [
+      {
+        "name": "art-type-body-sm",
+        "viewport": "sm",
+        "fontSize": "1rem",
+        "lineHeight": 1.5
+      },
+      {
+        "name": "art-type-h1-sm",
+        "viewport": "sm",
+        "fontSize": "2.074rem",
+        "lineHeight": 1.1,
+        "letterSpacing": "-0.02em",
+        "fontWeight": 700
+      }
+    ],
+    "md": [
+      {
+        "name": "art-type-body-md",
+        "viewport": "md",
+        "fontSize": "1rem",
+        "lineHeight": 1.5
+      },
+      {
+        "name": "art-type-h1-md",
+        "viewport": "md",
+        "fontSize": "2.441rem",
+        "lineHeight": 1.1,
+        "letterSpacing": "-0.02em",
+        "fontWeight": 700
+      }
+    ],
+    "lg": [
+      {
+        "name": "art-type-body-lg",
+        "viewport": "lg",
+        "fontSize": "1.125rem",
+        "lineHeight": 1.5
+      },
+      {
+        "name": "art-type-h1-lg",
+        "viewport": "lg",
+        "fontSize": "3.157rem",
+        "lineHeight": 1.1,
+        "letterSpacing": "-0.02em",
+        "fontWeight": 700
+      }
+    ]
+  }
+}
+```
+  </TabItem>
+  <TabItem label="DTCG Format">
+```json
+{
+  "$schema": "https://tr.designtokens.org/format/",
+  "metadata": {
+    "generated": "2024-01-15T10:30:00Z",
+    "generator": "artx",
+    "version": "0.1.0"
+  },
+  "tokens": {
+    "body-sm": {
+      "$type": "typography",
+      "$value": {
+        "fontSize": "1rem",
+        "lineHeight": 1.5
+      },
+      "$description": "body typography for sm viewport"
+    },
+    "body-md": {
+      "$type": "typography",
+      "$value": {
+        "fontSize": "1rem",
+        "lineHeight": 1.5
+      },
+      "$description": "body typography for md viewport"
+    },
+    "h1-sm": {
+      "$type": "typography",
+      "$value": {
+        "fontSize": "2.074rem",
+        "lineHeight": 1.1,
+        "letterSpacing": "-0.02em",
+        "fontWeight": 700
+      },
+      "$description": "h1 typography for sm viewport"
+    },
+    "h1-lg": {
+      "$type": "typography",
+      "$value": {
+        "fontSize": "3.157rem",
+        "lineHeight": 1.1,
+        "letterSpacing": "-0.02em",
+        "fontWeight": 700
+      },
+      "$description": "h1 typography for lg viewport"
+    }
+  }
+}
+```
+  </TabItem>
+</Tabs>
+
+## Usage Examples
+
+### Loading in JavaScript
+
+```javascript
+// Fetch and parse JSON tokens
+const response = await fetch('/tokens/typography.json');
+const { tokens } = await response.json();
+
+// Access by type (default format)
+const bodyTokens = tokens.body;
+const h1Large = tokens.h1.find(t => t.viewport === 'lg');
+
+// Apply dynamically
+document.documentElement.style.setProperty(
+  '--dynamic-font-size', 
+  h1Large.fontSize
+);
+```
+
+### Design Tool Integration
+
+```javascript
+// Figma plugin example
+const tokenData = JSON.parse(figma.root.getPluginData('artx-tokens'));
+
+// Create text styles from tokens
+for (const [typeName, viewportTokens] of Object.entries(tokenData.tokens)) {
+  for (const token of viewportTokens) {
+    const style = figma.createTextStyle();
+    style.name = token.name;
+    style.fontSize = parseFloat(token.fontSize) * 16; // Convert rem to px
+    style.lineHeight = { value: token.lineHeight * 100, unit: 'PERCENT' };
+  }
+}
+```
+
+### Documentation Generation
+
+```javascript
+// Generate Markdown table from JSON
+import fs from 'fs';
+
+const { tokens } = JSON.parse(fs.readFileSync('typography.json', 'utf-8'));
+
+let markdown = '| Token | Font Size | Line Height |\n';
+markdown += '|-------|-----------|-------------|\n';
+
+for (const [type, viewports] of Object.entries(tokens)) {
+  for (const token of viewports) {
+    markdown += `| \`${token.name}\` | ${token.fontSize} | ${token.lineHeight} |\n`;
+  }
+}
+
+fs.writeFileSync('TOKENS.md', markdown);
+```
+
+### CI/CD Validation
+
+```bash
+#!/bin/bash
+# Validate token JSON against schema
+
+npx ajv validate \
+  -s token-schema.json \
+  -d dist/json/typography.json
+
+if [ $? -eq 0 ]; then
+  echo "✅ Token JSON is valid"
+else
+  echo "❌ Token JSON validation failed"
+  exit 1
+fi
+```
+
+<Aside type="tip">
+The DTCG format includes a `$schema` field pointing to the Design Tokens Community Group specification. Use this for interoperability with other design token tools.
+</Aside>
+
+## Configuration Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `format` | `JsonFormat` | `ByType` | Output structure (Flat, ByType, ByViewport, Dtcg) |
+| `pretty` | `bool` | `true` | Pretty print with indentation |
+| `include_metadata` | `bool` | `true` | Include generation metadata |
+
+## CLI Usage
+
+```bash
+# Generate JSON grouped by type (default)
+artx generate --format json
+
+# Flat array format
+artx generate --format json --json-format flat
+
+# Group by viewport
+artx generate --format json --json-format by-viewport
+
+# DTCG-compatible format
+artx generate --format json --json-format dtcg
+
+# Minified output
+artx generate --format json --no-pretty
+
+# Without metadata
+artx generate --format json --no-metadata
+```
+
+## See Also
+
+- [Renderer Overview](/adapters/renderer/) — General renderer concepts
+- [JavaScript Renderer](/adapters/js-renderer/) — ES module output
+- [DTCG Format Specification](https://tr.designtokens.org/format/) — Design Tokens Community Group
+- [`PathBuf` Documentation](https://doc.rust-lang.org/std/path/struct.PathBuf.html) — Rust path handling

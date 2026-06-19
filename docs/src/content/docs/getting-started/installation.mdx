@@ -1,0 +1,200 @@
+---
+title: Installation
+description: How to install the Artx CLI and project scaffolder via GitHub Packages.
+---
+
+import { Tabs, TabItem, Aside, Steps } from '@astrojs/starlight/components';
+
+Artx is distributed via [GitHub Packages](https://github.com/features/packages). There are two packages available:
+
+| Package | Description |
+|---------|-------------|
+| `@raynd/artx-cli` | The main CLI for compiling design tokens |
+| `@raynd/artx-create` | Project scaffolder for new design systems |
+
+## Prerequisites
+
+Before installing Artx, ensure you have:
+
+- **Node.js** version 18 or higher
+- **npm**, **pnpm**, or **yarn** package manager
+- A **GitHub account** with access to the Artx repository
+
+<Aside type="note">
+  Artx is built with [Rust](https://doc.rust-lang.org/), but you don't need Rust installed — precompiled binaries are downloaded automatically during installation.
+</Aside>
+
+## Configure GitHub Packages Authentication
+
+Since Artx is published to GitHub Packages, you need to authenticate with a GitHub personal access token.
+
+<Steps>
+
+1. **Create a Personal Access Token**
+
+   Go to [GitHub Settings → Developer Settings → Personal access tokens](https://github.com/settings/tokens) and create a new token with the `read:packages` scope.
+
+2. **Create or update your `.npmrc` file**
+
+   Add the following to your project's `.npmrc` file (or create one in your project root):
+
+   ```ini title=".npmrc"
+   @raynd:registry=https://npm.pkg.github.com
+   //npm.pkg.github.com/:_authToken=YOUR_GITHUB_TOKEN
+   ```
+
+   Replace `YOUR_GITHUB_TOKEN` with your personal access token.
+
+   <Aside type="caution">
+     Never commit your `.npmrc` file with a real token to version control. Add `.npmrc` to your `.gitignore` or use environment variables.
+   </Aside>
+
+3. **Alternative: Use an environment variable**
+
+   For CI/CD or shared machines, use an environment variable instead of hardcoding the token:
+
+   ```ini title=".npmrc"
+   @raynd:registry=https://npm.pkg.github.com
+   //npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+   ```
+
+   Then set `GITHUB_TOKEN` in your environment or CI secrets.
+
+</Steps>
+
+## Install the CLI
+
+Once authentication is configured, install the Artx CLI:
+
+<Tabs>
+  <TabItem label="npm">
+    ```bash
+    npm install -g @raynd/artx-cli
+    ```
+  </TabItem>
+  <TabItem label="pnpm">
+    ```bash
+    pnpm add -g @raynd/artx-cli
+    ```
+  </TabItem>
+  <TabItem label="yarn">
+    ```bash
+    yarn global add @raynd/artx-cli
+    ```
+  </TabItem>
+</Tabs>
+
+Verify the installation:
+
+```bash
+artx --version
+```
+
+## Install as a Dev Dependency
+
+For project-specific installations, add Artx as a dev dependency:
+
+<Tabs>
+  <TabItem label="npm">
+    ```bash
+    npm install -D @raynd/artx-cli
+    ```
+  </TabItem>
+  <TabItem label="pnpm">
+    ```bash
+    pnpm add -D @raynd/artx-cli
+    ```
+  </TabItem>
+  <TabItem label="yarn">
+    ```bash
+    yarn add -D @raynd/artx-cli
+    ```
+  </TabItem>
+</Tabs>
+
+Then run via npx or add a script to your `package.json`:
+
+```json title="package.json"
+{
+  "scripts": {
+    "build:tokens": "artx build"
+  }
+}
+```
+
+## Using the Scaffolder
+
+To create a new design system project with recommended structure:
+
+<Tabs>
+  <TabItem label="npm">
+    ```bash
+    npx @raynd/artx-create my-design-system
+    ```
+  </TabItem>
+  <TabItem label="pnpm">
+    ```bash
+    pnpm dlx @raynd/artx-create my-design-system
+    ```
+  </TabItem>
+</Tabs>
+
+This creates a new directory with:
+
+- Pre-configured `artx.config.yaml`
+- Sample token files for typography
+- Build scripts in `package.json`
+
+## Supported Platforms
+
+Artx provides precompiled binaries for the following platforms:
+
+| Operating System | Architecture |
+|-----------------|--------------|
+| macOS | x64, arm64 (Apple Silicon) |
+| Linux | x64, arm64 |
+| Windows | x64, arm64 |
+
+Binaries are automatically downloaded during `npm install` based on your platform.
+
+## Building from Source
+
+If you need to build Artx from source (for unsupported platforms or development):
+
+<Steps>
+
+1. **Install Rust**
+
+   Follow the [official Rust installation guide](https://doc.rust-lang.org/book/ch01-01-installation.html):
+
+   ```bash
+   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+   ```
+
+2. **Clone the repository**
+
+   ```bash
+   git clone https://github.com/raynd/artx.git
+   cd artx
+   ```
+
+3. **Build the CLI**
+
+   ```bash
+   cd bin/artx
+   cargo build --release
+   ```
+
+4. **Add to PATH**
+
+   The binary will be at `target/release/artx`. Add it to your PATH or symlink it:
+
+   ```bash
+   ln -s $(pwd)/target/release/artx /usr/local/bin/artx
+   ```
+
+</Steps>
+
+## Next Steps
+
+Now that Artx is installed, head to the [Quick Start](/getting-started/quick-start/) guide to build your first design tokens.

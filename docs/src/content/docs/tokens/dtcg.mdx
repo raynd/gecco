@@ -1,0 +1,266 @@
+---
+title: DTCG Specification
+description: Learn how Artx implements the W3C Design Tokens Community Group (DTCG) specification for interoperable design tokens.
+---
+
+import { Card, CardGrid, LinkCard, Aside } from '@astrojs/starlight/components';
+
+Artx implements the [**W3C Design Tokens Community Group (DTCG) specification**](https://tr.designtokens.org/format/) — an emerging standard for defining design tokens in a portable, tool-agnostic format.
+
+<CardGrid>
+  <LinkCard
+    title="DTCG Specification"
+    description="Read the official Design Tokens Format specification"
+    href="https://tr.designtokens.org/format/"
+  />
+  <LinkCard
+    title="W3C Community Group"
+    description="Join the Design Tokens Community Group"
+    href="https://www.w3.org/community/design-tokens/"
+  />
+</CardGrid>
+
+## Why DTCG?
+
+The DTCG specification provides a standardized way to define design tokens that works across different tools and platforms. By adopting this format, your tokens become:
+
+- **Portable** — Move tokens between design tools, code editors, and build systems
+- **Self-documenting** — Built-in support for descriptions and metadata
+- **Extensible** — Tool-specific features via the `$extensions` property
+- **Interoperable** — Compatible with other DTCG-compliant tools
+
+## Token Structure
+
+Every DTCG token is an object with properties prefixed by `$`. This prefix distinguishes token properties from nested token groups.
+
+```yaml
+color:
+  primary:
+    $type: color
+    $value: "#0066cc"
+    $description: "Primary brand color used for CTAs and links"
+    $extensions:
+      ds:
+        category: brand
+```
+
+### Core Properties
+
+| Property | Required | Description |
+|----------|----------|-------------|
+| `$type` | Yes* | Declares the token type (e.g., `color`, `dimension`, `typography`) |
+| `$value` | Yes | The token's value, format depends on `$type` |
+| `$description` | No | Human-readable description for documentation |
+| `$extensions` | No | Vendor-specific extensions (namespaced) |
+
+<Aside>
+  The `$type` property can be inherited from a parent group, so it's not strictly required on every token if the parent declares it.
+</Aside>
+
+## `$type` — Token Type
+
+The `$type` property declares what kind of value a token holds. This enables tools to validate values and generate appropriate output.
+
+### Supported Types
+
+| Type | Description | Example Value |
+|------|-------------|---------------|
+| `color` | Color values in any CSS-compatible format | `"#0066cc"`, `"rgb(0, 102, 204)"` |
+| `dimension` | Size values with units | `{ value: 16, unit: "px" }` |
+| `fontFamily` | Font stack | `["Inter", "system-ui", "sans-serif"]` |
+| `fontWeight` | Font weight | `400`, `"bold"` |
+| `number` | Unitless number | `1.5`, `0.8` |
+| `duration` | Time values | `{ value: 200, unit: "ms" }` |
+| `cubicBezier` | Easing functions | `[0.4, 0, 0.2, 1]` |
+| `typography` | Composite typography token | See [Typography Tokens](/tokens/typography/) |
+
+### Type Inheritance
+
+Groups can declare a `$type` that applies to all tokens within:
+
+```yaml
+color:
+  $type: color  # All tokens in this group inherit type: color
+  primary:
+    $value: "#0066cc"
+  secondary:
+    $value: "#6c757d"
+  accent:
+    $value: "#ff6b35"
+```
+
+## `$value` — Token Value
+
+The `$value` property contains the actual token value. The format depends on the token's `$type`.
+
+### Simple Values
+
+```yaml
+# Color
+primary:
+  $type: color
+  $value: "#0066cc"
+
+# Number
+scale-ratio:
+  $type: number
+  $value: 1.250
+
+# Font family
+sans:
+  $type: fontFamily
+  $value: ["Inter", "system-ui", "sans-serif"]
+```
+
+### Composite Values
+
+Some token types use object values with multiple properties:
+
+```yaml
+# Dimension
+spacing-md:
+  $type: dimension
+  $value:
+    value: 16
+    unit: px
+
+# Typography
+heading:
+  $type: typography
+  $value:
+    fontFamily: "{font.family.sans}"
+    fontSize: "2rem"
+    fontWeight: 700
+    lineHeight: 1.2
+```
+
+### Token References (Aliases)
+
+Use curly braces `{}` to reference other tokens. References are resolved during compilation:
+
+```yaml
+color:
+  blue-500:
+    $type: color
+    $value: "#0066cc"
+  
+  primary:
+    $type: color
+    $value: "{color.blue-500}"  # Resolves to #0066cc
+```
+
+## `$description` — Documentation
+
+The `$description` property provides human-readable documentation. Use it to explain when and how to use a token:
+
+```yaml
+spacing:
+  page-gutter:
+    $type: dimension
+    $value:
+      value: 24
+      unit: px
+    $description: "Horizontal padding for page content. Increases to 48px on large viewports via responsive tokens."
+```
+
+Descriptions are included in generated documentation and can be surfaced in design tools.
+
+## `$extensions` — Vendor Extensions
+
+The `$extensions` property allows tools to add custom metadata without conflicting with the core specification. Extensions must be namespaced to prevent collisions.
+
+### Artx Extensions (`ds` Namespace)
+
+Artx uses the `ds` namespace for its extensions:
+
+```yaml
+typography:
+  body:
+    $type: typography
+    $value:
+      fontFamily: "{font.family.sans}"
+      fontWeight: 400
+    $extensions:
+      ds:
+        group: body
+        step: 0
+        responsive:
+          sm: 1
+          md: 1.067
+          xl: 1.133
+        lineHeight:
+          sm: 1.6
+          md: 1.5
+```
+
+### Extension Properties
+
+| Extension | Type | Description |
+|-----------|------|-------------|
+| `ds:group` | `string` | Logical grouping for typography scale |
+| `ds:step` | `number` | Position in modular scale (0 = base) |
+| `ds:responsive` | `object` | Per-breakpoint size multipliers |
+| `ds:lineHeight` | `object` | Per-breakpoint line heights |
+| `ds:category` | `string` | Semantic category for organization |
+
+<Aside type="tip">
+  Extensions are preserved in JSON output, allowing downstream tools to consume Artx-specific metadata.
+</Aside>
+
+## Token Groups
+
+Tokens can be organized into nested groups. Groups are objects that contain other groups or tokens:
+
+```yaml
+color:                    # Top-level group
+  brand:                  # Nested group
+    primary:
+      $type: color
+      $value: "#0066cc"
+    secondary:
+      $type: color
+      $value: "#6c757d"
+  
+  neutral:                # Another nested group
+    gray-100:
+      $type: color
+      $value: "#f8f9fa"
+    gray-900:
+      $type: color
+      $value: "#212529"
+```
+
+Groups can also have `$type` and `$description`:
+
+```yaml
+spacing:
+  $type: dimension
+  $description: "Spacing scale based on 4px grid"
+  
+  xs:
+    $value: { value: 4, unit: px }
+  sm:
+    $value: { value: 8, unit: px }
+  md:
+    $value: { value: 16, unit: px }
+```
+
+## Next Steps
+
+<CardGrid>
+  <LinkCard
+    title="Typography Tokens"
+    description="Learn the typography token format with responsive extensions"
+    href="/tokens/typography/"
+  />
+  <LinkCard
+    title="Modular Scales"
+    description="Define typographic scales with mathematical ratios"
+    href="/tokens/scales/"
+  />
+  <LinkCard
+    title="Breakpoints"
+    description="Configure viewport breakpoints for responsive tokens"
+    href="/tokens/breakpoints/"
+  />
+</CardGrid>

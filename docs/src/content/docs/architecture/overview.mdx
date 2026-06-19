@@ -1,0 +1,144 @@
+---
+title: Architecture Overview
+description: High-level overview of Artx's hexagonal architecture and design principles.
+---
+
+import { Card, CardGrid, Aside } from '@astrojs/starlight/components';
+
+Artx is built using **hexagonal architecture** (also known as ports and adapters), ensuring a clean separation between domain logic and external concerns like I/O, serialization, and file formats.
+
+## Core Design Principles
+
+<CardGrid>
+  <Card title="Pure Domain Core" icon="star">
+    The domain layer contains no I/O operations and no serialization logic. All computation is deterministic and side-effect free.
+  </Card>
+  <Card title="Ports & Adapters" icon="puzzle">
+    External concerns are handled through well-defined port traits, with adapters implementing specific formats and integrations.
+  </Card>
+  <Card title="Deterministic Computation" icon="rocket">
+    Pure functions ensure reproducible builds. The same input always produces the same output.
+  </Card>
+  <Card title="Format Agnostic" icon="document">
+    Source formats (YAML, JSON) and output formats (CSS, SCSS, JS) are pluggable adapters, not core concerns.
+  </Card>
+</CardGrid>
+
+## Architecture Diagram
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                              ADAPTERS (I/O Layer)                           │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                             │
+│  ┌─────────────────────┐                    ┌─────────────────────────────┐ │
+│  │   Source Adapters   │                    │     Render Adapters         │ │
+│  │                     │                    │                             │ │
+│  │  ┌───────────────┐  │                    │  ┌───────────────────────┐  │ │
+│  │  │ artx-source-  │  │                    │  │ artx-render-css       │  │ │
+│  │  │ yaml          │  │                    │  ├───────────────────────┤  │ │
+│  │  └───────────────┘  │                    │  │ artx-render-scss      │  │ │
+│  │                     │                    │  ├───────────────────────┤  │ │
+│  │  (Future: JSON,     │                    │  │ artx-render-js        │  │ │
+│  │   TOML, etc.)       │                    │  ├───────────────────────┤  │ │
+│  │                     │                    │  │ artx-render-json      │  │ │
+│  └─────────┬───────────┘                    │  └───────────────────────┘  │ │
+│            │                                └──────────────▲──────────────┘ │
+│            │ TokenSource                                   │ TokenRenderer  │
+│            │ trait                                         │ trait          │
+├────────────┼───────────────────────────────────────────────┼────────────────┤
+│            ▼                                               │                │
+│  ┌─────────────────────────────────────────────────────────┴──────────────┐ │
+│  │                                                                        │ │
+│  │                          DOMAIN CORE                                   │ │
+│  │                         (artx-core)                                    │ │
+│  │                                                                        │ │
+│  │   ┌──────────────┐  ┌──────────────┐  ┌──────────────┐                 │ │
+│  │   │    Models    │  │ Computation  │  │    Naming    │                 │ │
+│  │   │              │  │              │  │              │                 │ │
+│  │   │ • Token      │  │ • Transform  │  │ • Kebab case │                 │ │
+│  │   │ • TokenSet   │  │ • Resolve    │  │ • Camel case │                 │ │
+│  │   │ • Reference  │  │ • Compute    │  │ • CSS vars   │                 │ │
+│  │   └──────────────┘  └──────────────┘  └──────────────┘                 │ │
+│  │                                                                        │ │
+│  │   ✓ No I/O          ✓ No serde         ✓ Pure functions               │ │
+│  │                                                                        │ │
+│  └────────────────────────────────────────────────────────────────────────┘ │
+│                                                                             │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                              CLI (artx-cli)                                 │
+│                     Orchestrates adapters via clap                          │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+## Data Flow
+
+The architecture follows a unidirectional data flow:
+
+```
+┌──────────────┐     ┌──────────────┐     ┌──────────────┐     ┌──────────────┐
+│  YAML File   │────▶│ TokenSource  │────▶│  artx-core   │────▶│TokenRenderer │
+│  (input)     │     │  (parse)     │     │  (compute)   │     │  (output)    │
+└──────────────┘     └──────────────┘     └──────────────┘     └──────────────┘
+                            │                    │                    │
+                            ▼                    ▼                    ▼
+                       Deserialized        Pure domain           Serialized
+                       into domain         transformations       to target
+                       models              and resolution        format
+```
+
+1. **Source adapters** read and deserialize input files into domain models
+2. **Domain core** processes tokens using pure, deterministic functions
+3. **Render adapters** serialize the processed tokens to output formats
+
+## Why Hexagonal Architecture?
+
+<Aside type="tip">
+Hexagonal architecture makes Artx highly testable, extensible, and maintainable.
+</Aside>
+
+### Testability
+
+The domain core can be tested without any I/O:
+
+```rust
+// Domain logic is pure - easy to test
+let token = Token::new("primary", "#007bff");
+let resolved = resolve_references(&token, &token_set);
+assert_eq!(resolved.value(), "#007bff");
+```
+
+### Extensibility
+
+Adding new input or output formats requires only implementing a trait:
+
+```rust
+// Add a new source format
+impl TokenSource for TomlSource {
+    fn load(&self, path: &Path) -> Result<TokenSet, SourceError> {
+        // Parse TOML into domain models
+    }
+}
+
+// Add a new output format
+impl TokenRenderer for TailwindRenderer {
+    fn render(&self, tokens: &TokenSet) -> Result<String, RenderError> {
+        // Generate Tailwind config
+    }
+}
+```
+
+### Maintainability
+
+Changes to file formats don't affect domain logic, and vice versa. Each concern is isolated in its own crate.
+
+## Next Steps
+
+<CardGrid>
+  <Card title="Hexagonal Architecture" icon="document">
+    Deep dive into [ports and adapters](/architecture/hexagonal/) pattern implementation.
+  </Card>
+  <Card title="Crate Structure" icon="seti:folder">
+    Explore the [complete crate breakdown](/architecture/crates/) with dependencies.
+  </Card>
+</CardGrid>

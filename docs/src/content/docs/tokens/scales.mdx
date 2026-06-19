@@ -1,0 +1,314 @@
+---
+title: Modular Scales
+description: Define typographic scales using mathematical ratios for harmonious, consistent typography across your design system.
+---
+
+import { Card, CardGrid, LinkCard, Aside } from '@astrojs/starlight/components';
+
+A **modular scale** is a sequence of numbers that relate to each other through a consistent ratio. In typography, this creates visual harmony — each size feels proportionally balanced with the others.
+
+## Why Use Modular Scales?
+
+Instead of picking arbitrary font sizes, modular scales provide:
+
+- **Visual harmony** — Sizes relate mathematically, creating cohesion
+- **Systematic decisions** — Choose from predefined steps, not arbitrary values
+- **Predictable scaling** — Easy to add new sizes that fit the system
+- **Cross-platform consistency** — Same ratios work in any unit system
+
+## Scale Definition
+
+Define scales as `number` type tokens:
+
+```yaml
+scale:
+  major-third:
+    $type: number
+    $value: 1.250
+    $description: "Classic typographic ratio — balanced and versatile"
+```
+
+## Common Scale Ratios
+
+These ratios have been used in typography, music, and architecture for centuries:
+
+| Name | Ratio | Description | Best For |
+|------|-------|-------------|----------|
+| Minor Second | 1.067 | Very subtle, barely perceptible | Dense UI, data tables |
+| Major Second | 1.125 | Subtle but noticeable | Technical docs, code |
+| Minor Third | 1.200 | Modest contrast | Body-focused content |
+| **Major Third** | **1.250** | **Classic, balanced** | **General purpose** |
+| Perfect Fourth | 1.333 | Clear hierarchy | Marketing, editorial |
+| Augmented Fourth | 1.414 | √2, geometric | Modern, technical |
+| Perfect Fifth | 1.500 | Strong contrast | Headlines, display |
+| Golden Ratio | 1.618 | φ, nature's proportion | High contrast, artistic |
+
+<Aside type="tip">
+  Start with **Major Third (1.250)** for most projects. It provides clear hierarchy without extreme size jumps.
+</Aside>
+
+## Scale Token Examples
+
+### Basic Scale Definition
+
+```yaml
+scale:
+  minor-second:
+    $type: number
+    $value: 1.067
+    $description: "Subtle scale for dense interfaces"
+  
+  major-second:
+    $type: number
+    $value: 1.125
+    $description: "Gentle scale for technical content"
+  
+  minor-third:
+    $type: number
+    $value: 1.200
+    $description: "Moderate scale for body-focused layouts"
+  
+  major-third:
+    $type: number
+    $value: 1.250
+    $description: "Classic typographic ratio — balanced and versatile"
+  
+  perfect-fourth:
+    $type: number
+    $value: 1.333
+    $description: "Clear hierarchy for marketing content"
+  
+  augmented-fourth:
+    $type: number
+    $value: 1.414
+    $description: "√2 — geometric, modern feel"
+  
+  perfect-fifth:
+    $type: number
+    $value: 1.500
+    $description: "Strong contrast for bold headlines"
+  
+  golden-ratio:
+    $type: number
+    $value: 1.618
+    $description: "φ — maximum contrast, artistic layouts"
+```
+
+### Project Configuration
+
+Set your active scale in the Artx configuration:
+
+```yaml
+# artx.config.yaml
+settings:
+  typography:
+    scale: "{scale.major-third}"
+    baseSize: 16
+    baseSizeUnit: "px"
+```
+
+## How Scales Work
+
+Given a base size and ratio, each step multiplies (or divides) by the ratio:
+
+```
+step -2: base ÷ ratio²
+step -1: base ÷ ratio
+step  0: base           ← Base size
+step  1: base × ratio
+step  2: base × ratio²
+step  3: base × ratio³
+```
+
+### Major Third Scale Example
+
+With base size of 16px and Major Third ratio (1.250):
+
+| Step | Formula | Size | Rounded |
+|------|---------|------|---------|
+| -2 | 16 ÷ 1.250² | 10.24px | 10px |
+| -1 | 16 ÷ 1.250 | 12.8px | 13px |
+| 0 | 16 | 16px | 16px |
+| 1 | 16 × 1.250 | 20px | 20px |
+| 2 | 16 × 1.250² | 25px | 25px |
+| 3 | 16 × 1.250³ | 31.25px | 31px |
+| 4 | 16 × 1.250⁴ | 39.06px | 39px |
+| 5 | 16 × 1.250⁵ | 48.83px | 49px |
+| 6 | 16 × 1.250⁶ | 61.04px | 61px |
+
+## Visual Comparison
+
+Different ratios create different hierarchies. Here's how a typical heading stack varies:
+
+### Minor Third (1.200) — Subtle
+
+| Element | Step | Size |
+|---------|------|------|
+| body | 0 | 16px |
+| h4 | 1 | 19.2px |
+| h3 | 2 | 23px |
+| h2 | 3 | 27.6px |
+| h1 | 4 | 33.2px |
+
+### Major Third (1.250) — Balanced
+
+| Element | Step | Size |
+|---------|------|------|
+| body | 0 | 16px |
+| h4 | 1 | 20px |
+| h3 | 2 | 25px |
+| h2 | 3 | 31.25px |
+| h1 | 4 | 39px |
+
+### Perfect Fourth (1.333) — Pronounced
+
+| Element | Step | Size |
+|---------|------|------|
+| body | 0 | 16px |
+| h4 | 1 | 21.3px |
+| h3 | 2 | 28.4px |
+| h2 | 3 | 37.9px |
+| h1 | 4 | 50.5px |
+
+### Golden Ratio (1.618) — Dramatic
+
+| Element | Step | Size |
+|---------|------|------|
+| body | 0 | 16px |
+| h4 | 1 | 25.9px |
+| h3 | 2 | 41.9px |
+| h2 | 3 | 67.8px |
+| h1 | 4 | 109.7px |
+
+## Choosing a Scale
+
+Consider your content type when selecting a ratio:
+
+### Dense Interfaces (1.067–1.125)
+
+Use smaller ratios for:
+- Data-heavy dashboards
+- Technical documentation
+- Code editors
+- Admin panels
+
+```yaml
+scale:
+  ui:
+    $type: number
+    $value: 1.125
+    $description: "Major Second for dense UI"
+```
+
+### General Content (1.200–1.333)
+
+Use medium ratios for:
+- Marketing websites
+- Blogs and articles
+- Product pages
+- Documentation sites
+
+```yaml
+scale:
+  content:
+    $type: number
+    $value: 1.250
+    $description: "Major Third for balanced content"
+```
+
+### Display & Headlines (1.414–1.618)
+
+Use larger ratios for:
+- Hero sections
+- Landing pages
+- Posters and print
+- Artistic layouts
+
+```yaml
+scale:
+  display:
+    $type: number
+    $value: 1.500
+    $description: "Perfect Fifth for impactful headlines"
+```
+
+## Multiple Scales
+
+Some projects benefit from different scales for different contexts:
+
+```yaml
+scale:
+  # Tight scale for UI components
+  ui:
+    $type: number
+    $value: 1.125
+    $description: "Major Second for compact UI"
+  
+  # Balanced scale for body content
+  body:
+    $type: number
+    $value: 1.200
+    $description: "Minor Third for readable content"
+  
+  # Dramatic scale for marketing
+  display:
+    $type: number
+    $value: 1.414
+    $description: "Augmented Fourth for hero sections"
+
+typography:
+  # UI text uses tight scale
+  label:
+    $extensions:
+      ds:
+        scale: "{scale.ui}"
+        step: 0
+  
+  # Body text uses balanced scale  
+  body:
+    $extensions:
+      ds:
+        scale: "{scale.body}"
+        step: 0
+  
+  # Display uses dramatic scale
+  hero:
+    $extensions:
+      ds:
+        scale: "{scale.display}"
+        step: 2
+```
+
+## Mathematical Foundations
+
+These ratios come from music, geometry, and nature:
+
+| Ratio | Origin |
+|-------|--------|
+| 1.067 | Minor second in music (16:15) |
+| 1.125 | Major second in music (9:8) |
+| 1.200 | Minor third in music (6:5) |
+| 1.250 | Major third in music (5:4) |
+| 1.333 | Perfect fourth in music (4:3) |
+| 1.414 | √2 — diagonal of a square |
+| 1.500 | Perfect fifth in music (3:2) |
+| 1.618 | φ (phi) — golden ratio |
+
+<Aside>
+  The golden ratio (φ) appears throughout nature: nautilus shells, flower petals, galaxy spirals. It's been used in art and architecture for millennia.
+</Aside>
+
+## Next Steps
+
+<CardGrid>
+  <LinkCard
+    title="Typography Tokens"
+    description="Apply scales to typography tokens with responsive features"
+    href="/tokens/typography/"
+  />
+  <LinkCard
+    title="Breakpoints"
+    description="Configure viewport breakpoints for responsive scaling"
+    href="/tokens/breakpoints/"
+  />
+</CardGrid>

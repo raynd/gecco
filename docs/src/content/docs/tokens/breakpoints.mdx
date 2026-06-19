@@ -1,0 +1,406 @@
+---
+title: Breakpoints
+description: Define viewport breakpoints for responsive design tokens using a mobile-first cascade approach.
+---
+
+import { Card, CardGrid, LinkCard, Aside } from '@astrojs/starlight/components';
+
+Breakpoints define the viewport widths where your design adapts. Artx uses a **mobile-first cascade** — styles start at the smallest viewport and progressively enhance for larger screens.
+
+## Basic Structure
+
+Define breakpoints as `dimension` type tokens:
+
+```yaml
+breakpoint:
+  sm:
+    $type: dimension
+    $value:
+      value: 640
+      unit: px
+    $description: "Small viewport — large phones, small tablets"
+  
+  md:
+    $type: dimension
+    $value:
+      value: 768
+      unit: px
+    $description: "Medium viewport — tablets"
+  
+  lg:
+    $type: dimension
+    $value:
+      value: 1024
+      unit: px
+    $description: "Large viewport — laptops, small desktops"
+  
+  xl:
+    $type: dimension
+    $value:
+      value: 1280
+      unit: px
+    $description: "Extra large viewport — desktops"
+  
+  2xl:
+    $type: dimension
+    $value:
+      value: 1536
+      unit: px
+    $description: "2x large viewport — large desktops"
+```
+
+## Token Properties
+
+### `$value` Object
+
+| Property | Type | Required | Description |
+|----------|------|----------|-------------|
+| `value` | `number` | Yes | The breakpoint width |
+| `unit` | `string` | Yes | CSS unit (`px`, `em`, `rem`) |
+
+```yaml
+md:
+  $type: dimension
+  $value:
+    value: 768
+    unit: px
+```
+
+### `$description`
+
+Document what each breakpoint targets:
+
+```yaml
+lg:
+  $type: dimension
+  $value:
+    value: 1024
+    unit: px
+  $description: "Large viewport — laptops and small desktops. Primary desktop experience."
+```
+
+## Mobile-First Cascade
+
+Artx generates CSS using `min-width` media queries. Styles cascade **upward** from smallest to largest:
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│  Base styles (no media query)                                       │
+│  Applied to all viewports                                           │
+├─────────────────────────────────────────────────────────────────────┤
+│  @media (min-width: 640px)   ← sm                                   │
+│  Base + sm overrides                                                │
+├─────────────────────────────────────────────────────────────────────┤
+│  @media (min-width: 768px)   ← md                                   │
+│  Base + sm + md overrides                                           │
+├─────────────────────────────────────────────────────────────────────┤
+│  @media (min-width: 1024px)  ← lg                                   │
+│  Base + sm + md + lg overrides                                      │
+├─────────────────────────────────────────────────────────────────────┤
+│  @media (min-width: 1280px)  ← xl                                   │
+│  Base + sm + md + lg + xl overrides                                 │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+<Aside>
+  With mobile-first, you only need to specify values that **change** at each breakpoint. Unspecified values inherit from smaller breakpoints.
+</Aside>
+
+### Why Mobile-First?
+
+1. **Performance** — Mobile devices load only the styles they need
+2. **Progressive enhancement** — Start simple, add complexity
+3. **Cleaner overrides** — Smaller screens are the baseline
+4. **Future-proof** — New larger screens inherit the largest defined styles
+
+## Viewport Ordering
+
+Breakpoints must be ordered from smallest to largest. Artx validates this ordering and will error if breakpoints are out of sequence.
+
+### ✅ Correct Order
+
+```yaml
+breakpoint:
+  sm:
+    $value: { value: 640, unit: px }
+  md:
+    $value: { value: 768, unit: px }
+  lg:
+    $value: { value: 1024, unit: px }
+  xl:
+    $value: { value: 1280, unit: px }
+```
+
+### ❌ Incorrect Order
+
+```yaml
+breakpoint:
+  lg:
+    $value: { value: 1024, unit: px }
+  sm:
+    $value: { value: 640, unit: px }   # Error: sm must come before lg
+```
+
+## Using Breakpoints in Tokens
+
+Reference breakpoints in responsive typography and other tokens:
+
+### Typography Example
+
+```yaml
+typography:
+  body:
+    $type: typography
+    $value:
+      fontFamily: "{font.family.sans}"
+      fontWeight: 400
+    $extensions:
+      ds:
+        step: 0
+        responsive:
+          sm: 1        # Base size at 640px+
+          md: 1.067    # 6.7% larger at 768px+
+          lg: 1.1      # 10% larger at 1024px+
+          xl: 1.133    # 13.3% larger at 1280px+
+        lineHeight:
+          sm: 1.6
+          md: 1.5
+          lg: 1.5
+```
+
+### Generated CSS
+
+```css
+:root {
+  --typography-body-font-size: 1rem;
+  --typography-body-line-height: 1.6;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --typography-body-font-size: 1rem;
+    --typography-body-line-height: 1.6;
+  }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --typography-body-font-size: 1.067rem;
+    --typography-body-line-height: 1.5;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --typography-body-font-size: 1.1rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --typography-body-font-size: 1.133rem;
+  }
+}
+```
+
+## Common Breakpoint Systems
+
+### Tailwind CSS (Default)
+
+The most widely used system, good for general web projects:
+
+```yaml
+breakpoint:
+  sm:
+    $type: dimension
+    $value: { value: 640, unit: px }
+    $description: "Small — 640px and up"
+  md:
+    $type: dimension
+    $value: { value: 768, unit: px }
+    $description: "Medium — 768px and up"
+  lg:
+    $type: dimension
+    $value: { value: 1024, unit: px }
+    $description: "Large — 1024px and up"
+  xl:
+    $type: dimension
+    $value: { value: 1280, unit: px }
+    $description: "Extra large — 1280px and up"
+  2xl:
+    $type: dimension
+    $value: { value: 1536, unit: px }
+    $description: "2x large — 1536px and up"
+```
+
+### Bootstrap 5
+
+Traditional system with tablet-focused breakpoints:
+
+```yaml
+breakpoint:
+  sm:
+    $type: dimension
+    $value: { value: 576, unit: px }
+    $description: "Small — landscape phones"
+  md:
+    $type: dimension
+    $value: { value: 768, unit: px }
+    $description: "Medium — tablets"
+  lg:
+    $type: dimension
+    $value: { value: 992, unit: px }
+    $description: "Large — desktops"
+  xl:
+    $type: dimension
+    $value: { value: 1200, unit: px }
+    $description: "Extra large — large desktops"
+  xxl:
+    $type: dimension
+    $value: { value: 1400, unit: px }
+    $description: "Extra extra large — larger desktops"
+```
+
+### Content-Focused
+
+Optimized for reading experiences:
+
+```yaml
+breakpoint:
+  sm:
+    $type: dimension
+    $value: { value: 480, unit: px }
+    $description: "Small — phones in landscape"
+  md:
+    $type: dimension
+    $value: { value: 720, unit: px }
+    $description: "Medium — optimal reading width"
+  lg:
+    $type: dimension
+    $value: { value: 960, unit: px }
+    $description: "Large — comfortable desktop"
+  xl:
+    $type: dimension
+    $value: { value: 1200, unit: px }
+    $description: "Extra large — wide desktop"
+```
+
+### Minimal (3 Breakpoints)
+
+Simpler system for less complex projects:
+
+```yaml
+breakpoint:
+  tablet:
+    $type: dimension
+    $value: { value: 768, unit: px }
+    $description: "Tablet and up"
+  desktop:
+    $type: dimension
+    $value: { value: 1024, unit: px }
+    $description: "Desktop and up"
+  wide:
+    $type: dimension
+    $value: { value: 1440, unit: px }
+    $description: "Wide desktop"
+```
+
+## Device Reference
+
+Use this table when deciding on breakpoint values:
+
+| Device Type | Typical Width | Suggested Breakpoint |
+|-------------|---------------|----------------------|
+| Small phones | 320–375px | Base (no breakpoint) |
+| Large phones | 376–480px | — |
+| Phones landscape | 481–640px | `sm: 640px` |
+| Small tablets | 641–768px | `md: 768px` |
+| Tablets / iPad | 769–1024px | `lg: 1024px` |
+| Laptops | 1025–1280px | `xl: 1280px` |
+| Desktops | 1281–1536px | `2xl: 1536px` |
+| Large monitors | 1537px+ | — |
+
+<Aside type="tip">
+  Don't try to hit exact device sizes. Breakpoints should be based on where your **content** needs to reflow, not on specific devices.
+</Aside>
+
+## Em-Based Breakpoints
+
+Some teams prefer `em` units for breakpoints to respect user font size preferences:
+
+```yaml
+breakpoint:
+  sm:
+    $type: dimension
+    $value:
+      value: 40
+      unit: em
+    $description: "40em ≈ 640px at default font size"
+  md:
+    $type: dimension
+    $value:
+      value: 48
+      unit: em
+    $description: "48em ≈ 768px at default font size"
+  lg:
+    $type: dimension
+    $value:
+      value: 64
+      unit: em
+    $description: "64em ≈ 1024px at default font size"
+```
+
+### Conversion Reference
+
+At default 16px font size:
+
+| Pixels | Ems | Rems |
+|--------|-----|------|
+| 640px | 40em | 40rem |
+| 768px | 48em | 48rem |
+| 1024px | 64em | 64rem |
+| 1280px | 80em | 80rem |
+| 1536px | 96em | 96rem |
+
+## Best Practices
+
+### 1. Start with Standard Breakpoints
+
+Use Tailwind or Bootstrap breakpoints unless you have specific requirements. They're battle-tested and familiar to most developers.
+
+### 2. Use Consistent Naming
+
+Pick a naming scheme and stick with it:
+
+| Scheme | Example |
+|--------|---------|
+| Size abbreviations | `sm`, `md`, `lg`, `xl`, `2xl` |
+| T-shirt sizes | `xs`, `s`, `m`, `l`, `xl`, `xxl` |
+| Device names | `phone`, `tablet`, `laptop`, `desktop` |
+| Semantic | `compact`, `comfortable`, `spacious` |
+
+### 3. Document Purpose, Not Just Size
+
+```yaml
+lg:
+  $description: "Large viewport — primary desktop experience. Two-column layouts, full navigation."
+```
+
+### 4. Test Content, Not Devices
+
+Design your breakpoints around where your content naturally needs to reflow, not around specific device sizes.
+
+## Next Steps
+
+<CardGrid>
+  <LinkCard
+    title="Typography Tokens"
+    description="Use breakpoints in responsive typography"
+    href="/tokens/typography/"
+  />
+  <LinkCard
+    title="DTCG Specification"
+    description="Learn the foundation of Artx token format"
+    href="/tokens/dtcg/"
+  />
+</CardGrid>

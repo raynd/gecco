@@ -1,0 +1,284 @@
+---
+title: Testing Guide
+description: How to write and run tests for Artx.
+---
+
+import { Tabs, TabItem, Aside, Steps } from '@astrojs/starlight/components';
+
+This guide covers testing practices for the Artx project, focusing on the Rust codebase.
+
+## Running Tests
+
+### All Tests
+
+Run the complete test suite from the repository root:
+
+```bash
+pnpm test:cli
+```
+
+Or navigate to the CLI package and use cargo directly:
+
+```bash
+cd packages/artx-cli
+cargo test --all
+```
+
+### Specific Tests
+
+Run a single test by name:
+
+```bash
+cargo test compute_basic_scale
+```
+
+Run tests in a specific crate:
+
+```bash
+cargo test -p artx-core
+cargo test -p artx-render-css
+```
+
+### Test Output
+
+By default, Rust captures test output. To see `println!` statements and other output:
+
+```bash
+cargo test -- --nocapture
+```
+
+To show output only for failing tests:
+
+```bash
+cargo test -- --show-output
+```
+
+## Test Organization
+
+### File Locations
+
+Tests are organized following Rust conventions:
+
+| Test Type | Location | Purpose |
+|-----------|----------|---------|
+| Unit tests | Same file as code | Test individual functions |
+| Integration tests | `tests/` directory | Test public API |
+| Doc tests | Doc comments | Verify examples work |
+
+### Crate Structure
+
+```
+packages/artx-cli/crates/
+├── artx-core/
+│   ├── src/
+│   │   ├── lib.rs
+│   │   ├── token.rs        # Contains #[cfg(test)] mod tests
+│   │   └── typography.rs   # Contains #[cfg(test)] mod tests
+│   └── tests/
+│       └── integration.rs  # Integration tests
+├── artx-render-css/
+│   ├── src/
+│   │   └── lib.rs
+│   └── tests/
+│       └── render_tests.rs
+└── ...
+```
+
+### Naming Conventions
+
+| Convention | Example | Use Case |
+|------------|---------|----------|
+| `test_<function>_<scenario>` | `test_resolve_basic_reference` | Standard unit test |
+| `<feature>_<behavior>` | `compute_basic_scale` | Descriptive behavior test |
+| `should_<expected_behavior>` | `should_reject_circular_refs` | BDD-style test |
+
+## Writing Tests
+
+### Unit Tests
+
+Place unit tests in the same file as the code being tested:
+
+```rust
+// src/typography.rs
+
+pub fn compute_scale(base: f64, ratio: f64, steps: i32) -> f64 {
+    base * ratio.powi(steps)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compute_basic_scale() {
+        let result = compute_scale(16.0, 1.25, 2);
+        assert!((result - 25.0).abs() < 0.001);
+    }
+
+    #[test]
+    fn compute_negative_steps() {
+        let result = compute_scale(16.0, 1.25, -1);
+        assert!((result - 12.8).abs() < 0.001);
+    }
+}
+```
+
+### Integration Tests
+
+Integration tests live in the `tests/` directory and test the public API:
+
+```rust
+// tests/integration.rs
+
+use artx_core::{Token, TokenSet};
+
+#[test]
+fn full_token_resolution_workflow() {
+    let mut set = TokenSet::new();
+    set.add(Token::new("base", "16px"));
+    set.add(Token::new("large", "{base}"));
+
+    let resolved = set.resolve_all().unwrap();
+
+    assert_eq!(resolved.get("large").unwrap().value(), "16px");
+}
+```
+
+### Testing Errors
+
+Use `#[should_panic]` for expected panics, or return `Result` for error testing:
+
+```rust
+#[test]
+fn rejects_circular_reference() {
+    let mut set = TokenSet::new();
+    set.add(Token::new("a", "{b}"));
+    set.add(Token::new("b", "{a}"));
+
+    let result = set.resolve_all();
+
+    assert!(result.is_err());
+    assert!(result
+        .unwrap_err()
+        .to_string()
+        .contains("circular reference"));
+}
+```
+
+### Snapshot Testing
+
+For complex output like rendered CSS, consider using the `insta` crate for snapshot testing:
+
+```rust
+use insta::assert_snapshot;
+
+#[test]
+fn renders_css_variables() {
+    let tokens = create_test_tokens();
+    let css = render_css(&tokens);
+
+    assert_snapshot!(css);
+}
+```
+
+<Aside type="tip">
+  Snapshots are stored in `snapshots/` directories and should be committed to version control.
+</Aside>
+
+## Test Coverage
+
+### Running with Coverage
+
+Use `cargo-llvm-cov` for code coverage:
+
+```bash
+# Install the tool
+cargo install cargo-llvm-cov
+
+# Run with coverage
+cargo llvm-cov --all-features --workspace
+
+# Generate HTML report
+cargo llvm-cov --all-features --workspace --html
+```
+
+### Coverage Guidelines
+
+- Aim for high coverage in `artx-core` (domain logic)
+- Focus on edge cases and error paths
+- Don't chase 100% — prioritize meaningful tests
+
+## Best Practices
+
+<Steps>
+
+1. **Test behavior, not implementation**
+
+   Write tests that verify what the code does, not how it does it. This makes refactoring easier.
+
+2. **Keep tests focused**
+
+   Each test should verify one specific behavior. Multiple assertions are fine if they test the same concept.
+
+3. **Use descriptive names**
+
+   Test names should describe the scenario and expected outcome.
+
+4. **Arrange-Act-Assert**
+
+   Structure tests with clear setup, execution, and verification phases.
+
+5. **Test edge cases**
+
+   Consider empty inputs, boundary values, and error conditions.
+
+</Steps>
+
+## Debugging Tests
+
+### Using println!
+
+Add print statements and run with `--nocapture`:
+
+```rust
+#[test]
+fn debug_token_resolution() {
+    let token = Token::new("test", "{ref}");
+    println!("Token: {:?}", token);
+
+    let resolved = resolve(&token);
+    println!("Resolved: {:?}", resolved);
+
+    assert!(resolved.is_ok());
+}
+```
+
+```bash
+cargo test debug_token_resolution -- --nocapture
+```
+
+### Using a Debugger
+
+For complex issues, use `rust-lldb` or `rust-gdb`:
+
+```bash
+# Build tests in debug mode
+cargo test --no-run
+
+# Find the test binary
+ls target/debug/deps/artx_core-*
+
+# Debug with lldb
+rust-lldb target/debug/deps/artx_core-abc123
+```
+
+## Resources
+
+- [The Rust Programming Language — Testing](https://doc.rust-lang.org/book/ch11-00-testing.html)
+- [Rust By Example — Testing](https://doc.rust-lang.org/rust-by-example/testing.html)
+- [cargo test documentation](https://doc.rust-lang.org/cargo/commands/cargo-test.html)
+
+## Next Steps
+
+- Set up your [Development Environment](/contributing/development/)
+- Review the [Code Conventions](/contributing/conventions/)

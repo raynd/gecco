@@ -1,421 +1,49 @@
-# Artx — Internal Documentation
+# Starlight Starter Kit: Basics
 
-Developer documentation for contributing to Artx.
-
-## Project Structure
+[![Built with Starlight](https://astro.badg.es/v2/built-with-starlight/tiny.svg)](https://starlight.astro.build)
 
 ```
-artx/
-├── packages/
-│   ├── artx-cli/           # Rust CLI (@raynd/artx-cli)
-│   ├── artx-create/        # Project scaffolder (@raynd/artx-create)
-│   └── artx-website/       # Public marketing website (artx.dev)
-├── templates/              # Starter templates
-├── schemas/                # JSON schemas
-├── examples/               # Example integrations (planned)
-└── docs/                   # Internal docs (you are here)
+pnpm create astro@latest -- --template starlight
 ```
 
-## Development
+> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
 
-```sh
-# Install dependencies
-pnpm install
+## 🚀 Project Structure
 
-# Run CLI via cargo (dev mode)
-pnpm cli --help
-pnpm cli init my-project
-pnpm cli build
-pnpm cli validate
-
-# Build CLI (release binary)
-pnpm build:cli
-
-# Run tests
-pnpm test:cli
-
-# Run website locally
-pnpm dev:website
-```
-
-## Architecture
-
-Artx uses **hexagonal architecture** (ports & adapters):
+Inside of your Astro + Starlight project, you'll see the following folders and files:
 
 ```
-┌─────────────────┐     ┌───────────────────┐     ┌──────────────────┐
-│  Source Adapter │────▶│      Domain       │────▶│ Renderer Adapter │
-│  (YAML/Figma)   │     │  (Pure Logic)     │     │ (CSS/SCSS/JS)    │
-└─────────────────┘     └───────────────────┘     └──────────────────┘
+.
+├── public/
+├── src/
+│   ├── assets/
+│   ├── content/
+│   │   └── docs/
+│   └── content.config.ts
+├── astro.config.mjs
+├── package.json
+└── tsconfig.json
 ```
 
-### Crate Structure
+Starlight looks for `.md` or `.mdx` files in the `src/content/docs/` directory. Each file is exposed as a route based on its file name.
 
-| Crate | Purpose |
-|-------|---------|
-| `artx-core` | Domain models, computation, naming (no I/O) |
-| `artx-source-yaml` | YAML source adapter |
-| `artx-render-css` | CSS custom properties renderer |
-| `artx-render-scss` | SCSS variables renderer |
-| `artx-render-js` | ES modules renderer |
-| `artx-render-json` | JSON renderer |
-| `artx-cli` | CLI entry point, wires adapters |
+Images can be added to `src/assets/` and embedded in Markdown with a relative link.
 
-## CLI Commands
+Static assets, like favicons, can be placed in the `public/` directory.
 
-### `artx init`
+## 🧞 Commands
 
-Initialize a new project.
+All commands are run from the root of the project, from a terminal:
 
-```sh
-artx init                     # Current directory
-artx init my-project          # Create in ./my-project
-artx init --template minimal  # Use minimal template
-artx init --prefix acme       # Custom token prefix
-artx init --force             # Overwrite existing files
-artx init --quiet             # Suppress output
-```
+| Command                   | Action                                           |
+| :------------------------ | :----------------------------------------------- |
+| `pnpm install`             | Installs dependencies                            |
+| `pnpm dev`             | Starts local dev server at `localhost:4321`      |
+| `pnpm build`           | Build your production site to `./dist/`          |
+| `pnpm preview`         | Preview your build locally, before deploying     |
+| `pnpm astro ...`       | Run CLI commands like `astro add`, `astro check` |
+| `pnpm astro -- --help` | Get help using the Astro CLI                     |
 
-### `artx build`
+## 👀 Want to learn more?
 
-Generate tokens.
-
-```sh
-artx build                    # Build all domains
-artx build typography         # Build specific domain
-artx build --format css       # Override output format
-artx build --dry-run          # Preview without writing files
-artx build --quiet            # Suppress success messages
-```
-
-### `artx validate`
-
-Validate configuration without generating output.
-
-```sh
-artx validate                 # Validate all domains
-artx validate typography      # Validate specific domain
-artx validate --quiet         # Suppress success messages
-```
-
-### `artx clean`
-
-Remove generated files.
-
-```sh
-artx clean                    # Clean all domains
-artx clean typography         # Clean specific domain
-artx clean --quiet            # Suppress success messages
-```
-
-## Configuration
-
-### `artx.config.yaml`
-
-```yaml
-settings:
-  prefix: "ds"                    # Token prefix
-
-domains:
-  typography:
-    source:
-      type: yaml                  # Source type (yaml, figma)
-      config: ./tokens/typography.yaml
-      scales: ./tokens/scales.yaml
-      breakpoints: ./tokens/breakpoints.yaml
-    output:
-      directory: ./build/typography
-      filename: tokens
-      formats: [css, scss, js, json]
-    naming:
-      static: "{prefix}-type-{name}-{property}-{viewport}"
-      working: "{prefix}-type-{name}-{property}"
-    subject: type
-```
-
-## DTCG Token Format
-
-Tokens follow the [W3C Design Tokens Community Group](https://www.designtokens.org/) specification.
-
-### Typography Token
-
-```yaml
-typography:
-  body:
-    $type: typography
-    $description: "Base body text"
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 400
-    $extensions:
-      ds:
-        group: body
-        step: 0                   # Position in modular scale
-        responsive:               # Per-viewport multipliers
-          sm: 1
-          md: 1.067
-          xl: 1.133
-        lineHeight:               # Per-viewport line heights
-          sm: 1.6
-```
-
-### Scale Token
-
-```yaml
-scale:
-  major-third:
-    $type: number
-    $value: 1.250
-    $description: "Classic typographic ratio"
-```
-
-### Breakpoint Token
-
-```yaml
-breakpoint:
-  sm:
-    $type: dimension
-    $value:
-      value: 640
-      unit: px
-    $description: "Small viewport"
-```
-
-## Typography Computation
-
-```
-fontSize[viewport] = base × scale^step × responsive[viewport]
-```
-
-- **base**: Base font size at step 0 (e.g., `1rem`)
-- **scale**: Modular ratio (e.g., `1.25` for major-third)
-- **step**: Position in scale (negative = smaller, positive = larger)
-- **responsive**: Per-viewport multiplier
-
-### Example
-
-```
-base = 1rem
-scale = 1.25 (major-third)
-step = 2 (heading)
-responsive[xl] = 1.3
-
-fontSize = 1 × 1.25² × 1.3 = 2.03rem
-```
-
-## Token Naming
-
-Configurable patterns with placeholders:
-
-| Placeholder | Description | Example |
-|-------------|-------------|---------|
-| `{prefix}` | Global namespace | `ds` |
-| `{subject}` | Token domain | `type` |
-| `{group}` | Semantic group | `heading` |
-| `{name}` | Token name | `body` |
-| `{property}` | CSS property | `font-size` |
-| `{viewport}` | Breakpoint | `sm` |
-
-### Output Patterns
-
-- **Static**: `{prefix}-{subject}-{name}-{property}-{viewport}` → `ds-type-body-font-size-sm`
-- **Working**: `{prefix}-{subject}-{name}-{property}` → `ds-type-body-font-size`
-
-## Output Formats
-
-### CSS
-
-```css
-:root {
-  --ds-type-body-font-size-sm: 1rem;
-  --ds-type-body-font-size-md: 1.067rem;
-}
-
-:root {
-  --ds-type-body-font-size: var(--ds-type-body-font-size-sm);
-}
-
-@media (min-width: 768px) {
-  :root {
-    --ds-type-body-font-size: var(--ds-type-body-font-size-md);
-  }
-}
-```
-
-### SCSS
-
-```scss
-$ds-type-body-font-size-sm: 1rem;
-$ds-type-body-font-size-md: 1.067rem;
-```
-
-### JavaScript
-
-```js
-export const dsTypeBodyFontSizeSm = '1rem';
-export const dsTypeBodyFontSizeMd = '1.067rem';
-```
-
-### JSON
-
-```json
-{
-  "ds-type-body-font-size-sm": "1rem",
-  "ds-type-body-font-size-md": "1.067rem"
-}
-```
-
-## Modular Scales
-
-| Scale | Ratio | Use Case |
-|-------|-------|----------|
-| Minor Second | 1.067 | Subtle, dense UI |
-| Major Second | 1.125 | Body-heavy layouts |
-| Minor Third | 1.200 | Balanced, versatile |
-| Major Third | 1.250 | Classic typographic ratio |
-| Perfect Fourth | 1.333 | Editorial, strong contrast |
-| Augmented Fourth | 1.414 | Dramatic (√2) |
-| Perfect Fifth | 1.500 | Bold contrast |
-| Golden Ratio | 1.618 | Classical proportions (φ) |
-
-## Mobile-First Cascade
-
-Missing viewport values inherit from the previous viewport:
-
-```yaml
-responsive:
-  sm: 1.0
-  xl: 1.5
-# Result: sm=1.0, md=1.0, lg=1.0, xl=1.5, 2xl=1.5
-```
-
-## Scripts Reference
-
-| Script | Description |
-|--------|-------------|
-| `pnpm cli <args>` | Run CLI via cargo (dev mode) |
-| `pnpm dev:website` | Start website dev server |
-| `pnpm build` | Build all packages |
-| `pnpm build:cli` | Build Rust CLI (release) |
-| `pnpm build:create` | Build scaffolder |
-| `pnpm build:website` | Build website |
-| `pnpm test` | Run all tests |
-| `pnpm test:cli` | Run Rust tests |
-| `pnpm lint` | Lint with Biome |
-| `pnpm lint:fix` | Lint and auto-fix |
-| `pnpm format` | Format code |
-| `pnpm sort-pkg` | Sort package.json files |
-| `pnpm clean` | Remove build artifacts |
-
-## Code Conventions
-
-### Rust
-
-- Domain code has no I/O or serde
-- Adapters implement port traits
-- Use `anyhow` for CLI errors, `thiserror` for domain errors
-- 4-space indentation
-
-### TypeScript
-
-- Strict mode enabled
-- ES modules
-- 2-space indentation
-
-## Pre-commit Hooks
-
-The project uses **husky** + **lint-staged** + **commitlint** for pre-commit checks:
-
-- **lint-staged**: Runs Biome on staged `.ts`, `.js`, `.json` files
-- **commitlint**: Enforces [Conventional Commits](https://www.conventionalcommits.org/)
-
-### Commit Message Format
-
-```
-<type>: <description>
-
-# Examples:
-feat: add color domain support
-fix: correct viewport cascade order
-ci: update GitHub Actions to Node.js 24
-docs: update installation instructions
-```
-
-Valid types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
-
-## Publishing
-
-Packages are published to **GitHub Packages** (not npm):
-
-| Package | Registry |
-|---------|----------|
-| `@raynd/artx-cli` | `npm.pkg.github.com` |
-| `@raynd/artx-create` | `npm.pkg.github.com` |
-
-### Current Version
-
-`0.1.6`
-
-### Consuming Packages
-
-Users need a `.npmrc` file with GitHub Packages auth:
-
-```
-@raynd:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=<PAT_WITH_READ_PACKAGES_SCOPE>
-```
-
-### Creating a Release
-
-```sh
-# Bump version in both package.json files
-# packages/artx-cli/package.json
-# packages/artx-create/package.json
-
-# Commit and tag
-git add -A
-git commit -m "chore: bump version to 0.1.7"
-git tag v0.1.7
-git push && git push --tags
-```
-
-The `release.yml` workflow will:
-1. Build binaries for all 5 platforms
-2. Create GitHub release with binaries
-3. Publish `@raynd/artx-cli` to GitHub Packages
-4. Publish `@raynd/artx-create` to GitHub Packages
-
-## CI/CD
-
-### On push/PR to main (`ci.yml`)
-
-1. Test Rust CLI (`cargo test --all`)
-2. Build TypeScript packages
-3. Lint with Biome
-
-### On tag `v*` (`release.yml`)
-
-1. Build binaries for all platforms (macOS x64/arm64, Linux x64/arm64, Windows x64)
-2. Create GitHub release with binaries
-3. Publish `@raynd/artx-cli` to GitHub Packages
-4. Publish `@raynd/artx-create` to GitHub Packages
-
-### GitHub Actions Versions
-
-All actions use Node.js 24 compatible versions:
-- `actions/checkout@v5`
-- `actions/setup-node@v5`
-- `actions/cache@v5`
-- `actions/upload-artifact@v6`
-- `actions/download-artifact@v7`
-- `pnpm/action-setup@v6`
-- `softprops/action-gh-release@v3`
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make changes with tests
-4. Run `pnpm test:cli` and `pnpm lint`
-5. Commit with conventional commit message (enforced by commitlint)
-6. Submit a pull request
+Check out [Starlight’s docs](https://starlight.astro.build/), read [the Astro documentation](https://docs.astro.build), or jump into the [Astro Discord server](https://astro.build/chat).
