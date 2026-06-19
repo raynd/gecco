@@ -12,7 +12,7 @@
   --sl-color-black: #0f172a;
 }
 
-:root[data-theme='dark'] {
+:root[data-theme="dark"] {
   --sl-color-accent-low: #312e81;
   --sl-color-accent: #818cf8;
   --sl-color-accent-high: #c7d2fe;

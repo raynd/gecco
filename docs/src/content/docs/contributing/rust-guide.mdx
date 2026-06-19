@@ -1,0 +1,416 @@
+---
+title: Rust Guide for Beginners
+description: Essential Rust concepts used throughout the Artx codebase, explained for developers new to Rust.
+---
+
+import { Aside, Tabs, TabItem, Card, CardGrid } from '@astrojs/starlight/components';
+
+This guide explains Rust concepts that appear throughout the Artx codebase. If you're coming from JavaScript, Python, or another language, this will help you understand the patterns you'll encounter.
+
+## Option and Result
+
+Rust doesn't have `null` or exceptions. Instead, it uses `Option<T>` for values that might not exist, and `Result<T, E>` for operations that might fail.
+
+### Option&lt;T&gt;
+
+`Option` represents an optional value — either `Some(value)` or `None`.
+
+```rust
+// In JavaScript: const value = map.get("key"); // undefined if missing
+// In Rust:
+let value: Option<&f64> = map.get("key"); // None if missing
+
+// Common patterns in Artx:
+let multiplier = responsive
+    .get(viewport)           // Returns Option<&f64>
+    .copied()                // Converts Option<&f64> to Option<f64>
+    .unwrap_or(1.0);         // Returns f64, using 1.0 if None
+```
+
+### Result&lt;T, E&gt;
+
+`Result` represents success (`Ok(value)`) or failure (`Err(error)`).
+
+```rust
+// Reading a file can fail:
+fn read_config(path: &Path) -> Result<String, std::io::Error> {
+    std::fs::read_to_string(path)
+}
+
+// Using the result:
+match read_config(&path) {
+    Ok(contents) => println!("Got: {}", contents),
+    Err(e) => eprintln!("Failed: {}", e),
+}
+```
+
+### The ? Operator
+
+The `?` operator propagates errors automatically. It's syntactic sugar for early return on error.
+
+<Tabs>
+  <TabItem label="With ?">
+```rust
+fn load_config(path: &Path) -> Result<Config, Error> {
+    let contents = fs::read_to_string(path)?;  // Returns early if Err
+    let config = parse_yaml(&contents)?;       // Returns early if Err
+    Ok(config)
+}
+```
+  </TabItem>
+  <TabItem label="Without ?">
+```rust
+fn load_config(path: &Path) -> Result<Config, Error> {
+    let contents = match fs::read_to_string(path) {
+        Ok(c) => c,
+        Err(e) => return Err(e.into()),
+    };
+    let config = match parse_yaml(&contents) {
+        Ok(c) => c,
+        Err(e) => return Err(e.into()),
+    };
+    Ok(config)
+}
+```
+  </TabItem>
+</Tabs>
+
+<Aside type="tip">
+The `?` operator only works in functions that return `Result` or `Option`. You'll see it throughout the Artx codebase.
+</Aside>
+
+---
+
+## HashMap
+
+Rust's `HashMap` is similar to JavaScript's `Map` or Python's `dict`.
+
+```rust
+use std::collections::HashMap;
+
+// Creating a HashMap
+let mut responsive: HashMap<String, f64> = HashMap::new();
+responsive.insert("mobile".to_string(), 0.8);
+responsive.insert("desktop".to_string(), 1.0);
+
+// Or using From trait (common in Artx):
+let responsive = HashMap::from([
+    ("mobile".to_string(), 0.8),
+    ("desktop".to_string(), 1.0),
+]);
+
+// Accessing values
+let value = responsive.get("mobile");  // Returns Option<&f64>
+
+// Iterating
+for (viewport, multiplier) in &responsive {
+    println!("{}: {}", viewport, multiplier);
+}
+```
+
+### Common HashMap Patterns in Artx
+
+```rust
+// Get with default value
+let multiplier = responsive.get(viewport).copied().unwrap_or(1.0);
+
+// Check if key exists
+if responsive.contains_key("tablet") {
+    // ...
+}
+
+// Get or insert default
+let entry = by_name.entry(token.name.as_str()).or_default();
+entry.push(token);
+```
+
+---
+
+## Ownership and Borrowing
+
+Rust's core feature is ownership — each value has exactly one owner, and the value is dropped when the owner goes out of scope.
+
+### References: &T and &mut T
+
+Instead of copying data, you can borrow it:
+
+```rust
+fn compute_length(s: &String) -> usize {  // Borrows s, doesn't take ownership
+    s.len()
+}
+
+let name = String::from("heading-xl");
+let len = compute_length(&name);  // Pass a reference
+println!("{}", name);  // name is still valid here!
+```
+
+### &str vs String
+
+| Type | What It Is | When to Use |
+|------|------------|-------------|
+| `String` | Owned, heap-allocated text | When you need to own/modify the string |
+| `&str` | Borrowed reference to text | When you just need to read the string |
+
+```rust
+// String literals are &str
+let s: &str = "hello";
+
+// Converting
+let owned: String = s.to_string();  // &str → String
+let borrowed: &str = &owned;        // String → &str
+```
+
+In Artx, you'll often see `&str` in function parameters (for efficiency) and `String` in struct fields (for ownership):
+
+```rust
+pub struct ComputedToken {
+    pub name: String,       // Owned - the struct owns this data
+    pub viewport: String,   // Owned
+}
+
+pub struct NamingContext<'a> {
+    pub prefix: &'a str,    // Borrowed - avoids copying
+    pub name: &'a str,      // Borrowed
+}
+```
+
+### Lifetimes
+
+The `'a` in `NamingContext<'a>` is a lifetime parameter. It tells Rust how long the borrowed references are valid:
+
+```rust
+pub struct NamingContext<'a> {
+    pub prefix: &'a str,  // Must live at least as long as 'a
+}
+
+// Usage:
+let prefix = String::from("ds");
+let ctx = NamingContext {
+    prefix: &prefix,  // Borrows from prefix
+};
+// ctx can only be used while prefix is still valid
+```
+
+<Aside>
+You don't need to deeply understand lifetimes to work with Artx. Just know that `'a` annotations help Rust verify references stay valid.
+</Aside>
+
+---
+
+## Traits
+
+Traits are Rust's version of interfaces. They define shared behavior.
+
+```rust
+// Defining a trait (from artx-core)
+pub trait TokenRenderer {
+    fn render(
+        &self,
+        tokens: &[ComputedToken],
+        naming: &TokenNaming,
+        context: &RenderContext,
+    ) -> Result<String>;
+    
+    fn extension(&self) -> &str;
+    fn output_subdir(&self) -> &str;
+}
+
+// Implementing the trait (from artx-render-css)
+pub struct CssRenderer;
+
+impl TokenRenderer for CssRenderer {
+    fn render(&self, tokens: &[ComputedToken], ...) -> Result<String> {
+        // CSS-specific implementation
+    }
+    
+    fn extension(&self) -> &str {
+        "css"
+    }
+    
+    fn output_subdir(&self) -> &str {
+        "css"
+    }
+}
+```
+
+### Dynamic Dispatch with Box&lt;dyn Trait&gt;
+
+When you don't know which concrete type you'll have at compile time, use `Box<dyn Trait>`:
+
+```rust
+// Returns different renderers based on format
+fn select_renderer(format: &OutputFormat) -> Box<dyn TokenRenderer> {
+    match format {
+        OutputFormat::Css => Box::new(CssRenderer),
+        OutputFormat::Scss => Box::new(ScssRenderer),
+        OutputFormat::Js => Box::new(JsRenderer),
+        OutputFormat::Json => Box::new(JsonRenderer),
+    }
+}
+
+// All renderers are used uniformly:
+let renderer = select_renderer(&format);
+let output = renderer.render(&tokens, &naming, &context)?;
+```
+
+---
+
+## Derive Macros
+
+`#[derive(...)]` automatically implements common traits:
+
+```rust
+#[derive(Debug, Clone)]
+pub struct TypeDefinition {
+    pub name: String,
+    pub step: i32,
+}
+
+// Debug: enables {:?} formatting
+println!("{:?}", type_def);
+
+// Clone: enables .clone() to copy the value
+let copy = type_def.clone();
+```
+
+### Common Derives in Artx
+
+| Derive | What It Does | Where Used |
+|--------|--------------|------------|
+| `Debug` | Enables `{:?}` formatting for debugging | All models |
+| `Clone` | Enables `.clone()` to copy values | All models |
+| `Deserialize` | Enables parsing from YAML/JSON (serde) | YAML models |
+| `PartialEq, Eq` | Enables `==` comparison | Enums |
+| `Copy` | Enables implicit copying (no `.clone()`) | Simple enums |
+
+---
+
+## Serde for Serialization
+
+The `serde` crate handles serialization/deserialization. You'll see it in the YAML adapter:
+
+```rust
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+pub struct BreakpointToken {
+    #[serde(rename = "$type")]      // YAML key is "$type", Rust field is "token_type"
+    pub token_type: Option<String>,
+    
+    #[serde(rename = "$value")]
+    pub value: DimensionValue,
+}
+```
+
+### Common Serde Attributes
+
+| Attribute | Purpose | Example |
+|-----------|---------|---------|
+| `#[serde(rename = "...")]` | Map YAML key to different field name | `$type` → `token_type` |
+| `#[serde(flatten)]` | Merge nested fields into current struct | Capture dynamic keys |
+| `#[serde(untagged)]` | Enum variants without type tag | `DimensionValue` |
+| `#[serde(default)]` | Use `Default::default()` if missing | Optional fields |
+
+---
+
+## Error Handling with anyhow and thiserror
+
+Artx uses two complementary crates for errors:
+
+### thiserror — For Library Errors
+
+Creates custom error types with nice messages:
+
+```rust
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum DomainError {
+    #[error("Empty type list — nothing to compute")]
+    EmptyTypeList,
+    
+    #[error("Computation failed: {0}")]
+    ComputeError(String),
+}
+```
+
+### anyhow — For Application Errors
+
+Wraps any error with context. Used in the CLI:
+
+```rust
+use anyhow::{Context, Result, bail};
+
+fn load_file(path: &Path) -> Result<String> {
+    // Add context to errors
+    let contents = fs::read_to_string(path)
+        .with_context(|| format!("Failed to read: {}", path.display()))?;
+    
+    // Early return with error message
+    if contents.is_empty() {
+        bail!("File is empty: {}", path.display());
+    }
+    
+    Ok(contents)
+}
+```
+
+<Aside type="tip">
+**Rule of thumb:** Use `thiserror` in library crates (`artx-core`) for typed errors. Use `anyhow` in application code (`artx-cli`) for convenient error handling.
+</Aside>
+
+---
+
+## Iterators
+
+Rust iterators are lazy and chainable, similar to JavaScript's array methods:
+
+```rust
+// JavaScript:
+// const names = tokens.filter(t => t.group === "body").map(t => t.name);
+
+// Rust:
+let names: Vec<String> = tokens
+    .iter()                           // Create iterator
+    .filter(|t| t.group == "body")    // Filter
+    .map(|t| t.name.clone())          // Transform
+    .collect();                       // Collect into Vec
+```
+
+### Common Iterator Methods in Artx
+
+```rust
+// filter_map: filter + map in one
+let values: Vec<u32> = breakpoints
+    .iter()
+    .filter_map(|(vp, value)| parse_px(value))  // Returns Option<u32>
+    .collect();
+
+// sort_by_key: sort with a key function
+viewport_order.sort_by_key(|(_, px)| *px);
+
+// find: get first matching element
+let token = tokens.iter().find(|t| t.name == "body");
+
+// any/all: boolean checks
+let has_mobile = viewports.iter().any(|v| v == "mobile");
+```
+
+---
+
+## Further Reading
+
+<CardGrid>
+  <Card title="The Rust Book" icon="open-book">
+    The official Rust learning resource: [doc.rust-lang.org/book](https://doc.rust-lang.org/book/)
+  </Card>
+  <Card title="Rust by Example" icon="puzzle">
+    Learn through annotated examples: [doc.rust-lang.org/rust-by-example](https://doc.rust-lang.org/rust-by-example/)
+  </Card>
+</CardGrid>
+
+## See Also
+
+- [Domain Models](/api/domain-models) — Core data structures
+- [Crate Structure](/architecture/crates) — How the codebase is organized
+- [Domain Errors](/api/domain-errors) — Error handling patterns

@@ -1,31 +1,26 @@
-# @artx/cli
+# @raynd/artx-cli
 
 Artx CLI — Design system token generator.
 
 ## Installation
 
-```bash
-npm install -g @artx/cli
+This package is published to GitHub Packages. Configure `.npmrc` first:
+
+```
+@raynd:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=<YOUR_GITHUB_PAT>
 ```
 
-Or use via npx:
+Then install:
 
 ```bash
-npx @artx/cli init my-project
+pnpm add -D @raynd/artx-cli
 ```
 
-## Quick Start
+Or use `@raynd/artx-create` to scaffold a complete project:
 
 ```bash
-# Create a new project
-artx init my-design-system
-
-# Build tokens
-cd my-design-system
-artx build
-
-# Validate configuration
-artx validate
+pnpm dlx @raynd/artx-create
 ```
 
 ## Commands
@@ -65,8 +60,20 @@ domains:
       directory: ./build/typography
       filename: tokens
       formats: [css, scss, js, json]
+    naming:
+      static: "{prefix}-type-{name}-{property}-{viewport}"
+      working: "{prefix}-type-{name}-{property}"
     subject: type
 ```
+
+## Output
+
+Generates tokens in multiple formats:
+
+- **CSS** — Custom properties with responsive media queries
+- **SCSS** — Variables and mixins
+- **JS** — ES modules
+- **JSON** — Structured data
 
 ## DTCG Compliance
 

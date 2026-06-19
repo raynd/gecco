@@ -25,11 +25,8 @@ export interface TemplateFile {
  */
 async function findTemplatesDir(): Promise<string> {
   const possiblePaths = [
-    // Monorepo templates directory (from dist/templates.js)
     join(__dirname, '..', '..', '..', 'templates'),
-    // Development path
     join(__dirname, '..', 'templates'),
-    // Installed path
     join(__dirname, '..', '..', 'templates'),
   ];
 
@@ -240,7 +237,6 @@ npm-debug.log*
     },
   ];
 
-  // Typography token file - DTCG compliant
   if (isDefault) {
     baseTemplates.push(
       {
@@ -435,7 +431,6 @@ breakpoint:
       },
     );
   } else {
-    // Minimal template - DTCG compliant
     baseTemplates.push({
       sourcePath: 'tokens/typography.yaml',
       outputPath: 'tokens/typography.yaml',

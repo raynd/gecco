@@ -1,16 +1,15 @@
+import starlight from '@astrojs/starlight';
 // @ts-check
 import { defineConfig } from 'astro/config';
-import starlight from '@astrojs/starlight';
 
 // https://astro.build/config
 export default defineConfig({
+  site: 'https://raynd.github.io/artx',
   integrations: [
     starlight({
       title: 'Artx Documentation',
       description: 'Developer documentation for the Artx design token compiler',
-      social: [
-        { icon: 'github', label: 'GitHub', href: 'https://github.com/raynd/artx' },
-      ],
+      social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/raynd/artx' }],
       editLink: {
         baseUrl: 'https://github.com/raynd/artx/edit/main/docs/',
       },
@@ -37,6 +36,7 @@ export default defineConfig({
             { label: 'Domain Models', slug: 'api/domain-models' },
             { label: 'Typography Computation', slug: 'api/typography-computation' },
             { label: 'Token Naming', slug: 'api/token-naming' },
+            { label: 'Domain Errors', slug: 'api/domain-errors' },
             { label: 'Ports & Traits', slug: 'api/ports' },
           ],
         },
@@ -45,6 +45,7 @@ export default defineConfig({
           items: [
             { label: 'Source Adapters', slug: 'adapters/source' },
             { label: 'YAML Source', slug: 'adapters/yaml-source' },
+            { label: 'YAML Models', slug: 'adapters/yaml-models' },
             { label: 'Renderer Adapters', slug: 'adapters/renderer' },
             { label: 'CSS Renderer', slug: 'adapters/css-renderer' },
             { label: 'SCSS Renderer', slug: 'adapters/scss-renderer' },
@@ -58,6 +59,7 @@ export default defineConfig({
             { label: 'Commands', slug: 'cli/commands' },
             { label: 'Configuration', slug: 'cli/configuration' },
             { label: 'Output Formats', slug: 'cli/output-formats' },
+            { label: 'CLI Internals', slug: 'cli/internals' },
           ],
         },
         {
@@ -75,6 +77,7 @@ export default defineConfig({
             { label: 'Development Setup', slug: 'contributing/development' },
             { label: 'Code Conventions', slug: 'contributing/conventions' },
             { label: 'Testing', slug: 'contributing/testing' },
+            { label: 'Rust Guide', slug: 'contributing/rust-guide' },
           ],
         },
       ],

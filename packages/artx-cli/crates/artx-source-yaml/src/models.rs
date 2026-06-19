@@ -153,6 +153,7 @@ impl DimensionValue {
     }
 
     /// Parses the dimension and returns (value, unit)
+    #[allow(dead_code)] // Used in tests; will be needed for future domains
     pub fn parse(&self) -> Option<(f64, String)> {
         match self {
             DimensionValue::Object(obj) => Some((obj.value, obj.unit.clone())),

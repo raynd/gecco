@@ -100,10 +100,6 @@ struct RawLegacyTypo {
     naming: Option<RawNaming>,
 }
 
-// ============================================================================
-// Resolved Configuration Types
-// ============================================================================
-
 /// Fully resolved configuration with absolute paths.
 #[derive(Debug, Clone)]
 pub struct Config {
@@ -159,10 +155,6 @@ pub struct NamingConfig {
     pub static_pattern: Option<String>,
     pub working_pattern: Option<String>,
 }
-
-// ============================================================================
-// Loading
-// ============================================================================
 
 /// Locates and loads the configuration file.
 ///

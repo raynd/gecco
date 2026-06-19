@@ -546,8 +546,8 @@ Valid types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`
 - Renderers: CSS, SCSS, JS, JSON
 - Multi-domain config format
 - CLI: init, build, validate, clean
-- DTCG-compliant YAML format
-- JSON schemas
+- DTCG-compliant YAML format (W3C Design Tokens Community Group spec 2025.10)
+- JSON schemas for config validation
 - Starter templates (default, minimal)
 - Scaffolder (artx-create)
 - Website with:
@@ -562,9 +562,18 @@ Valid types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`
 - CI/CD (GitHub Actions) - all Node.js 24 compatible
 - Pre-commit hooks (husky + lint-staged + commitlint)
 - GitHub Packages publishing (v0.1.7)
-- Starlight developer documentation (31 pages)
+- Starlight developer documentation (33 pages)
   - Architecture, API, CLI, Token Format, Adapters, Contributing
+  - Rust Guide for Beginners (Option/Result, HashMap, traits, serde, error handling)
+  - Domain Errors documentation
+  - YAML Models documentation (all serde structs explained)
+  - CLI Internals documentation
   - Links to Rust docs and W3C DTCG spec
+- Code audit complete:
+  - No inline comments (doc comments only)
+  - All lint issues fixed
+  - Stale files removed (guides/example.md, reference/example.md, package-lock.json)
+  - READMEs updated with correct package names
 
 ### 🚧 Next Steps
 
@@ -573,13 +582,9 @@ Valid types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`
    - Verify `pnpm install` downloads binary via postinstall
    - Test `pnpm build` generates CSS/SCSS/JS/JSON
 
-2. **Clean up Starlight docs**:
-   - Remove example pages: `docs/src/content/docs/guides/example.md`, `reference/example.md`
-   - Add `site` URL to `docs/astro.config.mjs` for sitemap
+2. **Create examples**: React, Tailwind, minimal integrations
 
-3. **Create examples**: React, Tailwind, minimal integrations
-
-4. **Logo redesign**:
+3. **Logo redesign**:
    - Current: Simple CSS gradient text using Inter Bold
    - Needs: Professional typographical logo with gradient
    - Use design tool (Figma, Illustrator) or commission designer

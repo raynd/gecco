@@ -1,0 +1,371 @@
+---
+title: Domain Errors
+description: Typed error conditions for the artx-core domain layer, separate from I/O and infrastructure errors.
+---
+
+import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
+
+The `artx-core` library defines a set of **domain errors** that represent failures during token computation. These errors are intentionally separate from I/O errors (file not found, network failures) and infrastructure errors (serialization, parsing).
+
+## Why Separate Domain Errors?
+
+In artx's [hexagonal architecture](/architecture/hexagonal), the domain core is isolated from external concerns. This separation extends to error handling:
+
+```
+┌────────────────────────────────────────────────────────────────────┐
+│                          ADAPTERS                                  │
+│                                                                    │
+│   SourceError          RenderError          IoError                │
+│   (file paths,         (serialization,      (network,              │
+│    parse failures)      format issues)       file system)          │
+└────────────────────────────────────┬───────────────────────────────┘
+                                     │
+                                     │  Adapters catch domain errors
+                                     │  and convert to external errors
+                                     │
+                                     ▼
+┌────────────────────────────────────────────────────────────────────┐
+│                        DOMAIN CORE                                 │
+│                                                                    │
+│                      DomainError                                   │
+│                  (EmptyTypeList,                                   │
+│                   ComputeError)                                    │
+│                                                                    │
+│   Pure business logic errors — no paths, no HTTP codes             │
+└────────────────────────────────────────────────────────────────────┘
+```
+
+<Aside type="tip">
+Domain errors describe *what went wrong* in business terms, not *where* or *how* it happened in the infrastructure. This makes the domain logic reusable across different adapters and easier to test.
+</Aside>
+
+---
+
+## The DomainError Enum
+
+The `DomainError` enum is defined in `artx-core/src/domain/errors.rs`:
+
+```rust
+//! Domain errors — typed error conditions.
+
+/// Domain-specific error conditions.
+#[derive(Debug, thiserror::Error)]
+pub enum DomainError {
+    /// No tokens were provided for computation.
+    #[error("Empty type list — nothing to compute")]
+    EmptyTypeList,
+
+    /// A computation step failed.
+    #[error("Domain computation failed: {0}")]
+    ComputeError(String),
+}
+```
+
+---
+
+## Error Variants
+
+### EmptyTypeList
+
+Occurs when the typography computation is called with no type definitions.
+
+```rust
+use artx_core::domain::errors::DomainError;
+use artx_core::domain::models::TypographyInput;
+
+fn compute_typography(input: &TypographyInput) -> Result<Vec<ComputedToken>, DomainError> {
+    // Guard against empty input
+    if input.types.is_empty() {
+        return Err(DomainError::EmptyTypeList);
+    }
+    
+    // ... proceed with computation
+}
+```
+
+**When this error occurs:**
+- A YAML/JSON source file has an empty `types` array
+- User misconfigured their token definitions
+- Programmatic usage passed an empty collection
+
+<Aside>
+This error prevents wasted computation and gives users a clear message about what's wrong, rather than silently producing empty output.
+</Aside>
+
+### ComputeError
+
+A catch-all for computation failures, carrying a descriptive message.
+
+```rust
+use artx_core::domain::errors::DomainError;
+
+fn apply_scale(base: f64, step: i32, scale: f64) -> Result<f64, DomainError> {
+    if scale <= 0.0 {
+        return Err(DomainError::ComputeError(
+            format!("Invalid scale ratio: {} (must be positive)", scale)
+        ));
+    }
+    
+    Ok(base * scale.powi(step))
+}
+```
+
+**When this error occurs:**
+- Invalid scale ratio (zero or negative)
+- Mathematical edge cases (overflow, NaN results)
+- Constraint violations during computation
+
+---
+
+## Understanding thiserror
+
+The `DomainError` enum uses the [`thiserror`](https://docs.rs/thiserror) crate to derive the standard error traits. This is idiomatic Rust for library error types.
+
+### The `#[derive(thiserror::Error)]` Attribute
+
+This derive macro automatically implements:
+- [`std::error::Error`](https://doc.rust-lang.org/std/error/trait.Error.html) — the standard error trait
+- [`std::fmt::Display`](https://doc.rust-lang.org/std/fmt/trait.Display.html) — human-readable formatting
+- [`std::fmt::Debug`](https://doc.rust-lang.org/std/fmt/trait.Debug.html) — debug formatting
+
+Without `thiserror`, you'd write this manually:
+
+<Tabs>
+  <TabItem label="With thiserror">
+```rust
+#[derive(Debug, thiserror::Error)]
+pub enum DomainError {
+    #[error("Empty type list — nothing to compute")]
+    EmptyTypeList,
+
+    #[error("Domain computation failed: {0}")]
+    ComputeError(String),
+}
+```
+  </TabItem>
+  <TabItem label="Without thiserror">
+```rust
+#[derive(Debug)]
+pub enum DomainError {
+    EmptyTypeList,
+    ComputeError(String),
+}
+
+impl std::fmt::Display for DomainError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::EmptyTypeList => {
+                write!(f, "Empty type list — nothing to compute")
+            }
+            Self::ComputeError(msg) => {
+                write!(f, "Domain computation failed: {}", msg)
+            }
+        }
+    }
+}
+
+impl std::error::Error for DomainError {}
+```
+  </TabItem>
+</Tabs>
+
+### The `#[error("...")]` Attribute
+
+This attribute defines the `Display` message for each variant:
+
+| Pattern | Meaning |
+|---------|---------|
+| `#[error("literal text")]` | Static error message |
+| `#[error("{0}")]` | Interpolate the first tuple field |
+| `#[error("{name}")]` | Interpolate a named field |
+| `#[error("prefix: {0}")]` | Combine literal text with interpolation |
+
+---
+
+## Error Propagation
+
+Domain errors flow upward through the call stack until an adapter handles them.
+
+### Example: Token Generation Pipeline
+
+```rust
+use artx_core::domain::errors::DomainError;
+use artx_core::domain::models::{TypographyInput, ComputedToken};
+
+// Domain function that can fail
+fn compute_typography(input: &TypographyInput) -> Result<Vec<ComputedToken>, DomainError> {
+    if input.types.is_empty() {
+        return Err(DomainError::EmptyTypeList);
+    }
+    
+    let mut tokens = Vec::new();
+    
+    for type_def in &input.types {
+        let font_size = compute_font_size(input.scale, type_def.step)?;
+        // ... build token
+    }
+    
+    Ok(tokens)
+}
+
+// Another domain function
+fn compute_font_size(scale: f64, step: i32) -> Result<f64, DomainError> {
+    if scale <= 0.0 {
+        return Err(DomainError::ComputeError(
+            "Scale must be positive".to_string()
+        ));
+    }
+    Ok(1.0 * scale.powi(step))
+}
+```
+
+### Adapter Error Conversion
+
+Adapters convert `DomainError` into their own error types:
+
+```rust
+use std::path::PathBuf;
+
+/// CLI-level error with file context
+#[derive(Debug, thiserror::Error)]
+pub enum CliError {
+    #[error("Failed to read {path}: {source}")]
+    ReadError {
+        path: PathBuf,
+        source: std::io::Error,
+    },
+    
+    #[error("Token generation failed: {0}")]
+    DomainError(#[from] DomainError),
+}
+
+fn run_cli(config_path: PathBuf) -> Result<(), CliError> {
+    let input = load_config(&config_path)?;  // Returns CliError::ReadError
+    let tokens = compute_typography(&input)?; // DomainError auto-converts
+    // ...
+    Ok(())
+}
+```
+
+<Aside type="caution">
+The `#[from]` attribute in thiserror enables automatic conversion via Rust's `From` trait. When you use `?` on a `DomainError`, it automatically converts to `CliError::DomainError`.
+</Aside>
+
+---
+
+## For Rust Beginners
+
+If you're new to Rust, this section explains the foundational concepts used in error handling.
+
+### The Result Type
+
+Rust uses [`Result<T, E>`](https://doc.rust-lang.org/std/result/enum.Result.html) for operations that can fail:
+
+```rust
+pub enum Result<T, E> {
+    Ok(T),   // Success: contains the value
+    Err(E),  // Failure: contains the error
+}
+```
+
+Functions return `Result` when they might fail:
+
+```rust
+fn divide(a: f64, b: f64) -> Result<f64, DomainError> {
+    if b == 0.0 {
+        Err(DomainError::ComputeError("Division by zero".to_string()))
+    } else {
+        Ok(a / b)
+    }
+}
+```
+
+### Handling Results
+
+You can handle `Result` values in several ways:
+
+```rust
+// 1. Pattern matching (explicit)
+match divide(10.0, 2.0) {
+    Ok(value) => println!("Result: {}", value),
+    Err(e) => println!("Error: {}", e),
+}
+
+// 2. if let (when you only care about success)
+if let Ok(value) = divide(10.0, 2.0) {
+    println!("Result: {}", value);
+}
+
+// 3. unwrap (panics on error — avoid in libraries!)
+let value = divide(10.0, 2.0).unwrap();
+
+// 4. unwrap_or (provide a default)
+let value = divide(10.0, 0.0).unwrap_or(0.0);
+
+// 5. The ? operator (propagate errors)
+fn compute() -> Result<f64, DomainError> {
+    let x = divide(10.0, 2.0)?;  // Returns early if Err
+    let y = divide(x, 3.0)?;
+    Ok(y)
+}
+```
+
+### The ? Operator
+
+The `?` operator is syntax sugar for early return on errors:
+
+<Tabs>
+  <TabItem label="With ?">
+```rust
+fn process() -> Result<String, DomainError> {
+    let a = step_one()?;
+    let b = step_two(a)?;
+    let c = step_three(b)?;
+    Ok(c)
+}
+```
+  </TabItem>
+  <TabItem label="Without ?">
+```rust
+fn process() -> Result<String, DomainError> {
+    let a = match step_one() {
+        Ok(val) => val,
+        Err(e) => return Err(e),
+    };
+    let b = match step_two(a) {
+        Ok(val) => val,
+        Err(e) => return Err(e),
+    };
+    let c = match step_three(b) {
+        Ok(val) => val,
+        Err(e) => return Err(e),
+    };
+    Ok(c)
+}
+```
+  </TabItem>
+</Tabs>
+
+<Aside type="tip">
+The `?` operator only works in functions that return `Result` (or `Option`). It automatically converts error types if the `From` trait is implemented.
+</Aside>
+
+### Why Not Exceptions?
+
+Rust doesn't have exceptions. Instead, it uses:
+
+| Mechanism | Use Case |
+|-----------|----------|
+| `Result<T, E>` | Recoverable errors (file not found, invalid input) |
+| `panic!` | Unrecoverable bugs (index out of bounds, assertion failures) |
+
+This makes error handling explicit in the type system — you can see which functions can fail just by looking at their signatures.
+
+---
+
+## See Also
+
+- [Ports](/api/ports) — Traits that handle errors at adapter boundaries
+- [Hexagonal Architecture](/architecture/hexagonal) — Why domain errors are isolated
+- [Domain Models](/api/domain-models) — The data structures errors relate to
+- [thiserror documentation](https://docs.rs/thiserror) — Full crate documentation

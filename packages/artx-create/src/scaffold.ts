@@ -35,7 +35,6 @@ export async function scaffoldProject(options: ProjectOptions): Promise<void> {
   const { projectName, template, tokenPrefix } = options;
   const targetDir = join(process.cwd(), projectName);
 
-  // Check if target directory already exists
   try {
     const stats = await stat(targetDir);
     if (stats.isDirectory()) {
@@ -45,26 +44,21 @@ export async function scaffoldProject(options: ProjectOptions): Promise<void> {
       }
     }
   } catch (error) {
-    // Directory doesn't exist, which is what we want
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
       throw error;
     }
   }
 
-  // Create project directory
   await ensureDir(targetDir);
 
-  // Get template files
   const templateFiles = await getTemplateFiles(template);
 
-  // Create template context
   const context: TemplateContext = {
     projectName,
     tokenPrefix,
     template,
   };
 
-  // Process and write each template file
   for (const file of templateFiles) {
     const content = processTemplate(file, context);
     const targetPath = join(targetDir, file.outputPath);
