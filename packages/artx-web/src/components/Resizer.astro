@@ -1,0 +1,100 @@
+---
+/**
+ * Resizer component
+ *
+ * A draggable divider between panels that allows resizing.
+ * Works horizontally (between columns) or vertically (between rows).
+ */
+
+interface Props {
+  direction?: 'horizontal' | 'vertical';
+  id: string;
+}
+
+const { direction = 'horizontal', id } = Astro.props;
+---
+
+<div
+  class={`resizer resizer-${direction}`}
+  data-resizer={id}
+  data-direction={direction}
+  role="separator"
+  aria-orientation={direction}
+  tabindex="0"
+>
+  <div class="resizer-handle"></div>
+</div>
+
+<style>
+  .resizer {
+    flex-shrink: 0;
+    background: var(--artx-color-border);
+    position: relative;
+    z-index: 10;
+    transition: background 0.15s;
+  }
+
+  .resizer:hover,
+  .resizer:active,
+  .resizer.resizing {
+    background: var(--artx-color-accent);
+  }
+
+  .resizer-horizontal {
+    width: 1px;
+    cursor: col-resize;
+    margin: 0 -2px;
+    padding: 0 2px;
+  }
+
+  .resizer-vertical {
+    height: 1px;
+    cursor: row-resize;
+    margin: -2px 0;
+    padding: 2px 0;
+  }
+
+  .resizer-handle {
+    position: absolute;
+  }
+
+  .resizer-horizontal .resizer-handle {
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 4px;
+    height: 32px;
+    border-radius: 2px;
+    background: var(--artx-color-fg-muted);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .resizer-vertical .resizer-handle {
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 32px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--artx-color-fg-muted);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .resizer:hover .resizer-handle,
+  .resizer:active .resizer-handle,
+  .resizer.resizing .resizer-handle {
+    opacity: 0.5;
+  }
+
+  /* Keyboard focus */
+  .resizer:focus {
+    outline: none;
+    background: var(--artx-color-accent);
+  }
+
+  .resizer:focus .resizer-handle {
+    opacity: 0.5;
+  }
+</style>
