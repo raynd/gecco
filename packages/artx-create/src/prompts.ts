@@ -15,12 +15,17 @@ export interface ProjectOptions {
 }
 
 /**
+ * Valid template types for project scaffolding
+ */
+export const VALID_TEMPLATES: readonly TemplateType[] = ['default', 'minimal'] as const;
+
+/**
  * Validates that a project name follows the required format:
  * - lowercase letters, numbers, and hyphens only
  * - must start with a letter
  * - no spaces or special characters
  */
-function validateProjectName(value: string): string | undefined {
+export function validateProjectName(value: string): string | undefined {
   if (!value || value.trim().length === 0) {
     return 'Project name is required';
   }
@@ -51,7 +56,7 @@ function validateProjectName(value: string): string | undefined {
  * - lowercase letters and hyphens only
  * - must start with a letter
  */
-function validateTokenPrefix(value: string): string | undefined {
+export function validateTokenPrefix(value: string): string | undefined {
   if (!value || value.trim().length === 0) {
     return 'Token prefix is required';
   }
