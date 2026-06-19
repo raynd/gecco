@@ -9,25 +9,44 @@ import DocsLayout from '@/layouts/DocsLayout.astro';
     Get up and running with Artx in under 5 minutes.
   </p>
 
+  <section id="prerequisites">
+    <h2>Prerequisites</h2>
+    <p>Artx is distributed via GitHub Packages. You'll need:</p>
+    <ul>
+      <li>Node.js 18 or later</li>
+      <li>pnpm (recommended) or npm</li>
+      <li>A GitHub account with a Personal Access Token</li>
+    </ul>
+
+    <h3>Configure npm for GitHub Packages</h3>
+    <p>Create a <code>.npmrc</code> file in your home directory or project root:</p>
+    <pre><code>{`@raynd:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=YOUR_GITHUB_TOKEN`}</code></pre>
+
+    <Callout type="info" title="Getting a GitHub Token">
+      Create a Personal Access Token at <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">github.com/settings/tokens</a> with the <code>read:packages</code> scope.
+    </Callout>
+  </section>
+
   <section id="quick-start">
     <h2>Quick Start</h2>
     <p>The fastest way to start is with the scaffolder:</p>
     <pre><code>{`# Create a new project
-npx artx-create my-design-system
+pnpm dlx @raynd/artx-create my-design-system
 cd my-design-system
 
-# Install dependencies
-npm install
+# Install dependencies (includes artx CLI)
+pnpm install
 
 # Generate tokens
-npx @artx/cli build
+pnpm build
 
 # Output is in ./build/`}</code></pre>
   </section>
 
   <section id="project-structure">
     <h2>Project Structure</h2>
-    <p>After running <code>artx-create</code>, you'll have:</p>
+    <p>After running the scaffolder, you'll have:</p>
     <pre><code>{`my-design-system/
 ├── artx.config.yaml          # Main configuration
 ├── tokens/
@@ -36,10 +55,10 @@ npx @artx/cli build
 │   └── breakpoints.yaml      # Viewport breakpoints
 ├── build/                    # Generated output
 │   └── typography/
-│       ├── css/tokens.css
-│       ├── scss/tokens.scss
-│       ├── js/tokens.mjs
-│       └── json/tokens.json
+│       ├── tokens.css
+│       ├── tokens.scss
+│       ├── tokens.js
+│       └── tokens.json
 └── package.json`}</code></pre>
   </section>
 
@@ -67,7 +86,7 @@ domains:
 
     <h3>In CSS</h3>
     <p>Import the generated CSS and use custom properties:</p>
-    <pre><code>{`@import './build/typography/css/tokens.css';
+    <pre><code>{`@import './build/typography/tokens.css';
 
 .heading {
   font-size: var(--ds-type-heading-lg-font-size);
@@ -83,7 +102,7 @@ domains:
     <pre><code>{`import {
   dsTypeHeadingLgFontSize,
   dsTypeBodyMdFontSize
-} from './build/typography/js/tokens.mjs';
+} from './build/typography/tokens.js';
 
 const styles = {
   fontSize: dsTypeHeadingLgFontSize,
@@ -91,7 +110,7 @@ const styles = {
 
     <h3>In SCSS</h3>
     <p>Import the generated SCSS variables:</p>
-    <pre><code>{`@import './build/typography/scss/tokens.scss';
+    <pre><code>{`@import './build/typography/tokens.scss';
 
 .heading {
   font-size: $ds-type-heading-lg-font-size-sm;
@@ -130,8 +149,27 @@ const styles = {
           sm: 1.1`}</code></pre>
 
     <Callout type="tip" title="Rebuild after changes">
-      Run <code>artx build</code> after modifying token files to regenerate outputs.
+      Run <code>pnpm build</code> after modifying token files to regenerate outputs.
     </Callout>
+  </section>
+
+  <section id="cli-usage">
+    <h2>CLI Commands</h2>
+    <p>The generated <code>package.json</code> includes a build script. You can also run CLI commands directly:</p>
+    <pre><code>{`# Build all domains
+pnpm artx build
+
+# Build specific domain
+pnpm artx build typography
+
+# Validate configuration
+pnpm artx validate
+
+# Clean generated files
+pnpm artx clean
+
+# Preview without writing files
+pnpm artx build --dry-run`}</code></pre>
   </section>
 
   <section id="next-steps">
@@ -173,6 +211,14 @@ const styles = {
     font-size: 1rem;
     margin-top: var(--space-xl);
     margin-bottom: var(--space-sm);
+  }
+
+  section ul {
+    margin-bottom: var(--space-lg);
+  }
+
+  section ul li {
+    margin-bottom: var(--space-xs);
   }
 
   .next-steps-list {

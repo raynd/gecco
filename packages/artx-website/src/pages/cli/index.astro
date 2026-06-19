@@ -1,4 +1,5 @@
 ---
+import Callout from '@/components/Callout.astro';
 import DocsLayout from '@/layouts/DocsLayout.astro';
 ---
 
@@ -10,10 +11,20 @@ import DocsLayout from '@/layouts/DocsLayout.astro';
 
   <section id="installation">
     <h2>Installation</h2>
-    <p>Install the CLI globally via npm:</p>
-    <pre><code>npm install -g @artx/cli</code></pre>
-    <p>Or use npx for one-off commands:</p>
-    <pre><code>npx @artx/cli build</code></pre>
+    <p>Artx is distributed via GitHub Packages. First, configure npm to use the registry:</p>
+    <pre><code>{`# Add to ~/.npmrc or project .npmrc
+@raynd:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=YOUR_GITHUB_TOKEN`}</code></pre>
+
+    <Callout type="info" title="GitHub Token">
+      Create a Personal Access Token at <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">github.com/settings/tokens</a> with the <code>read:packages</code> scope.
+    </Callout>
+
+    <p>Then install the CLI as a project dependency:</p>
+    <pre><code>{`pnpm add -D @raynd/artx-cli`}</code></pre>
+
+    <p>Or use the scaffolder to create a new project with everything configured:</p>
+    <pre><code>{`pnpm dlx @raynd/artx-create my-design-system`}</code></pre>
   </section>
 
   <section id="commands">
@@ -114,6 +125,24 @@ import DocsLayout from '@/layouts/DocsLayout.astro';
         </tbody>
       </table>
     </div>
+  </section>
+
+  <section id="usage">
+    <h2>Usage</h2>
+    <p>If installed as a project dependency, run via your package manager:</p>
+    <pre><code>{`# Using pnpm
+pnpm artx build
+
+# Using npm
+npx artx build
+
+# Or add to package.json scripts
+{
+  "scripts": {
+    "build": "artx build",
+    "validate": "artx validate"
+  }
+}`}</code></pre>
   </section>
 
   <section id="configuration">
