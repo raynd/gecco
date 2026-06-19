@@ -1,212 +1,196 @@
 # Prompt Context — Artx Design System
 
-> Project guide. Hand this to any new thread so they can pick up immediately.
+> **Purpose:** Hand this file to any AI assistant (Claude, GPT, Gemini, etc.) to provide full project context for continued development.
 
 ---
 
-## Overview
-
-**Artx** is a hexagonal design system with a Rust CLI (`@artx/generator`) for token generation. The system separates pure design logic (domain) from sources (YAML, Figma) and outputs (CSS, SCSS, JS, JSON) via ports and adapters.
-
-**Key insight:** The CLI is an installable npm package that users pull into their own monorepos.
-
----
-
-## 1. Project Structure
-
-```
-nova/
-├── packages/
-│   ├── generator/                       # @artx/generator — the hexagonal engine
-│   │   ├── package.json                 # npm package entry
-│   │   ├── Cargo.toml                   # Rust workspace root
-│   │   ├── artx.config.yaml             # Dev config for testing
-│   │   ├── bin/artx                     # Node wrapper script
-│   │   ├── scripts/postinstall.js       # Build from source if needed
-│   │   └── crates/
-│   │       ├── generator-core/          # Domain + Ports (the hexagon)
-│   │       │   └── src/
-│   │       │       ├── domain/
-│   │       │       │   ├── models.rs
-│   │       │       │   ├── errors.rs
-│   │       │       │   ├── naming.rs
-│   │       │       │   └── typography/
-│   │       │       │       └── compute.rs
-│   │       │       └── ports/
-│   │       │           ├── source.rs    # TokenSource trait
-│   │       │           └── renderer.rs  # TokenRenderer trait
-│   │       │
-│   │       ├── adapter-yaml/            # Source adapter (DTCG YAML)
-│   │       ├── adapter-css/             # Renderer: CSS custom properties
-│   │       ├── adapter-scss/            # Renderer: SCSS variables
-│   │       ├── adapter-js/              # Renderer: ES modules
-│   │       ├── adapter-json/            # Renderer: JSON
-│   │       └── cli/                     # Binary: "artx" (composition root)
-│   │           └── src/
-│   │               ├── main.rs          # Entry point, dispatches to commands
-│   │               ├── workspace.rs     # artx.config.yaml loading
-│   │               ├── output.rs        # Renderer selection utilities
-│   │               └── commands/        # Domain command modules
-│   │                   ├── mod.rs
-│   │                   └── typo.rs      # Typography commands
-│   │
-│   └── foundation/                      # Design foundations (input specs)
-│       ├── typography/
-│       │   └── src/
-│       │       ├── typography.yaml      # DTCG token definitions
-│       │       └── scales.yaml          # Modular scale presets
-│       ├── breakpoints/
-│       │   └── src/
-│       │       └── breakpoints.yaml     # Viewport breakpoints
-│       ├── colors/                      # (placeholder)
-│       └── spacing/                     # (placeholder)
-│
-├── docs/                                # Astro 5 + Starlight documentation
-├── .prompt/                             # Prompt context files
-├── package.json                         # Monorepo root
-└── pnpm-workspace.yaml
-```
-
----
-
-## 2. Installation & Usage
-
-### For Users (in their own monorepo)
+## Quick Start for AI Assistants
 
 ```sh
-# Install the generator
-pnpm add -D @artx/generator
-
-# Create artx.config.yaml pointing to your token definitions
-# Run commands
-artx typo validate
-artx typo build --format css
-artx typo build --format scss
-artx typo build --format js
-artx typo build --format json
-```
-
-### For Development (in this repo)
-
-```sh
-# Build the CLI
-cd packages/generator && cargo build
-
-# Run tests
-cd packages/generator && cargo test
-
-# Validate config
+# Verify the project works
+cd packages/generator && cargo test      # 11 tests pass
 cd packages/generator && cargo run --bin artx -- typo validate
+pnpm build:web                           # Builds Astro site
 
-# Generate tokens
-cd packages/generator && cargo run --bin artx -- typo build --dry-run
-cd packages/generator && cargo run --bin artx -- typo build --format css
+# Key commands
+pnpm dev:web          # Start web app dev server
+pnpm lint             # Biome linting
+pnpm check            # Lint + format
 ```
 
 ---
 
-## 3. Architecture — Hexagonal (Ports & Adapters)
+## 1. Project Overview
 
-```
-   Sources (inbound)              Domain (pure core)           Renderers (outbound)
-  ┌─────────────────┐          ┌───────────────────┐         ┌──────────────────┐
-  │                 │          │                   │         │                  │
-  │  YAML Config   ─┼─────────▶│  Compute Engine  ─┼────────▶│  CSS Properties  │
-  │  (active)       │          │                   │         │  (active)        │
-  │                 │          │  Token Naming     │         │                  │
-  │  Figma API     ─┼─ ─ ─ ─ ▶ │                   │─ ─ ─ ─ ▶│  SCSS Variables  │
-  │  (future)       │          │  Domain Models    │         │  (active)        │
-  │                 │          │                   │         │                  │
-  │  Tokens Studio ─┼─ ─ ─ ─ ▶ │                   │─ ─ ─ ─ ▶│  JS / JSON       │
-  │  (future)       │          │                   │         │  (active)        │
-  └─────────────────┘          └───────────────────┘         └──────────────────┘
-      TokenSource                   Pure logic                  TokenRenderer
-        trait                    (no I/O, no serde)               trait
-```
+**Artx** is a design system with two main parts:
 
-### Layers
+1. **Generator CLI** (`@artx/generator`) — Rust CLI that computes design tokens from YAML and outputs CSS/SCSS/JS/JSON
+2. **Web App** (`@artx/web`) — Astro site showcasing foundations and components
 
-| Layer | Crate | Purpose |
-|-------|-------|---------|
-| **Domain** | `generator-core` (`domain/`) | Pure logic — models, naming, computation. No I/O, no serde. |
-| **Ports** | `generator-core` (`ports/`) | Rust traits: `TokenSource`, `TokenRenderer`. The contracts. |
-| **Source Adapters** | `adapter-yaml` | Parse YAML, map to domain models |
-| **Renderer Adapters** | `adapter-css/scss/js/json` | Format tokens for output |
-| **CLI** | `cli` | Composition root: config loading, DI wiring, CLI parsing |
+### Architecture Principle
 
-### Key Rules
-
-1. **Domain depends on nothing** — no I/O, no serde, no file paths
-2. **Ports are traits** — define contracts between layers
-3. **Adapters implement ports** — each knows one external format
-4. **CLI is the composition root** — wires source → domain → renderer
+**Hexagonal Architecture (Ports & Adapters):**
+- Domain logic is pure (no I/O)
+- Sources (YAML, future: Figma) implement `TokenSource` trait
+- Renderers (CSS, SCSS, etc.) implement `TokenRenderer` trait
+- CLI wires everything together
 
 ---
 
-## 4. Typography Computation
+## 2. Project Structure
 
-### Formula
+```
+artx/
+├── packages/
+│   ├── generator/                  # @artx/generator — Rust CLI
+│   │   ├── Cargo.toml              # Rust workspace
+│   │   ├── artx.config.yaml        # Dev config
+│   │   └── crates/
+│   │       ├── generator-core/     # Domain + Ports (pure logic)
+│   │       ├── adapter-yaml/       # YAML source adapter
+│   │       ├── adapter-css/        # CSS renderer
+│   │       ├── adapter-scss/       # SCSS renderer
+│   │       ├── adapter-js/         # JS renderer
+│   │       ├── adapter-json/       # JSON renderer
+│   │       └── cli/                # Binary entry point
+│   │
+│   ├── artx-web/                   # @artx/web — Astro showcase site
+│   │   ├── astro.config.mjs
+│   │   ├── markdoc.config.mjs      # Custom Markdoc tags
+│   │   └── src/
+│   │       ├── components/         # Astro components
+│   │       ├── layouts/            # LayoutSinglePane, LayoutDualPane
+│   │       ├── pages/              # Routes
+│   │       ├── scripts/            # TypeScript (resizer.ts)
+│   │       └── styles/             # Global CSS with tokens
+│   │
+│   └── foundation/                 # Design token sources
+│       ├── typography/             # DTCG YAML definitions
+│       ├── breakpoints/
+│       ├── colors/                 # (planned)
+│       └── spacing/                # (planned)
+│
+├── docs/                           # Starlight technical docs
+├── biome.json                      # Linting + formatting config
+└── package.json                    # Monorepo root
+```
+
+---
+
+## 3. Tech Stack
+
+| Area | Technology |
+|------|------------|
+| Monorepo | pnpm workspaces |
+| Generator | Rust (clap, serde, anyhow, thiserror) |
+| Web App | Astro 5 + Markdoc |
+| Docs | Astro Starlight |
+| Linting | Biome |
+| Language | TypeScript (strict) |
+
+---
+
+## 4. Generator CLI
+
+### Token Computation Formula
 
 ```
 fontSize[viewport] = base × scale^step × responsive[viewport]
 ```
 
-- **base** — Base font size (e.g., "1.5rem" at step 0)
-- **scale** — Modular scale ratio (e.g., 1.25 for major-third)
-- **step** — Token's position on scale (0 = base, negative = smaller, positive = larger)
-- **responsive** — Per-token, per-viewport multipliers
+### CLI Commands
 
-### Example
+```sh
+artx typo validate              # Validate config
+artx typo build                 # Generate CSS (default)
+artx typo build --format scss   # Generate SCSS
+artx typo build --format js     # Generate ES module
+artx typo build --format json   # Generate JSON
+artx typo build --dry-run       # Preview without writing
+artx typo clean                 # Remove generated files
+```
 
-Atlas at vpxxl: `1.5rem × 1.25^6 × 2.4 = 13.73rem`
+### Key Domain Models (`generator-core/src/domain/models.rs`)
 
-### YAML Format (DTCG-compliant)
+```rust
+pub struct TypeDefinition {
+    pub name: String,
+    pub group: String,
+    pub step: i32,
+    pub responsive: HashMap<String, f64>,
+    pub line_height: HashMap<String, f64>,
+}
 
-```yaml
-$schema: "https://www.designtokens.org/schemas/2025.10/format.json"
-$type: typography
+pub struct TypographyInput {
+    pub base_font_size: String,
+    pub scale: f64,
+    pub types: Vec<TypeDefinition>,
+    pub viewports: Vec<String>,
+    pub breakpoints: HashMap<String, String>,
+}
 
-typography:
-  $extensions:
-    ds:
-      scale: major-third    # 1.250
-      base:
-        fontSize: 1.5rem
+pub struct ComputedToken {
+    pub name: String,
+    pub group: String,
+    pub viewport: String,
+    pub font_size: String,
+    pub line_height: f64,
+}
+```
 
-  body-copy:
-    $type: typography
-    $extensions:
-      ds:
-        group: body
-        step: 0
-        responsive:
-          vps: 1
-          vpxxl: 1.133
-        lineHeight:
-          vps: 1.5
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 400
+### Port Traits (`generator-core/src/ports/`)
 
-  atlas:
-    $type: typography
-    $extensions:
-      ds:
-        group: display
-        step: 6
-        responsive:
-          vps: 1
-          vpxxl: 2.4        # Dramatic scaling for large viewports
-        lineHeight:
-          vps: 1.1
-          vpxxl: 1.0
+```rust
+pub trait TokenSource {
+    fn load_typography(&self) -> Result<TypographyInput>;
+    fn validate(&self) -> Result<()>;
+}
+
+pub trait TokenRenderer {
+    fn render(&self, tokens: &[ComputedToken], naming: &TokenNaming, context: &RenderContext) -> Result<String>;
+    fn extension(&self) -> &str;
+    fn output_subdir(&self) -> &str;
+}
 ```
 
 ---
 
-## 5. Configuration
+## 5. Web App (`@artx/web`)
 
-### artx.config.yaml
+### Layouts
+
+| Layout | Structure | Use Case |
+|--------|-----------|----------|
+| `LayoutSinglePane` | header / sidebar \| main / footer | Default pages |
+| `LayoutDualPane` | header / sidebar \| main \| secondary / footer | Split views |
+
+**Features:**
+- Resizable panes (drag dividers)
+- Persistent widths (localStorage)
+- Keyboard support (arrow keys)
+- Responsive (stacks on mobile)
+
+### Key Components
+
+| Component | Purpose |
+|-----------|---------|
+| `AppHeader.astro` | Logo, nav, actions |
+| `AppSidebar.astro` | Collapsible nav sections |
+| `AppFooter.astro` | Copyright, links |
+| `Resizer.astro` | Draggable panel divider |
+| `TypeScale.astro` | Live typography demo |
+
+### Pages
+
+- `/` — Home with hero, features, quick start
+- `/foundations/typography` — Type scale visualization
+- `/foundations/breakpoints` — Viewport definitions
+
+---
+
+## 6. Configuration Files
+
+### `artx.config.yaml` (Generator)
 
 ```yaml
 typo:
@@ -222,66 +206,27 @@ typo:
     working: "{prefix}-{subject}-{name}-{property}"
 ```
 
----
+### `biome.json` (Linting)
 
-## 6. Domain Models
-
-### `generator-core/src/domain/models.rs`
-
-| Model | Purpose |
-|-------|---------|
-| `TypeDefinition` | Token with step, responsive multipliers, line-heights |
-| `TypographyInput` | Input contract: base font size, scale, types, viewports, breakpoints |
-| `ComputedToken` | Output: name, group, viewport, font-size (String), line-height |
-
-### Traits (`generator-core/src/ports/`)
-
-```rust
-// Source adapter contract
-pub trait TokenSource {
-    fn load_typography(&self) -> Result<TypographyInput>;
-    fn validate(&self) -> Result<()>;
-}
-
-// Renderer adapter contract
-pub trait TokenRenderer {
-    fn render(&self, tokens: &[ComputedToken], naming: &TokenNaming, context: &RenderContext) -> Result<String>;
-    fn extension(&self) -> &str;
-    fn output_subdir(&self) -> &str;
-}
-```
+- Indent: 2 spaces
+- Quotes: single
+- Semicolons: always
+- Line width: 100
 
 ---
 
-## 7. Modular Scale Presets
-
-Defined in `foundation/typography/src/scales.yaml`:
-
-| Preset | Ratio | Use Case |
-|--------|-------|----------|
-| `minor-second` | 1.067 | Subtle |
-| `major-second` | 1.125 | Gentle |
-| `minor-third` | 1.200 | Balanced |
-| `major-third` | 1.250 | Classic |
-| `perfect-fourth` | 1.333 | Editorial |
-| `augmented-fourth` | 1.414 | Dramatic (√2) |
-| `perfect-fifth` | 1.500 | Bold |
-| `golden-ratio` | 1.618 | Classical (φ) |
-
----
-
-## 8. Output Examples
+## 7. Token Output
 
 ### CSS (two-layer responsive)
 
 ```css
-/* Layer 1: Static values */
+/* Static layer: all viewport values */
 :root {
   --ds-type-body-copy-font-size-vps: 1.5rem;
   --ds-type-body-copy-font-size-vpxxl: 1.7rem;
 }
 
-/* Layer 2: Working tokens (switch via media queries) */
+/* Working layer: switches at breakpoints */
 :root {
   --ds-type-body-copy-font-size: var(--ds-type-body-copy-font-size-vps);
 }
@@ -293,51 +238,124 @@ Defined in `foundation/typography/src/scales.yaml`:
 }
 ```
 
-Components use working tokens: `font-size: var(--ds-type-body-copy-font-size);`
+**Usage:** `font-size: var(--ds-type-body-copy-font-size);`
 
 ---
 
-## 9. Tech Stack
-
-| Concern | Technology |
-|---------|------------|
-| Architecture | Hexagonal (Ports & Adapters) |
-| CLI | Rust (clap 4, serde, serde_yaml, anyhow, thiserror) |
-| Domain | `generator-core` crate — pure logic |
-| Package | npm (`@artx/generator`) with Rust binary |
-| Docs | Astro 5 + Starlight |
-
----
-
-## 10. Next Steps / Open Work
-
-### Completed ✅
-- Hexagonal architecture with multi-crate Rust workspace
-- Typography domain with modular scale + responsive multipliers
-- DTCG-compliant YAML format
-- All renderers (CSS, SCSS, JS, JSON)
-- npm package structure with postinstall build
-
-### Remaining
-- **Publish to npm** — Set up CI/CD for cross-platform binary builds
-- **`artx init` command** — Scaffold starter config files
-- **Future domains** — Colors, spacing, motion
-- **Future source adapters** — Figma API, Tokens Studio
-- **Future renderer adapters** — DTCG JSON export, Tailwind config
-
----
-
-## 11. Quick Reference
+## 8. Development Commands
 
 ```sh
-# From packages/generator/
-cargo build                              # Build CLI
-cargo test                               # Run tests
-cargo run --bin artx -- typo validate    # Validate config
-cargo run --bin artx -- typo build       # Generate CSS
-cargo run --bin artx -- typo build --format scss --dry-run  # Preview SCSS
+# Root level
+pnpm install              # Install all dependencies
+pnpm dev:web              # Start web app (localhost:4321)
+pnpm build:web            # Build web app
+pnpm lint                 # Check with Biome
+pnpm check                # Lint + format
 
-# From repo root
-pnpm install                             # Install dependencies
-pnpm -F @artx/generator build            # Build via npm script
+# Generator (from packages/generator/)
+cargo build               # Build CLI
+cargo test                # Run tests
+cargo run --bin artx -- typo validate
+cargo run --bin artx -- typo build --format css
+```
+
+---
+
+## 9. Current State
+
+### ✅ Completed
+
+- Hexagonal architecture (Rust)
+- Typography domain with modular scales
+- Responsive multipliers per viewport
+- All renderers (CSS, SCSS, JS, JSON)
+- Web app with resizable layouts
+- TypeScript + Biome setup
+
+### 🚧 In Progress / Planned
+
+- Colors domain
+- Spacing domain
+- Component library
+- `artx init` command
+- Figma API source adapter
+- npm publishing with prebuilt binaries
+
+---
+
+## 10. Code Conventions
+
+### Rust (Generator)
+
+- Domain code has no I/O or serde
+- Adapters implement port traits
+- Use `anyhow` for errors in CLI, `thiserror` for domain errors
+- Tests in same file as implementation
+
+### TypeScript (Web)
+
+- Strict mode enabled
+- Use `@components/*` and `@layouts/*` path aliases
+- Astro components use TypeScript frontmatter
+- Props interfaces for all components
+
+### CSS
+
+- Use design tokens: `var(--ds-type-*)`
+- Semantic color tokens: `var(--artx-color-*)`
+- Mobile-first responsive
+
+---
+
+## 11. File Naming
+
+| Type | Convention | Example |
+|------|------------|---------|
+| Astro pages | kebab-case | `typography.astro` |
+| Astro components | PascalCase | `TypeScale.astro` |
+| Astro layouts | PascalCase with Layout prefix | `LayoutSinglePane.astro` |
+| TypeScript | camelCase | `resizer.ts` |
+| Rust | snake_case | `compute.rs` |
+
+---
+
+## 12. Quick Reference
+
+### Typography Scale (11 tokens)
+
+| Name | Step | Group | Use Case |
+|------|------|-------|----------|
+| minion | -4 | small | Legal, footnotes |
+| brevier | -3 | small | Badges, overlines |
+| long-primer | -2 | small | Captions |
+| pica | -1 | body | Secondary text |
+| body-copy | 0 | body | **Baseline** |
+| great-primer | +1 | body | Lead paragraphs |
+| double-pica | +2 | heading | h4 |
+| paragon | +3 | heading | h3 |
+| trafalgar | +4 | heading | h2 |
+| canon | +5 | display | h1 |
+| atlas | +6 | display | Hero |
+
+### Breakpoints
+
+| Name | Min Width |
+|------|-----------|
+| vps | 576px |
+| vpm | 768px |
+| vpl | 992px |
+| vpxl | 1200px |
+| vpxxl | 1920px |
+
+---
+
+## 13. Repository
+
+**GitHub:** `git@github.com:raynd/artx.git`
+
+```sh
+git clone git@github.com:raynd/artx.git
+cd artx
+pnpm install
+pnpm dev:web
 ```
