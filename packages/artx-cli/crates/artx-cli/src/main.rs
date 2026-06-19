@@ -1,0 +1,173 @@
+//! Artx CLI — Design system token generator.
+//!
+//! # Commands
+//!
+//! ```sh
+//! artx init                      # Initialize new project
+//! artx build                     # Build all domains
+//! artx build typography          # Build specific domain
+//! artx validate                  # Validate configuration
+//! artx clean                     # Remove generated files
+//! ```
+//!
+//! # Architecture
+//!
+//! The CLI follows hexagonal architecture principles:
+//!
+//! ```text
+//! ┌─────────────────┐     ┌───────────────────┐     ┌──────────────────┐
+//! │  Source Adapter │────▶│      Domain       │────▶│ Renderer Adapter │
+//! │  (artx_source)  │     │   (artx_core)     │     │  (artx_render)   │
+//! └─────────────────┘     └───────────────────┘     └──────────────────┘
+//! ```
+
+mod commands;
+mod config;
+mod output;
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use clap::{Parser, Subcommand};
+
+/// Artx — Design system CLI for token generation.
+#[derive(Parser)]
+#[command(
+    name = "artx",
+    version,
+    about = "Artx — Design system CLI for token generation",
+    long_about = "Generate design tokens (CSS, SCSS, JS, JSON) from YAML configuration.\n\n\
+                  Use 'artx init' to create a new project, or 'artx build' to generate tokens."
+)]
+struct Cli {
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Initialize a new artx project
+    Init {
+        /// Target directory (defaults to current directory)
+        #[arg(value_name = "DIRECTORY")]
+        directory: Option<PathBuf>,
+
+        /// Template to use
+        #[arg(short, long, default_value = "default", value_parser = ["default", "minimal"])]
+        template: String,
+
+        /// Token prefix
+        #[arg(short, long, default_value = "ds")]
+        prefix: String,
+
+        /// Overwrite existing files
+        #[arg(short, long)]
+        force: bool,
+
+        /// Suppress output
+        #[arg(short, long)]
+        quiet: bool,
+    },
+
+    /// Build tokens for one or all domains
+    Build {
+        /// Specific domain to build (e.g., typography)
+        #[arg(value_name = "DOMAIN")]
+        domain: Option<String>,
+
+        /// Override output format
+        #[arg(short, long, value_parser = ["css", "scss", "js", "json"])]
+        format: Option<String>,
+
+        /// Print output instead of writing files
+        #[arg(long)]
+        dry_run: bool,
+
+        /// Suppress success messages
+        #[arg(short, long)]
+        quiet: bool,
+    },
+
+    /// Validate configuration
+    Validate {
+        /// Specific domain to validate
+        #[arg(value_name = "DOMAIN")]
+        domain: Option<String>,
+
+        /// Suppress success messages
+        #[arg(short, long)]
+        quiet: bool,
+    },
+
+    /// Remove generated output files
+    Clean {
+        /// Specific domain to clean
+        #[arg(value_name = "DOMAIN")]
+        domain: Option<String>,
+
+        /// Suppress success messages
+        #[arg(short, long)]
+        quiet: bool,
+    },
+}
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("Error: {:#}", e);
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run() -> anyhow::Result<()> {
+    let cli = Cli::parse();
+
+    match cli.command {
+        Command::Init {
+            directory,
+            template,
+            prefix,
+            force,
+            quiet,
+        } => commands::init::execute(commands::init::InitOptions {
+            directory,
+            template,
+            prefix,
+            quiet,
+            force,
+        }),
+
+        Command::Build {
+            domain,
+            format,
+            dry_run,
+            quiet,
+        } => {
+            let config = config::load()?;
+            commands::build::execute(
+                &config,
+                commands::build::BuildOptions {
+                    domain,
+                    format,
+                    dry_run,
+                    quiet,
+                },
+            )
+        }
+
+        Command::Validate { domain, quiet } => {
+            let config = config::load()?;
+            commands::validate::execute(
+                &config,
+                commands::validate::ValidateOptions { domain, quiet },
+            )
+        }
+
+        Command::Clean { domain, quiet } => {
+            let config = config::load()?;
+            commands::clean::execute(&config, commands::clean::CleanOptions { domain, quiet })
+        }
+    }
+}

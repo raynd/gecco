@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/artx-core",
+    "crates/artx-source-yaml",
+    "crates/artx-render-css",
+    "crates/artx-render-scss",
+    "crates/artx-render-js",
+    "crates/artx-render-json",
+    "crates/artx-cli",
+]

@@ -1,0 +1,78 @@
+//! Clean command — removes generated output files.
+//!
+//! # Usage
+//!
+//! ```sh
+//! artx clean                     # Clean all domains
+//! artx clean typography          # Clean specific domain
+//! ```
+
+use std::fs;
+
+use anyhow::{bail, Context, Result};
+
+use crate::config::{Config, DomainConfig};
+
+/// Clean command options.
+pub struct CleanOptions {
+    /// Specific domain to clean (None = all domains)
+    pub domain: Option<String>,
+
+    /// Suppress success messages
+    pub quiet: bool,
+}
+
+/// Executes the clean command.
+pub fn execute(config: &Config, options: CleanOptions) -> Result<()> {
+    let domains_to_clean: Vec<(&String, &DomainConfig)> = if let Some(ref name) = options.domain {
+        match config.domains.get(name) {
+            Some(domain) => vec![(name, domain)],
+            None => {
+                let available: Vec<_> = config.domain_names();
+                bail!(
+                    "Unknown domain '{}'. Available: {}",
+                    name,
+                    available.join(", ")
+                );
+            }
+        }
+    } else {
+        config.domains.iter().collect()
+    };
+
+    if domains_to_clean.is_empty() {
+        bail!("No domains configured in artx.config.yaml");
+    }
+
+    for (name, domain) in domains_to_clean {
+        clean_domain(name, domain, &options)?;
+    }
+
+    Ok(())
+}
+
+/// Cleans a single domain's output.
+fn clean_domain(name: &str, domain: &DomainConfig, options: &CleanOptions) -> Result<()> {
+    let output_dir = &domain.output.directory;
+
+    if output_dir.exists() {
+        let display_path = output_dir
+            .canonicalize()
+            .unwrap_or_else(|_| output_dir.clone());
+
+        fs::remove_dir_all(output_dir)
+            .with_context(|| format!("Failed to remove directory: {}", display_path.display()))?;
+
+        if !options.quiet {
+            println!("✓ Cleaned {} ({})", name, display_path.display());
+        }
+    } else if !options.quiet {
+        println!(
+            "Nothing to clean for {} — {} does not exist",
+            name,
+            output_dir.display()
+        );
+    }
+
+    Ok(())
+}

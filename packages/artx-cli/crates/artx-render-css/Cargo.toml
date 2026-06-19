@@ -1,0 +1,9 @@
+[package]
+name = "artx-render-css"
+version = "0.1.0"
+edition = "2021"
+description = "CSS renderer adapter — produces CSS custom properties from computed tokens"
+
+[dependencies]
+artx-core = { path = "../artx-core" }
+anyhow = "1"
