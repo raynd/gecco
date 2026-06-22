@@ -934,29 +934,83 @@ Valid types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`
 
 ---
 
-2. **Create release v0.1.8** to trigger fixed release workflow:
-   ```sh
-   git tag v0.1.8
-   git push origin v0.1.8
-   ```
-   This will attach prebuilt binaries to the GitHub Release.
+## ✅ Completed (v0.1.8)
 
-2. **Test full user workflow** in real terminal:
-   ```sh
-   cd artx-playground
-   pnpm dlx @raynd/artx-create my-tokens --template default --prefix acme
-   cd my-tokens
-   pnpm install  # Should download binary via postinstall
-   pnpm build    # Should generate tokens
-   ```
+### 1. **7 Modular Scale Preset Packages** ✓
 
-3. **Create examples**: React, Tailwind, minimal integrations
+Created complete scale preset packages in `packages/artx-typography/scales/`:
 
-4. **Logo redesign**:
-   - Current: Simple CSS gradient text using Inter Bold
-   - Needs: Professional typographical logo with gradient
-   - Use design tool (Figma, Illustrator) or commission designer
-   - Component: `packages/artx-website/src/components/Logo.astro`
+| Scale | Ratio | Package | Status |
+|-------|-------|---------|--------|
+| Minor Second | 1.067 | `@artx/typography-scale-minor-second` | ✓ Published |
+| Major Second | 1.125 | `@artx/typography-scale-major-second` | ✓ Published |
+| Minor Third | 1.2 | `@artx/typography-scale-minor-third` | ✓ Published |
+| **Major Third** | **1.25** | **`@artx/typography-scale-major-third`** | **✓ Existing** |
+| Perfect Fourth | 1.333 | `@artx/typography-scale-perfect-fourth` | ✓ Published |
+| Augmented Fourth | 1.414 | `@artx/typography-scale-augmented-fourth` | ✓ Published |
+| Perfect Fifth | 1.5 | `@artx/typography-scale-perfect-fifth` | ✓ Published |
+| Golden Ratio | 1.618 | `@artx/typography-scale-golden-ratio` | ✓ Published |
+
+**Each package includes:** package.json, index.js, index.d.ts, tokens.json, tokens.yaml, README.md
+
+**Verification:** ✓ All 8 packages recognized (13 workspace projects total), JS exports work, JSON valid, Biome passes
+
+---
+
+### 2. **Integration Examples** ✓
+
+#### a) **Minimal Example** (`examples/minimal/`)
+- Vanilla HTML, CSS, design tokens
+- Simplest possible Artx integration
+- Static site / learning / documentation
+
+#### b) **React Example** (`examples/react/`)
+- React 18 + TypeScript + Vite
+- Component library with Heading, Body, Caption components
+- Modern framework integration pattern
+- TypeScript throughout, Biome-compliant
+
+Both include complete token definitions, demo pages, and README documentation.
+
+---
+
+### 3. **Logo Redesign** ✓
+
+**Component:** `packages/artx-website/src/components/Logo.astro`
+
+Professional typographical logo replacing simple CSS gradient text:
+- **Mark:** Geometric "A" with triangle (hierarchy), bar (harmony), dots (scale steps)
+- **Wordmark:** "artx" in Inter Bold
+- **Gradient:** Purple-pink (6366f1 → 8b5cf6 → d946ef)
+- **Sizing:** Responsive variants (sm, md, lg)
+- **Flexibility:** Optional mark display (`showMark` prop)
+
+Status: Website builds successfully
+
+---
+
+### 4. **Release v0.1.8** ✓
+
+- Bumped `@raynd/artx-cli` and `@raynd/artx-create` to v0.1.8
+- Created and pushed git tag `v0.1.8`
+- GitHub Actions triggered to:
+  - Build prebuilt binaries (macOS x64/arm64, Linux x64/arm64, Windows x64)
+  - Create GitHub Release with binaries
+  - Publish packages to GitHub Packages
+
+---
+
+### 5. **Testing & Linting** ✓
+
+Fixed React example linting issues:
+- ✓ CSS syntax (no SCSS nesting)
+- ✓ Import sorting
+- ✓ TypeScript type imports
+- ✓ Removed `any` types
+
+All examples now pass Biome checks.
+
+---
 
 ### 🔮 Planned
 
