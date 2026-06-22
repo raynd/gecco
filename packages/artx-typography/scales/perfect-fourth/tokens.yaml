@@ -1,0 +1,11 @@
+# Perfect Fourth Scale Preset
+# DTCG-compliant: https://www.designtokens.org/tr/2025.10/format/
+
+$type: number
+$description: "Perfect Fourth (1.333) — Harmonic ratio for strong contrast"
+
+scale:
+  perfect-fourth:
+    $type: number
+    $value: 1.333
+    $description: "Harmonic ratio for strong contrast"

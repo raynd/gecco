@@ -1,0 +1,27 @@
+{
+  "name": "@artx/typography-scale-perfect-fourth",
+  "version": "0.1.0",
+  "description": "Perfect Fourth (1.333) — Harmonic ratio for strong contrast",
+  "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./tokens.json": "./tokens.json",
+    "./tokens.yaml": "./tokens.yaml"
+  },
+  "files": ["index.js", "index.d.ts", "tokens.json", "tokens.yaml"],
+  "keywords": ["design-tokens", "dtcg", "typography", "modular-scale", "perfect-fourth", "artx"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/raynd/artx.git",
+    "directory": "packages/artx-typography/scales/perfect-fourth"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

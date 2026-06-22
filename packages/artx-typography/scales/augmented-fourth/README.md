@@ -1,0 +1,91 @@
+# @artx/typography-scale-augmented-fourth
+
+Augmented Fourth (`1.414`) modular scale preset for Artx.
+
+## Installation
+
+```bash
+pnpm add @artx/typography-scale-augmented-fourth
+```
+
+```bash
+npm install @artx/typography-scale-augmented-fourth
+```
+
+```bash
+yarn add @artx/typography-scale-augmented-fourth
+```
+
+## JavaScript / TypeScript Usage
+
+```js
+import scale, {
+  description,
+  name,
+  ratio,
+} from '@artx/typography-scale-augmented-fourth';
+
+console.log(name); // 'augmented-fourth'
+console.log(ratio); // 1.414
+console.log(description);
+console.log(scale);
+```
+
+## DTCG JSON Import
+
+```js
+import tokens from '@artx/typography-scale-augmented-fourth/tokens.json' with {
+  type: 'json',
+};
+
+console.log(tokens.scale['augmented-fourth'].$value); // 1.414
+```
+
+## Artx Config Reference
+
+```yaml
+settings:
+  prefix: ds
+
+domains:
+  typography:
+    source:
+      type: yaml
+      config: ./tokens/typography.yaml
+      scales: ./node_modules/@artx/typography-scale-augmented-fourth/tokens.yaml
+      breakpoints: ./tokens/breakpoints.yaml
+    output:
+      directory: ./build/typography
+      filename: tokens
+      formats: [css, scss, js, json]
+    naming:
+      static: '{prefix}-type-{name}-{property}-{viewport}'
+      working: '{prefix}-type-{name}-{property}'
+    subject: type
+```
+
+## Scale Details
+
+| Property | Value |
+| --- | --- |
+| Name | `augmented-fourth` |
+| Ratio | `1.414` |
+| Musical Interval | 6 semitones |
+| Description | Square root of 2 — mathematically elegant |
+
+## Size Progression (`base = 1rem`)
+
+| Step | Formula | Size (rem) | Size (px) |
+| --- | --- | --- | --- |
+| -2 | `1 × 1.414^-2` | `0.5002rem` | `8.00px` |
+| -1 | `1 × 1.414^-1` | `0.7072rem` | `11.32px` |
+| 0 | `1 × 1.414^0` | `1.0000rem` | `16.00px` |
+| 1 | `1 × 1.414^1` | `1.4140rem` | `22.62px` |
+| 2 | `1 × 1.414^2` | `1.9994rem` | `31.99px` |
+| 3 | `1 × 1.414^3` | `2.8271rem` | `45.23px` |
+| 4 | `1 × 1.414^4` | `3.9976rem` | `63.96px` |
+| 5 | `1 × 1.414^5` | `5.6526rem` | `90.44px` |
+
+## License
+
+MIT

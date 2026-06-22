@@ -1,0 +1,11 @@
+# Minor Third Scale Preset
+# DTCG-compliant: https://www.designtokens.org/tr/2025.10/format/
+
+$type: number
+$description: "Minor Third (1.200) — Common interval in music and design"
+
+scale:
+  minor-third:
+    $type: number
+    $value: 1.2
+    $description: "Common interval in music and design"

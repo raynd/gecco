@@ -2,6 +2,7 @@ packages:
   - "packages/artx-cli"
   - "packages/artx-create"
   - "packages/artx-website"
+  - "packages/artx-typography/scales/*"
   - "docs"
 allowBuilds:
   "@biomejs/biome": true

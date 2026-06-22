@@ -1,0 +1,11 @@
+# Major Second Scale Preset
+# DTCG-compliant: https://www.designtokens.org/tr/2025.10/format/
+
+$type: number
+$description: "Major Second (1.125) — Musical interval providing balanced contrast"
+
+scale:
+  major-second:
+    $type: number
+    $value: 1.125
+    $description: "Musical interval providing balanced contrast"

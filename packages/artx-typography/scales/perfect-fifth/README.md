@@ -1,0 +1,91 @@
+# @artx/typography-scale-perfect-fifth
+
+Perfect Fifth (`1.500`) modular scale preset for Artx.
+
+## Installation
+
+```bash
+pnpm add @artx/typography-scale-perfect-fifth
+```
+
+```bash
+npm install @artx/typography-scale-perfect-fifth
+```
+
+```bash
+yarn add @artx/typography-scale-perfect-fifth
+```
+
+## JavaScript / TypeScript Usage
+
+```js
+import scale, {
+  description,
+  name,
+  ratio,
+} from '@artx/typography-scale-perfect-fifth';
+
+console.log(name); // 'perfect-fifth'
+console.log(ratio); // 1.5
+console.log(description);
+console.log(scale);
+```
+
+## DTCG JSON Import
+
+```js
+import tokens from '@artx/typography-scale-perfect-fifth/tokens.json' with {
+  type: 'json',
+};
+
+console.log(tokens.scale['perfect-fifth'].$value); // 1.5
+```
+
+## Artx Config Reference
+
+```yaml
+settings:
+  prefix: ds
+
+domains:
+  typography:
+    source:
+      type: yaml
+      config: ./tokens/typography.yaml
+      scales: ./node_modules/@artx/typography-scale-perfect-fifth/tokens.yaml
+      breakpoints: ./tokens/breakpoints.yaml
+    output:
+      directory: ./build/typography
+      filename: tokens
+      formats: [css, scss, js, json]
+    naming:
+      static: '{prefix}-type-{name}-{property}-{viewport}'
+      working: '{prefix}-type-{name}-{property}'
+    subject: type
+```
+
+## Scale Details
+
+| Property | Value |
+| --- | --- |
+| Name | `perfect-fifth` |
+| Ratio | `1.5` |
+| Musical Interval | 7 semitones |
+| Description | Powerful consonant interval |
+
+## Size Progression (`base = 1rem`)
+
+| Step | Formula | Size (rem) | Size (px) |
+| --- | --- | --- | --- |
+| -2 | `1 × 1.500^-2` | `0.4444rem` | `7.11px` |
+| -1 | `1 × 1.500^-1` | `0.6667rem` | `10.67px` |
+| 0 | `1 × 1.500^0` | `1.0000rem` | `16.00px` |
+| 1 | `1 × 1.500^1` | `1.5000rem` | `24.00px` |
+| 2 | `1 × 1.500^2` | `2.2500rem` | `36.00px` |
+| 3 | `1 × 1.500^3` | `3.3750rem` | `54.00px` |
+| 4 | `1 × 1.500^4` | `5.0625rem` | `81.00px` |
+| 5 | `1 × 1.500^5` | `7.5938rem` | `121.50px` |
+
+## License
+
+MIT

@@ -1,0 +1,27 @@
+{
+  "name": "@artx/typography-scale-major-second",
+  "version": "0.1.0",
+  "description": "Major Second (1.125) — Musical interval providing balanced contrast",
+  "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./tokens.json": "./tokens.json",
+    "./tokens.yaml": "./tokens.yaml"
+  },
+  "files": ["index.js", "index.d.ts", "tokens.json", "tokens.yaml"],
+  "keywords": ["design-tokens", "dtcg", "typography", "modular-scale", "major-second", "artx"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/raynd/artx.git",
+    "directory": "packages/artx-typography/scales/major-second"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

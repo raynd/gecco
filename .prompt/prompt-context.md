@@ -606,7 +606,335 @@ Valid types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`
 
 ### 🚧 Next Steps
 
-1. **Create release v0.1.8** to trigger fixed release workflow:
+0. **Create `@artx/typography-scale-major-third` package** (Phase 1 of typography scale presets)
+
+   **Goal:** Create the first individually importable typography scale preset as proof-of-concept. Each modular scale (major-third, minor-third, etc.) becomes its own npm package so users can `npm install @artx/typography-scale-major-third` and reference it in their config.
+
+   **Location:** `packages/artx-typography/scales/major-third/`
+
+   **Design Decisions:**
+   - JSON is the DTCG canonical exchange format (what other tools expect)
+   - YAML is the authoring/internal format (human readability)
+   - Each scale is its own npm package (granular imports, clear versioning)
+   - Package naming: `@artx/typography-scale-{name}` (scoped, domain-grouped)
+
+   **Files to create:**
+
+   **a) `packages/artx-typography/scales/major-third/package.json`**
+   ```json
+   {
+     "name": "@artx/typography-scale-major-third",
+     "version": "0.1.0",
+     "description": "Major Third (1.250) — Classic typographic modular scale ratio for the Artx design token system",
+     "type": "module",
+     "main": "./index.js",
+     "types": "./index.d.ts",
+     "exports": {
+       ".": {
+         "types": "./index.d.ts",
+         "import": "./index.js"
+       },
+       "./tokens.json": "./tokens.json",
+       "./tokens.yaml": "./tokens.yaml"
+     },
+     "files": [
+       "index.js",
+       "index.d.ts",
+       "tokens.json",
+       "tokens.yaml"
+     ],
+     "keywords": [
+       "design-tokens",
+       "dtcg",
+       "typography",
+       "modular-scale",
+       "major-third",
+       "artx"
+     ],
+     "license": "MIT",
+     "repository": {
+       "type": "git",
+       "url": "git+https://github.com/raynd/artx.git",
+       "directory": "packages/artx-typography/scales/major-third"
+     },
+     "publishConfig": {
+       "access": "public"
+     }
+   }
+   ```
+
+   **b) `packages/artx-typography/scales/major-third/tokens.json`** (DTCG canonical)
+   ```json
+   {
+     "$schema": "../../../../../../schemas/scales.schema.json",
+     "$type": "number",
+     "$description": "Major Third (1.250) — Classic typographic modular scale ratio",
+     "scale": {
+       "major-third": {
+         "$type": "number",
+         "$value": 1.25,
+         "$description": "Classic typographic ratio — balanced contrast suitable for most designs"
+       }
+     }
+   }
+   ```
+
+   **c) `packages/artx-typography/scales/major-third/tokens.yaml`** (human-friendly mirror)
+   ```yaml
+   # Major Third Scale Preset
+   # DTCG-compliant: https://www.designtokens.org/tr/2025.10/format/
+
+   $type: number
+   $description: "Major Third (1.250) — Classic typographic modular scale ratio"
+
+   scale:
+     major-third:
+       $type: number
+       $value: 1.250
+       $description: "Classic typographic ratio — balanced contrast suitable for most designs"
+   ```
+
+   **d) `packages/artx-typography/scales/major-third/index.js`**
+   ```js
+   /**
+    * Major Third modular scale preset.
+    *
+    * @example
+    * import { scale, ratio, name } from "@artx/typography-scale-major-third";
+    * console.log(ratio); // 1.25
+    */
+
+   export const name = "major-third";
+   export const ratio = 1.25;
+   export const description =
+     "Classic typographic ratio — balanced contrast suitable for most designs";
+
+   export const scale = {
+     name,
+     ratio,
+     description,
+   };
+
+   export default scale;
+   ```
+
+   **e) `packages/artx-typography/scales/major-third/index.d.ts`**
+   ```ts
+   /** Scale preset name identifier */
+   export declare const name: "major-third";
+
+   /** The modular scale ratio value */
+   export declare const ratio: 1.25;
+
+   /** Human-readable description of the scale */
+   export declare const description: string;
+
+   /** Complete scale preset object */
+   export declare const scale: {
+     readonly name: "major-third";
+     readonly ratio: 1.25;
+     readonly description: string;
+   };
+
+   export default scale;
+   ```
+
+   **f) `packages/artx-typography/scales/major-third/README.md`**
+
+   Include: install instructions, JS/TS usage, DTCG JSON import, artx config reference, scale details table, size progression table (steps -2 to 5 with base=1rem).
+
+   **Workspace registration — update `pnpm-workspace.yaml`:**
+   ```yaml
+   packages:
+     - "packages/artx-cli"
+     - "packages/artx-create"
+     - "packages/artx-website"
+     - "packages/artx-typography/scales/*"
+     - "docs"
+   ```
+
+   **Verification:**
+   1. `pnpm install` from repo root (package recognized in workspace)
+   2. `node -e "import s from './packages/artx-typography/scales/major-third/index.js'; console.log(s);"` → prints scale object
+   3. `pnpm biome check artx/typography/scales/major-third/` → passes
+
+   **Acceptance criteria:**
+   - All 6 files created at correct path
+   - `pnpm-workspace.yaml` updated
+   - `pnpm install` succeeds
+   - JS export works
+   - `tokens.json` is valid JSON matching scales schema structure
+   - Biome linting passes
+
+   **Status: ✅ DONE**
+
+---
+
+1. **Generate remaining 7 scale preset packages** (Phase 4)
+
+   **Goal:** Create all remaining typography scale packages following the exact same pattern as `packages/artx-typography/scales/major-third/` (which is already complete and working).
+
+   **Reference implementation:** `packages/artx-typography/scales/major-third/` — copy this pattern exactly for each scale.
+
+   **Scales to create:**
+
+   | Directory name | Package name | Ratio | Description |
+   |---------------|--------------|-------|-------------|
+   | `minor-second` | `@artx/typography-scale-minor-second` | 1.067 | Subtle, nearly imperceptible progression |
+   | `major-second` | `@artx/typography-scale-major-second` | 1.125 | Gentle progression, good for body-heavy layouts |
+   | `minor-third` | `@artx/typography-scale-minor-third` | 1.200 | Balanced, versatile for most designs |
+   | `perfect-fourth` | `@artx/typography-scale-perfect-fourth` | 1.333 | Strong contrast, good for editorial |
+   | `augmented-fourth` | `@artx/typography-scale-augmented-fourth` | 1.414 | Dramatic, mathematical (√2) |
+   | `perfect-fifth` | `@artx/typography-scale-perfect-fifth` | 1.500 | Bold contrast, expressive headlines |
+   | `golden-ratio` | `@artx/typography-scale-golden-ratio` | 1.618 | Classical proportions (φ) |
+
+   **For each scale, create these 6 files** at `packages/artx-typography/scales/{name}/`:
+
+   **a) `package.json`** — follow this template (replace placeholders):
+   ```json
+   {
+     "name": "@artx/typography-scale-{name}",
+     "version": "0.1.0",
+     "description": "{Display Name} ({ratio}) — {description} for the Artx design token system",
+     "type": "module",
+     "main": "./index.js",
+     "types": "./index.d.ts",
+     "exports": {
+       ".": {
+         "types": "./index.d.ts",
+         "import": "./index.js"
+       },
+       "./tokens.json": "./tokens.json",
+       "./tokens.yaml": "./tokens.yaml"
+     },
+     "files": ["index.js", "index.d.ts", "tokens.json", "tokens.yaml"],
+     "keywords": ["design-tokens", "dtcg", "typography", "modular-scale", "{name}", "artx"],
+     "license": "MIT",
+     "repository": {
+       "type": "git",
+       "url": "git+https://github.com/raynd/artx.git",
+       "directory": "packages/artx-typography/scales/{name}"
+     },
+     "publishConfig": {
+       "access": "public"
+     }
+   }
+   ```
+
+   **b) `tokens.json`** — DTCG canonical format:
+   ```json
+   {
+     "$schema": "../../../../schemas/scales.schema.json",
+     "$type": "number",
+     "$description": "{Display Name} ({ratio}) — {description}",
+     "scale": {
+       "{name}": {
+         "$type": "number",
+         "$value": {ratio},
+         "$description": "{description}"
+       }
+     }
+   }
+   ```
+
+   **c) `tokens.yaml`** — human-friendly mirror:
+   ```yaml
+   # {Display Name} Scale Preset
+   # DTCG-compliant: https://www.designtokens.org/tr/2025.10/format/
+
+   $type: number
+   $description: "{Display Name} ({ratio}) — {description}"
+
+   scale:
+     {name}:
+       $type: number
+       $value: {ratio}
+       $description: "{description}"
+   ```
+
+   **d) `index.js`** — JS export:
+   ```js
+   /**
+    * {Display Name} modular scale preset.
+    *
+    * @example
+    * import { scale, ratio, name } from '@artx/typography-scale-{name}';
+    * console.log(ratio); // {ratio}
+    */
+
+   export const name = '{name}';
+   export const ratio = {ratio};
+   export const description =
+     '{description}';
+
+   export const scale = {
+     name,
+     ratio,
+     description,
+   };
+
+   export default scale;
+   ```
+
+   **e) `index.d.ts`** — TypeScript declarations:
+   ```ts
+   /** Scale preset name identifier */
+   export declare const name: '{name}';
+
+   /** The modular scale ratio value */
+   export declare const ratio: {ratio};
+
+   /** Human-readable description of the scale */
+   export declare const description: string;
+
+   /** Complete scale preset object */
+   export declare const scale: {
+     readonly name: '{name}';
+     readonly ratio: {ratio};
+     readonly description: string;
+   };
+
+   export default scale;
+   ```
+
+   **f) `README.md`** — Documentation with:
+   - Title: `# @artx/typography-scale-{name}`
+   - Tagline quote with ratio and description
+   - Install: `npm install @artx/typography-scale-{name}`
+   - Usage examples (JS import, JSON import, artx config YAML reference)
+   - Scale details table (name, ratio, musical interval, step progression)
+   - Size progression table (steps -2 to 5 with base=1rem, computed as `1 × ratio^step`)
+
+   **Display names** (for titles/descriptions):
+
+   | name | Display Name |
+   |------|-------------|
+   | minor-second | Minor Second |
+   | major-second | Major Second |
+   | minor-third | Minor Third |
+   | perfect-fourth | Perfect Fourth |
+   | augmented-fourth | Augmented Fourth |
+   | perfect-fifth | Perfect Fifth |
+   | golden-ratio | Golden Ratio |
+
+   **No workspace changes needed** — `pnpm-workspace.yaml` already has `"packages/artx-typography/scales/*"` glob.
+
+   **Verification:**
+   1. `pnpm install` from repo root — all 8 packages (including existing major-third) recognized
+   2. For each package: `node -e "import s from './packages/artx-typography/scales/{name}/index.js'; console.log(s);"` prints correct data
+   3. `pnpm biome check packages/artx-typography/scales/` — all pass
+
+   **Acceptance criteria:**
+   - 7 new directories created, each with 6 files
+   - All ratios are correct (match the table above)
+   - `pnpm install` succeeds
+   - All JS exports work
+   - All `tokens.json` files are valid JSON
+   - Biome linting passes for all packages
+
+---
+
+2. **Create release v0.1.8** to trigger fixed release workflow:
    ```sh
    git tag v0.1.8
    git push origin v0.1.8

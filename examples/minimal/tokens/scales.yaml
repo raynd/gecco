@@ -1,0 +1,11 @@
+# Modular Scale
+# DTCG-compliant: https://www.designtokens.org/tr/2025.10/format/
+
+$type: number
+$description: "Major Third (1.250) — Classic typographic modular scale ratio"
+
+scale:
+  major-third:
+    $type: number
+    $value: 1.250
+    $description: "Classic typographic ratio — balanced contrast suitable for most designs"

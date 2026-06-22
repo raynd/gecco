@@ -64,6 +64,22 @@ importers:
         specifier: ^5.7.0
         version: 5.9.3
 
+  packages/artx-typography/scales/augmented-fourth: {}
+
+  packages/artx-typography/scales/golden-ratio: {}
+
+  packages/artx-typography/scales/major-second: {}
+
+  packages/artx-typography/scales/major-third: {}
+
+  packages/artx-typography/scales/minor-second: {}
+
+  packages/artx-typography/scales/minor-third: {}
+
+  packages/artx-typography/scales/perfect-fifth: {}
+
+  packages/artx-typography/scales/perfect-fourth: {}
+
   packages/artx-website:
     dependencies:
       '@astrojs/markdoc':
