@@ -8,7 +8,6 @@
 //! - `errors`: Domain-specific error types
 //! - `naming`: Token naming pattern system
 //! - `format`: Shared formatting utilities
-//! - `typography`: Typography computation engine
 
 pub mod dtcg;
 pub mod errors;
@@ -16,4 +15,3 @@ pub mod format;
 pub mod models;
 pub mod naming;
 pub mod resolver;
-pub mod typography;

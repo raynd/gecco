@@ -3,19 +3,18 @@
 //! This crate contains the hexagonal core of the Artx design system:
 //!
 //! - **Domain**: Pure computation logic with no I/O dependencies
-//! - **Ports**: Trait contracts for source and renderer adapters
+//! - **Ports**: Trait contracts for renderer adapters
 //!
 //! # Architecture
 //!
 //! ```text
 //! ┌─────────────────┐     ┌───────────────────┐     ┌──────────────────┐
-//! │  Source Adapter │────▶│  Domain (this)    │────▶│ Renderer Adapter │
-//! │  (adapter_yaml) │     │  Pure computation │     │ (adapter_css)    │
-//! └─────────────────┘     └───────────────────┘     └──────────────────┘
-//!       Implements              Contains                Implements
-//!       TokenSource             - models                TokenRenderer
-//!                               - compute
-//!                               - naming
+//! │  Domain (this)    │────▶│ Renderer Adapter │
+//! │  Pure computation │     │ (adapter_css)    │
+//! └───────────────────┘     └──────────────────┘
+//!        Contains                Implements
+//!        - models                TokenRenderer
+//!        - naming
 //! ```
 //!
 //! # Key Principles

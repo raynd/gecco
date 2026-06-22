@@ -5,19 +5,15 @@
 //!
 //! # Port Types
 //!
-//! - **Source** (inbound): Brings data into the domain
 //! - **Renderer** (outbound): Takes data out of the domain
-//! - **Pipeline** (orchestration): Domain-specific build sequences
 //!
 //! # Hexagonal Architecture
 //!
 //! ```text
 //! ┌─────────────────┐     ┌───────────────────┐     ┌──────────────────┐
-//! │  Source Adapter │────▶│      Domain       │────▶│ Renderer Adapter │
-//! │  impl Source    │     │  (pure logic)     │     │  impl Renderer   │
-//! └─────────────────┘     └───────────────────┘     └──────────────────┘
+//! │      Domain       │────▶│ Renderer Adapter │
+//! │  (pure logic)     │     │  impl Renderer   │
+//! └───────────────────┘     └──────────────────┘
 //! ```
 
-pub mod pipeline;
 pub mod renderer;
-pub mod source;
