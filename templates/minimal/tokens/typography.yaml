@@ -17,7 +17,7 @@ typography:
   $description: "Minimal typography system with modular scale"
 
   $extensions:
-    ds:
+    artx:
       scale: major-third # 1.250
       base:
         fontSize: 1rem
@@ -29,7 +29,7 @@ typography:
       fontFamily: "{font.family.sans}"
       fontWeight: 400
     $extensions:
-      ds:
+      artx:
         step: -1
         responsive:
           default: 1
@@ -43,7 +43,7 @@ typography:
       fontFamily: "{font.family.sans}"
       fontWeight: 400
     $extensions:
-      ds:
+      artx:
         step: 0
         responsive:
           default: 1
@@ -57,7 +57,7 @@ typography:
       fontFamily: "{font.family.sans}"
       fontWeight: 400
     $extensions:
-      ds:
+      artx:
         step: 1
         responsive:
           default: 1
@@ -71,7 +71,7 @@ typography:
       fontFamily: "{font.family.sans}"
       fontWeight: 700
     $extensions:
-      ds:
+      artx:
         step: 2
         responsive:
           default: 1
@@ -85,7 +85,7 @@ typography:
       fontFamily: "{font.family.sans}"
       fontWeight: 700
     $extensions:
-      ds:
+      artx:
         step: 3
         responsive:
           default: 1

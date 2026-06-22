@@ -48,7 +48,7 @@ typography:
   $description: "Typography system with modular scale and responsive multipliers"
 
   $extensions:
-    ds:
+    artx:
       scale: major-third # 1.250 — defines relationship between type sizes
       base:
         fontSize: 1rem # step 0 base (mobile-first, typically 16px)
@@ -64,7 +64,7 @@ typography:
         value: 0.01
         unit: em
     $extensions:
-      ds:
+      artx:
         group: small
         step: -1
         responsive:
@@ -91,7 +91,7 @@ typography:
         value: 0
         unit: em
     $extensions:
-      ds:
+      artx:
         group: body
         step: 0
         responsive:
@@ -118,7 +118,7 @@ typography:
         value: -0.01
         unit: em
     $extensions:
-      ds:
+      artx:
         group: body
         step: 1
         responsive:
@@ -145,7 +145,7 @@ typography:
         value: -0.02
         unit: em
     $extensions:
-      ds:
+      artx:
         group: heading
         step: 2
         responsive:
@@ -172,7 +172,7 @@ typography:
         value: -0.03
         unit: em
     $extensions:
-      ds:
+      artx:
         group: display
         step: 3
         responsive:

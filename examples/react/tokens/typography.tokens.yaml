@@ -1,0 +1,121 @@
+---
+order-01:
+  caption:
+    caption:
+      sm:
+        font-size:
+          "$type": dimension
+          "$value":
+            value: 0.8
+            unit: rem
+        line-height:
+          "$type": number
+          "$value": 1.5
+      md:
+        font-size:
+          "$type": dimension
+          "$value":
+            value: 0.8
+            unit: rem
+        line-height:
+          "$type": number
+          "$value": 1.5
+      lg:
+        font-size:
+          "$type": dimension
+          "$value":
+            value: 0.8
+            unit: rem
+        line-height:
+          "$type": number
+          "$value": 1.5
+order-02:
+  body:
+    body:
+      sm:
+        font-size:
+          "$type": dimension
+          "$value":
+            value: 1.0
+            unit: rem
+        line-height:
+          "$type": number
+          "$value": 1.5
+      md:
+        font-size:
+          "$type": dimension
+          "$value":
+            value: 1.0
+            unit: rem
+        line-height:
+          "$type": number
+          "$value": 1.5
+      lg:
+        font-size:
+          "$type": dimension
+          "$value":
+            value: 1.0
+            unit: rem
+        line-height:
+          "$type": number
+          "$value": 1.5
+order-03:
+  heading:
+    heading-3:
+      sm:
+        font-size:
+          "$type": dimension
+          "$value":
+            value: 1.25
+            unit: rem
+        line-height:
+          "$type": number
+          "$value": 1.5
+      md:
+        font-size:
+          "$type": dimension
+          "$value":
+            value: 1.25
+            unit: rem
+        line-height:
+          "$type": number
+          "$value": 1.5
+      lg:
+        font-size:
+          "$type": dimension
+          "$value":
+            value: 1.25
+            unit: rem
+        line-height:
+          "$type": number
+          "$value": 1.5
+order-04:
+  heading:
+    heading-2:
+      sm:
+        font-size:
+          "$type": dimension
+          "$value":
+            value: 1.563
+            unit: rem
+        line-height:
+          "$type": number
+          "$value": 1.5
+      md:
+        font-size:
+          "$type": dimension
+          "$value":
+            value: 1.563
+            unit: rem
+        line-height:
+          "$type": number
+          "$value": 1.5
+      lg:
+        font-size:
+          "$type": dimension
+          "$value":
+            value: 1.563
+            unit: rem
+        line-height:
+          "$type": number
+          "$value": 1.5

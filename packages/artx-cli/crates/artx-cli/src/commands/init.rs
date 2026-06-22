@@ -13,6 +13,31 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
 
+const DEFAULT_TEMPLATE_CONFIG: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../../../templates/default/artx.config.yaml"
+));
+const DEFAULT_TEMPLATE_TYPOGRAPHY: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../../../templates/default/tokens/typography.tokens.yaml"
+));
+const DEFAULT_TEMPLATE_SCALES: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../../../templates/default/tokens/scales.yaml"
+));
+const DEFAULT_TEMPLATE_BREAKPOINTS: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../../../templates/default/tokens/breakpoints.yaml"
+));
+const MINIMAL_TEMPLATE_CONFIG: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../../../templates/minimal/artx.config.yaml"
+));
+const MINIMAL_TEMPLATE_TYPOGRAPHY: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../../../templates/minimal/tokens/typography.tokens.yaml"
+));
+
 /// Init command options.
 pub struct InitOptions {
     /// Target directory (defaults to current directory)
@@ -78,217 +103,17 @@ fn generate_default_template(target_dir: &Path, options: &InitOptions) -> Result
     let tokens_dir = target_dir.join("tokens");
     fs::create_dir_all(&tokens_dir)?;
 
-    // artx.config.yaml
-    let config = format!(
-        r#"# Artx Configuration
-# See: https://github.com/raynd/artx
-
-settings:
-  prefix: "{prefix}"
-
-domains:
-  typography:
-    source:
-      type: yaml
-      config: ./tokens/typography.yaml
-      scales: ./tokens/scales.yaml
-      breakpoints: ./tokens/breakpoints.yaml
-    output:
-      directory: ./build/typography
-      filename: tokens
-      formats: [css, scss, js, json]
-    naming:
-      static: "{{prefix}}-type-{{name}}-{{property}}-{{viewport}}"
-      working: "{{prefix}}-type-{{name}}-{{property}}"
-    subject: type
-"#,
-        prefix = options.prefix
-    );
+    let config = DEFAULT_TEMPLATE_CONFIG.replace("{{tokenPrefix}}", &options.prefix);
     write_file(target_dir.join("artx.config.yaml"), &config)?;
-
-    // tokens/typography.yaml - DTCG compliant
-    let typography = r#"# Typography Tokens
-# DTCG-compliant: https://www.designtokens.org/tr/2025.10/format/
-
-$type: typography
-$description: "Typography design tokens"
-
-font:
-  family:
-    sans:
-      $type: fontFamily
-      $value: ["system-ui", "-apple-system", "sans-serif"]
-      $description: "Primary sans-serif font stack"
-
-typography:
-  $type: typography
-  $extensions:
-    ds:
-      scale: major-third
-      base:
-        fontSize: 1rem
-
-  small:
-    $type: typography
-    $description: "Small text, captions, labels"
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 400
-    $extensions:
-      ds:
-        group: body
-        step: -1
-        responsive:
-          sm: 1
-          lg: 1
-          xl: 1
-        lineHeight:
-          sm: 1.4
-
-  body:
-    $type: typography
-    $description: "Standard body text (baseline)"
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 400
-    $extensions:
-      ds:
-        group: body
-        step: 0
-        responsive:
-          sm: 1
-          lg: 1.05
-          xl: 1.1
-        lineHeight:
-          sm: 1.5
-
-  large:
-    $type: typography
-    $description: "Large body text, lead paragraphs"
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 400
-    $extensions:
-      ds:
-        group: body
-        step: 1
-        responsive:
-          sm: 1
-          lg: 1.1
-          xl: 1.15
-        lineHeight:
-          sm: 1.4
-
-  heading:
-    $type: typography
-    $description: "Section headings"
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 700
-    $extensions:
-      ds:
-        group: heading
-        step: 2
-        responsive:
-          sm: 1
-          lg: 1.2
-          xl: 1.3
-        lineHeight:
-          sm: 1.2
-
-  display:
-    $type: typography
-    $description: "Display headings, hero text"
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 700
-    $extensions:
-      ds:
-        group: display
-        step: 3
-        responsive:
-          sm: 1
-          lg: 1.4
-          xl: 1.6
-        lineHeight:
-          sm: 1.1
-"#;
-    write_file(tokens_dir.join("typography.yaml"), typography)?;
-
-    // tokens/scales.yaml - DTCG compliant
-    let scales = r#"# Scale Tokens
-# DTCG-compliant: https://www.designtokens.org/tr/2025.10/format/
-
-$type: number
-$description: "Modular scale presets"
-
-scale:
-  minor-third:
-    $type: number
-    $value: 1.2
-    $description: "Balanced, versatile"
-
-  major-third:
-    $type: number
-    $value: 1.25
-    $description: "Classic typographic ratio"
-
-  perfect-fourth:
-    $type: number
-    $value: 1.333
-    $description: "Strong contrast, editorial"
-
-  golden-ratio:
-    $type: number
-    $value: 1.618
-    $description: "Classical proportions"
-"#;
-    write_file(tokens_dir.join("scales.yaml"), scales)?;
-
-    // tokens/breakpoints.yaml - DTCG compliant with object values
-    let breakpoints = r#"# Breakpoint Tokens
-# DTCG-compliant: https://www.designtokens.org/tr/2025.10/format/
-
-$type: dimension
-$description: "Responsive breakpoints"
-
-breakpoint:
-  sm:
-    $type: dimension
-    $value:
-      value: 640
-      unit: px
-    $description: "Mobile landscape"
-
-  md:
-    $type: dimension
-    $value:
-      value: 768
-      unit: px
-    $description: "Tablet portrait"
-
-  lg:
-    $type: dimension
-    $value:
-      value: 1024
-      unit: px
-    $description: "Laptop"
-
-  xl:
-    $type: dimension
-    $value:
-      value: 1280
-      unit: px
-    $description: "Desktop"
-
-  2xl:
-    $type: dimension
-    $value:
-      value: 1536
-      unit: px
-    $description: "Large desktop"
-"#;
-    write_file(tokens_dir.join("breakpoints.yaml"), breakpoints)?;
+    write_file(
+        tokens_dir.join("typography.tokens.yaml"),
+        DEFAULT_TEMPLATE_TYPOGRAPHY,
+    )?;
+    write_file(tokens_dir.join("scales.yaml"), DEFAULT_TEMPLATE_SCALES)?;
+    write_file(
+        tokens_dir.join("breakpoints.yaml"),
+        DEFAULT_TEMPLATE_BREAKPOINTS,
+    )?;
 
     // .gitignore
     let gitignore = r#"# Build output
@@ -318,78 +143,12 @@ fn generate_minimal_template(target_dir: &Path, options: &InitOptions) -> Result
     let tokens_dir = target_dir.join("tokens");
     fs::create_dir_all(&tokens_dir)?;
 
-    // artx.config.yaml (minimal)
-    let config = format!(
-        r#"# Artx Configuration (Minimal)
-# See: https://github.com/raynd/artx
-
-settings:
-  prefix: "{prefix}"
-
-domains:
-  typography:
-    source:
-      type: yaml
-      config: ./tokens/typography.yaml
-    output:
-      directory: ./build
-      filename: tokens
-      formats: [css]
-    subject: type
-"#,
-        prefix = options.prefix
-    );
+    let config = MINIMAL_TEMPLATE_CONFIG.replace("{{tokenPrefix}}", &options.prefix);
     write_file(target_dir.join("artx.config.yaml"), &config)?;
-
-    // tokens/typography.yaml (minimal, DTCG compliant)
-    let typography = r#"# Typography Tokens (Minimal)
-# DTCG-compliant: https://www.designtokens.org/tr/2025.10/format/
-
-$type: typography
-
-font:
-  family:
-    sans:
-      $type: fontFamily
-      $value: ["system-ui", "-apple-system", "sans-serif"]
-
-typography:
-  $type: typography
-  $extensions:
-    ds:
-      scale: major-third
-      base:
-        fontSize: 1rem
-
-  body:
-    $type: typography
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 400
-    $extensions:
-      ds:
-        group: body
-        step: 0
-        responsive:
-          default: 1
-        lineHeight:
-          default: 1.5
-
-  heading:
-    $type: typography
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 700
-    $extensions:
-      ds:
-        group: heading
-        step: 2
-        responsive:
-          default: 1
-        lineHeight:
-          default: 1.2
-"#;
-    write_file(tokens_dir.join("typography.yaml"), typography)?;
+    write_file(
+        tokens_dir.join("typography.tokens.yaml"),
+        MINIMAL_TEMPLATE_TYPOGRAPHY,
+    )?;
 
     // .gitignore
     let gitignore = "# Build output\n/build/\n";

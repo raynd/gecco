@@ -7,8 +7,8 @@ settings:
 domains:
   typography:
     source:
-      type: yaml
-      config: ./tokens/typography.yaml
+      type: file
+      config: ./tokens/typography.tokens.yaml
     output:
       directory: ./build
       filename: tokens

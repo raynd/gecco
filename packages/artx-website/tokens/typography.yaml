@@ -18,7 +18,7 @@ font:
 typography:
   $type: typography
   $extensions:
-    ds:
+    artx:
       scale: major-third
       base:
         fontSize: 1rem
@@ -33,7 +33,7 @@ typography:
         value: -0.03
         unit: em
     $extensions:
-      ds:
+      artx:
         group: display
         step: 5
         responsive:
@@ -53,7 +53,7 @@ typography:
         value: -0.02
         unit: em
     $extensions:
-      ds:
+      artx:
         group: display
         step: 4
         responsive:
@@ -74,7 +74,7 @@ typography:
         value: -0.02
         unit: em
     $extensions:
-      ds:
+      artx:
         group: heading
         step: 3
         responsive:
@@ -94,7 +94,7 @@ typography:
         value: -0.01
         unit: em
     $extensions:
-      ds:
+      artx:
         group: heading
         step: 2
         responsive:
@@ -111,7 +111,7 @@ typography:
       fontFamily: "{font.family.sans}"
       fontWeight: 600
     $extensions:
-      ds:
+      artx:
         group: heading
         step: 1
         responsive:
@@ -128,7 +128,7 @@ typography:
       fontFamily: "{font.family.sans}"
       fontWeight: 600
     $extensions:
-      ds:
+      artx:
         group: heading
         step: 0
         responsive:
@@ -143,7 +143,7 @@ typography:
       fontFamily: "{font.family.sans}"
       fontWeight: 400
     $extensions:
-      ds:
+      artx:
         group: body
         step: 1
         responsive:
@@ -159,7 +159,7 @@ typography:
       fontFamily: "{font.family.sans}"
       fontWeight: 400
     $extensions:
-      ds:
+      artx:
         group: body
         step: 0
         responsive:
@@ -173,7 +173,7 @@ typography:
       fontFamily: "{font.family.sans}"
       fontWeight: 400
     $extensions:
-      ds:
+      artx:
         group: body
         step: -1
         responsive:
@@ -188,7 +188,7 @@ typography:
       fontFamily: "{font.family.sans}"
       fontWeight: 400
     $extensions:
-      ds:
+      artx:
         group: small
         step: -2
         responsive:
@@ -206,7 +206,7 @@ typography:
         unit: em
       textTransform: uppercase
     $extensions:
-      ds:
+      artx:
         group: small
         step: -3
         responsive:
@@ -221,7 +221,7 @@ typography:
       fontFamily: "{font.family.mono}"
       fontWeight: 400
     $extensions:
-      ds:
+      artx:
         group: code
         step: -1
         responsive:
