@@ -65,24 +65,26 @@ Tests are organized following Rust conventions:
 | Integration tests | `tests/` directory | Test public API |
 | Doc tests | Doc comments | Verify examples work |
 
-### Crate Structure
+### Crate Structure (Current)
 
 ```
 packages/artx-cli/crates/
 ├── artx-core/
 │   ├── src/
 │   │   ├── lib.rs
-│   │   ├── token.rs        # Contains #[cfg(test)] mod tests
-│   │   └── typography.rs   # Contains #[cfg(test)] mod tests
-│   └── tests/
-│       └── integration.rs  # Integration tests
+│   │   ├── domain/         # Domain unit tests (dtcg, resolver, naming, format)
+│   │   └── ports/
 ├── artx-render-css/
 │   ├── src/
 │   │   └── lib.rs
-│   └── tests/
-│       └── render_tests.rs
+├── artx-parser/
+│   └── src/lib.rs          # Parser tests
+├── artx-generate/
+│   └── src/scale.rs        # Scale generator tests
 └── ...
 ```
+
+Current baseline: **29 passing tests** and **1 ignored doctest** across **8 crates**.
 
 ### Naming Conventions
 
@@ -99,27 +101,13 @@ packages/artx-cli/crates/
 Place unit tests in the same file as the code being tested:
 
 ```rust
-// src/typography.rs
-
-pub fn compute_scale(base: f64, ratio: f64, steps: i32) -> f64 {
-    base * ratio.powi(steps)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn compute_basic_scale() {
-        let result = compute_scale(16.0, 1.25, 2);
-        assert!((result - 25.0).abs() < 0.001);
-    }
-
-    #[test]
-    fn compute_negative_steps() {
-        let result = compute_scale(16.0, 1.25, -1);
-        assert!((result - 12.8).abs() < 0.001);
-    }
+#[test]
+fn test_extract_reference() {
+    assert_eq!(
+        extract_reference("{colors.primary}"),
+        Some("colors.primary".to_string())
+    );
+    assert_eq!(extract_reference("not-a-ref"), None);
 }
 ```
 
@@ -128,19 +116,15 @@ mod tests {
 Integration tests live in the `tests/` directory and test the public API:
 
 ```rust
-// tests/integration.rs
-
-use artx_core::{Token, TokenSet};
+use artx_parser::parse_string;
+use artx_core::domain::resolver::resolve_batch;
 
 #[test]
-fn full_token_resolution_workflow() {
-    let mut set = TokenSet::new();
-    set.add(Token::new("base", "16px"));
-    set.add(Token::new("large", "{base}"));
-
-    let resolved = set.resolve_all().unwrap();
-
-    assert_eq!(resolved.get("large").unwrap().value(), "16px");
+fn full_resolution_workflow() {
+    let yaml = "colors:\n  primary:\n    $type: color\n    $value: \"#3366FF\"\n  accent:\n    $type: color\n    $value: \"{colors.primary}\"";
+    let parsed = parse_string(yaml, "yaml").unwrap();
+    let resolved = resolve_batch(parsed).unwrap();
+    assert!(resolved.tokens.iter().any(|t| t.path == "colors.accent"));
 }
 ```
 

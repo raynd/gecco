@@ -1,0 +1,139 @@
+# {{projectName}}
+
+Design tokens powered by [artx](https://artx.dev).
+
+## Getting Started
+
+### Install dependencies
+
+```bash
+npm install
+```
+
+### Build tokens
+
+```bash
+# Build all formats (CSS, SCSS, JS, JSON)
+npm run build
+
+# Build specific format
+npm run build:css
+npm run build:scss
+npm run build:js
+```
+
+### Validate configuration
+
+```bash
+npm run validate
+```
+
+## Project Structure
+
+```
+{{projectName}}/
+├── artx.config.yaml      # artx configuration
+├── tokens/
+│   ├── typography.tokens.yaml   # Typography token definitions
+│   ├── scales.yaml       # Modular scale ratios
+│   └── breakpoints.yaml  # Responsive breakpoints
+└── build/                # Generated output (after build)
+    └── typography/
+        ├── tokens.css
+        ├── tokens.scss
+        ├── tokens.js
+        └── tokens.json
+```
+
+## Typography Tokens
+
+This project includes 5 typography tokens:
+
+| Token    | Scale Step | Description                    |
+|----------|------------|--------------------------------|
+| small    | -1         | Captions, labels, metadata     |
+| body     | 0          | Base body text (baseline)      |
+| large    | +1         | Lead paragraphs, emphasis      |
+| heading  | +2         | Section headings               |
+| display  | +3         | Hero text, page titles         |
+
+## Using Generated Tokens
+
+### CSS Custom Properties
+
+```css
+@import './build/typography/tokens.css';
+
+.body-text {
+  font-size: var(--{{prefix}}-type-body-font-size);
+  line-height: var(--{{prefix}}-type-body-line-height);
+}
+
+/* Responsive variant */
+.heading {
+  font-size: var(--{{prefix}}-type-heading-font-size-sm);
+}
+@media (min-width: 1024px) {
+  .heading {
+    font-size: var(--{{prefix}}-type-heading-font-size-lg);
+  }
+}
+```
+
+### SCSS
+
+```scss
+@use './build/typography/tokens' as tokens;
+
+.body-text {
+  font-size: tokens.$type-body-font-size;
+  line-height: tokens.$type-body-line-height;
+}
+```
+
+### JavaScript/TypeScript
+
+```js
+import { typography } from './build/typography/tokens.js';
+
+console.log(typography.body.fontSize); // "1rem"
+```
+
+## Customization
+
+### Changing the Scale
+
+Edit `tokens/scales.yaml` to set a different active scale:
+
+```yaml
+active: perfect-fourth  # More dramatic size progression
+```
+
+### Adding Breakpoints
+
+Edit `tokens/breakpoints.yaml` to add or modify breakpoints:
+
+```yaml
+breakpoints:
+  custom:
+    minWidth: 900
+    unit: px
+```
+
+### Adding Typography Tokens
+
+Edit `tokens/typography.tokens.yaml` to add new tokens:
+
+```yaml
+tokens:
+  caption:
+    step: -2
+    lineHeight: 1.4
+    weight: 400
+```
+
+## Learn More
+
+- [artx Documentation](https://artx.dev/docs)
+- [Typography System Guide](https://artx.dev/docs/typography)
+- [Configuration Reference](https://artx.dev/docs/config)

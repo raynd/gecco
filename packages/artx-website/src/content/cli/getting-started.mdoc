@@ -11,27 +11,27 @@ Get up and running with Artx in under 5 minutes.
 
 ```sh
 # Create a new project
-npx artx-create my-design-system
+pnpm dlx @raynd/artx-create my-design-system
 cd my-design-system
 
 # Install dependencies
-npm install
+pnpm install
 
 # Generate tokens
-npx @artx/cli build
+artx build
 
 # Output is in ./build/
 ```
 
 ## Project Structure
 
-After running `artx-create`, you'll have:
+After running `@raynd/artx-create`, you'll have:
 
 ```
 my-design-system/
 ├── artx.config.yaml          # Main configuration
 ├── tokens/
-│   ├── typography.yaml       # Typography tokens
+│   ├── typography.tokens.yaml # Typography tokens
 │   ├── scales.yaml           # Modular scale presets
 │   └── breakpoints.yaml      # Viewport breakpoints
 ├── build/                    # Generated output
@@ -53,8 +53,8 @@ settings:
 domains:
   typography:
     source:
-      type: yaml
-      config: ./tokens/typography.yaml
+      type: file
+      config: ./tokens/typography.tokens.yaml
       scales: ./tokens/scales.yaml
       breakpoints: ./tokens/breakpoints.yaml
     output:
@@ -68,3 +68,5 @@ domains:
 - [Foundation](/foundation) — Learn the design principles
 - [Typography](/foundation/typography) — Understand modular scales
 - [CLI Reference](/cli) — Full command reference
+- `artx convert tokens/typography.tokens.yaml tokens/typography.tokens.json` — convert token file format
+- `artx generate typography --format yaml` — generate token files from scale presets

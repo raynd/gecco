@@ -1,0 +1,46 @@
+# {{projectName}}
+
+A minimal design token setup powered by [artx](https://artx.dev).
+
+## Quick Start
+
+```bash
+npm install
+npm run build
+```
+
+## Tokens
+
+| Token   | Step | Use Case           |
+|---------|------|--------------------|
+| small   | -1   | Captions, metadata |
+| body    | 0    | Body text          |
+| large   | +1   | Lead paragraphs    |
+| heading | +2   | Headings           |
+| display | +3   | Hero text          |
+
+## Output
+
+After running `npm run build`, find your tokens in:
+
+- `build/tokens.css` - CSS custom properties
+- `build/tokens.json` - JSON format
+
+## Usage
+
+```css
+@import './build/tokens.css';
+
+body {
+  font-size: var(--{{prefix}}-type-body-font-size);
+  line-height: var(--{{prefix}}-type-body-line-height);
+}
+
+h1 {
+  font-size: var(--{{prefix}}-type-display-font-size);
+}
+```
+
+## Learn More
+
+See the [artx documentation](https://artx.dev/docs) for advanced configuration.

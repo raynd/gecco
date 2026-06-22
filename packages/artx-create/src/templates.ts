@@ -94,7 +94,7 @@ function getInlineTemplates(template: string): TemplateFile[] {
     "clean": "artx clean"
   },
   "devDependencies": {
-    "@raynd/artx-cli": "^0.1.0"
+    "@raynd/artx-cli": "^0.2.0"
   }
 }
 `,
@@ -113,8 +113,8 @@ settings:
 domains:
   typography:
     source:
-      type: yaml
-      config: ./tokens/typography.yaml
+      type: file
+      config: ./tokens/typography.tokens.yaml
       scales: ./tokens/scales.yaml
       breakpoints: ./tokens/breakpoints.yaml
     output:
@@ -135,8 +135,8 @@ settings:
 domains:
   typography:
     source:
-      type: yaml
-      config: ./tokens/typography.yaml
+      type: file
+      config: ./tokens/typography.tokens.yaml
     output:
       directory: ./build
       filename: tokens
@@ -170,7 +170,7 @@ npm run validate
 \`\`\`
 {{projectName}}/
 ├── tokens/
-│   ├── typography.yaml${
+│   ├── typography.tokens.yaml${
         isDefault
           ? `
 │   ├── scales.yaml
@@ -240,8 +240,8 @@ npm-debug.log*
   if (isDefault) {
     baseTemplates.push(
       {
-        sourcePath: 'tokens/typography.yaml',
-        outputPath: 'tokens/typography.yaml',
+        sourcePath: 'tokens/typography.tokens.yaml',
+        outputPath: 'tokens/typography.tokens.yaml',
         isHandlebars: false,
         content: `# Typography Tokens
 # DTCG-compliant: https://www.designtokens.org/tr/2025.10/format/
@@ -432,8 +432,8 @@ breakpoint:
     );
   } else {
     baseTemplates.push({
-      sourcePath: 'tokens/typography.yaml',
-      outputPath: 'tokens/typography.yaml',
+      sourcePath: 'tokens/typography.tokens.yaml',
+      outputPath: 'tokens/typography.tokens.yaml',
       isHandlebars: false,
       content: `# Typography Tokens (Minimal)
 # DTCG-compliant: https://www.designtokens.org/tr/2025.10/format/

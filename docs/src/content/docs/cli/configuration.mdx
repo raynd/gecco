@@ -1,35 +1,38 @@
 ---
 title: Configuration
-description: Complete reference for the artx.config.yaml configuration file format.
+description: Reference for the current artx.config.yaml format.
 ---
 
-import { Tabs, TabItem, Aside, Steps } from '@astrojs/starlight/components';
+Artx reads `artx.config.yaml` and builds one or more domains.
 
-Artx is configured through an `artx.config.yaml` file in your project root. This file defines global settings and one or more token domains, each with its own source files, output configuration, and naming conventions.
+## Full example
 
-## File Location
-
-By default, Artx looks for `artx.config.yaml` in the current working directory. Override this with the `ARTX_CONFIG` environment variable:
-
-```bash
-ARTX_CONFIG=./config/tokens.yaml artx build
-```
-
----
-
-## Full Example
-
-```yaml title="artx.config.yaml"
+```yaml
 settings:
   prefix: "ds"
 
 domains:
   typography:
+    generate:
+      strategy: scale
+      scale: major-third
+      base:
+        value: 1
+        unit: rem
+      steps:
+        body: 0
+        heading: 2
+      viewports: [sm, md, lg]
+      responsive:
+        sm: 1.0
+        md: 1.067
+        lg: 1.15
+      breakpoints:
+        md: 768px
+        lg: 1024px
     source:
-      type: yaml
-      config: ./tokens/typography.yaml
-      scales: ./tokens/scales.yaml
-      breakpoints: ./tokens/breakpoints.yaml
+      type: file
+      config: ./tokens/typography.tokens.yaml
     output:
       directory: ./build/typography
       filename: tokens
@@ -40,304 +43,50 @@ domains:
     subject: type
 ```
 
----
-
-## Top-Level Structure
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `settings` | object | No | Global settings applied to all domains |
-| `domains` | object | Yes | Map of domain names to domain configurations |
-
----
-
-## Settings
-
-Global settings that apply across all domains unless overridden.
-
-```yaml
-settings:
-  prefix: "ds"
-```
-
-### Settings Fields
-
-| Field | Type | Required | Default | Description |
-|-------|------|----------|---------|-------------|
-| `prefix` | string | No | `ds` | Default prefix for generated token names. Used in naming patterns via `{prefix}`. |
-
-<Aside type="tip">
-  Choose a short, memorable prefix that represents your design system. Common choices include company abbreviations (`acme`), product names (`spark`), or generic terms (`ds`, `ui`).
-</Aside>
-
----
-
-## Domains
-
-A domain represents a logical grouping of related design tokens (e.g., typography, colors, spacing). Each domain has its own source configuration, output settings, and naming conventions.
-
-```yaml
-domains:
-  typography:
-    # domain configuration
-  colors:
-    # domain configuration
-  spacing:
-    # domain configuration
-```
-
-### Domain Fields
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `source` | object | Yes | Source file configuration |
-| `output` | object | Yes | Output file configuration |
-| `naming` | object | Yes | Token naming patterns |
-| `subject` | string | No | Short identifier used in naming patterns |
-
----
-
-## Source Configuration
-
-Defines where token definitions are loaded from.
-
-```yaml
-source:
-  type: yaml
-  config: ./tokens/typography.yaml
-  scales: ./tokens/scales.yaml
-  breakpoints: ./tokens/breakpoints.yaml
-```
-
-### Source Fields
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `type` | string | Yes | Source format type. Currently only `yaml` is supported. |
-| `config` | string | Yes | Path to the main token configuration file |
-| `scales` | string | No | Path to scale definitions (for typography) |
-| `breakpoints` | string | No | Path to breakpoint definitions |
-
-### Paths
-
-All paths are relative to the configuration file location:
-
-```yaml
-# If artx.config.yaml is at /project/artx.config.yaml
-source:
-  config: ./tokens/typography.yaml  # Resolves to /project/tokens/typography.yaml
-```
-
-<Aside type="note">
-  Future versions will support additional source types including `json` and `toml`.
-</Aside>
-
----
-
-## Output Configuration
-
-Controls where and how generated tokens are written.
-
-```yaml
-output:
-  directory: ./build/typography
-  filename: tokens
-  formats: [css, scss, js, json]
-```
-
-### Output Fields
-
-| Field | Type | Required | Default | Description |
-|-------|------|----------|---------|-------------|
-| `directory` | string | Yes | — | Output directory for generated files |
-| `filename` | string | No | `tokens` | Base filename (without extension) |
-| `formats` | array | Yes | — | List of output formats to generate |
-
-### Supported Formats
-
-| Format | Generated File | Description |
-|--------|----------------|-------------|
-| `css` | `tokens.css` | CSS custom properties with media queries |
-| `scss` | `tokens.scss` | Sass variables and mixins |
-| `js` | `tokens.js` | ES module exports |
-| `json` | `tokens.json` | Raw JSON for tooling |
-
-### Example Output
-
-Given the configuration above, `artx build typography` generates:
-
-```
-build/typography/
-├── tokens.css
-├── tokens.scss
-├── tokens.js
-└── tokens.json
-```
-
----
-
-## Naming Configuration
-
-Controls how token names are generated. Artx uses a **two-layer token architecture** with static and working tokens.
-
-```yaml
-naming:
-  static: "{prefix}-type-{name}-{property}-{viewport}"
-  working: "{prefix}-type-{name}-{property}"
-```
-
-### Naming Fields
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `static` | string | Yes | Pattern for static (viewport-specific) token names |
-| `working` | string | Yes | Pattern for working (responsive) token names |
-
-### Available Placeholders
-
-| Placeholder | Description | Example Value |
-|-------------|-------------|---------------|
-| `{prefix}` | Global or domain prefix | `ds` |
-| `{subject}` | Domain subject identifier | `type` |
-| `{name}` | Token name from source | `heading-1` |
-| `{property}` | CSS property being set | `font-size` |
-| `{viewport}` | Breakpoint name | `mobile`, `desktop` |
-
-### Two-Layer Architecture
-
-Understanding the two-layer system is key to effective Artx usage:
-
-| Layer | Purpose | Varies By Viewport? | Usage |
-|-------|---------|---------------------|-------|
-| **Static** | Store raw values at each breakpoint | Yes | Internal reference, not used directly |
-| **Working** | Expose the currently-active value | No | Used in component styles |
-
-```css
-/* Static tokens (viewport-specific values) */
---ds-type-heading-1-font-size-mobile: 24px;
---ds-type-heading-1-font-size-tablet: 32px;
---ds-type-heading-1-font-size-desktop: 40px;
-
-/* Working token (responsive, used in styles) */
---ds-type-heading-1-font-size: var(--ds-type-heading-1-font-size-mobile);
-
-@media (min-width: 768px) {
-  :root {
-    --ds-type-heading-1-font-size: var(--ds-type-heading-1-font-size-tablet);
-  }
-}
-```
-
-<Aside type="tip">
-  Always reference **working tokens** in your styles. They automatically resolve to the correct viewport-specific value via CSS media queries.
-</Aside>
-
----
-
-## Subject Field
-
-An optional short identifier for the domain, used in naming patterns.
-
-```yaml
-domains:
-  typography:
-    subject: type  # Results in: --ds-type-heading-1-...
-  colors:
-    subject: color # Results in: --ds-color-primary-...
-```
-
-| Field | Type | Required | Default | Description |
-|-------|------|----------|---------|-------------|
-| `subject` | string | No | Domain name | Short identifier for use in `{subject}` placeholder |
-
----
-
-## Multiple Domains
-
-Configure multiple token domains in a single file:
-
-```yaml title="artx.config.yaml"
-settings:
-  prefix: "spark"
-
-domains:
-  typography:
-    source:
-      type: yaml
-      config: ./tokens/typography.yaml
-      scales: ./tokens/scales.yaml
-      breakpoints: ./tokens/breakpoints.yaml
-    output:
-      directory: ./build/typography
-      filename: typography
-      formats: [css, scss]
-    naming:
-      static: "{prefix}-{subject}-{name}-{property}-{viewport}"
-      working: "{prefix}-{subject}-{name}-{property}"
-    subject: type
-
-  colors:
-    source:
-      type: yaml
-      config: ./tokens/colors.yaml
-    output:
-      directory: ./build/colors
-      filename: colors
-      formats: [css, js]
-    naming:
-      static: "{prefix}-{subject}-{name}"
-      working: "{prefix}-{subject}-{name}"
-    subject: color
-
-  spacing:
-    source:
-      type: yaml
-      config: ./tokens/spacing.yaml
-    output:
-      directory: ./build/spacing
-      filename: spacing
-      formats: [css]
-    naming:
-      static: "{prefix}-space-{name}"
-      working: "{prefix}-space-{name}"
-```
-
-Build specific domains or all at once:
-
-```bash
-# Build everything
-artx build
-
-# Build only typography
-artx build typography
-
-# Build only colors and spacing
-artx build colors spacing
-```
-
----
-
-## Validation
-
-Validate your configuration without building:
-
-```bash
-artx validate
-```
-
-Common validation errors:
-
-| Error | Cause | Solution |
-|-------|-------|----------|
-| `Source file not found` | Missing token file | Check `source.config` path |
-| `Invalid naming pattern` | Unknown placeholder | Use only supported placeholders |
-| `Missing required field` | Incomplete config | Add required fields |
-| `Invalid format` | Unknown output format | Use `css`, `scss`, `js`, or `json` |
-
----
-
-## Next Steps
-
-- See [Output Formats](/cli/output-formats/) for detailed examples of generated code
-- Review [CLI Commands](/cli/commands/) for build and validation options
-- Check the [Quick Start guide](/getting-started/quick-start/) for a complete walkthrough
+## Top-level fields
+
+| Field | Required | Description |
+|---|---|---|
+| `settings` | No | Global options (for example prefix) |
+| `domains` | Yes | Domain map keyed by domain name |
+
+## Source fields
+
+| Field | Required | Description |
+|---|---|---|
+| `type` | Yes | `file` (auto-detect JSON/YAML by extension). `figma` reserved for future support. |
+| `config` | Yes | Path to the source token file |
+| `scales` | No | Optional scales file path (legacy/optional workflows) |
+| `breakpoints` | No | Optional breakpoints file path |
+
+## Generate section (optional)
+
+When present, generation runs before parse/resolve/build.
+
+| Field | Required | Description |
+|---|---|---|
+| `strategy` | Yes | Generation strategy (currently `scale`) |
+| `scale` | Yes | Preset name or ratio string |
+| `base.value` / `base.unit` | Yes | Base size |
+| `steps` | Yes | Named step map (`name -> step`) |
+| `viewports` | No | Ordered viewport list |
+| `responsive` | No | Viewport multipliers |
+| `breakpoints` | No | Viewport breakpoint map |
+| `font_family` | No | Optional generated font families |
+
+## Output fields
+
+| Field | Required | Description |
+|---|---|---|
+| `directory` | Yes | Output directory |
+| `filename` | No | Base file name (default `tokens`) |
+| `formats` | Yes | Any of `css`, `scss`, `js`, `json` |
+
+## Naming fields
+
+| Field | Required | Description |
+|---|---|---|
+| `static` | No | Pattern for viewport/static token names |
+| `working` | No | Pattern for responsive/working token names |
+
+Available placeholders: `{prefix}`, `{subject}`, `{name}`, `{property}`, `{viewport}`.

@@ -1,290 +1,51 @@
 ---
 title: Renderer Adapters
-description: Overview of TokenRenderer trait implementations that output computed tokens to various formats.
+description: The TokenRenderer output contract used by CSS, SCSS, JS, and JSON renderers.
 ---
 
-import { Card, CardGrid, Aside } from '@astrojs/starlight/components';
+Renderer adapters are Artx's outbound adapters. They receive a renderer `TokenBatch` plus naming/context information and return formatted output as a string.
 
-Renderer adapters are the **output boundary** of Artx's hexagonal architecture. They implement the `TokenRenderer` trait and transform computed tokens into format-specific output strings.
-
-## Core Responsibilities
-
-Renderer adapters have strict, well-defined responsibilities:
-
-<CardGrid>
-  <Card title="Receive Computed Tokens" icon="document">
-    Renderers receive fully computed tokens from the domain—values are already calculated.
-  </Card>
-  <Card title="Produce Formatted Strings" icon="pencil">
-    Transform tokens into format-specific syntax (CSS, SCSS, JS, JSON).
-  </Card>
-  <Card title="No I/O Operations" icon="warning">
-    Renderers must NOT write files. File writing is the CLI's responsibility.
-  </Card>
-  <Card title="No Value Modification" icon="close">
-    Renderers must NOT modify or recompute token values—only format them.
-  </Card>
-</CardGrid>
-
-## The TokenRenderer Trait
+## TokenRenderer trait
 
 ```rust
 pub trait TokenRenderer {
-    /// Transform computed tokens into a formatted output string.
-    /// 
-    /// This method must NOT perform I/O or modify token values.
     fn render(
         &self,
-        tokens: &[ComputedToken],
+        batch: &TokenBatch,
         naming: &TokenNaming,
         context: &RenderContext,
     ) -> Result<String>;
-    
-    /// Return the file extension for this format (e.g., "css", "scss").
+
     fn extension(&self) -> &str;
-    
-    /// Return the subdirectory name for output organization.
     fn output_subdir(&self) -> &str;
 }
 ```
 
-<Aside type="caution">
-**Key Constraint**: The `render` method returns a `String`, not a file. The CLI orchestrates file writing, allowing renderers to remain pure and testable.
-</Aside>
-
-## Data Flow
-
-```
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│   Computed      │     │    Renderer     │     │   Formatted     │
-│   Tokens        │────▶│    Adapter      │────▶│   String        │
-│                 │     │                 │     │                 │
-│  • font_size    │     │  • Format       │     │  • CSS vars     │
-│  • line_height  │     │  • Apply naming │     │  • SCSS vars    │
-│  • viewport     │     │  • Structure    │     │  • JS exports   │
-└─────────────────┘     └─────────────────┘     └─────────────────┘
-                                                        │
-                                                        ▼
-                                                ┌─────────────────┐
-                                                │   CLI writes    │
-                                                │   to file       │
-                                                └─────────────────┘
-```
-
-## Why No I/O in Renderers?
-
-Keeping I/O out of renderers provides several benefits:
-
-### Testability
-
-```rust
-#[test]
-fn test_css_output() {
-    let renderer = CssRenderer::new();
-    let tokens = vec![computed_token("body", "sm", "16px")];
-    
-    // No file system needed—just test the string output
-    let output = renderer.render(&tokens, &naming, &context)?;
-    
-    assert!(output.contains("--art-type-body-sm: 16px"));
-}
-```
-
-### Composability
-
-```rust
-// Render to multiple formats without file system concerns
-let css_output = css_renderer.render(&tokens, &naming, &context)?;
-let scss_output = scss_renderer.render(&tokens, &naming, &context)?;
-let json_output = json_renderer.render(&tokens, &naming, &context)?;
-
-// CLI decides where to write
-fs::write("dist/css/typography.css", css_output)?;
-fs::write("dist/scss/_typography.scss", scss_output)?;
-fs::write("dist/json/typography.json", json_output)?;
-```
-
-### Flexibility
-
-The CLI can:
-- Write to different directories
-- Combine multiple outputs into one file
-- Stream to stdout instead of files
-- Apply post-processing before writing
-
 ## RenderContext
-
-The `RenderContext` provides shared configuration for all renderers:
 
 ```rust
 pub struct RenderContext {
-    /// Global namespace prefix (e.g., "art")
     pub prefix: String,
-    
-    /// Token category/subject (e.g., "type")
     pub subject: String,
-    
-    /// Ordered list of viewport names
     pub viewports: Vec<String>,
-    
-    /// Viewport name to CSS breakpoint mapping
     pub breakpoints: HashMap<String, String>,
 }
 ```
 
-| Field | Example | Purpose |
-|-------|---------|---------|
-| `prefix` | `"art"` | Namespace for avoiding collisions |
-| `subject` | `"type"` | Token category identifier |
-| `viewports` | `["sm", "md", "lg"]` | Ordered viewport list (first is base) |
-| `breakpoints` | `{"md": "768px", "lg": "1024px"}` | CSS media query values |
+`RenderContext` is shared runtime config (prefix, domain subject, viewport order, breakpoints). Renderers must not perform file I/O; file writing is handled by `artx build`.
 
-## TokenNaming
+## Current renderers
 
-The `TokenNaming` struct controls how token names are generated:
+| Renderer | Extension | Output directory |
+|---|---|---|
+| [CSS](/adapters/css-renderer/) | `css` | `css` |
+| [SCSS](/adapters/scss-renderer/) | `scss` | `scss` |
+| [JavaScript](/adapters/js-renderer/) | `mjs` | `js` |
+| [JSON](/adapters/json-renderer/) | `json` | `json` |
 
-```rust
-pub struct TokenNaming {
-    /// Pattern for static (viewport-suffixed) tokens
-    /// e.g., "{prefix}-{subject}-{name}-{viewport}"
-    pub static_pattern: String,
-    
-    /// Pattern for working (responsive) tokens
-    /// e.g., "{prefix}-{subject}-{name}"
-    pub working_pattern: String,
-}
+## Data flow
+
+```text
+parse_file -> resolve_batch -> to_legacy_batch -> renderer.render(...)
+                                          -> String -> CLI writes file
 ```
-
-## Available Renderers
-
-| Renderer | Output | Description |
-|----------|--------|-------------|
-| [CssRenderer](/adapters/css-renderer/) | `.css` | CSS custom properties with responsive layers |
-| [ScssRenderer](/adapters/scss-renderer/) | `.scss` | SCSS variables and mixins |
-| [JsRenderer](/adapters/js-renderer/) | `.js` | ES modules with camelCase exports |
-| [JsonRenderer](/adapters/json-renderer/) | `.json` | JSON token data |
-
-## Implementing a Custom Renderer
-
-```rust
-use artx_core::{TokenRenderer, ComputedToken, TokenNaming, RenderContext, Result};
-
-pub struct TailwindRenderer {
-    /// Include color palette mapping
-    pub include_colors: bool,
-}
-
-impl TokenRenderer for TailwindRenderer {
-    fn render(
-        &self,
-        tokens: &[ComputedToken],
-        naming: &TokenNaming,
-        context: &RenderContext,
-    ) -> Result<String> {
-        let mut output = String::new();
-        
-        output.push_str("// Generated by artx\n");
-        output.push_str("module.exports = {\n");
-        output.push_str("  theme: {\n");
-        output.push_str("    fontSize: {\n");
-        
-        for token in tokens {
-            // Only include base viewport for Tailwind
-            if token.viewport == context.viewports[0] {
-                output.push_str(&format!(
-                    "      '{}': ['{}', {{ lineHeight: '{}' }}],\n",
-                    token.name,
-                    token.font_size,
-                    token.line_height
-                ));
-            }
-        }
-        
-        output.push_str("    },\n");
-        output.push_str("  },\n");
-        output.push_str("};\n");
-        
-        Ok(output)
-    }
-    
-    fn extension(&self) -> &str {
-        "js"
-    }
-    
-    fn output_subdir(&self) -> &str {
-        "tailwind"
-    }
-}
-```
-
-## Error Handling
-
-Renderer errors should be format-specific and actionable:
-
-```rust
-#[derive(Debug, thiserror::Error)]
-pub enum RenderError {
-    #[error("Invalid naming pattern: {pattern} - {reason}")]
-    InvalidPattern {
-        pattern: String,
-        reason: String,
-    },
-    
-    #[error("Token '{name}' contains invalid characters for {format} format")]
-    InvalidTokenName {
-        name: String,
-        format: String,
-    },
-    
-    #[error("Failed to serialize token: {0}")]
-    SerializationError(String),
-}
-```
-
-## CLI Integration
-
-The CLI orchestrates renderers and handles file I/O:
-
-```rust
-fn generate_output(
-    tokens: &[ComputedToken],
-    renderers: &[Box<dyn TokenRenderer>],
-    naming: &TokenNaming,
-    context: &RenderContext,
-    output_dir: &Path,
-) -> Result<()> {
-    for renderer in renderers {
-        // Renderer produces string (no I/O)
-        let output = renderer.render(tokens, naming, context)?;
-        
-        // CLI handles file writing
-        let subdir = output_dir.join(renderer.output_subdir());
-        fs::create_dir_all(&subdir)?;
-        
-        let filename = format!("typography.{}", renderer.extension());
-        let filepath = subdir.join(filename);
-        
-        fs::write(&filepath, output)?;
-        println!("  ✓ {}", filepath.display());
-    }
-    
-    Ok(())
-}
-```
-
-## Next Steps
-
-<CardGrid>
-  <Card title="CSS Renderer" icon="document">
-    Learn about [CSS custom properties](/adapters/css-renderer/) with responsive layers.
-  </Card>
-  <Card title="SCSS Renderer" icon="document">
-    Generate [SCSS variables](/adapters/scss-renderer/) and mixins.
-  </Card>
-  <Card title="JS Renderer" icon="seti:javascript">
-    Create [ES module exports](/adapters/js-renderer/) with camelCase names.
-  </Card>
-  <Card title="JSON Renderer" icon="seti:json">
-    Output [structured JSON](/adapters/json-renderer/) for tooling integration.
-  </Card>
-</CardGrid>

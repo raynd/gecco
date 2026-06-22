@@ -1,303 +1,111 @@
 ---
 title: CLI Commands
-description: Complete reference for all Artx CLI commands and their flags.
----
-
-import { Tabs, TabItem, Aside, Steps } from '@astrojs/starlight/components';
-
-The Artx CLI provides commands for initializing projects, building design tokens, validating configurations, and cleaning generated files. Built with [clap](https://docs.rs/clap/), it offers a consistent, ergonomic command-line experience.
-
-## Global Options
-
-These flags are available on all commands:
-
-| Flag | Description |
-|------|-------------|
-| `--help`, `-h` | Display help information |
-| `--version`, `-V` | Display version information |
-
+description: Command reference for Artx build, convert, generate, validate, init, and clean.
 ---
 
 ## `artx init`
 
-Initialize a new Artx project with the recommended directory structure and configuration files.
-
 ```bash
-artx init [directory]
+artx init [DIRECTORY]
 ```
 
-### Arguments
+Scaffolds a new project.
 
-| Argument | Description |
-|----------|-------------|
-| `directory` | Target directory for the new project. Defaults to the current directory (`.`) if not specified. |
+Common flags:
 
-### Flags
-
-| Flag | Short | Description | Default |
-|------|-------|-------------|---------|
-| `--template <name>` | `-t` | Project template to use | `default` |
-| `--prefix <prefix>` | `-p` | CSS custom property prefix for generated tokens | `ds` |
-| `--force` | `-f` | Overwrite existing files without prompting | `false` |
-| `--quiet` | `-q` | Suppress non-error output | `false` |
-
-### Templates
-
-| Template | Description |
-|----------|-------------|
-| `default` | Full project structure with typography, color, and spacing tokens |
-| `minimal` | Bare-bones setup with only essential configuration |
-
-### Examples
-
-<Tabs>
-  <TabItem label="Default template">
-    ```bash
-    # Initialize in a new directory with default settings
-    artx init my-design-system
-    ```
-  </TabItem>
-  <TabItem label="Minimal template">
-    ```bash
-    # Initialize with minimal template and custom prefix
-    artx init my-tokens --template minimal --prefix acme
-    ```
-  </TabItem>
-  <TabItem label="Current directory">
-    ```bash
-    # Initialize in current directory, overwriting existing files
-    artx init --force
-    ```
-  </TabItem>
-</Tabs>
-
-### Generated Structure
-
-Running `artx init my-design-system` creates:
-
-```
-my-design-system/
-├── artx.config.yaml       # Main configuration
-├── tokens/
-│   ├── typography.yaml    # Typography token definitions
-│   ├── scales.yaml        # Type scale definitions
-│   └── breakpoints.yaml   # Responsive breakpoints
-├── build/                  # Output directory (gitignored)
-└── package.json           # npm scripts for building
-```
+- `--template <default|minimal>`
+- `--prefix <prefix>`
+- `--force`
+- `--quiet`
 
 ---
 
 ## `artx build`
 
-Build design tokens from source files into the configured output formats.
-
 ```bash
-artx build [domain]
+artx build [DOMAIN]
 ```
 
-### Arguments
+Builds one domain or all configured domains.
 
-| Argument | Description |
-|----------|-------------|
-| `domain` | Specific domain to build (e.g., `typography`). If omitted, builds all configured domains. |
+Flags:
 
-### Flags
+- `--format <css|scss|js|json>`
+- `--dry-run`
+- `--quiet`
 
-| Flag | Short | Description | Default |
-|------|-------|-------------|---------|
-| `--format <fmt>` | `-f` | Output format(s) to generate | All configured |
-| `--dry-run` | `-n` | Preview output without writing files | `false` |
-| `--quiet` | `-q` | Suppress non-error output | `false` |
+Examples:
 
-### Supported Formats
+```bash
+artx build
+artx build typography
+artx build --format css
+artx build --dry-run
+```
 
-| Format | Extension | Description |
-|--------|-----------|-------------|
-| `css` | `.css` | CSS custom properties with media queries |
-| `scss` | `.scss` | Sass variables and mixins |
-| `js` | `.js` | ES module with token objects |
-| `json` | `.json` | Raw JSON for tooling integration |
+---
 
-### Examples
+## `artx convert`
 
-<Tabs>
-  <TabItem label="Build all">
-    ```bash
-    # Build all domains in all configured formats
-    artx build
-    ```
-  </TabItem>
-  <TabItem label="Single domain">
-    ```bash
-    # Build only the typography domain
-    artx build typography
-    ```
-  </TabItem>
-  <TabItem label="Specific format">
-    ```bash
-    # Build only CSS output
-    artx build --format css
-    ```
-  </TabItem>
-  <TabItem label="Dry run">
-    ```bash
-    # Preview what would be generated
-    artx build --dry-run
-    ```
-  </TabItem>
-</Tabs>
+```bash
+artx convert <input> [output]
+```
 
-<Aside type="tip">
-  Use `--dry-run` to preview generated output before writing files. This is useful for debugging naming patterns and verifying token resolution.
-</Aside>
+Converts token files between JSON and YAML.
+
+Flags:
+
+- `--format <json|yaml>` (target format)
+- `--stdout`
+- `--quiet`
+
+Examples:
+
+```bash
+artx convert tokens.yaml tokens.json
+artx convert tokens.json --format yaml --stdout
+```
+
+---
+
+## `artx generate`
+
+```bash
+artx generate [domain]
+```
+
+Generates DTCG token files from scale/preset configuration.
+
+Flags:
+
+- `--format <json|yaml>` (default: `yaml`)
+- `--stdout`
+- `--quiet`
+
+Examples:
+
+```bash
+artx generate typography
+artx generate typography --format json
+artx generate typography --stdout
+```
 
 ---
 
 ## `artx validate`
 
-Validate the configuration file and token sources without building.
-
 ```bash
-artx validate [domain]
+artx validate [DOMAIN]
 ```
 
-### Arguments
-
-| Argument | Description |
-|----------|-------------|
-| `domain` | Specific domain to validate. If omitted, validates all configured domains. |
-
-### Flags
-
-| Flag | Short | Description | Default |
-|------|-------|-------------|---------|
-| `--quiet` | `-q` | Suppress non-error output | `false` |
-
-### What Gets Validated
-
-- Configuration file syntax and schema
-- Source file existence and accessibility
-- Token reference resolution (no circular or broken references)
-- Naming pattern validity
-- Output directory writability
-
-### Examples
-
-```bash
-# Validate entire configuration
-artx validate
-
-# Validate only typography domain
-artx validate typography
-```
-
-### Exit Codes
-
-| Code | Description |
-|------|-------------|
-| `0` | Validation passed |
-| `1` | Validation failed (errors in output) |
-| `2` | Configuration file not found |
-
-<Aside type="note">
-  Run `artx validate` in your CI pipeline to catch configuration errors before deployment.
-</Aside>
+Validates configuration and token sources.
 
 ---
 
 ## `artx clean`
 
-Remove generated files from output directories.
-
 ```bash
-artx clean [domain]
+artx clean [DOMAIN]
 ```
 
-### Arguments
-
-| Argument | Description |
-|----------|-------------|
-| `domain` | Specific domain to clean. If omitted, cleans all configured domains. |
-
-### Flags
-
-| Flag | Short | Description | Default |
-|------|-------|-------------|---------|
-| `--quiet` | `-q` | Suppress non-error output | `false` |
-
-### Examples
-
-```bash
-# Clean all generated files
-artx clean
-
-# Clean only typography output
-artx clean typography
-```
-
-<Aside type="caution">
-  This command removes all files in the configured output directories. Only files generated by Artx should be stored in these directories.
-</Aside>
-
----
-
-## Environment Variables
-
-| Variable | Description |
-|----------|-------------|
-| `ARTX_CONFIG` | Path to configuration file (default: `artx.config.yaml`) |
-| `ARTX_LOG` | Log level: `error`, `warn`, `info`, `debug`, `trace` |
-| `NO_COLOR` | Disable colored output when set to any value |
-
-### Example
-
-```bash
-# Use a custom config file with debug logging
-ARTX_CONFIG=./config/tokens.yaml ARTX_LOG=debug artx build
-```
-
----
-
-## Exit Codes
-
-All commands follow standard exit code conventions:
-
-| Code | Description |
-|------|-------------|
-| `0` | Success |
-| `1` | General error (invalid input, failed operation) |
-| `2` | Configuration error (missing or invalid config file) |
-| `130` | Interrupted (Ctrl+C) |
-
----
-
-## Shell Completion
-
-Generate shell completion scripts for your shell:
-
-<Tabs>
-  <TabItem label="Bash">
-    ```bash
-    artx completions bash > ~/.local/share/bash-completion/completions/artx
-    ```
-  </TabItem>
-  <TabItem label="Zsh">
-    ```bash
-    artx completions zsh > ~/.zfunc/_artx
-    ```
-  </TabItem>
-  <TabItem label="Fish">
-    ```bash
-    artx completions fish > ~/.config/fish/completions/artx.fish
-    ```
-  </TabItem>
-</Tabs>
-
----
-
-## Next Steps
-
-- Learn about [configuration options](/cli/configuration/) for `artx.config.yaml`
-- Explore [output formats](/cli/output-formats/) in detail
-- See the [Quick Start guide](/getting-started/quick-start/) for a complete walkthrough
+Removes generated output directories/files for one domain or all configured domains.

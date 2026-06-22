@@ -20,9 +20,9 @@
   "bin": {
     "artx-create": "./dist/index.js"
   },
-  "files": ["dist"],
+  "files": ["dist", "templates"],
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node ./scripts/sync-templates.mjs",
     "dev": "tsc --watch"
   },
   "dependencies": {

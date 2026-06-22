@@ -6,7 +6,7 @@ import DocsLayout from '@/layouts/DocsLayout.astro';
 <DocsLayout title="CLI" description="Artx command-line interface reference">
   <h1>CLI Reference</h1>
   <p class="lead">
-    The Artx CLI generates design tokens from DTCG-compliant YAML configuration.
+    The Artx CLI generates design tokens from DTCG-compliant JSON or YAML token files.
   </p>
 
   <section id="installation">
@@ -154,8 +154,8 @@ npx artx build
 domains:
   typography:
     source:
-      type: yaml                  # Source type
-      config: ./tokens/typography.yaml
+      type: file                  # Source type
+      config: ./tokens/typography.tokens.yaml
       scales: ./tokens/scales.yaml
       breakpoints: ./tokens/breakpoints.yaml
     output:

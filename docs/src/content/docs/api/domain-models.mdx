@@ -1,220 +1,107 @@
 ---
-title: Domain Models
-description: Core data structures that define typography tokens in artx-core.
+title: DTCG Domain Model
+description: Current token models used across parsing, resolving, bridging, and rendering.
 ---
 
-import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
+The current model is centered on DTCG types in `artx-core/src/domain/dtcg.rs`, with a bridge into renderer-friendly `TokenBatch`.
 
-The artx-core library defines a set of domain models that represent typography token definitions, inputs, and computed outputs. These models form the foundation of the token generation pipeline.
+## DTCG Types (`domain/dtcg.rs`)
 
-## TypeDefinition
+### `Token`
 
-The `TypeDefinition` struct represents a single typography token definition within your design system.
+Canonical token definition:
 
-```rust
-pub struct TypeDefinition {
-    pub name: String,
-    pub group: String,
-    pub step: i32,
-    pub responsive: HashMap<String, f64>,
-    pub line_height: HashMap<String, f64>,
-}
+- `path`
+- `token_type`
+- `value`
+- `description`
+- `extensions`
+
+### `TokenType`
+
+Supported DTCG types include:
+
+- `Color`
+- `Dimension`
+- `FontFamily`
+- `FontWeight`
+- `Duration`
+- `CubicBezier`
+- `Number`
+- `Typography`
+- `Shadow`
+- `Border`
+- `Transition`
+- `Gradient`
+- `StrokeStyle`
+
+### `TokenValue`
+
+Union of value shapes, including scalar and composite forms:
+
+- `Color(ColorValue)`
+- `Dimension(DimensionValue)`
+- `FontFamily(FontFamilyValue)`
+- `FontWeight(FontWeightValue)`
+- `Number(f64)`
+- `String(String)`
+- `Typography(TypographyValue)`
+- `Shadow(ShadowValue)`
+- `Border(BorderValue)`
+- `Transition(TransitionValue)`
+- `Gradient(GradientValue)`
+- `StrokeStyle(StrokeStyleValue)`
+
+### `ResolvedToken`
+
+Resolved token ready for output pipeline stages:
+
+- `path`
+- `name`
+- `token_type`
+- `value`
+- `scope`
+- `description`
+
+### `ResolvedTokenBatch`
+
+Batch container:
+
+- `tokens: Vec<ResolvedToken>`
+- `metadata: HashMap<String, String>`
+
+## Renderer Model (`domain/models.rs`)
+
+Renderers consume `TokenBatch` (legacy bridge target), not raw DTCG objects.
+
+### `TokenBatch`
+
+- `tokens: Vec<Token>`
+- helpers like `static_tokens()`, `responsive_tokens()`, `has_responsive_tokens()`, `is_empty()`
+
+### `Token` (renderer-facing)
+
+- `name`
+- `group`
+- `property`
+- `value`
+- `scope: TokenScope`
+
+### `TokenScope`
+
+- `Static`
+- `Responsive { viewport }`
+
+## Bridge: `to_legacy_batch()`
+
+`to_legacy_batch()` converts `ResolvedTokenBatch` into renderer `TokenBatch`.  
+This keeps renderers stable while the parser/resolver/generator operate on DTCG-native types.
+
+## Data Flow
+
+```text
+parse_file() -> ResolvedTokenBatch
+  -> resolve_batch() -> ResolvedTokenBatch
+  -> to_legacy_batch() -> TokenBatch
+  -> renderers
 ```
-
-### Fields
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `name` | `String` | The token name identifier (e.g., `"body-copy"`, `"heading-xl"`) |
-| `group` | `String` | Semantic grouping for organization (e.g., `"body"`, `"heading"`, `"display"`) |
-| `step` | `i32` | Position in the modular scale. `0` is the base size, positive values are larger, negative values are smaller |
-| `responsive` | [`HashMap<String, f64>`](https://doc.rust-lang.org/std/collections/struct.HashMap.html) | Per-viewport multipliers that adjust the computed font size |
-| `line_height` | [`HashMap<String, f64>`](https://doc.rust-lang.org/std/collections/struct.HashMap.html) | Per-viewport line height values |
-
-### Example
-
-```rust
-use std::collections::HashMap;
-
-let heading_xl = TypeDefinition {
-    name: "heading-xl".to_string(),
-    group: "heading".to_string(),
-    step: 4,  // 4 steps above base size
-    responsive: HashMap::from([
-        ("mobile".to_string(), 0.8),   // 80% on mobile
-        ("tablet".to_string(), 0.9),   // 90% on tablet
-        ("desktop".to_string(), 1.0),  // 100% on desktop
-    ]),
-    line_height: HashMap::from([
-        ("mobile".to_string(), 1.2),
-        ("tablet".to_string(), 1.15),
-        ("desktop".to_string(), 1.1),
-    ]),
-};
-```
-
-<Aside type="tip">
-Use semantic `group` values to organize related tokens. This enables filtering and grouped output in generated stylesheets.
-</Aside>
-
----
-
-## TypographyInput
-
-The `TypographyInput` struct contains all configuration needed to generate a complete typography scale.
-
-```rust
-pub struct TypographyInput {
-    pub base_font_size: String,
-    pub scale: f64,
-    pub types: Vec<TypeDefinition>,
-    pub viewports: Vec<String>,
-    pub breakpoints: HashMap<String, String>,
-}
-```
-
-### Fields
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `base_font_size` | `String` | The root font size with CSS unit (e.g., `"1rem"`, `"16px"`, `"1.5rem"`) |
-| `scale` | `f64` | The modular scale ratio (e.g., `1.25` for major third, `1.333` for perfect fourth) |
-| `types` | `Vec<TypeDefinition>` | Collection of all token definitions |
-| `viewports` | `Vec<String>` | Ordered list of viewport names, **smallest first** |
-| `breakpoints` | [`HashMap<String, String>`](https://doc.rust-lang.org/std/collections/struct.HashMap.html) | Maps viewport names to CSS breakpoint values |
-
-### Example
-
-```rust
-use std::collections::HashMap;
-
-let typography_input = TypographyInput {
-    base_font_size: "1rem".to_string(),
-    scale: 1.25,  // Major third
-    types: vec![
-        TypeDefinition {
-            name: "body-copy".to_string(),
-            group: "body".to_string(),
-            step: 0,
-            responsive: HashMap::new(),  // Uses defaults
-            line_height: HashMap::from([
-                ("mobile".to_string(), 1.6),
-                ("desktop".to_string(), 1.5),
-            ]),
-        },
-        // ... more type definitions
-    ],
-    viewports: vec![
-        "mobile".to_string(),
-        "tablet".to_string(),
-        "desktop".to_string(),
-    ],
-    breakpoints: HashMap::from([
-        ("tablet".to_string(), "48rem".to_string()),
-        ("desktop".to_string(), "80rem".to_string()),
-    ]),
-};
-```
-
-<Aside type="caution">
-The `viewports` vector must be ordered from smallest to largest. This ordering is critical for the mobile-first cascade behavior during token computation.
-</Aside>
-
----
-
-## ComputedToken
-
-The `ComputedToken` struct represents a fully resolved typography token with computed CSS values.
-
-```rust
-pub struct ComputedToken {
-    pub name: String,
-    pub group: String,
-    pub viewport: String,
-    pub font_size: String,
-    pub line_height: f64,
-}
-```
-
-### Fields
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `name` | `String` | The original token name from `TypeDefinition` |
-| `group` | `String` | The semantic group from `TypeDefinition` |
-| `viewport` | `String` | The target viewport this token applies to |
-| `font_size` | `String` | The computed CSS font-size value (e.g., `"1.5625rem"`) |
-| `line_height` | `f64` | The computed line-height value |
-
-### Example
-
-```rust
-// A computed token for "heading-xl" at the desktop viewport
-let computed = ComputedToken {
-    name: "heading-xl".to_string(),
-    group: "heading".to_string(),
-    viewport: "desktop".to_string(),
-    font_size: "2.4414rem".to_string(),  // 1rem × 1.25^4 × 1.0
-    line_height: 1.1,
-};
-```
-
-<Aside>
-`ComputedToken` instances are generated by the typography computation engine. You typically won't create these manually—they're the output of processing `TypographyInput`.
-</Aside>
-
----
-
-## Type Relationships
-
-The domain models flow through the artx pipeline in this order:
-
-```
-┌─────────────────────┐
-│  TypeDefinition[]   │  ← Individual token definitions
-└──────────┬──────────┘
-           │
-           ▼
-┌─────────────────────┐
-│   TypographyInput   │  ← Complete input configuration
-└──────────┬──────────┘
-           │
-           │  (computation)
-           ▼
-┌─────────────────────┐
-│   ComputedToken[]   │  ← Resolved, renderable tokens
-└─────────────────────┘
-```
-
-## Working with HashMap
-
-The domain models use Rust's [`HashMap`](https://doc.rust-lang.org/std/collections/struct.HashMap.html) for viewport-keyed values. Here are common patterns:
-
-```rust
-use std::collections::HashMap;
-
-// Creating a HashMap inline
-let responsive: HashMap<String, f64> = HashMap::from([
-    ("mobile".to_string(), 0.8),
-    ("desktop".to_string(), 1.0),
-]);
-
-// Accessing values with defaults
-let mobile_multiplier = responsive.get("mobile").copied().unwrap_or(1.0);
-
-// Checking if a viewport exists
-if responsive.contains_key("tablet") {
-    // Handle tablet-specific logic
-}
-
-// Iterating over viewport entries
-for (viewport, multiplier) in &responsive {
-    println!("{}: {}", viewport, multiplier);
-}
-```
-
-## See Also
-
-- [Typography Computation](/api/typography-computation) — How tokens are computed from these models
-- [Token Naming](/api/token-naming) — How tokens are named in output
-- [Ports](/api/ports) — Traits for loading and rendering tokens

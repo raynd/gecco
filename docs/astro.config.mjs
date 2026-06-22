@@ -33,20 +33,19 @@ export default defineConfig({
         {
           label: 'Core API',
           items: [
-            { label: 'Domain Models', slug: 'api/domain-models' },
-            { label: 'Typography Computation', slug: 'api/typography-computation' },
+            { label: 'DTCG Domain Model', slug: 'api/domain-models' },
+            { label: 'Scale Computation', slug: 'api/typography-computation' },
             { label: 'Token Naming', slug: 'api/token-naming' },
             { label: 'Domain Errors', slug: 'api/domain-errors' },
-            { label: 'Ports & Traits', slug: 'api/ports' },
+            { label: 'Renderer Port', slug: 'api/ports' },
           ],
         },
         {
           label: 'Adapters',
           items: [
-            { label: 'Source Adapters', slug: 'adapters/source' },
-            { label: 'YAML Source', slug: 'adapters/yaml-source' },
-            { label: 'YAML Models', slug: 'adapters/yaml-models' },
-            { label: 'Renderer Adapters', slug: 'adapters/renderer' },
+            { label: 'Parser (Input)', slug: 'adapters/parser' },
+            { label: 'Scale Generator', slug: 'adapters/scale-generator' },
+            { label: 'Renderer Overview', slug: 'adapters/renderer' },
             { label: 'CSS Renderer', slug: 'adapters/css-renderer' },
             { label: 'SCSS Renderer', slug: 'adapters/scss-renderer' },
             { label: 'JS Renderer', slug: 'adapters/js-renderer' },

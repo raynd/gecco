@@ -5,16 +5,16 @@ description: Artx command-line interface
 
 # CLI
 
-The Artx CLI generates design tokens from YAML configuration.
+The Artx CLI builds DTCG token files (JSON or YAML) into production-ready outputs.
 
 ## Installation
 
 ```sh
-# Via npm
-npm install -g @artx/cli
+# Global install
+pnpm add -g @raynd/artx-cli
 
-# Or use npx
-npx @artx/cli build
+# Build tokens
+artx build
 ```
 
 ## Commands
@@ -56,4 +56,23 @@ Initialize a new project.
 artx init                     # Interactive setup
 artx init my-project          # Create in directory
 artx init --template minimal  # Use minimal template
+```
+
+### `artx convert`
+
+Convert token files between JSON and YAML.
+
+```sh
+artx convert tokens/typography.tokens.yaml tokens/typography.tokens.json
+artx convert tokens/typography.tokens.json --format yaml --stdout
+```
+
+### `artx generate`
+
+Generate DTCG token files from scale/preset configuration.
+
+```sh
+artx generate typography
+artx generate typography --format json
+artx generate typography --stdout
 ```

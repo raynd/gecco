@@ -1,0 +1,85 @@
+---
+title: Parser (Input)
+description: Parse DTCG token files from JSON or YAML into the canonical resolved token batch.
+---
+
+The `artx-parser` crate is Artx’s input adapter. It reads token files and returns the canonical DTCG model used by the rest of the pipeline.
+
+## Core API
+
+### `parse_file(path: &Path) -> Result<ResolvedTokenBatch>`
+
+`parse_file()`:
+
+- reads file content from disk,
+- auto-detects format by extension (`.json`, `.yaml`, `.yml`),
+- parses via `json_parser` or `yaml_parser`,
+- returns `ResolvedTokenBatch`.
+
+```rust
+use artx_parser::parse_file;
+
+let parsed = parse_file(std::path::Path::new("./tokens/colors.tokens.yaml"))?;
+println!("Parsed {} tokens", parsed.tokens.len());
+```
+
+### `parse_string(content: &str, format: &str) -> Result<ResolvedTokenBatch>`
+
+Useful for tests or in-memory transforms:
+
+```rust
+use artx_parser::parse_string;
+
+let batch = parse_string("colors:\n  primary:\n    $type: color\n    $value: \"#3366FF\"", "yaml")?;
+```
+
+## Supported Extensions
+
+- `.json`
+- `.yaml`
+- `.yml`
+
+Any other extension fails with an unsupported-format error.
+
+## What the Parser Produces
+
+The parser outputs a flat `ResolvedTokenBatch` from `artx_core::domain::dtcg`, containing:
+
+- token `path` (for example `colors.brand.primary`),
+- token `token_type` (`TokenType`),
+- token `value` (`TokenValue`),
+- optional metadata.
+
+## Alias Resolution Step
+
+Parsing and resolving are separate operations. After parsing, run:
+
+`artx_core::domain::resolver::resolve_batch()`
+
+This performs:
+
+- alias resolution (e.g. `{colors.brand.primary}`),
+- recursive dependency traversal,
+- cycle detection (`Circular reference detected`),
+- missing reference errors (`Token not found` / unresolved reference).
+
+```rust
+use artx_parser::parse_file;
+use artx_core::domain::resolver::resolve_batch;
+
+let parsed = parse_file(std::path::Path::new("./tokens/colors.yaml"))?;
+let resolved = resolve_batch(parsed)?;
+println!("Resolved {} tokens", resolved.tokens.len());
+```
+
+## Build Pipeline Position
+
+```text
+token file (.json/.yaml)
+  -> parse_file()
+  -> resolve_batch()
+  -> to_legacy_batch()
+  -> renderers
+```
+
+This keeps input parsing independent from rendering and preserves hexagonal boundaries.

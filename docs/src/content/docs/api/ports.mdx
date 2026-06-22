@@ -1,174 +1,40 @@
 ---
-title: Ports
-description: The TokenSource and TokenRenderer traits that define artx's extensibility points.
+title: Renderer Port
+description: Current outbound rendering trait and context contract.
 ---
 
-import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
+Artx’s current port surface is renderer-focused.
 
-Artx uses a **ports and adapters** architecture (also known as hexagonal architecture). The core domain logic is isolated from external concerns through well-defined [traits](https://doc.rust-lang.org/book/ch10-02-traits.html). This page documents the two primary port traits: `TokenSource` and `TokenRenderer`.
+There is no `TokenSource` trait in the current architecture. Input parsing is handled directly by the `artx-parser` crate.
 
-## Architecture Overview
+## `TokenRenderer` Trait
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                        artx-core                            │
-│  ┌─────────────────────────────────────────────────────┐   │
-│  │              Domain Logic                            │   │
-│  │   (TypeDefinition, TypographyInput, ComputedToken)  │   │
-│  └─────────────────────────────────────────────────────┘   │
-│                    ▲                 ▲                      │
-│                    │                 │                      │
-│         ┌──────────┴──────┐   ┌──────┴───────┐             │
-│         │   TokenSource   │   │ TokenRenderer │             │
-│         │     (trait)     │   │    (trait)    │             │
-│         └────────┬────────┘   └───────┬───────┘             │
-└──────────────────┼────────────────────┼─────────────────────┘
-                   │                    │
-    ┌──────────────┼────────────────────┼──────────────┐
-    │              │      Adapters      │              │
-    ▼              ▼                    ▼              ▼
-┌────────┐  ┌────────────┐      ┌────────────┐  ┌──────────┐
-│  YAML  │  │    JSON    │      │    CSS     │  │   SCSS   │
-│ Source │  │   Source   │      │  Renderer  │  │ Renderer │
-└────────┘  └────────────┘      └────────────┘  └──────────┘
-```
-
----
-
-## TokenSource
-
-The `TokenSource` trait defines how token configuration is loaded into the system.
-
-```rust
-pub trait TokenSource {
-    fn load_typography(&self) -> Result<TypographyInput>;
-    fn validate(&self) -> Result<()>;
-}
-```
-
-### Methods
-
-| Method | Return Type | Description |
-|--------|-------------|-------------|
-| `load_typography` | [`Result<TypographyInput>`](https://doc.rust-lang.org/std/result/enum.Result.html) | Loads and parses typography configuration into domain models |
-| `validate` | [`Result<()>`](https://doc.rust-lang.org/std/result/enum.Result.html) | Validates the source configuration without fully loading it |
-
-### Result Type
-
-Methods return Rust's [`Result`](https://doc.rust-lang.org/std/result/enum.Result.html) type for error handling:
-
-```rust
-pub enum Result<T, E = Error> {
-    Ok(T),    // Success with value
-    Err(E),   // Error with details
-}
-```
-
-<Aside>
-The `Result<TypographyInput>` shorthand assumes a default error type. In practice, artx defines its own error types like `SourceError` or `ValidationError`.
-</Aside>
-
-### Implementing TokenSource
-
-Here's an example implementation for a YAML file source:
-
-```rust
-use std::fs;
-use std::path::PathBuf;
-
-pub struct YamlSource {
-    path: PathBuf,
-}
-
-impl YamlSource {
-    pub fn new(path: PathBuf) -> Self {
-        Self { path }
-    }
-}
-
-impl TokenSource for YamlSource {
-    fn load_typography(&self) -> Result<TypographyInput> {
-        // Read file contents
-        let contents = fs::read_to_string(&self.path)
-            .map_err(|e| SourceError::IoError(e))?;
-        
-        // Parse YAML into domain model
-        let input: TypographyInput = serde_yaml::from_str(&contents)
-            .map_err(|e| SourceError::ParseError(e.to_string()))?;
-        
-        Ok(input)
-    }
-    
-    fn validate(&self) -> Result<()> {
-        // Check file exists and is readable
-        if !self.path.exists() {
-            return Err(SourceError::NotFound(self.path.clone()));
-        }
-        
-        // Attempt to parse without fully processing
-        let contents = fs::read_to_string(&self.path)?;
-        let _: TypographyInput = serde_yaml::from_str(&contents)?;
-        
-        Ok(())
-    }
-}
-```
-
-### JSON Source Example
-
-```rust
-pub struct JsonSource {
-    path: PathBuf,
-}
-
-impl TokenSource for JsonSource {
-    fn load_typography(&self) -> Result<TypographyInput> {
-        let contents = fs::read_to_string(&self.path)?;
-        let input: TypographyInput = serde_json::from_str(&contents)?;
-        Ok(input)
-    }
-    
-    fn validate(&self) -> Result<()> {
-        let contents = fs::read_to_string(&self.path)?;
-        // Validate JSON structure without loading fully
-        serde_json::from_str::<serde_json::Value>(&contents)?;
-        Ok(())
-    }
-}
-```
-
----
-
-## TokenRenderer
-
-The `TokenRenderer` trait defines how computed tokens are transformed into output formats.
+Defined in `artx-core/src/ports/renderer.rs`:
 
 ```rust
 pub trait TokenRenderer {
-    fn render(
-        &self,
-        tokens: &[ComputedToken],
-        naming: &TokenNaming,
-        context: &RenderContext,
-    ) -> Result<String>;
-    
+    fn render(&self, batch: &TokenBatch, naming: &TokenNaming, context: &RenderContext)
+        -> Result<String>;
+
     fn extension(&self) -> &str;
-    
     fn output_subdir(&self) -> &str;
 }
 ```
 
-### Methods
+## Contract
 
-| Method | Return Type | Description |
-|--------|-------------|-------------|
-| `render` | `Result<String>` | Transforms tokens into formatted output string |
-| `extension` | `&str` | File extension for output (e.g., `"css"`, `"scss"`) |
-| `output_subdir` | `&str` | Subdirectory for output files (e.g., `"css"`, `"scss"`) |
+Renderers:
 
-### RenderContext
+- receive a `TokenBatch` (already computed and resolved),
+- apply naming and formatting conventions,
+- return an output `String`,
+- do not perform file I/O.
 
-The `RenderContext` provides shared configuration for rendering:
+The CLI writes files after rendering.
+
+## `RenderContext`
+
+Shared render context:
 
 ```rust
 pub struct RenderContext {
@@ -179,326 +45,19 @@ pub struct RenderContext {
 }
 ```
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `prefix` | `String` | Global namespace prefix (e.g., `"art"`) |
-| `subject` | `String` | Token category (e.g., `"type"`) |
-| `viewports` | `Vec<String>` | Ordered viewport names |
-| `breakpoints` | [`HashMap<String, String>`](https://doc.rust-lang.org/std/collections/struct.HashMap.html) | Viewport to CSS breakpoint mapping |
+## How It Fits in the Pipeline
 
-### Implementing TokenRenderer
-
-Here's an example CSS renderer implementation:
-
-```rust
-use std::collections::HashMap;
-
-pub struct CssRenderer {
-    /// Whether to generate responsive (working) tokens
-    pub responsive: bool,
-    /// Whether to generate static (viewport-suffixed) tokens
-    pub static_tokens: bool,
-}
-
-impl TokenRenderer for CssRenderer {
-    fn render(
-        &self,
-        tokens: &[ComputedToken],
-        naming: &TokenNaming,
-        context: &RenderContext,
-    ) -> Result<String> {
-        let mut output = String::new();
-        
-        // Generate static tokens (all viewports in :root)
-        if self.static_tokens {
-            output.push_str(":root {\n");
-            for token in tokens {
-                let name = apply_pattern(
-                    &naming.static_pattern,
-                    token,
-                    context,
-                );
-                output.push_str(&format!(
-                    "  --{}: {};\n",
-                    name, token.font_size
-                ));
-            }
-            output.push_str("}\n\n");
-        }
-        
-        // Generate responsive tokens (with media queries)
-        if self.responsive {
-            output.push_str(&self.render_responsive(tokens, naming, context)?);
-        }
-        
-        Ok(output)
-    }
-    
-    fn extension(&self) -> &str {
-        "css"
-    }
-    
-    fn output_subdir(&self) -> &str {
-        "css"
-    }
-}
-
-impl CssRenderer {
-    fn render_responsive(
-        &self,
-        tokens: &[ComputedToken],
-        naming: &TokenNaming,
-        context: &RenderContext,
-    ) -> Result<String> {
-        let mut output = String::new();
-        
-        // Group tokens by viewport
-        let mut by_viewport: HashMap<&str, Vec<&ComputedToken>> = HashMap::new();
-        for token in tokens {
-            by_viewport
-                .entry(&token.viewport)
-                .or_default()
-                .push(token);
-        }
-        
-        // Render each viewport
-        for viewport in &context.viewports {
-            let viewport_tokens = by_viewport.get(viewport.as_str())
-                .unwrap_or(&Vec::new());
-            
-            if let Some(breakpoint) = context.breakpoints.get(viewport) {
-                // Wrap in media query for non-base viewports
-                output.push_str(&format!(
-                    "@media (min-width: {}) {{\n  :root {{\n",
-                    breakpoint
-                ));
-                
-                for token in viewport_tokens {
-                    let name = apply_pattern(&naming.working_pattern, token, context);
-                    output.push_str(&format!("    --{}: {};\n", name, token.font_size));
-                }
-                
-                output.push_str("  }\n}\n\n");
-            } else {
-                // Base viewport (no media query)
-                output.push_str(":root {\n");
-                for token in viewport_tokens {
-                    let name = apply_pattern(&naming.working_pattern, token, context);
-                    output.push_str(&format!("  --{}: {};\n", name, token.font_size));
-                }
-                output.push_str("}\n\n");
-            }
-        }
-        
-        Ok(output)
-    }
-}
+```text
+parse_file() -> resolve_batch() -> to_legacy_batch()
+  -> renderer.render(&batch, &naming, &context)
+  -> CLI writes output file(s)
 ```
 
-### SCSS Renderer Example
+## Implementations
 
-```rust
-pub struct ScssRenderer;
+Current renderer adapters implementing `TokenRenderer`:
 
-impl TokenRenderer for ScssRenderer {
-    fn render(
-        &self,
-        tokens: &[ComputedToken],
-        naming: &TokenNaming,
-        context: &RenderContext,
-    ) -> Result<String> {
-        let mut output = String::new();
-        
-        // Generate SCSS variables
-        output.push_str("// Typography Tokens\n");
-        output.push_str("// Generated by artx\n\n");
-        
-        for token in tokens {
-            let name = apply_pattern(&naming.static_pattern, token, context);
-            output.push_str(&format!(
-                "${}: {};\n",
-                name, token.font_size
-            ));
-        }
-        
-        // Generate a mixin for responsive application
-        output.push_str("\n@mixin responsive-type($name) {\n");
-        output.push_str("  // Implementation depends on naming convention\n");
-        output.push_str("}\n");
-        
-        Ok(output)
-    }
-    
-    fn extension(&self) -> &str {
-        "scss"
-    }
-    
-    fn output_subdir(&self) -> &str {
-        "scss"
-    }
-}
-```
-
----
-
-## Using Ports Together
-
-The ports work together in the token generation pipeline:
-
-```rust
-fn generate_tokens(
-    source: &dyn TokenSource,
-    renderers: &[&dyn TokenRenderer],
-    naming: &TokenNaming,
-    output_dir: &Path,
-) -> Result<()> {
-    // 1. Validate source
-    source.validate()?;
-    
-    // 2. Load typography configuration
-    let input = source.load_typography()?;
-    
-    // 3. Compute tokens
-    let tokens = compute_typography(&input)?;
-    
-    // 4. Build render context
-    let context = RenderContext {
-        prefix: "art".to_string(),
-        subject: "type".to_string(),
-        viewports: input.viewports.clone(),
-        breakpoints: input.breakpoints.clone(),
-    };
-    
-    // 5. Render with each renderer
-    for renderer in renderers {
-        let output = renderer.render(&tokens, naming, &context)?;
-        
-        let subdir = output_dir.join(renderer.output_subdir());
-        fs::create_dir_all(&subdir)?;
-        
-        let filename = format!("typography.{}", renderer.extension());
-        fs::write(subdir.join(filename), output)?;
-    }
-    
-    Ok(())
-}
-```
-
----
-
-## Trait Objects and Dynamic Dispatch
-
-Both traits are [object-safe](https://doc.rust-lang.org/reference/items/traits.html#object-safety), enabling dynamic dispatch:
-
-```rust
-// Store multiple sources
-let sources: Vec<Box<dyn TokenSource>> = vec![
-    Box::new(YamlSource::new("tokens.yaml".into())),
-    Box::new(JsonSource::new("tokens.json".into())),
-];
-
-// Store multiple renderers
-let renderers: Vec<Box<dyn TokenRenderer>> = vec![
-    Box::new(CssRenderer { responsive: true, static_tokens: true }),
-    Box::new(ScssRenderer),
-];
-```
-
-<Aside type="tip">
-Using `dyn Trait` allows runtime selection of implementations. For compile-time polymorphism with better performance, use generics: `fn process<S: TokenSource>(source: S)`.
-</Aside>
-
----
-
-## Creating Custom Adapters
-
-To add support for a new format:
-
-### Custom Source (e.g., TOML)
-
-```rust
-pub struct TomlSource {
-    path: PathBuf,
-}
-
-impl TokenSource for TomlSource {
-    fn load_typography(&self) -> Result<TypographyInput> {
-        let contents = fs::read_to_string(&self.path)?;
-        let input: TypographyInput = toml::from_str(&contents)?;
-        Ok(input)
-    }
-    
-    fn validate(&self) -> Result<()> {
-        let contents = fs::read_to_string(&self.path)?;
-        toml::from_str::<toml::Value>(&contents)?;
-        Ok(())
-    }
-}
-```
-
-### Custom Renderer (e.g., JSON Output)
-
-```rust
-pub struct JsonRenderer;
-
-impl TokenRenderer for JsonRenderer {
-    fn render(
-        &self,
-        tokens: &[ComputedToken],
-        _naming: &TokenNaming,
-        _context: &RenderContext,
-    ) -> Result<String> {
-        serde_json::to_string_pretty(tokens)
-            .map_err(|e| RenderError::Serialization(e.to_string()))
-    }
-    
-    fn extension(&self) -> &str {
-        "json"
-    }
-    
-    fn output_subdir(&self) -> &str {
-        "json"
-    }
-}
-```
-
----
-
-## Error Handling
-
-Port implementations should return descriptive errors:
-
-```rust
-#[derive(Debug)]
-pub enum SourceError {
-    NotFound(PathBuf),
-    IoError(std::io::Error),
-    ParseError(String),
-    ValidationError(String),
-}
-
-#[derive(Debug)]
-pub enum RenderError {
-    InvalidPattern(String),
-    Serialization(String),
-    IoError(std::io::Error),
-}
-
-// Implement std::error::Error for both
-impl std::fmt::Display for SourceError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NotFound(path) => write!(f, "Source file not found: {}", path.display()),
-            Self::IoError(e) => write!(f, "IO error: {}", e),
-            Self::ParseError(msg) => write!(f, "Parse error: {}", msg),
-            Self::ValidationError(msg) => write!(f, "Validation error: {}", msg),
-        }
-    }
-}
-```
-
-## See Also
-
-- [Domain Models](/api/domain-models) — The data structures ports work with
-- [Typography Computation](/api/typography-computation) — How tokens are computed between source and render
-- [Token Naming](/api/token-naming) — Naming patterns used by renderers
+- CSS renderer
+- SCSS renderer
+- JS renderer
+- JSON renderer

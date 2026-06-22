@@ -50,7 +50,7 @@ pnpm build
     <pre><code>{`my-design-system/
 ├── artx.config.yaml          # Main configuration
 ├── tokens/
-│   ├── typography.yaml       # Typography tokens
+    │   ├── typography.tokens.yaml # Typography tokens
 │   ├── scales.yaml           # Modular scale presets
 │   └── breakpoints.yaml      # Viewport breakpoints
 ├── build/                    # Generated output
@@ -71,8 +71,8 @@ pnpm build
 domains:
   typography:
     source:
-      type: yaml
-      config: ./tokens/typography.yaml
+      type: file
+      config: ./tokens/typography.tokens.yaml
       scales: ./tokens/scales.yaml
       breakpoints: ./tokens/breakpoints.yaml
     output:
@@ -123,7 +123,7 @@ const styles = {
 
   <section id="customize">
     <h2>Customizing Tokens</h2>
-    <p>Edit <code>tokens/typography.yaml</code> to customize your type scale:</p>
+    <p>Edit <code>tokens/typography.tokens.yaml</code> to customize your type scale:</p>
     <pre><code>{`typography:
   $type: typography
   $extensions:

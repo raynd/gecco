@@ -1,15 +1,11 @@
 ---
 title: Typography Tokens
-description: Define responsive typography tokens with modular scales, viewport-based sizing, and per-breakpoint line heights.
+description: DTCG typography tokens with Artx responsive extensions.
 ---
 
-import { Card, CardGrid, LinkCard, Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+Typography tokens follow DTCG and use `$extensions.artx` for responsive metadata.
 
-Typography tokens in Artx extend the DTCG `typography` type with powerful responsive features. Define a single token that automatically generates fluid, viewport-aware styles.
-
-## Basic Structure
-
-A typography token combines standard DTCG properties with Artx-specific extensions:
+## Basic token
 
 ```yaml
 typography:
@@ -20,423 +16,39 @@ typography:
       fontFamily: "{font.family.sans}"
       fontWeight: 400
     $extensions:
-      ds:
+      artx:
         group: body
         step: 0
         responsive:
-          sm: 1
+          sm: 1.0
           md: 1.067
-          xl: 1.133
-        lineHeight:
-          sm: 1.6
-```
-
-## Core `$value` Properties
-
-The `$value` object contains standard CSS typography properties:
-
-| Property | Type | Description | Example |
-|----------|------|-------------|---------|
-| `fontFamily` | `string` or reference | Font stack or reference to fontFamily token | `"{font.family.sans}"` |
-| `fontWeight` | `number` or `string` | CSS font weight | `400`, `"bold"` |
-| `fontSize` | `string` | Base font size (optional if using scale) | `"1rem"` |
-| `lineHeight` | `number` or `string` | Default line height | `1.5` |
-| `letterSpacing` | `string` | Letter spacing | `"-0.02em"` |
-| `fontStyle` | `string` | Font style | `"italic"` |
-| `textTransform` | `string` | Text transformation | `"uppercase"` |
-
-### Example with All Properties
-
-```yaml
-typography:
-  heading-display:
-    $type: typography
-    $description: "Large display heading for hero sections"
-    $value:
-      fontFamily: "{font.family.display}"
-      fontWeight: 800
-      fontSize: "4rem"
-      lineHeight: 1.1
-      letterSpacing: "-0.03em"
-      textTransform: "none"
-```
-
-## Artx Extensions (`$extensions.ds`)
-
-The `ds` namespace provides responsive typography features unique to Artx.
-
-### Extension Properties
-
-| Property | Type | Required | Description |
-|----------|------|----------|-------------|
-| `group` | `string` | Yes | Logical grouping (e.g., `"body"`, `"heading"`, `"display"`) |
-| `step` | `number` | Yes | Position in the modular scale (0 = base size) |
-| `responsive` | `object` | No | Per-viewport size multipliers |
-| `lineHeight` | `object` | No | Per-viewport line heights |
-
-### `group` — Logical Grouping
-
-The `group` property organizes typography into logical categories. This helps with:
-
-- Documentation generation
-- CSS class naming
-- Design tool integration
-
-```yaml
-typography:
-  # Body text group
-  body-sm:
-    $extensions:
-      ds:
-        group: body
-        step: -1
-  
-  body:
-    $extensions:
-      ds:
-        group: body
-        step: 0
-  
-  body-lg:
-    $extensions:
-      ds:
-        group: body
-        step: 1
-  
-  # Heading group
-  h1:
-    $extensions:
-      ds:
-        group: heading
-        step: 5
-```
-
-### `step` — Scale Position
-
-The `step` property determines the token's position in a [modular scale](/tokens/scales/). The base size is step `0`, with positive steps scaling up and negative steps scaling down.
-
-| Step | Scale Factor (Major Third 1.250) | Result at 16px base |
-|------|----------------------------------|---------------------|
-| -2 | 0.64 (1 ÷ 1.250²) | 10.24px |
-| -1 | 0.80 (1 ÷ 1.250) | 12.8px |
-| 0 | 1.00 | 16px |
-| 1 | 1.25 | 20px |
-| 2 | 1.5625 (1.250²) | 25px |
-| 3 | 1.953 (1.250³) | 31.25px |
-
-```yaml
-typography:
-  caption:
-    $extensions:
-      ds:
-        step: -1    # Smaller than base
-  
-  body:
-    $extensions:
-      ds:
-        step: 0     # Base size
-  
-  h3:
-    $extensions:
-      ds:
-        step: 2     # Two steps up
-```
-
-### `responsive` — Viewport Multipliers
-
-The `responsive` object defines size multipliers for each breakpoint. These multiply the computed scale value, allowing typography to grow progressively on larger screens.
-
-```yaml
-typography:
-  body:
-    $extensions:
-      ds:
-        step: 0
-        responsive:
-          sm: 1        # Base size on mobile
-          md: 1.067    # 6.7% larger on medium screens
-          lg: 1.1      # 10% larger on large screens
-          xl: 1.133    # 13.3% larger on extra large
-```
-
-<Aside>
-  Multipliers are applied **after** the modular scale calculation. A step of `2` with a multiplier of `1.1` means: `baseSize × scale² × 1.1`
-</Aside>
-
-#### Responsive Calculation Example
-
-Given:
-- Base size: 16px
-- Scale ratio: 1.250 (Major Third)
-- Step: 2
-
-| Breakpoint | Multiplier | Calculation | Result |
-|------------|------------|-------------|--------|
-| `sm` | 1 | 16 × 1.250² × 1 | 25px |
-| `md` | 1.067 | 16 × 1.250² × 1.067 | 26.7px |
-| `lg` | 1.1 | 16 × 1.250² × 1.1 | 27.5px |
-| `xl` | 1.133 | 16 × 1.250² × 1.133 | 28.3px |
-
-### `lineHeight` — Viewport Line Heights
-
-Different viewport sizes often need different line heights. Body text might need more generous leading on mobile for readability, while headings can be tighter.
-
-```yaml
-typography:
-  body:
-    $value:
-      lineHeight: 1.5            # Default/fallback
-    $extensions:
-      ds:
-        lineHeight:
-          sm: 1.6                # More generous on mobile
-          md: 1.5                # Tighten on larger screens
-          xl: 1.5
-  
-  h1:
-    $value:
-      lineHeight: 1.2
-    $extensions:
-      ds:
-        lineHeight:
-          sm: 1.3                # Slightly looser on mobile
-          md: 1.2
-          xl: 1.1                # Tightest on large screens
-```
-
-<Aside type="tip">
-  Line height values in the `lineHeight` extension override the base `$value.lineHeight` for each breakpoint.
-</Aside>
-
-## Complete Typography System Example
-
-Here's a full typography system with body text and headings:
-
-```yaml
-# Font family tokens
-font:
-  family:
-    sans:
-      $type: fontFamily
-      $value: ["Inter", "system-ui", "-apple-system", "sans-serif"]
-    display:
-      $type: fontFamily
-      $value: ["Cabinet Grotesk", "Inter", "sans-serif"]
-
-# Scale definition
-scale:
-  typography:
-    $type: number
-    $value: 1.250
-    $description: "Major Third scale"
-
-# Typography tokens
-typography:
-  # Body text
-  body-sm:
-    $type: typography
-    $description: "Small body text for captions and metadata"
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 400
-    $extensions:
-      ds:
-        group: body
-        step: -1
-        responsive:
-          sm: 1
-          md: 1.05
-        lineHeight:
-          sm: 1.5
-          md: 1.4
-
-  body:
-    $type: typography
-    $description: "Base body text for paragraphs and UI"
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 400
-    $extensions:
-      ds:
-        group: body
-        step: 0
-        responsive:
-          sm: 1
-          md: 1.067
-          xl: 1.133
+          lg: 1.15
         lineHeight:
           sm: 1.6
           md: 1.5
-
-  body-lg:
-    $type: typography
-    $description: "Large body text for lead paragraphs"
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 400
-    $extensions:
-      ds:
-        group: body
-        step: 1
-        responsive:
-          sm: 1
-          md: 1.067
-          xl: 1.133
-        lineHeight:
-          sm: 1.5
-          md: 1.45
-
-  # Headings
-  h4:
-    $type: typography
-    $description: "Fourth-level heading"
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 600
-    $extensions:
-      ds:
-        group: heading
-        step: 1
-        responsive:
-          sm: 1
-          md: 1.1
-        lineHeight:
-          sm: 1.4
-          md: 1.3
-
-  h3:
-    $type: typography
-    $description: "Third-level heading"
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 600
-    $extensions:
-      ds:
-        group: heading
-        step: 2
-        responsive:
-          sm: 1
-          md: 1.1
-          xl: 1.15
-        lineHeight:
-          sm: 1.35
-          md: 1.25
-
-  h2:
-    $type: typography
-    $description: "Second-level heading"
-    $value:
-      fontFamily: "{font.family.display}"
-      fontWeight: 700
-    $extensions:
-      ds:
-        group: heading
-        step: 3
-        responsive:
-          sm: 1
-          md: 1.15
-          xl: 1.2
-        lineHeight:
-          sm: 1.3
-          md: 1.2
-
-  h1:
-    $type: typography
-    $description: "Primary heading"
-    $value:
-      fontFamily: "{font.family.display}"
-      fontWeight: 700
-    $extensions:
-      ds:
-        group: heading
-        step: 4
-        responsive:
-          sm: 1
-          md: 1.2
-          xl: 1.3
-        lineHeight:
-          sm: 1.25
-          md: 1.15
-          xl: 1.1
-
-  # Display headings
-  display:
-    $type: typography
-    $description: "Large display heading for hero sections"
-    $value:
-      fontFamily: "{font.family.display}"
-      fontWeight: 800
-      letterSpacing: "-0.02em"
-    $extensions:
-      ds:
-        group: display
-        step: 6
-        responsive:
-          sm: 1
-          md: 1.25
-          xl: 1.5
-        lineHeight:
-          sm: 1.2
-          md: 1.1
-          xl: 1.05
 ```
 
-## Generated Output
+## `$extensions.artx` fields
 
-Artx compiles typography tokens into CSS custom properties with media queries:
+| Field | Required | Description |
+|---|---|---|
+| `group` | Yes | Semantic group (for example `body`, `heading`) |
+| `step` | Yes | Scale step (`0` is base, negative is smaller, positive is larger) |
+| `responsive` | No | Per-viewport multipliers |
+| `lineHeight` | No | Per-viewport line-height values |
 
-<Tabs>
-  <TabItem label="CSS Output">
-```css
-:root {
-  --typography-body-font-family: Inter, system-ui, -apple-system, sans-serif;
-  --typography-body-font-weight: 400;
-  --typography-body-font-size: 1rem;
-  --typography-body-line-height: 1.6;
-}
+## Responsive formula
 
-@media (min-width: 768px) {
-  :root {
-    --typography-body-font-size: 1.067rem;
-    --typography-body-line-height: 1.5;
-  }
-}
+Typography generation uses:
 
-@media (min-width: 1280px) {
-  :root {
-    --typography-body-font-size: 1.133rem;
-  }
-}
+```text
+fontSize[viewport] = base × ratio^step × responsive[viewport]
 ```
-  </TabItem>
-  <TabItem label="SCSS Output">
-```scss
-$typography-body-font-family: Inter, system-ui, -apple-system, sans-serif;
-$typography-body-font-weight: 400;
-$typography-body-font-size: (
-  sm: 1rem,
-  md: 1.067rem,
-  xl: 1.133rem
-);
-$typography-body-line-height: (
-  sm: 1.6,
-  md: 1.5
-);
-```
-  </TabItem>
-</Tabs>
 
-## Next Steps
+Scale computation is implemented in the `artx-generate` crate.
 
-<CardGrid>
-  <LinkCard
-    title="Modular Scales"
-    description="Choose the right mathematical ratio for your typography"
-    href="/tokens/scales/"
-  />
-  <LinkCard
-    title="Breakpoints"
-    description="Configure viewport breakpoints for responsive tokens"
-    href="/tokens/breakpoints/"
-  />
-</CardGrid>
+## Notes
+
+- Keep token values DTCG-compliant.
+- Use references (`{...}`) for shared font families and values.
+- Use `artx convert` to transform YAML/JSON formats when needed.

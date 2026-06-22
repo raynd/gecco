@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "breakpoints.schema.json",
   "title": "Artx Breakpoints",
-  "description": "Responsive breakpoint tokens for media queries in the Artx design system",
+  "description": "Responsive breakpoint tokens for media queries",
   "type": "object",
   "properties": {
     "$schema": {
@@ -28,25 +28,25 @@
       "type": "object",
       "description": "Collection of viewport breakpoint tokens for responsive design",
       "properties": {
-        "vps": {
+        "sm": {
           "$ref": "#/definitions/breakpointToken",
-          "description": "Small viewport — Mobile landscape (≥576px)"
+          "description": "Small viewport"
         },
-        "vpm": {
+        "md": {
           "$ref": "#/definitions/breakpointToken",
-          "description": "Medium viewport — Tablet portrait (≥768px)"
+          "description": "Medium viewport"
         },
-        "vpl": {
+        "lg": {
           "$ref": "#/definitions/breakpointToken",
-          "description": "Large viewport — Laptop / small desktops (≥992px)"
+          "description": "Large viewport"
         },
-        "vpxl": {
+        "xl": {
           "$ref": "#/definitions/breakpointToken",
-          "description": "Extra-large viewport — Desktop / standard monitors (≥1200px)"
+          "description": "Extra-large viewport"
         },
-        "vpxxl": {
+        "2xl": {
           "$ref": "#/definitions/breakpointToken",
-          "description": "Extra-extra-large viewport — Large desktop / Full HD and above (≥1920px)"
+          "description": "Extra-extra-large viewport"
         }
       },
       "additionalProperties": {
@@ -83,14 +83,14 @@
         },
         "$description": {
           "type": "string",
-          "description": "Human-readable description of the breakpoint's intended use and device targets"
+          "description": "Human-readable description of the breakpoint"
         }
       }
     },
     "breakpointName": {
       "type": "string",
-      "enum": ["vps", "vpm", "vpl", "vpxl", "vpxxl"],
-      "description": "Standard viewport breakpoint identifiers used throughout the Artx design system"
+      "enum": ["sm", "md", "lg", "xl", "2xl"],
+      "description": "Standard viewport breakpoint identifiers"
     }
   },
   "examples": [
@@ -98,30 +98,30 @@
       "$type": "dimension",
       "$description": "Responsive breakpoint tokens for media queries",
       "breakpoint": {
-        "vps": {
+        "sm": {
           "$type": "dimension",
-          "$value": { "value": 576, "unit": "px" },
-          "$description": "Mobile — phone landscape"
+          "$value": { "value": 640, "unit": "px" },
+          "$description": "Mobile"
         },
-        "vpm": {
+        "md": {
           "$type": "dimension",
           "$value": { "value": 768, "unit": "px" },
-          "$description": "Tablet — portrait"
+          "$description": "Tablet"
         },
-        "vpl": {
+        "lg": {
           "$type": "dimension",
-          "$value": { "value": 992, "unit": "px" },
-          "$description": "Laptop — small desktops"
+          "$value": { "value": 1024, "unit": "px" },
+          "$description": "Laptop"
         },
-        "vpxl": {
+        "xl": {
           "$type": "dimension",
-          "$value": { "value": 1200, "unit": "px" },
-          "$description": "Desktop — standard monitors"
+          "$value": { "value": 1280, "unit": "px" },
+          "$description": "Desktop"
         },
-        "vpxxl": {
+        "2xl": {
           "$type": "dimension",
-          "$value": { "value": 1920, "unit": "px" },
-          "$description": "Large desktop — Full HD and above"
+          "$value": { "value": 1536, "unit": "px" },
+          "$description": "Large desktop"
         }
       }
     }

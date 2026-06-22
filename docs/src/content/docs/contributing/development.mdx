@@ -79,11 +79,12 @@ Artx is organized as a pnpm monorepo with the following structure:
     - crates/
       - artx-cli/ CLI binary crate
       - artx-core/ Domain core (pure logic)
+      - artx-parser/ JSON/YAML parser adapter
+      - artx-generate/ Scale generator
       - artx-render-css/ CSS output adapter
       - artx-render-js/ JavaScript output adapter
       - artx-render-json/ JSON output adapter
       - artx-render-scss/ SCSS output adapter
-      - artx-source-yaml/ YAML input adapter
   - artx-create/ Project scaffolder (TypeScript)
   - artx-website/ Marketing website
 - schemas/ JSON schemas for configuration

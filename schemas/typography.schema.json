@@ -2,21 +2,19 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "typography.schema.json",
   "title": "Artx Typography Tokens",
-  "description": "Typography design tokens with modular scale and responsive multipliers for the Artx design system",
+  "description": "Typography tokens aligned with DTCG 2025.10 plus Artx extensions.",
   "type": "object",
   "properties": {
     "$schema": {
       "type": "string",
-      "description": "Reference to the Design Tokens Community Group schema"
+      "description": "Reference to the DTCG schema"
     },
     "$type": {
       "type": "string",
-      "const": "typography",
-      "description": "Token type identifier"
+      "const": "typography"
     },
     "$description": {
-      "type": "string",
-      "description": "Human-readable description of the token file"
+      "type": "string"
     },
     "font": {
       "$ref": "#/definitions/fontTokens"
@@ -25,263 +23,220 @@
       "$ref": "#/definitions/typographySystem"
     }
   },
+  "required": ["typography"],
   "definitions": {
+    "tokenValueReference": {
+      "type": "string",
+      "pattern": "^\\{[^}]+\\}$",
+      "description": "DTCG token reference, e.g. {font.family.sans}"
+    },
+    "dimensionValue": {
+      "type": "object",
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number" },
+        "unit": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "fontFamilyCanonical": {
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1
+        }
+      ]
+    },
+    "fontWeightCanonical": {
+      "oneOf": [{ "type": "integer", "minimum": 1, "maximum": 1000 }, { "type": "string" }]
+    },
+    "lineHeightCanonical": {
+      "oneOf": [{ "type": "number", "minimum": 0 }, { "type": "string" }]
+    },
     "fontTokens": {
       "type": "object",
-      "description": "Font family token definitions",
       "properties": {
         "family": {
           "type": "object",
-          "description": "Named font family stacks",
           "additionalProperties": {
             "$ref": "#/definitions/fontFamilyToken"
           }
         }
-      }
+      },
+      "additionalProperties": true
     },
     "fontFamilyToken": {
       "type": "object",
-      "description": "A font family token defining a font stack",
       "required": ["$type", "$value"],
       "properties": {
-        "$type": {
-          "type": "string",
-          "const": "fontFamily",
-          "description": "Token type (must be 'fontFamily')"
-        },
-        "$value": {
-          "type": "array",
-          "items": { "type": "string" },
-          "minItems": 1,
-          "description": "Ordered list of font family names forming a font stack"
-        },
-        "$description": {
-          "type": "string",
-          "description": "Human-readable description of the font family"
-        }
-      }
+        "$type": { "type": "string", "const": "fontFamily" },
+        "$value": { "$ref": "#/definitions/fontFamilyCanonical" },
+        "$description": { "type": "string" }
+      },
+      "additionalProperties": false
     },
     "typographySystem": {
       "type": "object",
-      "description": "Typography system with modular scale and responsive multipliers",
       "properties": {
-        "$type": {
-          "type": "string",
-          "const": "typography",
-          "description": "Token type identifier"
-        },
-        "$description": {
-          "type": "string",
-          "description": "Human-readable description of the typography system"
-        },
-        "$extensions": {
-          "$ref": "#/definitions/typographySystemExtensions"
-        }
+        "$type": { "type": "string", "const": "typography" },
+        "$description": { "type": "string" },
+        "$extensions": { "$ref": "#/definitions/typographySystemExtensions" }
       },
       "additionalProperties": {
         "$ref": "#/definitions/typographyToken"
       }
     },
-    "typographySystemExtensions": {
-      "type": "object",
-      "description": "Design system extensions for typography configuration",
-      "properties": {
-        "ds": {
-          "type": "object",
-          "description": "Artx design system specific configuration",
-          "properties": {
-            "scale": {
-              "type": "string",
-              "enum": [
-                "minor-second",
-                "major-second",
-                "minor-third",
-                "major-third",
-                "perfect-fourth",
-                "augmented-fourth",
-                "perfect-fifth",
-                "golden-ratio"
-              ],
-              "description": "Modular scale preset name defining the ratio between type sizes"
-            },
-            "base": {
-              "type": "object",
-              "description": "Base configuration for the typography scale",
-              "properties": {
-                "fontSize": {
-                  "type": "string",
-                  "pattern": "^[0-9]+(\\.[0-9]+)?(px|rem|em)$",
-                  "description": "Base font size at step 0 (mobile-first)"
-                }
-              },
-              "required": ["fontSize"]
-            }
-          },
-          "required": ["scale", "base"]
-        }
-      }
-    },
-    "typographyToken": {
-      "type": "object",
-      "description": "Individual typography token with responsive behavior",
-      "required": ["$type", "$value", "$extensions"],
-      "properties": {
-        "$type": {
-          "type": "string",
-          "const": "typography",
-          "description": "Token type (must be 'typography')"
-        },
-        "$description": {
-          "type": "string",
-          "description": "Human-readable description of the typography token's intended use"
-        },
-        "$value": {
-          "$ref": "#/definitions/typographyValue"
-        },
-        "$extensions": {
-          "$ref": "#/definitions/typographyTokenExtensions"
-        }
-      }
-    },
     "typographyValue": {
       "type": "object",
-      "description": "Core typography properties",
+      "required": ["fontFamily", "fontSize", "fontWeight", "letterSpacing", "lineHeight"],
       "properties": {
         "fontFamily": {
-          "type": "string",
-          "description": "Font family reference (e.g., '{font.family.sans}')"
+          "oneOf": [
+            { "$ref": "#/definitions/fontFamilyCanonical" },
+            { "$ref": "#/definitions/tokenValueReference" }
+          ]
+        },
+        "fontSize": {
+          "oneOf": [
+            { "$ref": "#/definitions/dimensionValue" },
+            { "$ref": "#/definitions/tokenValueReference" }
+          ]
         },
         "fontWeight": {
-          "type": ["integer", "string"],
-          "description": "Font weight (100-900 or keyword like 'bold')",
           "oneOf": [
-            {
-              "type": "integer",
-              "minimum": 100,
-              "maximum": 900,
-              "multipleOf": 100
-            },
-            {
-              "type": "string",
-              "enum": ["normal", "bold", "lighter", "bolder"]
-            }
+            { "$ref": "#/definitions/fontWeightCanonical" },
+            { "$ref": "#/definitions/tokenValueReference" }
           ]
         },
         "letterSpacing": {
-          "type": "string",
-          "description": "Letter spacing value (e.g., '0', '-0.02em', '0.01em')"
+          "oneOf": [
+            { "$ref": "#/definitions/dimensionValue" },
+            { "$ref": "#/definitions/tokenValueReference" }
+          ]
         },
-        "fontStyle": {
-          "type": "string",
-          "enum": ["normal", "italic", "oblique"],
-          "description": "Font style"
-        },
-        "textDecoration": {
-          "type": "string",
-          "description": "Text decoration (e.g., 'none', 'underline')"
-        },
-        "textTransform": {
-          "type": "string",
-          "enum": ["none", "uppercase", "lowercase", "capitalize"],
-          "description": "Text transformation"
+        "lineHeight": {
+          "oneOf": [
+            { "$ref": "#/definitions/lineHeightCanonical" },
+            { "$ref": "#/definitions/tokenValueReference" }
+          ]
         }
-      }
+      },
+      "additionalProperties": false
+    },
+    "typographyToken": {
+      "type": "object",
+      "required": ["$type", "$value"],
+      "properties": {
+        "$type": { "type": "string", "const": "typography" },
+        "$description": { "type": "string" },
+        "$value": { "$ref": "#/definitions/typographyValue" },
+        "$extensions": { "$ref": "#/definitions/typographyTokenExtensions" }
+      },
+      "additionalProperties": false
+    },
+    "typographySystemExtensions": {
+      "type": "object",
+      "properties": {
+        "artx": { "$ref": "#/definitions/artxSystemExtension" },
+        "ds": { "$ref": "#/definitions/artxSystemExtension" }
+      },
+      "additionalProperties": true
+    },
+    "artxSystemExtension": {
+      "type": "object",
+      "properties": {
+        "scale": { "type": "string" },
+        "base": {
+          "type": "object",
+          "properties": {
+            "fontSize": {
+              "type": "string",
+              "pattern": "^[0-9]+(\\.[0-9]+)?(px|rem|em)$"
+            }
+          },
+          "required": ["fontSize"],
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
     },
     "typographyTokenExtensions": {
       "type": "object",
-      "description": "Design system extensions for individual typography tokens",
       "properties": {
-        "ds": {
-          "type": "object",
-          "description": "Artx design system specific token configuration",
-          "required": ["step", "responsive", "lineHeight"],
-          "properties": {
-            "group": {
-              "type": "string",
-              "enum": ["small", "body", "heading", "display"],
-              "description": "Semantic grouping for the typography token"
-            },
-            "step": {
-              "type": "integer",
-              "minimum": -10,
-              "maximum": 10,
-              "description": "Position in the modular scale (0 is base, negative for smaller, positive for larger)"
-            },
-            "responsive": {
-              "$ref": "#/definitions/viewportMultipliers"
-            },
-            "lineHeight": {
-              "$ref": "#/definitions/viewportLineHeights"
+        "artx": { "$ref": "#/definitions/artxTokenExtension" },
+        "ds": { "$ref": "#/definitions/artxTokenExtension" }
+      },
+      "additionalProperties": true
+    },
+    "artxTokenExtension": {
+      "type": "object",
+      "properties": {
+        "group": { "type": "string" },
+        "step": { "type": "integer", "minimum": -20, "maximum": 20 },
+        "responsive": { "$ref": "#/definitions/viewportNumberMap" },
+        "lineHeight": { "$ref": "#/definitions/viewportNumberMap" }
+      },
+      "additionalProperties": true
+    },
+    "viewportNumberMap": {
+      "type": "object",
+      "propertyNames": {
+        "enum": ["default", "sm", "md", "lg", "xl", "2xl", "vps", "vpm", "vpl", "vpxl", "vpxxl"]
+      },
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0
+      }
+    }
+  },
+  "examples": [
+    {
+      "$type": "typography",
+      "font": {
+        "family": {
+          "sans": {
+            "$type": "fontFamily",
+            "$value": ["Inter", "system-ui", "sans-serif"]
+          }
+        }
+      },
+      "typography": {
+        "$type": "typography",
+        "$extensions": {
+          "artx": {
+            "scale": "major-third",
+            "base": {
+              "fontSize": "1rem"
+            }
+          }
+        },
+        "body": {
+          "$type": "typography",
+          "$value": {
+            "fontFamily": "{font.family.sans}",
+            "fontSize": { "value": 1, "unit": "rem" },
+            "fontWeight": 400,
+            "letterSpacing": { "value": 0, "unit": "em" },
+            "lineHeight": 1.5
+          },
+          "$extensions": {
+            "artx": {
+              "group": "body",
+              "step": 0,
+              "responsive": {
+                "sm": 1,
+                "md": 1.067
+              },
+              "lineHeight": {
+                "sm": 1.5
+              }
             }
           }
         }
       }
-    },
-    "viewportMultipliers": {
-      "type": "object",
-      "description": "Per-viewport multipliers applied to the computed scale size. Mobile-first cascade: missing viewports inherit from previous.",
-      "properties": {
-        "vps": {
-          "type": "number",
-          "minimum": 0,
-          "description": "Multiplier for small viewport (mobile landscape, ≥576px)"
-        },
-        "vpm": {
-          "type": "number",
-          "minimum": 0,
-          "description": "Multiplier for medium viewport (tablet, ≥768px)"
-        },
-        "vpl": {
-          "type": "number",
-          "minimum": 0,
-          "description": "Multiplier for large viewport (laptop, ≥992px)"
-        },
-        "vpxl": {
-          "type": "number",
-          "minimum": 0,
-          "description": "Multiplier for extra-large viewport (desktop, ≥1200px)"
-        },
-        "vpxxl": {
-          "type": "number",
-          "minimum": 0,
-          "description": "Multiplier for extra-extra-large viewport (large desktop, ≥1920px)"
-        }
-      },
-      "required": ["vps"],
-      "additionalProperties": false
-    },
-    "viewportLineHeights": {
-      "type": "object",
-      "description": "Per-viewport line height values. Mobile-first cascade: missing viewports inherit from previous.",
-      "properties": {
-        "vps": {
-          "type": "number",
-          "minimum": 0,
-          "description": "Line height for small viewport (unitless ratio)"
-        },
-        "vpm": {
-          "type": "number",
-          "minimum": 0,
-          "description": "Line height for medium viewport (unitless ratio)"
-        },
-        "vpl": {
-          "type": "number",
-          "minimum": 0,
-          "description": "Line height for large viewport (unitless ratio)"
-        },
-        "vpxl": {
-          "type": "number",
-          "minimum": 0,
-          "description": "Line height for extra-large viewport (unitless ratio)"
-        },
-        "vpxxl": {
-          "type": "number",
-          "minimum": 0,
-          "description": "Line height for extra-extra-large viewport (unitless ratio)"
-        }
-      },
-      "required": ["vps"],
-      "additionalProperties": false
     }
-  }
+  ]
 }

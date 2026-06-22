@@ -43,23 +43,24 @@ pnpm dev:website
 Artx uses **hexagonal architecture** (ports & adapters):
 
 ```
-┌─────────────────┐     ┌───────────────────┐     ┌──────────────────┐
-│  Source Adapter │────▶│      Domain       │────▶│ Renderer Adapter │
-│  (YAML/Figma)   │     │  (Pure Logic)     │     │ (CSS/SCSS/JS)    │
-└─────────────────┘     └───────────────────┘     └──────────────────┘
+┌───────────────────────────┐     ┌────────────────────────────┐     ┌──────────────────────────┐
+│ Parser/Input Adapter      │────▶│ Domain + Resolver + Bridge │────▶│ Renderer Adapters        │
+│ (source.type: file/figma) │     │ (pure core orchestration)  │     │ (CSS/SCSS/JS/JSON)       │
+└───────────────────────────┘     └────────────────────────────┘     └──────────────────────────┘
 ```
 
 ### Crate Structure
 
 | Crate | Purpose |
 |-------|---------|
-| `artx-core` | Domain models, computation, naming (no I/O) |
-| `artx-source-yaml` | YAML source adapter |
+| `artx-core` | DTCG domain models, naming, resolver, renderer port |
+| `artx-parser` | JSON/YAML token parsing into resolved batches |
+| `artx-generate` | Scale/token generation from presets/config |
 | `artx-render-css` | CSS custom properties renderer |
 | `artx-render-scss` | SCSS variables renderer |
 | `artx-render-js` | ES modules renderer |
 | `artx-render-json` | JSON renderer |
-| `artx-cli` | CLI entry point, wires adapters |
+| `artx-cli` | CLI entry point; runs parse -> resolve -> bridge -> render |
 
 ## CLI Commands
 
@@ -119,8 +120,8 @@ settings:
 domains:
   typography:
     source:
-      type: yaml                  # Source type (yaml, figma)
-      config: ./tokens/typography.yaml
+      type: file                  # Source type (file auto-detects JSON/YAML)
+      config: ./tokens/typography.tokens.yaml
       scales: ./tokens/scales.yaml
       breakpoints: ./tokens/breakpoints.yaml
     output:
@@ -354,7 +355,7 @@ Packages are published to **GitHub Packages** (not npm):
 
 ### Current Version
 
-`0.1.6`
+`0.2.0`
 
 ### Consuming Packages
 

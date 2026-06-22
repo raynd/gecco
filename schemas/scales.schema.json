@@ -11,7 +11,7 @@
     },
     "$type": {
       "type": "string",
-      "const": "dimension",
+      "const": "number",
       "description": "Token type identifier for the file"
     },
     "$description": {

@@ -1,290 +1,89 @@
 ---
-title: Typography Computation
-description: The algorithm that transforms typography definitions into computed tokens.
+title: Scale Computation
+description: Typography scale math in the artx-generate crate.
 ---
 
-import { Aside, Code, Steps } from '@astrojs/starlight/components';
+Typography computation is implemented in `artx-generate/src/scale.rs`.
 
-The typography computation engine transforms `TypographyInput` into a set of `ComputedToken` values. This page documents the core algorithm, including the formula for font size calculation and the mobile-first cascade behavior.
+## Formula
 
-## The Computation Formula
-
-Font sizes are computed using this formula:
-
-```
+```text
 fontSize[viewport] = base × scale^step × responsive[viewport]
 ```
 
 Where:
-- **`base`** — The `base_font_size` from `TypographyInput` (parsed as a numeric value)
-- **`scale`** — The modular scale ratio from `TypographyInput`
-- **`step`** — The `step` value from `TypeDefinition`
-- **`responsive[viewport]`** — The multiplier for the target viewport (defaults to `1.0`)
 
-### Formula Breakdown
+- `base` is `ScaleConfig.base`
+- `scale` is `ScaleConfig.ratio`
+- `step` is each entry in `ScaleConfig.steps`
+- `responsive[viewport]` is from `ScaleConfig.responsive` or per-step override
 
-| Component | Source | Example |
-|-----------|--------|---------|
-| `base` | `TypographyInput.base_font_size` | `1.0` (from `"1rem"`) |
-| `scale` | `TypographyInput.scale` | `1.25` (major third) |
-| `step` | `TypeDefinition.step` | `3` |
-| `responsive` | `TypeDefinition.responsive` | `0.9` for tablet |
+## Core Types
 
-### Example Calculation
+### `ScaleConfig`
 
-Given:
-- `base_font_size`: `"1rem"`
-- `scale`: `1.25`
-- `step`: `3`
-- `responsive["tablet"]`: `0.9`
+Defines generation inputs:
 
-```
-fontSize["tablet"] = 1.0 × 1.25³ × 0.9
-                   = 1.0 × 1.953125 × 0.9
-                   = 1.7578rem
-```
+- `ratio: f64`
+- `base: DimensionValue`
+- `steps: HashMap<String, i32>`
+- optional `viewports`, `responsive`, `breakpoints`
+- optional `step_responsive`, `font_weights`, `line_heights`, `font_family`
 
-## Step Values
+### `ScaleGenerator`
 
-The `step` field positions a token within the modular scale:
+`ScaleGenerator::generate()` computes responsive/static values and returns `ResolvedTokenBatch`.
 
-| Step | Meaning | Example Use Case |
-|------|---------|------------------|
-| `-2` | Two steps smaller | Fine print, captions |
-| `-1` | One step smaller | Small text, labels |
-| `0` | Base size | Body copy |
-| `1` | One step larger | Lead paragraphs |
-| `2` | Two steps larger | H3 headings |
-| `3` | Three steps larger | H2 headings |
-| `4` | Four steps larger | H1 headings |
-| `5+` | Display sizes | Hero text |
+### `TypographyGenerator`
 
-```rust
-// Negative steps create smaller sizes
-let caption = TypeDefinition {
-    name: "caption".to_string(),
-    group: "utility".to_string(),
-    step: -1,  // Smaller than base
-    responsive: HashMap::new(),
-    line_height: HashMap::new(),
-};
+Provides preset helpers (e.g. major-third ratio) used by generation workflows.
 
-// Positive steps create larger sizes
-let display = TypeDefinition {
-    name: "display-hero".to_string(),
-    group: "display".to_string(),
-    step: 6,  // Much larger than base
-    responsive: HashMap::new(),
-    line_height: HashMap::new(),
-};
-```
-
----
-
-## Mobile-First Cascade
-
-The computation engine uses a **mobile-first cascade** for both `responsive` multipliers and `line_height` values. When a viewport-specific value is missing, it inherits from the previous (smaller) viewport.
-
-### Cascade Behavior
-
-<Steps>
-1. **Start with the smallest viewport** — This is the first entry in `TypographyInput.viewports`
-2. **Apply explicit values** — If a value exists for the current viewport, use it
-3. **Inherit missing values** — If no value exists, carry forward from the previous viewport
-4. **Default for first viewport** — The smallest viewport defaults to `1.0` for multipliers
-</Steps>
-
-### Example: Value Inheritance
-
-Given viewports `["mobile", "tablet", "desktop", "wide"]` and this responsive map:
-
-```rust
-let responsive = HashMap::from([
-    ("mobile".to_string(), 0.75),
-    ("desktop".to_string(), 1.0),
-    // Note: "tablet" and "wide" are not specified
-]);
-```
-
-The cascade resolves to:
-
-| Viewport | Explicit Value | Resolved Value | Source |
-|----------|----------------|----------------|--------|
-| `mobile` | `0.75` | `0.75` | Explicit |
-| `tablet` | — | `0.75` | Inherited from `mobile` |
-| `desktop` | `1.0` | `1.0` | Explicit |
-| `wide` | — | `1.0` | Inherited from `desktop` |
-
-### Implementation Pattern
-
-```rust
-fn resolve_responsive_values(
-    viewports: &[String],
-    responsive: &HashMap<String, f64>,
-) -> Vec<(String, f64)> {
-    let mut resolved = Vec::new();
-    let mut last_value = 1.0;  // Default for missing first viewport
-    
-    for viewport in viewports {
-        let value = responsive
-            .get(viewport)
-            .copied()
-            .unwrap_or(last_value);
-        
-        resolved.push((viewport.clone(), value));
-        last_value = value;  // Carry forward for next iteration
-    }
-    
-    resolved
-}
-```
-
-<Aside type="tip">
-This cascade means you only need to specify values where they **change**. Define the mobile value, then only add entries for viewports where the multiplier differs.
-</Aside>
-
----
-
-## Line Height Cascade
-
-Line heights follow the same mobile-first cascade pattern:
-
-```rust
-let line_height = HashMap::from([
-    ("mobile".to_string(), 1.6),
-    ("desktop".to_string(), 1.4),
-]);
-
-// Resolves to:
-// mobile:  1.6 (explicit)
-// tablet:  1.6 (inherited from mobile)
-// desktop: 1.4 (explicit)
-// wide:    1.4 (inherited from desktop)
-```
-
-<Aside>
-Unlike responsive multipliers, line heights don't have a universal default. If the first viewport has no value, you should define a fallback in your computation logic (commonly `1.5`).
-</Aside>
-
----
-
-## Complete Computation Example
-
-Here's a full example showing how tokens are computed:
+## Example
 
 ```rust
 use std::collections::HashMap;
+use artx_core::domain::dtcg::DimensionValue;
+use artx_generate::{ScaleConfig, ScaleGenerator};
 
-// Input configuration
-let input = TypographyInput {
-    base_font_size: "1rem".to_string(),
-    scale: 1.25,
-    viewports: vec![
-        "mobile".to_string(),
-        "tablet".to_string(),
-        "desktop".to_string(),
-    ],
-    breakpoints: HashMap::from([
-        ("tablet".to_string(), "48rem".to_string()),
-        ("desktop".to_string(), "80rem".to_string()),
-    ]),
-    types: vec![
-        TypeDefinition {
-            name: "heading-lg".to_string(),
-            group: "heading".to_string(),
-            step: 3,
-            responsive: HashMap::from([
-                ("mobile".to_string(), 0.8),
-                ("desktop".to_string(), 1.0),
-            ]),
-            line_height: HashMap::from([
-                ("mobile".to_string(), 1.3),
-                ("desktop".to_string(), 1.2),
-            ]),
-        },
-    ],
+let mut steps = HashMap::new();
+steps.insert("caption".to_string(), -2);
+steps.insert("body".to_string(), 0);
+steps.insert("heading".to_string(), 2);
+
+let config = ScaleConfig {
+    ratio: 1.25,
+    base: DimensionValue { value: 1.0, unit: "rem".into() },
+    steps,
+    font_family: None,
+    font_weights: None,
+    line_heights: None,
+    viewports: Some(vec!["sm".into(), "md".into(), "lg".into()]),
+    responsive: Some(HashMap::from([
+        ("sm".to_string(), 1.0),
+        ("md".to_string(), 1.067),
+        ("lg".to_string(), 1.15),
+    ])),
+    breakpoints: None,
+    step_responsive: None,
 };
 
-// Computation for each viewport
-// mobile:  1.0 × 1.25³ × 0.8 = 1.5625rem, line-height: 1.3
-// tablet:  1.0 × 1.25³ × 0.8 = 1.5625rem, line-height: 1.3 (inherited)
-// desktop: 1.0 × 1.25³ × 1.0 = 1.953125rem, line-height: 1.2
-
-let computed_tokens = vec![
-    ComputedToken {
-        name: "heading-lg".to_string(),
-        group: "heading".to_string(),
-        viewport: "mobile".to_string(),
-        font_size: "1.5625rem".to_string(),
-        line_height: 1.3,
-    },
-    ComputedToken {
-        name: "heading-lg".to_string(),
-        group: "heading".to_string(),
-        viewport: "tablet".to_string(),
-        font_size: "1.5625rem".to_string(),
-        line_height: 1.3,
-    },
-    ComputedToken {
-        name: "heading-lg".to_string(),
-        group: "heading".to_string(),
-        viewport: "desktop".to_string(),
-        font_size: "1.953125rem".to_string(),
-        line_height: 1.2,
-    },
-];
+let batch = ScaleGenerator::new(config).generate()?;
 ```
 
----
+## Mobile-first behavior
 
-## Common Scale Ratios
+Viewports are processed in order (`sm -> md -> lg -> ...`).  
+Generated values are later rendered into static and responsive token layers by renderers.
 
-| Name | Ratio | Use Case |
-|------|-------|----------|
-| Minor Second | `1.067` | Subtle variation, dense UIs |
-| Major Second | `1.125` | Moderate contrast |
-| Minor Third | `1.2` | Balanced, versatile |
-| **Major Third** | `1.25` | Classic, widely used |
-| Perfect Fourth | `1.333` | Strong hierarchy |
-| Augmented Fourth | `1.414` | Bold, dramatic |
-| Perfect Fifth | `1.5` | High contrast |
-| Golden Ratio | `1.618` | Maximum visual impact |
+## Preset Ratios
 
-<Aside type="tip">
-Start with **Major Third** (`1.25`) for most projects. It provides clear hierarchy without extreme size jumps. Use smaller ratios for data-dense applications and larger ratios for marketing sites.
-</Aside>
-
----
-
-## Edge Cases
-
-### Zero or Negative Base
-
-The computation assumes a positive base font size. Parsing logic should validate this:
-
-```rust
-fn parse_base_font_size(value: &str) -> Result<f64, ParseError> {
-    let numeric = extract_numeric(value)?;
-    if numeric <= 0.0 {
-        return Err(ParseError::InvalidBaseSize(value.to_string()));
-    }
-    Ok(numeric)
-}
-```
-
-### Large Step Values
-
-Extremely large step values can produce unwieldy font sizes:
-
-```rust
-// step = 10 with scale 1.25
-// 1.0 × 1.25¹⁰ = 9.31rem (149px at 16px base)
-```
-
-Consider clamping or warning for steps beyond reasonable bounds (typically `-3` to `8`).
-
-## See Also
-
-- [Domain Models](/api/domain-models) — The data structures used in computation
-- [Token Naming](/api/token-naming) — How computed tokens are named
-- [Ports](/api/ports) — How tokens are loaded and rendered
+| Name | Ratio |
+|---|---|
+| Minor Second | 1.067 |
+| Major Second | 1.125 |
+| Minor Third | 1.200 |
+| Major Third | 1.250 |
+| Perfect Fourth | 1.333 |
+| Augmented Fourth | 1.414 |
+| Perfect Fifth | 1.500 |
+| Golden Ratio | 1.618 |

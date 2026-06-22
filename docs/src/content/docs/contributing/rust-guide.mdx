@@ -163,9 +163,9 @@ let borrowed: &str = &owned;        // String → &str
 In Artx, you'll often see `&str` in function parameters (for efficiency) and `String` in struct fields (for ownership):
 
 ```rust
-pub struct ComputedToken {
-    pub name: String,       // Owned - the struct owns this data
-    pub viewport: String,   // Owned
+pub struct ResolvedToken {
+    pub path: String,       // Owned - token path
+    pub name: String,       // Owned - last segment
 }
 
 pub struct NamingContext<'a> {
@@ -206,7 +206,7 @@ Traits are Rust's version of interfaces. They define shared behavior.
 pub trait TokenRenderer {
     fn render(
         &self,
-        tokens: &[ComputedToken],
+        batch: &TokenBatch,
         naming: &TokenNaming,
         context: &RenderContext,
     ) -> Result<String>;
@@ -219,7 +219,7 @@ pub trait TokenRenderer {
 pub struct CssRenderer;
 
 impl TokenRenderer for CssRenderer {
-    fn render(&self, tokens: &[ComputedToken], ...) -> Result<String> {
+    fn render(&self, batch: &TokenBatch, ...) -> Result<String> {
         // CSS-specific implementation
     }
     
@@ -261,9 +261,8 @@ let output = renderer.render(&tokens, &naming, &context)?;
 
 ```rust
 #[derive(Debug, Clone)]
-pub struct TypeDefinition {
-    pub name: String,
-    pub step: i32,
+pub struct ResolvedTokenBatch {
+    pub tokens: Vec<ResolvedToken>,
 }
 
 // Debug: enables {:?} formatting

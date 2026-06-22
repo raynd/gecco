@@ -41,7 +41,7 @@
           "required": ["type"],
           "properties": {
             "type": {
-              "enum": ["yaml", "figma"],
+              "enum": ["file", "figma"],
               "description": "Source type"
             },
             "config": {
