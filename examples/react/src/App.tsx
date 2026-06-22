@@ -1,6 +1,6 @@
 import React from 'react';
 import './App.css';
-import { Heading, Body, Caption } from './components/Typography';
+import { Body, Caption, Heading } from './components/Typography';
 
 export function App() {
   return (
@@ -16,8 +16,8 @@ export function App() {
         <section>
           <Heading level={2}>Typography Components</Heading>
           <Body>
-            This example demonstrates using Artx-generated tokens in React components. All typography
-            is built on a modular scale for visual harmony.
+            This example demonstrates using Artx-generated tokens in React components. All
+            typography is built on a modular scale for visual harmony.
           </Body>
 
           <div className="component-grid">
@@ -49,27 +49,33 @@ export function App() {
             1. Tokens are defined in <code>tokens/typography.yaml</code> (DTCG format)
           </Body>
           <Body>
-            2. Run <code>pnpm build</code> to compile to <code>src/styles/tokens.css</code> and
+            2. Run <code>pnpm build</code> to compile to
+            <code>src/styles/tokens.css</code> and
             <code>src/styles/tokens.js</code>
           </Body>
-          <Body>
-            3. Import components and CSS to get styled typography with design tokens
-          </Body>
-          <Body>
-            4. Customize tokens and rebuild — components automatically use new values
-          </Body>
+          <Body>3. Import components and CSS to get styled typography with design tokens</Body>
+          <Body>4. Customize tokens and rebuild — components automatically use new values</Body>
         </section>
 
         <section>
           <Heading level={2}>Extensibility</Heading>
           <Body>
-            Artx supports multiple output formats. Uncomment in <code>artx.config.yaml</code>:
+            Artx supports multiple output formats. Uncomment in
+            <code>artx.config.yaml</code>:
           </Body>
           <ul>
-            <li><strong>CSS</strong> — Custom properties for styling</li>
-            <li><strong>SCSS</strong> — Variables and mixins for preprocessing</li>
-            <li><strong>JavaScript</strong> — ES modules with TypeScript definitions</li>
-            <li><strong>JSON</strong> — DTCG canonical token format</li>
+            <li>
+              <strong>CSS</strong> — Custom properties for styling
+            </li>
+            <li>
+              <strong>SCSS</strong> — Variables and mixins for preprocessing
+            </li>
+            <li>
+              <strong>JavaScript</strong> — ES modules with TypeScript definitions
+            </li>
+            <li>
+              <strong>JSON</strong> — DTCG canonical token format
+            </li>
           </ul>
         </section>
       </main>
