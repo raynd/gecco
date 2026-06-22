@@ -23,7 +23,7 @@ use artx_core::ports::renderer::RenderContext;
 use artx_generate::{ScaleConfig, ScaleGenerator, TypographyGenerator};
 use artx_parser::parse_file;
 
-use crate::config::{Config, DomainConfig, GenerateConfig};
+use crate::config::{Config, DomainConfig, GenerateConfig, SourceType};
 use crate::output::{self, OutputFormat};
 
 /// Build command options.
@@ -79,6 +79,10 @@ fn build_domain(
     config: &Config,
     options: &BuildOptions,
 ) -> Result<()> {
+    if matches!(domain.source.source_type, SourceType::Figma) {
+        anyhow::bail!("Figma sources are not supported yet");
+    }
+
     if let Some(ref gen_config) = domain.generate {
         run_generation(gen_config, &domain.source.config)?;
     }

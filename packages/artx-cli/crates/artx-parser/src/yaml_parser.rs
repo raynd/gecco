@@ -24,7 +24,7 @@ fn flatten_tokens(value: &Value, path: &str, tokens: &mut Vec<ResolvedToken>) {
     match value {
         Value::Mapping(map) => {
             // If this object has $value, it's a token
-            if map.contains_key(&Value::String("$value".to_string())) {
+            if map.contains_key(Value::String("$value".to_string())) {
                 if let Some(token) = parse_token(path, value) {
                     tokens.push(token);
                     return;  // Don't recurse into children of a complete token
@@ -59,24 +59,24 @@ fn parse_token(path: &str, value: &Value) -> Option<ResolvedToken> {
     let map = value.as_mapping()?;
 
     let token_type_str = map
-        .get(&Value::String("$type".to_string()))
+        .get(Value::String("$type".to_string()))
         .and_then(|v| v.as_str())?;
 
     let token_type = parse_token_type(token_type_str)?;
 
     let token_value = map
-        .get(&Value::String("$value".to_string()))
+        .get(Value::String("$value".to_string()))
         .cloned()
         .unwrap_or(Value::Null);
 
     let value = convert_token_value(&token_value, token_type)?;
 
     let description = map
-        .get(&Value::String("$description".to_string()))
+        .get(Value::String("$description".to_string()))
         .and_then(|v| v.as_str())
         .map(String::from);
 
-    let name = path.split('.').last().unwrap_or("").to_string();
+    let name = path.split('.').next_back().unwrap_or("").to_string();
 
     Some(ResolvedToken {
         path: path.to_string(),

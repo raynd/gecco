@@ -1,0 +1,13 @@
+[package]
+name = "artx-parser"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+artx-core = { path = "../artx-core" }
+anyhow = "1.0"
+thiserror = "2.0"
+serde_json = "1.0"
+serde_yaml = "0.9"
+
+[dev-dependencies]

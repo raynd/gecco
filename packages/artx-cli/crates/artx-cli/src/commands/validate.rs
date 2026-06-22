@@ -70,6 +70,16 @@ pub fn execute(config: &Config, options: ValidateOptions) -> Result<()> {
 
 /// Validates a single domain.
 fn validate_domain(name: &str, domain: &DomainConfig) -> Result<()> {
+    if let Some(ref generate) = domain.generate {
+        if generate.strategy != "scale" {
+            bail!(
+                "Unsupported generation strategy for '{}': {}",
+                name,
+                generate.strategy
+            );
+        }
+    }
+
     if domain.generate.is_none() && !domain.source.config.exists() {
         bail!(
             "Source config file not found for '{}': {}",
@@ -88,6 +98,12 @@ fn validate_domain(name: &str, domain: &DomainConfig) -> Result<()> {
         let parsed = parse_file(breakpoints)
             .with_context(|| format!("Failed to parse {}", breakpoints.display()))?;
         resolve_batch(parsed).context("Failed to resolve breakpoint references")?;
+    }
+
+    if let Some(ref scales) = domain.source.scales {
+        if !scales.exists() {
+            bail!("Scales file not found for '{}': {}", name, scales.display());
+        }
     }
 
     Ok(())

@@ -71,7 +71,7 @@ fn parse_token(path: &str, value: &Value) -> Option<ResolvedToken> {
         .and_then(|v| v.as_str())
         .map(String::from);
 
-    let name = path.split('.').last().unwrap_or("").to_string();
+    let name = path.split('.').next_back().unwrap_or("").to_string();
 
     Some(ResolvedToken {
         path: path.to_string(),

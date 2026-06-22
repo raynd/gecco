@@ -100,7 +100,7 @@ impl ScaleGenerator {
                         .unwrap_or(1.0);
 
                     let responsive_size = DimensionValue {
-                        value: base_size.value * multiplier,
+                        value: ((base_size.value * multiplier) * 1000.0).round() / 1000.0,
                         unit: base_size.unit.clone(),
                     };
 
