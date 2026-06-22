@@ -3,7 +3,7 @@
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
   },
-  "version": "0.1.8",
+  "version": "0.2.0",
   "description": "Artx — Design system CLI for token generation",
   "keywords": ["design-system", "design-tokens", "dtcg", "css", "scss", "typography", "cli"],
   "homepage": "https://github.com/raynd/artx#readme",
