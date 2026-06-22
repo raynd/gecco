@@ -1,0 +1,65 @@
+# Color Tokens
+# DTCG-compliant: https://www.designtokens.org/tr/2025.10/format/
+
+colors:
+  brand:
+    primary:
+      $type: color
+      $value: "#3366FF"
+      $description: "Primary brand color"
+
+    secondary:
+      $type: color
+      $value: "#FF6B35"
+      $description: "Secondary brand color"
+
+    accent:
+      $type: color
+      $value: "{colors.brand.primary}"
+      $description: "Accent color (references primary)"
+
+  neutral:
+    white:
+      $type: color
+      $value: "#FFFFFF"
+      $description: "White color"
+
+    black:
+      $type: color
+      $value: "#000000"
+      $description: "Black color"
+
+    gray:
+      50:
+        $type: color
+        $value: "#F9FAFB"
+      100:
+        $type: color
+        $value: "#F3F4F6"
+      500:
+        $type: color
+        $value: "#6B7280"
+      900:
+        $type: color
+        $value: "#111827"
+
+  feedback:
+    success:
+      $type: color
+      $value: "#10B981"
+      $description: "Success green"
+
+    warning:
+      $type: color
+      $value: "#F59E0B"
+      $description: "Warning amber"
+
+    error:
+      $type: color
+      $value: "#EF4444"
+      $description: "Error red"
+
+    info:
+      $type: color
+      $value: "#3B82F6"
+      $description: "Info blue"

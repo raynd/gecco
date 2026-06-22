@@ -6,9 +6,9 @@
 > **Last updated:** 2026-06-22
 
 **Related files:**
-- [architecture.md](./architecture.md) — Current crate structure, domain model, ports & adapters
-- [architecture-refactor.md](./architecture-refactor.md) — Remaining migration steps (old pipeline removal, cleanup)
-- [roadmap.md](./roadmap.md) — Version history, planned features
+- [architecture.md](./architecture.md) — Current crate structure, domain model, and data flow
+- [architecture-refactor.md](./architecture-refactor.md) — Completed migration record (steps 12–17)
+- [roadmap.md](./roadmap.md) — Version history and next features
 
 ---
 
@@ -16,7 +16,7 @@
 
 ```sh
 pnpm install              # Install dependencies
-pnpm test:cli             # Run Rust tests (40 pass)
+pnpm test:cli             # Run Rust tests (29 pass)
 pnpm cli --help           # Run CLI via cargo (dev mode)
 pnpm dev:website          # Run website locally
 pnpm lint                 # Biome check (87 files)
@@ -40,59 +40,26 @@ pnpm lint                 # Biome check (87 files)
 
 ## Project Structure
 
-```
+```text
 artx/
 ├── packages/
 │   ├── artx-cli/                 # Rust CLI (@raynd/artx-cli)
-│   │   ├── Cargo.toml            # Workspace: 9 crates
-│   │   ├── package.json          # npm wrapper
-│   │   ├── scripts/postinstall.js
+│   │   ├── Cargo.toml            # Workspace: 8 crates
 │   │   └── crates/
-│   │       ├── artx-core/        # Domain: DTCG model, resolver, naming, ports
+│   │       ├── artx-core/        # DTCG model, resolver, naming, ports
 │   │       ├── artx-parser/      # JSON + YAML → ResolvedTokenBatch
-│   │       ├── artx-generate/    # Scale computation (separate from compiler)
-│   │       ├── artx-source-yaml/ # ⚠️ Legacy YAML adapter (to be removed)
-│   │       ├── artx-render-css/  # CSS renderer (generic TokenBatch)
-│   │       ├── artx-render-scss/ # SCSS renderer
-│   │       ├── artx-render-js/   # JS renderer
-│   │       ├── artx-render-json/ # JSON renderer
+│   │       ├── artx-generate/    # Scale/token generation
+│   │       ├── artx-render-css/
+│   │       ├── artx-render-scss/
+│   │       ├── artx-render-js/
+│   │       ├── artx-render-json/
 │   │       └── artx-cli/         # CLI entry point
-│   │
 │   ├── artx-create/              # Scaffolder (@raynd/artx-create)
-│   │   └── src/                  # TypeScript source
-│   │
-│   ├── artx-typography/scales/   # 8 modular scale preset packages
-│   │   ├── major-third/          # @artx/typography-scale-major-third (1.250)
-│   │   ├── minor-third/          # @artx/typography-scale-minor-third (1.200)
-│   │   ├── minor-second/         # 1.067
-│   │   ├── major-second/         # 1.125
-│   │   ├── perfect-fourth/       # 1.333
-│   │   ├── augmented-fourth/     # 1.414
-│   │   ├── perfect-fifth/        # 1.500
-│   │   └── golden-ratio/         # 1.618
-│   │
-│   └── artx-website/             # Marketing + docs website (Astro)
-│       ├── artx.config.yaml      # Dogfoods own tokens
-│       └── tokens/
-│
-├── examples/
-│   ├── minimal/                  # Vanilla HTML + CSS
-│   └── react/                    # React 18 + TypeScript + Vite
-│
-├── templates/
-│   ├── default/                  # Full starter (5 tokens)
-│   └── minimal/                  # Lightweight starter (2 tokens)
-│
-├── schemas/                      # JSON schemas for config validation
-├── docs/                         # Starlight developer docs (33 pages)
-│
-├── .github/workflows/
-│   ├── ci.yml                    # Test + lint on push/PR
-│   └── release.yml               # Build + publish on tag (v*)
-│
-├── biome.json                    # Linting + formatting config
-├── pnpm-workspace.yaml           # 13 workspace packages
-└── package.json
+│   └── artx-website/             # Docs + dogfooding project
+├── examples/                     # minimal + react
+├── templates/                    # default + minimal
+├── schemas/
+└── docs/
 ```
 
 ---
@@ -128,7 +95,7 @@ pnpm build:website        # Build website
 
 # Test & Quality
 pnpm test                 # Run all tests
-pnpm test:cli             # Run Rust tests (40 tests across 9 crates)
+pnpm test:cli             # Run Rust tests (29 tests across 8 crates)
 pnpm lint                 # Lint with Biome
 pnpm lint:fix             # Lint and auto-fix
 
@@ -199,8 +166,8 @@ settings:
 domains:
   typography:
     source:
-      type: yaml
-      config: ./tokens/typography.yaml
+      type: file
+      config: ./tokens/typography.tokens.yaml
       scales: ./tokens/scales.yaml
       breakpoints: ./tokens/breakpoints.yaml
     output:
@@ -211,9 +178,16 @@ domains:
       static: "{prefix}-type-{name}-{property}-{viewport}"
       working: "{prefix}-type-{name}-{property}"
     subject: type
+  colors:
+    source:
+      type: file
+      config: ./tokens/colors.yaml
+    output:
+      directory: ./build/colors
+      filename: tokens
+      formats: [css, json]
+    subject: color
 ```
-
-> **Note:** The config format above is the CURRENT working format. A planned update will add an optional `generate:` section and change `source.type` to `file` (auto-detecting JSON/YAML). See `architecture-refactor.md` for details.
 
 ---
 

@@ -1,6 +1,6 @@
 # Roadmap — Artx
 
-> **Current version:** 0.1.8
+> **Current version:** 0.2.0
 > **Last updated:** 2026-06-22
 > **Spec reference:** [W3C DTCG 2025.10](https://www.designtokens.org/tr/2025.10/format/)
 
@@ -40,28 +40,11 @@
 
 ## 🚧 Next — Optional Enhancements
 
-- Hexagonal architecture (Rust): domain, ports, adapters
-- Typography domain: modular scales, responsive multipliers, mobile-first cascade
-- Renderers: CSS (two-layer), SCSS, JS (ES modules), JSON — all generic `TokenBatch`
-- Multi-domain config format (`artx.config.yaml`)
-- CLI: `init`, `build`, `validate`, `clean`, `convert`, `generate`
-- DTCG domain model (`dtcg.rs` — all spec types + composite types)
-- `artx-parser` crate (JSON + YAML → `ResolvedTokenBatch`)
-- Resolver module (alias resolution, cycle detection)
-- `artx-generate` crate (scale math separated from compiler)
-- `artx generate` command (produce tokens from scale presets)
-- `artx convert` command (JSON↔YAML format conversion)
-- Custom YAML token format (partially DTCG-aligned)
-- JSON schemas for config validation
-- Starter templates: `default` (5 tokens), `minimal` (2 tokens)
-- Scaffolder (`@raynd/artx-create`): interactive + non-interactive
-- 8 modular scale preset packages (`@artx/typography-scale-*`)
-- Website: Astro, landing page, docs, dark/light mode, dogfooding
-- Examples: `minimal` (vanilla HTML), `react` (React 18 + TS + Vite)
-- CI/CD: GitHub Actions (test on push, build+publish on tag)
-- Release workflow: 5 platform binaries + GitHub Packages
-- Pre-commit: husky + lint-staged + commitlint
-- Developer documentation: Starlight (33 pages)
+1. Direct DTCG renderer support (remove `to_legacy_batch()` bridge)
+2. Resolver theming profiles (`.resolver.json`)
+3. Figma source adapter
+4. Watch mode (`artx build --watch`)
+5. Composite token expansion (shadow, border, typography ergonomics)
 
 ---
 
@@ -69,8 +52,8 @@
 
 | Feature | Priority | Notes |
 |---------|----------|-------|
-| Colors domain (`$type: color`) | High | Token files + config entry — no code changes |
-| Spacing domain (`$type: dimension`) | High | Same |
+| Colors domain (`$type: color`) | ✅ Done | Config + token files wired in website/examples/templates |
+| Spacing domain (`$type: dimension`) | ✅ Done | Config + token files wired in website/examples/templates |
 | Resolver support (theming) | Medium | Light/dark mode via `.resolver.json` |
 | Figma API source adapter | Medium | Fetch → DTCG model → compile |
 | Watch mode (`artx build --watch`) | Medium | File watcher + rebuild |

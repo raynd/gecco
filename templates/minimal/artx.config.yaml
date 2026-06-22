@@ -16,3 +16,25 @@ domains:
     naming:
       static: "{prefix}-type-{name}-{property}"
     subject: type
+  colors:
+    source:
+      type: file
+      config: ./tokens/colors.yaml
+    output:
+      directory: ./build
+      filename: colors
+      formats: [css, json]
+    naming:
+      static: "{prefix}-color-{name}-{property}"
+    subject: color
+  spacing:
+    source:
+      type: file
+      config: ./tokens/spacing.yaml
+    output:
+      directory: ./build
+      filename: spacing
+      formats: [css, json]
+    naming:
+      static: "{prefix}-space-{name}-{property}"
+    subject: space
