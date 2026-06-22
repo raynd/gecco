@@ -271,7 +271,11 @@ pub fn to_legacy_batch(resolved: &ResolvedTokenBatch) -> crate::domain::models::
                 TokenValue::StrokeStyle(_s) => "stroke-style".to_string(), // Placeholder
             };
 
-            let parts: Vec<&str> = t.path.split('.').collect();
+            let mut parts: Vec<&str> = t.path.split('.').collect();
+            if matches!(parts.first(), Some(part) if part.starts_with("order-")) {
+                parts.remove(0);
+            }
+
             let (group, name, property, scope) = match parts.as_slice() {
                 [group, _name, _viewport, _property, ..] => (
                     (*group).to_string(),

@@ -6,6 +6,7 @@
 //! artx init                      # Initialize new project
 //! artx build                     # Build all domains
 //! artx build typography          # Build specific domain
+//! artx convert colors.yaml       # Convert tokens between formats
 //! artx validate                  # Validate configuration
 //! artx clean                     # Remove generated files
 //! ```
@@ -88,6 +89,48 @@ enum Command {
         quiet: bool,
     },
 
+    /// Convert tokens between formats (JSON, YAML)
+    Convert {
+        /// Input file path
+        #[arg(value_name = "INPUT")]
+        input: String,
+
+        /// Output file path (optional)
+        #[arg(value_name = "OUTPUT")]
+        output: Option<String>,
+
+        /// Output format (json, yaml)
+        #[arg(short, long, value_parser = ["json", "yaml"])]
+        format: Option<String>,
+
+        /// Print to stdout instead of writing file
+        #[arg(long)]
+        stdout: bool,
+
+        /// Suppress success messages
+        #[arg(short, long)]
+        quiet: bool,
+    },
+
+    /// Generate tokens from scale presets
+    Generate {
+        /// Domain to generate (e.g., typography)
+        #[arg(value_name = "DOMAIN", default_value = "typography")]
+        domain: String,
+
+        /// Output format (json, yaml)
+        #[arg(short, long, value_parser = ["json", "yaml"])]
+        format: Option<String>,
+
+        /// Print to stdout instead of writing file
+        #[arg(long)]
+        stdout: bool,
+
+        /// Suppress success messages
+        #[arg(short, long)]
+        quiet: bool,
+    },
+
     /// Validate configuration
     Validate {
         /// Specific domain to validate
@@ -156,6 +199,32 @@ fn run() -> anyhow::Result<()> {
                 },
             )
         }
+
+        Command::Convert {
+            input,
+            output,
+            format,
+            stdout,
+            quiet,
+        } => commands::convert::execute(commands::convert::ConvertOptions {
+            input,
+            output,
+            format,
+            stdout,
+            quiet,
+        }),
+
+        Command::Generate {
+            domain,
+            format,
+            stdout,
+            quiet,
+        } => commands::generate::execute(commands::generate::GenerateOptions {
+            domain,
+            format,
+            stdout,
+            quiet,
+        }),
 
         Command::Validate { domain, quiet } => {
             let config = config::load()?;

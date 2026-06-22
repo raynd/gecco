@@ -14,7 +14,7 @@
 
 use anyhow::Result;
 
-use artx_core::domain::models::ComputedToken;
+use artx_core::domain::models::{TokenBatch, TokenScope};
 use artx_core::domain::naming::TokenNaming;
 use artx_core::ports::renderer::{RenderContext, TokenRenderer};
 
@@ -24,11 +24,11 @@ pub struct ScssRenderer;
 impl TokenRenderer for ScssRenderer {
     fn render(
         &self,
-        tokens: &[ComputedToken],
+        batch: &TokenBatch,
         _naming: &TokenNaming,
         context: &RenderContext,
     ) -> Result<String> {
-        Ok(render_scss(tokens, &context.prefix))
+        Ok(render_scss(batch, &context.prefix, &context.subject))
     }
 
     fn extension(&self) -> &str {
@@ -40,29 +40,19 @@ impl TokenRenderer for ScssRenderer {
     }
 }
 
-fn render_scss(tokens: &[ComputedToken], prefix: &str) -> String {
+fn render_scss(batch: &TokenBatch, prefix: &str, subject: &str) -> String {
     let mut output =
         String::from("//\n// Do not edit directly, this file was auto-generated.\n//\n\n");
 
-    for token in tokens {
-        let base = format!("{}-type-{}-{}", prefix, token.name, token.viewport);
-        output.push_str(&format!("${}-font-size: {};\n", base, token.font_size));
-        output.push_str(&format!(
-            "${}-line-height: {};\n",
-            base,
-            format_num(token.line_height)
-        ));
+    for token in &batch.tokens {
+        let base = match &token.scope {
+            TokenScope::Static => format!("{}-{}-{}", prefix, subject, token.name),
+            TokenScope::Responsive { viewport } => {
+                format!("{}-{}-{}-{}", prefix, subject, token.name, viewport)
+            }
+        };
+        output.push_str(&format!("${}-{}: {};\n", base, token.property, token.value));
     }
 
     output
-}
-
-fn format_num(v: f64) -> String {
-    if v == v.floor() {
-        format!("{:.0}", v)
-    } else if (v * 100.0).fract().abs() < 0.001 {
-        format!("{:.2}", v)
-    } else {
-        format!("{:.3}", v)
-    }
 }

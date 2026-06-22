@@ -7,12 +7,11 @@
 //! artx validate typography       # Validate specific domain
 //! ```
 
-use anyhow::{bail, Result};
+use anyhow::{bail, Context, Result};
+use artx_core::domain::resolver::resolve_batch;
+use artx_parser::parse_file;
 
-use artx_core::ports::source::TokenSource;
-use artx_source_yaml::YamlSource;
-
-use crate::config::{Config, DomainConfig, SourceType};
+use crate::config::{Config, DomainConfig};
 
 /// Validate command options.
 pub struct ValidateOptions {
@@ -71,36 +70,25 @@ pub fn execute(config: &Config, options: ValidateOptions) -> Result<()> {
 
 /// Validates a single domain.
 fn validate_domain(name: &str, domain: &DomainConfig) -> Result<()> {
-    match name {
-        "typography" => validate_typography(domain),
-        _ => {
-            // For unsupported domains, just check that config files exist
-            if !domain.source.config.exists() {
-                bail!(
-                    "Source config file not found: {}",
-                    domain.source.config.display()
-                );
-            }
-            Ok(())
-        }
-    }
-}
-
-/// Validates typography configuration.
-fn validate_typography(domain: &DomainConfig) -> Result<()> {
-    if domain.source.source_type != SourceType::Yaml {
-        bail!("Only YAML source type is currently supported for typography");
+    if domain.generate.is_none() && !domain.source.config.exists() {
+        bail!(
+            "Source config file not found for '{}': {}",
+            name,
+            domain.source.config.display()
+        );
     }
 
-    let mut source = YamlSource::new(domain.source.config.clone());
-
-    if let Some(ref scales_path) = domain.source.scales {
-        source = source.with_scales(scales_path.clone());
+    if domain.source.config.exists() {
+        let parsed = parse_file(&domain.source.config)
+            .with_context(|| format!("Failed to parse {}", domain.source.config.display()))?;
+        resolve_batch(parsed).context("Failed to resolve token references")?;
     }
 
-    if let Some(ref bp_path) = domain.source.breakpoints {
-        source = source.with_breakpoints(bp_path.clone());
+    if let Some(ref breakpoints) = domain.source.breakpoints {
+        let parsed = parse_file(breakpoints)
+            .with_context(|| format!("Failed to parse {}", breakpoints.display()))?;
+        resolve_batch(parsed).context("Failed to resolve breakpoint references")?;
     }
 
-    source.validate()
+    Ok(())
 }

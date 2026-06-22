@@ -14,7 +14,7 @@
 
 use anyhow::Result;
 
-use artx_core::domain::models::ComputedToken;
+use artx_core::domain::models::{TokenBatch, TokenScope};
 use artx_core::domain::naming::TokenNaming;
 use artx_core::ports::renderer::{RenderContext, TokenRenderer};
 
@@ -24,11 +24,11 @@ pub struct JsRenderer;
 impl TokenRenderer for JsRenderer {
     fn render(
         &self,
-        tokens: &[ComputedToken],
+        batch: &TokenBatch,
         _naming: &TokenNaming,
         context: &RenderContext,
     ) -> Result<String> {
-        Ok(render_js(tokens, &context.prefix))
+        Ok(render_js(batch, &context.prefix, &context.subject))
     }
 
     fn extension(&self) -> &str {
@@ -40,23 +40,22 @@ impl TokenRenderer for JsRenderer {
     }
 }
 
-fn render_js(tokens: &[ComputedToken], prefix: &str) -> String {
+fn render_js(batch: &TokenBatch, prefix: &str, subject: &str) -> String {
     let mut output =
         String::from("/**\n * Do not edit directly, this file was auto-generated.\n */\n\n");
 
-    for token in tokens {
-        let const_name = to_pascal_case(&format!(
-            "{}-type-{}-{}",
-            prefix, token.name, token.viewport
-        ));
+    for token in &batch.tokens {
+        let base = match &token.scope {
+            TokenScope::Static => format!("{}-{}-{}", prefix, subject, token.name),
+            TokenScope::Responsive { viewport } => {
+                format!("{}-{}-{}-{}", prefix, subject, token.name, viewport)
+            }
+        };
+        let const_name = to_pascal_case(&base);
+        let property_name = to_pascal_case(&token.property);
         output.push_str(&format!(
-            "export const {}FontSize = \"{}\";\n",
-            const_name, token.font_size
-        ));
-        output.push_str(&format!(
-            "export const {}LineHeight = \"{}\";\n",
-            const_name,
-            format_num(token.line_height)
+            "export const {}{} = \"{}\";\n",
+            const_name, property_name, token.value
         ));
     }
 
@@ -73,14 +72,4 @@ fn to_pascal_case(s: &str) -> String {
             }
         })
         .collect()
-}
-
-fn format_num(v: f64) -> String {
-    if v == v.floor() {
-        format!("{:.0}", v)
-    } else if (v * 100.0).fract().abs() < 0.001 {
-        format!("{:.2}", v)
-    } else {
-        format!("{:.3}", v)
-    }
 }

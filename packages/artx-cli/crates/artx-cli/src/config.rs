@@ -14,8 +14,8 @@
 //! domains:
 //!   typography:
 //!     source:
-//!       type: yaml
-//!       config: ./tokens/typography.yaml
+//!       type: file
+//!       config: ./tokens/typography.tokens.yaml
 //!       scales: ./tokens/scales.yaml
 //!       breakpoints: ./tokens/breakpoints.yaml
 //!     output:
@@ -44,9 +44,6 @@ struct RawConfig {
 
     settings: Option<RawSettings>,
     domains: Option<HashMap<String, RawDomain>>,
-
-    // Legacy format support (typo: section)
-    typo: Option<RawLegacyTypo>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -57,10 +54,29 @@ struct RawSettings {
 
 #[derive(Debug, Deserialize)]
 struct RawDomain {
+    generate: Option<RawGenerate>,
     source: RawSource,
     output: RawOutput,
     naming: Option<RawNaming>,
     subject: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawGenerate {
+    strategy: String,
+    scale: String,
+    base: RawBase,
+    steps: HashMap<String, i32>,
+    font_family: Option<Vec<String>>,
+    viewports: Option<Vec<String>>,
+    responsive: Option<HashMap<String, f64>>,
+    breakpoints: Option<HashMap<String, String>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawBase {
+    value: f64,
+    unit: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -86,20 +102,6 @@ struct RawNaming {
     working: Option<String>,
 }
 
-/// Legacy format support (for backwards compatibility)
-#[derive(Debug, Deserialize)]
-struct RawLegacyTypo {
-    config: Option<PathBuf>,
-    scales: Option<PathBuf>,
-    breakpoints: Option<PathBuf>,
-    output: Option<PathBuf>,
-    filename: Option<String>,
-    #[allow(dead_code)]
-    prefix: Option<String>,
-    subject: Option<String>,
-    naming: Option<RawNaming>,
-}
-
 /// Fully resolved configuration with absolute paths.
 #[derive(Debug, Clone)]
 pub struct Config {
@@ -123,10 +125,34 @@ pub struct Settings {
 
 #[derive(Debug, Clone)]
 pub struct DomainConfig {
+    pub generate: Option<GenerateConfig>,
     pub source: SourceConfig,
     pub output: OutputConfig,
     pub naming: NamingConfig,
     pub subject: String,
+}
+
+/// Configuration for token generation (optional — only for scale-based domains).
+#[derive(Debug, Clone)]
+pub struct GenerateConfig {
+    /// Generation strategy (currently only "scale")
+    pub strategy: String,
+    /// Scale preset name (e.g., "major-third") or numeric ratio
+    pub scale: String,
+    /// Base font size value
+    pub base_value: f64,
+    /// Base font size unit
+    pub base_unit: String,
+    /// Named steps to generate: name → step number
+    pub steps: HashMap<String, i32>,
+    /// Font family (optional)
+    pub font_family: Option<Vec<String>>,
+    /// Viewport names (ordered)
+    pub viewports: Option<Vec<String>>,
+    /// Responsive multipliers per viewport
+    pub responsive: Option<HashMap<String, f64>>,
+    /// Breakpoint values per viewport (e.g., "md" → "768px")
+    pub breakpoints: Option<HashMap<String, String>>,
 }
 
 #[derive(Debug, Clone)]
@@ -139,8 +165,8 @@ pub struct SourceConfig {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SourceType {
-    Yaml,
-    Figma,
+    File,   // Uses artx-parser (auto-detects JSON/YAML)
+    Figma,  // Future
 }
 
 #[derive(Debug, Clone)]
@@ -226,12 +252,6 @@ fn resolve(raw: RawConfig, base_dir: &Path) -> Config {
         }
     }
 
-    // Handle legacy format: typo section
-    if let Some(legacy) = raw.typo {
-        let domain = resolve_legacy_typo(legacy, base_dir, &settings);
-        domains.insert("typography".to_string(), domain);
-    }
-
     Config {
         base_dir: base_dir.to_path_buf(),
         settings,
@@ -247,10 +267,23 @@ fn resolve_domain(
 ) -> DomainConfig {
     let source_type = match raw.source.source_type.as_str() {
         "figma" => SourceType::Figma,
-        _ => SourceType::Yaml,
+        _ => SourceType::File,
     };
 
+    let generate = raw.generate.map(|g| GenerateConfig {
+        strategy: g.strategy,
+        scale: g.scale,
+        base_value: g.base.value,
+        base_unit: g.base.unit,
+        steps: g.steps,
+        font_family: g.font_family,
+        viewports: g.viewports,
+        responsive: g.responsive,
+        breakpoints: g.breakpoints,
+    });
+
     DomainConfig {
+        generate,
         source: SourceConfig {
             source_type,
             config: base_dir.join(&raw.source.config),
@@ -270,40 +303,6 @@ fn resolve_domain(
             working_pattern: raw.naming.as_ref().and_then(|n| n.working.clone()),
         },
         subject: raw.subject.unwrap_or_else(|| infer_subject(name)),
-    }
-}
-
-fn resolve_legacy_typo(
-    legacy: RawLegacyTypo,
-    base_dir: &Path,
-    _settings: &Settings,
-) -> DomainConfig {
-    DomainConfig {
-        source: SourceConfig {
-            source_type: SourceType::Yaml,
-            config: legacy
-                .config
-                .map(|p| base_dir.join(p))
-                .unwrap_or_else(|| base_dir.join("typography.yaml")),
-            scales: legacy.scales.map(|p| base_dir.join(p)),
-            breakpoints: legacy.breakpoints.map(|p| base_dir.join(p)),
-        },
-        output: OutputConfig {
-            directory: legacy
-                .output
-                .map(|p| base_dir.join(p))
-                .unwrap_or_else(|| base_dir.join("build")),
-            filename: legacy.filename.unwrap_or_else(|| "tokens".to_string()),
-            formats: vec!["css".to_string()],
-        },
-        naming: NamingConfig {
-            static_pattern: legacy
-                .naming
-                .as_ref()
-                .and_then(|n| n.static_pattern.clone()),
-            working_pattern: legacy.naming.as_ref().and_then(|n| n.working.clone()),
-        },
-        subject: legacy.subject.unwrap_or_else(|| "type".to_string()),
     }
 }
 

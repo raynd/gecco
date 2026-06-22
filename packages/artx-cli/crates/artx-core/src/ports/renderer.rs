@@ -13,7 +13,7 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 
-use crate::domain::models::ComputedToken;
+use crate::domain::models::TokenBatch;
 use crate::domain::naming::TokenNaming;
 
 /// Context passed to renderers alongside computed tokens.
@@ -42,15 +42,11 @@ pub struct RenderContext {
 /// - `adapter_js::JsRenderer` — ES modules
 /// - `adapter_json::JsonRenderer` — Structured JSON
 pub trait TokenRenderer {
-    /// Renders computed tokens into a formatted string.
+    /// Renders a token batch into a formatted string.
     ///
     /// The renderer should not perform I/O; it only transforms data.
-    fn render(
-        &self,
-        tokens: &[ComputedToken],
-        naming: &TokenNaming,
-        context: &RenderContext,
-    ) -> Result<String>;
+    fn render(&self, batch: &TokenBatch, naming: &TokenNaming, context: &RenderContext)
+        -> Result<String>;
 
     /// Returns the file extension for the output format (e.g., "css").
     fn extension(&self) -> &str;

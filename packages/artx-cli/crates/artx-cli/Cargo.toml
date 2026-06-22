@@ -10,12 +10,14 @@ path = "src/main.rs"
 
 [dependencies]
 artx-core = { path = "../artx-core" }
-artx-source-yaml = { path = "../artx-source-yaml" }
 artx-render-css = { path = "../artx-render-css" }
 artx-render-scss = { path = "../artx-render-scss" }
 artx-render-js = { path = "../artx-render-js" }
 artx-render-json = { path = "../artx-render-json" }
+artx-parser = { path = "../artx-parser" }
+artx-generate = { path = "../artx-generate" }
 clap = { version = "4", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 serde_yaml = "0.9"
 anyhow = "1"

@@ -23,7 +23,7 @@
 use anyhow::Result;
 use std::collections::HashMap;
 
-use artx_core::domain::models::ComputedToken;
+use artx_core::domain::models::{Token, TokenBatch, TokenScope};
 use artx_core::domain::naming::TokenNaming;
 use artx_core::ports::renderer::{RenderContext, TokenRenderer};
 
@@ -33,11 +33,11 @@ pub struct JsonRenderer;
 impl TokenRenderer for JsonRenderer {
     fn render(
         &self,
-        tokens: &[ComputedToken],
+        batch: &TokenBatch,
         _naming: &TokenNaming,
         context: &RenderContext,
     ) -> Result<String> {
-        Ok(render_json(tokens, &context.prefix))
+        Ok(render_json(batch, &context.prefix, &context.subject))
     }
 
     fn extension(&self) -> &str {
@@ -49,10 +49,10 @@ impl TokenRenderer for JsonRenderer {
     }
 }
 
-fn render_json(tokens: &[ComputedToken], prefix: &str) -> String {
+fn render_json(batch: &TokenBatch, prefix: &str, subject: &str) -> String {
     let mut names_ordered: Vec<&str> = Vec::new();
-    let mut by_name: HashMap<&str, Vec<&ComputedToken>> = HashMap::new();
-    for token in tokens {
+    let mut by_name: HashMap<&str, Vec<&Token>> = HashMap::new();
+    for token in &batch.tokens {
         by_name.entry(token.name.as_str()).or_default().push(token);
         if !names_ordered.contains(&token.name.as_str()) {
             names_ordered.push(&token.name);
@@ -63,19 +63,33 @@ fn render_json(tokens: &[ComputedToken], prefix: &str) -> String {
     let name_count = names_ordered.len();
 
     for (ni, name) in names_ordered.iter().enumerate() {
-        let type_tokens = &by_name[name];
-        output.push_str(&format!("  \"{}-type-{}\": {{\n", prefix, name));
+        let name_tokens = &by_name[name];
+        output.push_str(&format!("  \"{}-{}-{}\": {{\n", prefix, subject, name));
 
-        let vp_count = type_tokens.len();
-        for (vi, token) in type_tokens.iter().enumerate() {
-            output.push_str(&format!("    \"{}\": {{\n", token.viewport));
-            output.push_str(&format!("      \"font-size\": \"{}\",\n", token.font_size));
-            output.push_str(&format!(
-                "      \"line-height\": \"{}\"\n",
-                format_num(token.line_height)
-            ));
+        let mut viewports_ordered: Vec<&str> = Vec::new();
+        let mut by_viewport: HashMap<&str, Vec<&Token>> = HashMap::new();
+        for token in name_tokens {
+            let viewport = token_viewport(token);
+            by_viewport.entry(viewport).or_default().push(token);
+            if !viewports_ordered.contains(&viewport) {
+                viewports_ordered.push(viewport);
+            }
+        }
 
-            if vi < vp_count - 1 {
+        let viewport_count = viewports_ordered.len();
+        for (vi, viewport) in viewports_ordered.iter().enumerate() {
+            let viewport_tokens = &by_viewport[viewport];
+            output.push_str(&format!("    \"{}\": {{\n", viewport));
+
+            for (pi, token) in viewport_tokens.iter().enumerate() {
+                let comma = if pi < viewport_tokens.len() - 1 { "," } else { "" };
+                output.push_str(&format!(
+                    "      \"{}\": \"{}\"{}\n",
+                    token.property, token.value, comma
+                ));
+            }
+
+            if vi < viewport_count - 1 {
                 output.push_str("    },\n");
             } else {
                 output.push_str("    }\n");
@@ -93,12 +107,9 @@ fn render_json(tokens: &[ComputedToken], prefix: &str) -> String {
     output
 }
 
-fn format_num(v: f64) -> String {
-    if v == v.floor() {
-        format!("{:.0}", v)
-    } else if (v * 100.0).fract().abs() < 0.001 {
-        format!("{:.2}", v)
-    } else {
-        format!("{:.3}", v)
+fn token_viewport(token: &Token) -> &str {
+    match &token.scope {
+        TokenScope::Static => "static",
+        TokenScope::Responsive { viewport } => viewport,
     }
 }

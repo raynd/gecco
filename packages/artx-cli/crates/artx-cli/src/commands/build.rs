@@ -12,22 +12,19 @@
 use std::fs;
 use std::path::Path;
 
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result};
 
-use artx_core::domain::naming::TokenNaming;
 use artx_core::domain::dtcg::{
-    DimensionValue, FontFamilyValue, ResolvedTokenBatch, TokenValue, to_legacy_batch,
+    to_legacy_batch, DimensionValue, FontFamilyValue, ResolvedTokenBatch, TokenValue,
 };
+use artx_core::domain::naming::TokenNaming;
 use artx_core::domain::resolver::resolve_batch;
-use artx_core::ports::pipeline::PipelineConfig;
 use artx_core::ports::renderer::RenderContext;
 use artx_generate::{ScaleConfig, ScaleGenerator, TypographyGenerator};
 use artx_parser::parse_file;
-use artx_source_yaml::YamlSource;
 
-use crate::config::{Config, DomainConfig, GenerateConfig, SourceType};
+use crate::config::{Config, DomainConfig, GenerateConfig};
 use crate::output::{self, OutputFormat};
-use crate::pipelines;
 
 /// Build command options.
 pub struct BuildOptions {
@@ -52,7 +49,7 @@ pub fn execute(config: &Config, options: BuildOptions) -> Result<()> {
             Some(domain) => vec![(name, domain)],
             None => {
                 let available: Vec<_> = config.domain_names();
-                bail!(
+                anyhow::bail!(
                     "Unknown domain '{}'. Available: {}",
                     name,
                     available.join(", ")
@@ -65,7 +62,7 @@ pub fn execute(config: &Config, options: BuildOptions) -> Result<()> {
     };
 
     if domains_to_build.is_empty() {
-        bail!("No domains configured in artx.config.yaml");
+        anyhow::bail!("No domains configured in artx.config.yaml");
     }
 
     for (name, domain) in domains_to_build {
@@ -77,137 +74,6 @@ pub fn execute(config: &Config, options: BuildOptions) -> Result<()> {
 
 /// Builds a single domain.
 fn build_domain(
-    name: &str,
-    domain: &DomainConfig,
-    config: &Config,
-    options: &BuildOptions,
-) -> Result<()> {
-    if domain.source.source_type == SourceType::File {
-        return build_domain_new(name, domain, config, options);
-    }
-
-    build_domain_legacy(name, domain, config, options)
-}
-
-fn build_domain_legacy(
-    name: &str,
-    domain: &DomainConfig,
-    config: &Config,
-    options: &BuildOptions,
-) -> Result<()> {
-    // Get the pipeline for this domain
-    let pipeline = match pipelines::get_pipeline(name) {
-        Some(p) => p,
-        None => {
-            if !options.quiet {
-                eprintln!("⚠ Domain '{}' is not yet supported, skipping", name);
-            }
-            return Ok(());
-        }
-    };
-
-    // Determine which formats to build
-    let formats: Vec<String> = if let Some(ref fmt) = options.format {
-        vec![fmt.clone()]
-    } else {
-        domain.output.formats.clone()
-    };
-
-    // Create pipeline config
-    let mut pipeline_config = PipelineConfig {
-        source_path: domain.source.config.clone(),
-        extra_sources: std::collections::HashMap::new(),
-        source_type: "yaml".to_string(),
-    };
-
-    if let Some(ref scales_path) = domain.source.scales {
-        pipeline_config.extra_sources.insert("scales".to_string(), scales_path.clone());
-    }
-
-    if let Some(ref bp_path) = domain.source.breakpoints {
-        pipeline_config
-            .extra_sources
-            .insert("breakpoints".to_string(), bp_path.clone());
-    }
-
-     // Build tokens via pipeline
-     let batch = pipeline.build(&pipeline_config)?;
-
-     // Skip if batch is empty (shouldn't happen, but be safe)
-     if batch.is_empty() {
-         return Ok(());
-     }
-
-     // Create naming config
-    let naming = TokenNaming::new(
-        domain.naming.static_pattern.as_deref(),
-        domain.naming.working_pattern.as_deref(),
-    );
-
-     // Create render context
-     // Extract viewports from responsive tokens
-     let mut viewports = Vec::new();
-      
-     // Load breakpoints from YamlSource
-     let mut source = YamlSource::new(domain.source.config.clone());
-     if let Some(ref bp_path) = domain.source.breakpoints {
-         source = source.with_breakpoints(bp_path.clone());
-     }
-     let breakpoints = source.load_breakpoints()?;
-
-     for token in batch.responsive_tokens() {
-         if let artx_core::domain::models::TokenScope::Responsive { viewport } = &token.scope {
-             if !viewports.contains(viewport) {
-                 viewports.push(viewport.clone());
-             }
-         }
-     }
-
-     let context = RenderContext {
-         prefix: config.settings.prefix.clone(),
-         subject: domain.subject.clone(),
-         viewports,
-         breakpoints,
-     };
-
-     let num_formats = formats.len();
-
-     // Render each format
-     for format_str in formats {
-         let format = OutputFormat::from_str(&format_str)?;
-         let renderer = output::select_renderer(&format);
-
-         let output_str = renderer.render(&batch, &naming, &context)?;
-
-         if options.dry_run {
-           if num_formats > 1 {
-               println!("// === {} ===\n", format_str.to_uppercase());
-           }
-           println!("{}", output_str);
-        } else {
-            let sub_dir = domain.output.directory.join(renderer.output_subdir());
-            fs::create_dir_all(&sub_dir)
-                .with_context(|| format!("Failed to create directory: {}", sub_dir.display()))?;
-
-            let out_path = sub_dir.join(format!(
-                "{}.{}",
-                domain.output.filename,
-                renderer.extension()
-            ));
-
-            fs::write(&out_path, &output_str)
-                .with_context(|| format!("Failed to write file: {}", out_path.display()))?;
-
-            if !options.quiet {
-                println!("✓ Generated {}", out_path.display());
-            }
-        }
-    }
-
-    Ok(())
-}
-
-fn build_domain_new(
     _name: &str,
     domain: &DomainConfig,
     config: &Config,

@@ -21,11 +21,15 @@
 //! ```
 
 use crate::domain::errors::DomainError;
-use crate::domain::models::{ComputedToken, TypographyInput};
+use crate::domain::models::{ComputedToken, Token, TokenBatch, TokenScope, TypographyInput};
 
 /// Computes all typography tokens for every type × viewport combination.
 ///
-/// Returns a flat list of computed tokens ready for rendering.
+/// Returns a token batch with one Token per property (font-size, line-height)
+/// per type × viewport combination.
+///
+/// **Note:** Also returns the old `Vec<ComputedToken>` for backwards compatibility
+/// during migration.
 pub fn compute_all(input: &TypographyInput) -> Result<Vec<ComputedToken>, DomainError> {
     if input.types.is_empty() {
         return Err(DomainError::EmptyTypeList);
@@ -69,6 +73,67 @@ pub fn compute_all(input: &TypographyInput) -> Result<Vec<ComputedToken>, Domain
     }
 
     Ok(tokens)
+}
+
+/// Computes all typography tokens as a generic TokenBatch.
+///
+/// Emits one Token per property (font-size, line-height) per type × viewport.
+pub fn compute_all_batch(input: &TypographyInput) -> Result<TokenBatch, DomainError> {
+    if input.types.is_empty() {
+        return Err(DomainError::EmptyTypeList);
+    }
+
+    let (base_value, unit) = parse_dimension(&input.base_font_size);
+    let mut tokens = Vec::new();
+
+    for type_def in &input.types {
+        let scale_factor = input.scale.powi(type_def.step);
+
+        let mut last_multiplier = 1.0_f64;
+        let mut last_line_height = 1.5_f64;
+
+        for viewport in &input.viewports {
+            let multiplier = type_def
+                .responsive
+                .get(viewport)
+                .copied()
+                .unwrap_or(last_multiplier);
+            last_multiplier = multiplier;
+
+            let line_height = type_def
+                .line_height
+                .get(viewport)
+                .copied()
+                .unwrap_or(last_line_height);
+            last_line_height = line_height;
+
+            let computed_value = base_value * scale_factor * multiplier;
+            let font_size = format_dimension(computed_value, unit);
+            let line_height_str = crate::domain::format::format_number(line_height);
+
+            tokens.push(Token {
+                name: type_def.name.clone(),
+                group: type_def.group.clone(),
+                property: "font-size".to_string(),
+                value: font_size,
+                scope: TokenScope::Responsive {
+                    viewport: viewport.clone(),
+                },
+            });
+
+            tokens.push(Token {
+                name: type_def.name.clone(),
+                group: type_def.group.clone(),
+                property: "line-height".to_string(),
+                value: line_height_str,
+                scope: TokenScope::Responsive {
+                    viewport: viewport.clone(),
+                },
+            });
+        }
+    }
+
+    Ok(TokenBatch::new(tokens))
 }
 
 /// Parses a CSS dimension string into numeric value and unit.

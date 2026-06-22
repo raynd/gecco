@@ -11,16 +11,20 @@
 //! ```css
 //! :root {
 //!   --ds-type-body-copy-font-size-vps: 1.6rem;
+//!   --ds-type-body-copy-line-height-vps: 1.5;
 //!   --ds-type-body-copy-font-size-vpl: 1.8rem;
+//!   --ds-type-body-copy-line-height-vpl: 1.5;
 //! }
 //!
 //! :root {
 //!   --ds-type-body-copy-font-size: var(--ds-type-body-copy-font-size-vps);
+//!   --ds-type-body-copy-line-height: var(--ds-type-body-copy-line-height-vps);
 //! }
 //!
 //! @media (min-width: 992px) {
 //!   :root {
 //!     --ds-type-body-copy-font-size: var(--ds-type-body-copy-font-size-vpl);
+//!     --ds-type-body-copy-line-height: var(--ds-type-body-copy-line-height-vpl);
 //!   }
 //! }
 //! ```
@@ -28,7 +32,7 @@
 use anyhow::Result;
 use std::collections::HashMap;
 
-use artx_core::domain::models::ComputedToken;
+use artx_core::domain::models::{Token, TokenBatch, TokenScope};
 use artx_core::domain::naming::{NamingContext, TokenNaming};
 use artx_core::ports::renderer::{RenderContext, TokenRenderer};
 
@@ -38,12 +42,12 @@ pub struct CssRenderer;
 impl TokenRenderer for CssRenderer {
     fn render(
         &self,
-        tokens: &[ComputedToken],
+        batch: &TokenBatch,
         naming: &TokenNaming,
         context: &RenderContext,
     ) -> Result<String> {
         Ok(render_css(
-            tokens,
+            batch,
             naming,
             &context.subject,
             &context.prefix,
@@ -67,7 +71,7 @@ impl TokenRenderer for CssRenderer {
 /// viewport suffixes. Layer 2 contains working tokens that reference the
 /// static values and switch via media queries.
 fn render_css(
-    tokens: &[ComputedToken],
+    batch: &TokenBatch,
     naming: &TokenNaming,
     subject: &str,
     prefix: &str,
@@ -78,8 +82,8 @@ fn render_css(
         String::from("/**\n * Do not edit directly, this file was auto-generated.\n */\n\n");
 
     let mut names_ordered: Vec<&str> = Vec::new();
-    let mut by_name: HashMap<&str, Vec<&ComputedToken>> = HashMap::new();
-    for token in tokens {
+    let mut by_name: HashMap<&str, Vec<&Token>> = HashMap::new();
+    for token in &batch.tokens {
         by_name.entry(token.name.as_str()).or_default().push(token);
         if !names_ordered.contains(&token.name.as_str()) {
             names_ordered.push(&token.name);
@@ -88,76 +92,59 @@ fn render_css(
 
     output.push_str(":root {\n");
     for name in &names_ordered {
-        let type_tokens = &by_name[name];
-        for token in type_tokens {
-            let ctx_base = NamingContext {
+        let name_tokens = &by_name[name];
+        for token in name_tokens {
+            let ctx = NamingContext {
                 prefix,
                 subject,
                 group: &token.group,
                 name: &token.name,
-                property: "",
-                viewport: &token.viewport,
+                property: &token.property,
+                viewport: token_viewport(token),
             };
-
-            for (property, value) in static_properties(token) {
-                let ctx = NamingContext {
-                    property,
-                    ..ctx_base.clone()
-                };
-                let var_name = naming.format_static(&ctx);
-                output.push_str(&format!("  --{}: {};\n", var_name, value));
-            }
+            let var_name = if matches!(token.scope, TokenScope::Responsive { .. }) {
+                naming.format_static(&ctx)
+            } else {
+                naming.format_working(&ctx)
+            };
+            output.push_str(&format!("  --{}: {};\n", var_name, token.value));
         }
     }
     output.push_str("}\n\n");
 
-    if let Some(first_vp) = viewports.first() {
-        output.push_str(":root {\n");
-        for name in &names_ordered {
-            let type_tokens = &by_name[name];
-            let group = &type_tokens[0].group;
-
-            for property in PROPERTIES {
-                let static_ctx = NamingContext {
-                    prefix,
-                    subject,
-                    group,
-                    name,
-                    property,
-                    viewport: first_vp,
-                };
-                let working_ctx = NamingContext {
-                    prefix,
-                    subject,
-                    group,
-                    name,
-                    property,
-                    viewport: first_vp,
-                };
-                let static_name = naming.format_static(&static_ctx);
-                let working_name = naming.format_working(&working_ctx);
-                output.push_str(&format!("  --{}: var(--{});\n", working_name, static_name));
-            }
+    let mut responsive_names_ordered: Vec<&str> = Vec::new();
+    let mut responsive_by_name: HashMap<&str, Vec<&Token>> = HashMap::new();
+    let mut properties_by_name: HashMap<&str, Vec<&str>> = HashMap::new();
+    for token in batch.responsive_tokens() {
+        responsive_by_name
+            .entry(token.name.as_str())
+            .or_default()
+            .push(token);
+        if !responsive_names_ordered.contains(&token.name.as_str()) {
+            responsive_names_ordered.push(&token.name);
         }
-        output.push_str("}\n");
+
+        let properties = properties_by_name.entry(token.name.as_str()).or_default();
+        if !properties.contains(&token.property.as_str()) {
+            properties.push(&token.property);
+        }
     }
 
-    for vp in viewports.iter().skip(1) {
-        if let Some(min_width) = breakpoints.get(vp) {
-            output.push_str(&format!("\n@media (min-width: {}) {{\n", min_width));
-            output.push_str("  :root {\n");
-            for name in &names_ordered {
-                let type_tokens = &by_name[name];
-                let group = &type_tokens[0].group;
+    if !responsive_names_ordered.is_empty() {
+        if let Some(first_vp) = viewports.first() {
+            output.push_str(":root {\n");
+            for name in &responsive_names_ordered {
+                let name_tokens = &responsive_by_name[name];
+                let group = &name_tokens[0].group;
 
-                for property in PROPERTIES {
+                for property in &properties_by_name[name] {
                     let static_ctx = NamingContext {
                         prefix,
                         subject,
                         group,
                         name,
                         property,
-                        viewport: vp,
+                        viewport: first_vp,
                     };
                     let working_ctx = NamingContext {
                         prefix,
@@ -165,42 +152,61 @@ fn render_css(
                         group,
                         name,
                         property,
-                        viewport: vp,
+                        viewport: first_vp,
                     };
                     let static_name = naming.format_static(&static_ctx);
                     let working_name = naming.format_working(&working_ctx);
-                    output.push_str(&format!(
-                        "    --{}: var(--{});\n",
-                        working_name, static_name
-                    ));
+                    output.push_str(&format!("  --{}: var(--{});\n", working_name, static_name));
                 }
             }
-            output.push_str("  }\n");
             output.push_str("}\n");
+        }
+
+        for vp in viewports.iter().skip(1) {
+            if let Some(min_width) = breakpoints.get(vp) {
+                output.push_str(&format!("\n@media (min-width: {}) {{\n", min_width));
+                output.push_str("  :root {\n");
+                for name in &responsive_names_ordered {
+                    let name_tokens = &responsive_by_name[name];
+                    let group = &name_tokens[0].group;
+
+                    for property in &properties_by_name[name] {
+                        let static_ctx = NamingContext {
+                            prefix,
+                            subject,
+                            group,
+                            name,
+                            property,
+                            viewport: vp,
+                        };
+                        let working_ctx = NamingContext {
+                            prefix,
+                            subject,
+                            group,
+                            name,
+                            property,
+                            viewport: vp,
+                        };
+                        let static_name = naming.format_static(&static_ctx);
+                        let working_name = naming.format_working(&working_ctx);
+                        output.push_str(&format!(
+                            "    --{}: var(--{});\n",
+                            working_name, static_name
+                        ));
+                    }
+                }
+                output.push_str("  }\n");
+                output.push_str("}\n");
+            }
         }
     }
 
     output
 }
 
-/// CSS properties generated per typography token.
-const PROPERTIES: &[&str] = &["font-size", "line-height"];
-
-/// Produces (property, formatted_value) pairs for a token's static layer.
-fn static_properties(token: &ComputedToken) -> Vec<(&'static str, String)> {
-    vec![
-        ("font-size", token.font_size.clone()),
-        ("line-height", format_num(token.line_height)),
-    ]
-}
-
-/// Formats a numeric value for CSS output.
-fn format_num(v: f64) -> String {
-    if v == v.floor() {
-        format!("{:.0}", v)
-    } else if (v * 100.0).fract().abs() < 0.001 {
-        format!("{:.2}", v)
-    } else {
-        format!("{:.3}", v)
+fn token_viewport(token: &Token) -> &str {
+    match &token.scope {
+        TokenScope::Static => "",
+        TokenScope::Responsive { viewport } => viewport,
     }
 }

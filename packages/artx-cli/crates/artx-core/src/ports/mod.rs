@@ -7,6 +7,7 @@
 //!
 //! - **Source** (inbound): Brings data into the domain
 //! - **Renderer** (outbound): Takes data out of the domain
+//! - **Pipeline** (orchestration): Domain-specific build sequences
 //!
 //! # Hexagonal Architecture
 //!
@@ -17,5 +18,6 @@
 //! └─────────────────┘     └───────────────────┘     └──────────────────┘
 //! ```
 
+pub mod pipeline;
 pub mod renderer;
 pub mod source;
