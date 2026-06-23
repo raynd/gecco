@@ -3,7 +3,7 @@
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
   },
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Create a new Artx design system project",
   "keywords": ["create", "artx", "design-system", "design-tokens", "dtcg", "scaffolder"],
   "homepage": "https://github.com/raynd/artx#readme",
