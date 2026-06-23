@@ -168,6 +168,16 @@ async function release() {
       process.exit(1);
     }
 
+    // Run formatter
+    console.log('💅 Running formatter...');
+    try {
+      exec('pnpm format');
+      console.log('  ✓ Formatting applied\n');
+    } catch (error) {
+      console.error('❌ Formatter failed. Please fix issues and try again.');
+      process.exit(1);
+    }
+
     // Run linter
     console.log('🔍 Running linter...');
     try {
