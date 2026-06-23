@@ -10,6 +10,7 @@
   "type": "module",
   "scripts": {
     "build": "pnpm build:cli && pnpm build:create && pnpm build:website",
+    "build:all": "pnpm build && pnpm build:create && pnpm build:website && pnpm build:cli",
     "build:cli": "pnpm --filter @raynd/artx-cli build",
     "build:create": "pnpm --filter @raynd/artx-create build",
     "build:website": "pnpm --filter artx-website build",
@@ -19,11 +20,12 @@
     "format": "biome format --write .",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
+    "postinstall": "husky",
+    "prepare": "husky",
+    "release": "node scripts/release.mjs",
     "sort-pkg": "sort-package-json 'package.json' 'packages/*/package.json'",
     "test": "pnpm test:cli",
-    "test:cli": "pnpm --filter @raynd/artx-cli test",
-    "prepare": "husky",
-    "release": "node scripts/release.mjs"
+    "test:cli": "pnpm --filter @raynd/artx-cli test"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.0",
