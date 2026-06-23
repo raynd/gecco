@@ -1,8 +1,8 @@
 # Prompt Context — Artx
 
 > **Purpose:** Quick reference for diving into the project.
-> **Status:** v0.6.0 production ready.
-> **Current version:** v0.6.0 ✅ (both v0.5.0 and v0.6.0 released)
+> **Status:** v0.6.2+ production ready - all lint errors fixed ✅
+> **Current version:** v0.6.2+
 > **Last updated:** 2026-06-23
 
 ## Project Overview
@@ -12,7 +12,7 @@
 - **Workspace:** 11 Rust crates + TypeScript packages (artx-create, artx-website)
 - **Language:** Rust (CLI), TypeScript (tooling)
 - **License:** MIT
-- **Latest release:** v0.6.0 (June 2026)
+- **Latest release:** v0.6.2 (June 2026)
 
 ## Architecture (v0.6.0)
 
@@ -38,9 +38,20 @@ TypeScript:
 |---------|--------|--------------|
 | v0.4.1 | Previous | Legacy generic domain pipeline |
 | v0.5.0 | ✅ Released | Domain-specific handler architecture |
-| v0.6.0 | ✅ Released | Handler pipeline refactoring, direct serialization, 82 tests |
+| v0.6.0 | ✅ Released | Handler pipeline refactoring, direct serialization |
+| v0.6.1 | ✅ Released | CI fixes (pnpm version) |
+| v0.6.2 | ✅ Released | Lint stabilization fixes |
+| v0.6.2+ | Current | All lint errors fixed, hex colors lowercase |
 
-Both releases are tagged and pushed. Zero breaking changes.
+All releases tagged and pushed. Zero breaking changes.
+
+## Current Status (2026-06-23)
+
+✅ **Production Ready**
+- Tests: 82 passing
+- Clippy: 0 warnings
+- Lint: 101 files, 0 errors
+- Known Issues: None
 
 ## Quick Start
 
@@ -72,6 +83,20 @@ cargo build --release # Build CLI binary
 - 82 tests total (74 core + 8 golden master regression tests)
 - Output parity verified across formats
 - All Clippy warnings resolved
+- All lint errors resolved (lowercase hex colors in renderers)
+
+## Recent Fixes (2026-06-23)
+
+**Commit `a1238ca`: Lint errors and dead code cleanup**
+- ✅ CSS/JS renderers now output lowercase hex (#abc123 not #ABC123)
+- ✅ Removed trailing newlines from generated files
+- ✅ Cleaned up dead_code markers (documented test-only functions)
+- ✅ Removed unused `OutputFormat::all_names()` method
+- ✅ All 101 files pass biome lint
+
+**Remaining #[allow(dead_code)] markers (4 legitimate):**
+- `config.rs`: `schema` field (serde deserialization only)
+- Domain handlers: test-only helper functions (documented)
 
 ## Important Files
 
