@@ -36,8 +36,8 @@
     "typescript": "^5.9.3"
   },
   "engines": {
-    "node": ">=18.0.0",
-    "pnpm": ">=9.0.0"
+    "node": ">=24.0.0",
+    "pnpm": ">=10.29.0"
   },
   "lint-staged": {
     "*.{js,ts,json,md}": "biome check --write --no-errors-on-unmatched"
