@@ -8,5 +8,5 @@ members = [
     "crates/artx-render-scss",
     "crates/artx-render-js",
     "crates/artx-render-json",
-    "crates/artx-cli",
+    "crates/artx-cli", "crates/artx-domain-typography",
 ]
