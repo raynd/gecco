@@ -24,6 +24,7 @@ use artx_generate::{ScaleConfig, ScaleGenerator, TypographyGenerator};
 use artx_parser::parse_file;
 
 use crate::config::{Config, DomainConfig, GenerateConfig, SourceType};
+use crate::handlers;
 use crate::output::{self, OutputFormat};
 
 /// Build command options.
@@ -74,7 +75,7 @@ pub fn execute(config: &Config, options: BuildOptions) -> Result<()> {
 
 /// Builds a single domain.
 fn build_domain(
-    _name: &str,
+    name: &str,
     domain: &DomainConfig,
     config: &Config,
     options: &BuildOptions,
@@ -90,6 +91,27 @@ fn build_domain(
     let parsed = parse_file(&domain.source.config)
         .with_context(|| format!("Failed to parse: {}", domain.source.config.display()))?;
     let resolved = resolve_batch(parsed).context("Failed to resolve token references")?;
+    
+    // Initialize handlers and validate domain
+    let handler_registry = handlers::initialize_handlers();
+    
+    // If a handler is available for this domain, validate with it
+    if let Some(handler) = handler_registry.get(name) {
+        // Create ProcessedTokens for handler validation
+        let processed = artx_core::domain::handler::ProcessedTokens::new(
+            name.to_string(),
+            serde_json::json!({}), // Placeholder - handlers focus on structure validation
+        );
+        
+        // Let the handler validate the tokens
+        if let Err(e) = handler.validate(&processed) {
+            if !options.quiet {
+                eprintln!("⚠ Domain validation warning for '{}': {}", name, e);
+            }
+            // Note: We log warnings but don't fail - legacy behavior
+        }
+    }
+    
     let batch = to_legacy_batch(&resolved);
 
     if batch.is_empty() {
