@@ -8,10 +8,12 @@
 //! - `errors`: Domain-specific error types
 //! - `naming`: Token naming pattern system
 //! - `format`: Shared formatting utilities
+//! - `handler`: Domain-specific handler trait and registry
 
 pub mod dtcg;
 pub mod errors;
 pub mod format;
+pub mod handler;
 pub mod models;
 pub mod naming;
 pub mod resolver;
