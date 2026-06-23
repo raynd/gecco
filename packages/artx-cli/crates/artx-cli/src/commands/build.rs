@@ -92,19 +92,35 @@ fn build_domain(
     let parsed = parse_file(&domain.source.config)
         .with_context(|| format!("Failed to parse: {}", domain.source.config.display()))?;
     let resolved = resolve_batch(parsed).context("Failed to resolve token references")?;
-    
-    // Initialize handlers and validate domain
+
+    let naming = TokenNaming::new(
+        domain.naming.static_pattern.as_deref(),
+        domain.naming.working_pattern.as_deref(),
+    );
+
+    let breakpoints = load_breakpoints(domain)?;
+
+    let context = RenderContext {
+        prefix: config.settings.prefix.clone(),
+        subject: domain.subject.clone(),
+        viewports: Vec::new(),
+        breakpoints: breakpoints.clone(),
+    };
+
+    let formats: Vec<String> = if let Some(ref fmt) = options.format {
+        vec![fmt.clone()]
+    } else {
+        domain.output.formats.clone()
+    };
+
+    let num_formats = formats.len();
+
+    // Initialize handlers and try to use new pipeline (Phase 2.3)
     let handler_registry = handlers::initialize_handlers();
     
-    // If a handler is available for this domain, process and validate with it
     if let Some(handler) = handler_registry.get(name) {
-        // Convert NamingConfig to TokenNaming
-        let naming = TokenNaming::new(
-            domain.naming.static_pattern.as_deref(),
-            domain.naming.working_pattern.as_deref(),
-        );
-        
-        // Process tokens through the handler
+        // New pipeline: handler.process() -> validate -> render_processed()
+        // But for output parity, we still need TokenBatch format from the legacy path
         match handler.process(resolved.clone(), &naming) {
             Ok(processed) => {
                 // Validate the processed tokens
@@ -112,19 +128,72 @@ fn build_domain(
                     if !options.quiet {
                         eprintln!("⚠ Domain validation warning for '{}': {}", name, e);
                     }
-                    // Note: We log warnings but don't fail - legacy behavior
                 }
+                
+                // For now, still use legacy TokenBatch for rendering to maintain parity
+                // Phase 2.4 will implement direct domain-specific rendering
+                #[allow(deprecated)]
+                let batch = to_legacy_batch(&resolved);
+
+                if !batch.is_empty() {
+                    let mut viewports = Vec::new();
+                    for token in batch.responsive_tokens() {
+                        if let artx_core::domain::models::TokenScope::Responsive { viewport } =
+                            &token.scope
+                        {
+                            if !viewports.contains(viewport) {
+                                viewports.push(viewport.clone());
+                            }
+                        }
+                    }
+
+                    let mut context = context;
+                    context.viewports = viewports;
+
+                    for format_str in formats {
+                        let format = OutputFormat::from_str(&format_str)?;
+                        let renderer = output::select_renderer(&format);
+                        let output_str = renderer.render(&batch, &naming, &context)?;
+
+                        if options.dry_run {
+                            if num_formats > 1 {
+                                println!("// === {} ===\n", format_str.to_uppercase());
+                            }
+                            println!("{}", output_str);
+                        } else {
+                            let sub_dir = domain.output.directory.join(renderer.output_subdir());
+                            fs::create_dir_all(&sub_dir).with_context(|| {
+                                format!("Failed to create directory: {}", sub_dir.display())
+                            })?;
+
+                            let out_path = sub_dir.join(format!(
+                                "{}.{}",
+                                domain.output.filename,
+                                renderer.extension()
+                            ));
+
+                            fs::write(&out_path, &output_str).with_context(|| {
+                                format!("Failed to write file: {}", out_path.display())
+                            })?;
+
+                            if !options.quiet {
+                                println!("✓ Generated {}", out_path.display());
+                            }
+                        }
+                    }
+                }
+                return Ok(());
             }
             Err(e) => {
                 if !options.quiet {
-                    eprintln!("⚠ Domain processing warning for '{}': {}", name, e);
+                    eprintln!("⚠ Domain processing failed for '{}': {}", name, e);
                 }
+                // Fall through to legacy path
             }
         }
     }
-    
-    // Phase 2 transition: to_legacy_batch() is deprecated in v0.6.0
-    // Will be replaced with direct handler processing in next refactoring
+
+    // Legacy pipeline: to_legacy_batch() -> render() (for domains without handlers)
     #[allow(deprecated)]
     let batch = to_legacy_batch(&resolved);
 
@@ -141,27 +210,8 @@ fn build_domain(
         }
     }
 
-    let breakpoints = load_breakpoints(domain)?;
-
-    let naming = TokenNaming::new(
-        domain.naming.static_pattern.as_deref(),
-        domain.naming.working_pattern.as_deref(),
-    );
-
-    let context = RenderContext {
-        prefix: config.settings.prefix.clone(),
-        subject: domain.subject.clone(),
-        viewports,
-        breakpoints,
-    };
-
-    let formats: Vec<String> = if let Some(ref fmt) = options.format {
-        vec![fmt.clone()]
-    } else {
-        domain.output.formats.clone()
-    };
-
-    let num_formats = formats.len();
+    let mut context = context;
+    context.viewports = viewports;
 
     for format_str in formats {
         let format = OutputFormat::from_str(&format_str)?;
