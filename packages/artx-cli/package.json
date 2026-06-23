@@ -3,7 +3,7 @@
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
   },
-  "version": "0.6.5",
+  "version": "0.6.6",
   "description": "Artx — Design system CLI for token generation",
   "keywords": [
     "design-system",
@@ -25,7 +25,7 @@
   },
   "license": "MIT",
   "bin": {
-    "artx": "./bin/artx"
+    "artx": "./bin/artx.js"
   },
   "files": [
     "bin/",

@@ -61,7 +61,7 @@ async function downloadBinary() {
   const url = `https://github.com/${GITHUB_REPO}/releases/download/v${PACKAGE_VERSION}/${binaryName}${extension}`;
 
   const binDir = path.join(__dirname, '..', 'bin');
-  const targetPath = path.join(binDir, isWindows ? 'artx.exe' : 'artx');
+  const targetPath = path.join(binDir, isWindows ? 'artx-bin.exe' : 'artx-bin');
 
   // Create bin directory if it doesn't exist
   if (!fs.existsSync(binDir)) {
@@ -114,17 +114,27 @@ async function downloadBinary() {
               { stdio: 'inherit' },
             );
             fs.unlinkSync(tempFile);
+            // Rename extracted artx.exe to artx-bin.exe
+            const extractedPath = path.join(binDir, 'artx.exe');
+            if (fs.existsSync(extractedPath) && extractedPath !== targetPath) {
+              fs.renameSync(extractedPath, targetPath);
+            }
             console.log(`✓ Installed artx to ${targetPath}`);
             resolve();
           });
         } else {
-          // For Unix, extract tar.gz
+          // For Unix, extract tar.gz then rename to artx-bin
           const gunzip = zlib.createGunzip();
           const extract = tar.extract({ cwd: binDir, strip: 0 });
 
           response.pipe(gunzip).pipe(extract);
 
           extract.on('finish', () => {
+            // Rename extracted 'artx' to 'artx-bin'
+            const extractedPath = path.join(binDir, 'artx');
+            if (fs.existsSync(extractedPath) && extractedPath !== targetPath) {
+              fs.renameSync(extractedPath, targetPath);
+            }
             // Make binary executable
             fs.chmodSync(targetPath, 0o755);
             console.log(`✓ Installed artx to ${targetPath}`);
@@ -145,7 +155,7 @@ async function downloadBinary() {
  */
 function binaryExists() {
   const isWindows = os.platform() === 'win32';
-  const binPath = path.join(__dirname, '..', 'bin', isWindows ? 'artx.exe' : 'artx');
+  const binPath = path.join(__dirname, '..', 'bin', isWindows ? 'artx-bin.exe' : 'artx-bin');
 
   if (!fs.existsSync(binPath)) {
     return false;

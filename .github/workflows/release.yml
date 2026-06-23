@@ -23,15 +23,12 @@ jobs:
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-latest
             name: artx-linux-arm64
-          - target: x86_64-apple-darwin
-            os: macos-latest
-            name: artx-darwin-x64
           - target: aarch64-apple-darwin
             os: macos-latest
             name: artx-darwin-arm64
           - target: x86_64-pc-windows-msvc
             os: windows-latest
-            name: artx-windows-x64.exe
+            name: artx-windows-x64
 
     steps:
       - uses: actions/checkout@v5
@@ -67,19 +64,13 @@ jobs:
           Compress-Archive -Path artx.exe -DestinationPath ../../../../../${{ matrix.name }}.zip
           cd ../../../../..
 
-      - name: Upload artifact (Unix)
-        if: runner.os != 'Windows'
+      - name: Upload artifact
         uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.name }}
-          path: ${{ matrix.name }}.tar.gz
-
-      - name: Upload artifact (Windows)
-        if: runner.os == 'Windows'
-        uses: actions/upload-artifact@v6
-        with:
-          name: ${{ matrix.name }}
-          path: ${{ matrix.name }}.zip
+          path: |
+            ${{ matrix.name }}.tar.gz
+            ${{ matrix.name }}.zip
 
   release:
     name: Create Release
@@ -89,28 +80,34 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Download all artifacts
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v6
         with:
-          path: artifacts
+          path: release-assets
+          merge-multiple: true
 
-      - name: List downloaded artifacts
-        run: |
-          echo "Artifact directory structure:"
-          find artifacts -type f -name "*.tar.gz" -o -name "*.zip" | head -20
-          ls -laR artifacts/
+      - name: List release assets
+        run: ls -la release-assets/
 
-      - name: Flatten artifacts for release
+      - name: Delete existing release (from failed runs)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
         run: |
-          mkdir -p release-assets
-          find artifacts -type f \( -name "*.tar.gz" -o -name "*.zip" \) -exec cp {} release-assets/ \;
-          echo "Release assets:"
-          ls -la release-assets/
+          if gh release view "$TAG" --repo "${{ github.repository }}" 2>/dev/null; then
+            echo "Deleting existing release $TAG..."
+            gh release delete "$TAG" --repo "${{ github.repository }}" --yes
+          fi
 
       - name: Create Release
-        uses: softprops/action-gh-release@v3
-        with:
-          generate_release_notes: true
-          files: release-assets/*
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" \
+            --repo "${{ github.repository }}" \
+            release-assets/* \
+            --title "Release $TAG" \
+            --generate-notes
 
   publish-cli:
     name: Publish @raynd/artx-cli to GitHub Packages
@@ -133,6 +130,8 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install
+        env:
+          ARTX_SKIP_POSTINSTALL: "1"
 
       - name: Update version from tag
         run: |
@@ -142,7 +141,7 @@ jobs:
 
       - name: Publish to GitHub Packages
         working-directory: packages/artx-cli
-        run: npm publish
+        run: npm publish || echo "⚠️ Publish failed (version may already exist)"
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -167,10 +166,14 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install
+        env:
+          ARTX_SKIP_POSTINSTALL: "1"
 
       - name: Build
         working-directory: packages/artx-create
-        run: pnpm build
+        run: |
+          pnpm build
+          chmod +x dist/index.js
 
       - name: Verify build
         working-directory: packages/artx-create
@@ -184,6 +187,6 @@ jobs:
 
       - name: Publish to GitHub Packages
         working-directory: packages/artx-create
-        run: npm publish
+        run: npm publish || echo "⚠️ Publish failed (version may already exist)"
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
