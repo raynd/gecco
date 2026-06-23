@@ -1,24 +1,22 @@
 #!/bin/sh
 
-# Validate branch name follows git-flow convention
-# Allowed: main, develop, feature/*, bugfix/*, hotfix/*, release/*
+# Validate branch name follows GitHub Flow convention
+# Allowed: main, feature/*, fix/*
 
 BRANCH=$(git rev-parse --abbrev-ref HEAD)
 
-# Allow these branches without restriction
-if [ "$BRANCH" = "main" ] || [ "$BRANCH" = "develop" ]; then
+# Allow main branch without restriction
+if [ "$BRANCH" = "main" ]; then
   exit 0
 fi
 
-# Validate pattern: feature/*, bugfix/*, hotfix/*, release/*
-if ! echo "$BRANCH" | grep -E '^(feature|bugfix|hotfix|release)/[a-z0-9._-]+$' > /dev/null; then
+# Validate pattern: feature/*, fix/*
+if ! echo "$BRANCH" | grep -E '^(feature|fix)/[a-z0-9._-]+$' > /dev/null; then
   echo "❌ Invalid branch name: $BRANCH"
   echo ""
-  echo "Please use git-flow naming convention:"
+  echo "Please use GitHub Flow naming convention:"
   echo "  feature/my-feature"
-  echo "  bugfix/my-bug-fix"
-  echo "  hotfix/critical-issue"
-  echo "  release/0.5.0"
+  echo "  fix/my-bug-fix"
   echo ""
   exit 1
 fi

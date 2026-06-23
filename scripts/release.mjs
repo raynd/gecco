@@ -134,15 +134,15 @@ function exec(cmd, options = {}) {
  */
 async function release() {
   try {
-    console.log('\n🚀 Artx Release Script (git-flow)\n');
+    console.log('\n🚀 Artx Release Script (GitHub Flow)\n');
 
     // Check branch
     const currentBranch = exec('git rev-parse --abbrev-ref HEAD').trim();
     if (currentBranch !== 'main') {
       console.error(`❌ Error: Releases must be created from 'main' branch`);
       console.error(`Currently on: ${currentBranch}\n`);
-      console.error('Git-flow workflow:');
-      console.error('  1. Work on develop or feature/* branches');
+      console.error('GitHub Flow workflow:');
+      console.error('  1. Work on feature/* or fix/* branches');
       console.error('  2. Create PR to merge into main');
       console.error('  3. Switch to main: git checkout main');
       console.error('  4. Pull latest: git pull origin main');
@@ -306,10 +306,8 @@ async function release() {
     // Summary
     console.log('\n✨ Release Complete!\n');
     console.log(`Release v${newVersion} has been created and pushed.`);
-    console.log('\nNext steps (git-flow):');
-    console.log('  1. Switch to develop: git checkout develop');
-    console.log('  2. Merge main back: git merge main');
-    console.log('  3. Push: git push origin develop');
+    console.log('\nNext steps:');
+    console.log('  • Continue working on main or create feature branches');
     console.log('\nAutomated CI/CD will now:');
     console.log('  1. Build binaries for all platforms');
     console.log('  2. Create GitHub Release with binaries');

@@ -257,21 +257,21 @@ pnpm build:docs
 
 ## Contributing
 
-This project uses **git-flow** branching strategy with **conventional commits**.
+This project uses **GitHub Flow** with **conventional commits**.
 
 ### Branch Strategy
 
-- **`main`** — Stable, release-ready code (protected)
-- **`develop`** — Active development
-- **`feature/*`** — New features (e.g., `feature/color-tokens`)
-- **`bugfix/*`** — Bug fixes (e.g., `bugfix/css-import`)
-- **`hotfix/*`** — Critical production fixes
+- **`main`** — Always deployable, all development happens here (protected)
+- **`feature/*`** — Short-lived branches for new features (e.g., `feature/shadow-tokens`)
+- **`fix/*`** — Bug fixes (e.g., `fix/css-validation`)
 
 ### Workflow
 
-1. Create feature branch from `develop`:
+1. Create feature branch from `main`:
    ```bash
-   git checkout -b feature/my-feature develop
+   git checkout main
+   git pull origin main
+   git checkout -b feature/my-feature
    ```
 
 2. Commit with conventional format:
@@ -281,14 +281,23 @@ This project uses **git-flow** branching strategy with **conventional commits**.
    git commit -m "chore: upgrade dependencies"
    ```
 
-3. Create Pull Request → merge to `develop`
+3. Push and create Pull Request:
+   ```bash
+   git push origin feature/my-feature
+   # Create PR to main via GitHub
+   ```
 
-4. Release from `main`:
+4. After merge, delete feature branch:
    ```bash
    git checkout main
    git pull origin main
-   git merge develop
-   pnpm release
+   git branch -d feature/my-feature
+   ```
+
+5. Create releases by tagging `main`:
+   ```bash
+   git tag v0.5.0
+   git push origin v0.5.0
    ```
 
 ### Commit Types

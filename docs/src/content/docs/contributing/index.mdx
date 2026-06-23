@@ -15,15 +15,13 @@ See the [Development Guide](./development/) for detailed instructions on setting
 
 ## Workflow
 
-Artx uses **git-flow** branching strategy with **conventional commits**:
+Artx uses **GitHub Flow** with **conventional commits**:
 
 ### Branch Strategy
 
-- **`main`** — Stable, release-ready code (protected)
-- **`develop`** — Active development
-- **`feature/*`** — New features
-- **`bugfix/*`** — Bug fixes
-- **`hotfix/*`** — Critical production fixes
+- **`main`** — Always deployable, all development happens here (protected)
+- **`feature/*`** — Short-lived branches for new features
+- **`fix/*`** — Bug fixes
 
 ### Commit Format
 
@@ -42,9 +40,11 @@ chore: upgrade dependencies
 
 <Steps>
 
-1. **Create a feature branch** from `develop`:
+1. **Create a feature branch** from `main`:
    ```bash
-   git checkout -b feature/my-feature develop
+   git checkout main
+   git pull origin main
+   git checkout -b feature/my-feature
    git push origin feature/my-feature
    ```
 
@@ -53,37 +53,33 @@ chore: upgrade dependencies
    git commit -m "feat: add new functionality"
    ```
 
-3. **Create a Pull Request** targeting `develop`
+3. **Create a Pull Request** targeting `main`
 
 4. **Review and merge** once approved
 
-5. **Automatic testing** runs on your branch via GitHub Actions
+5. **Delete the feature branch** after merging
+
+6. **Automatic testing** runs on your branch via GitHub Actions
 
 </Steps>
 
 ## Creating a Release
 
-Releases are created from the `main` branch when development on `develop` is stable.
+Releases are created by tagging `main` when ready.
 
 ### Release Process
 
 <Steps>
 
-1. **Ensure `develop` is stable**
+1. **Ensure main is stable**
 
    All features for this release should be merged and tested.
 
-2. **Merge develop into main**
+2. **Run the release script**
 
    ```bash
    git checkout main
    git pull origin main
-   git merge develop
-   ```
-
-3. **Run the release script**
-
-   ```bash
    pnpm release
    ```
 
@@ -96,21 +92,12 @@ Releases are created from the `main` branch when development on `develop` is sta
    - Create a git commit and annotated tag
    - Push to remote
 
-4. **GitHub Actions automatically**
+3. **GitHub Actions automatically**
 
    When the tag is pushed, GitHub Actions will:
    - Build binaries for macOS, Linux, and Windows
    - Create a GitHub Release with binaries attached
    - Publish packages to GitHub Packages
-
-5. **Sync develop back to main**
-
-   ```bash
-   git checkout develop
-   git pull origin main
-   git merge main
-   git push origin develop
-   ```
 
 </Steps>
 
