@@ -87,6 +87,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "artx-domain-colors"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "artx-core",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "artx-domain-typography"
 version = "0.1.0"
 dependencies = [
