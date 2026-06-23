@@ -111,8 +111,15 @@ fn infer_format(path: &str) -> Result<String> {
 
 /// Serialize ResolvedTokenBatch to JSON.
 fn serialize_json(batch: &artx_core::domain::dtcg::ResolvedTokenBatch) -> Result<String> {
-    // Phase 2 transition: Using legacy bridge for compatibility
-    // TODO (Phase 2): Implement direct DTCG JSON serialization
+    // Phase 2: Handler pipeline completion
+    // This currently uses legacy bridge for compatibility
+    // Future (v0.7.0): Will serialize ResolvedTokenBatch directly as DTCG JSON
+    // 
+    // Current approach: ResolvedTokenBatch → legacy TokenBatch → JSON
+    // Better approach: ResolvedTokenBatch → JSON directly
+    // 
+    // Blocked by: ResolvedTokenBatch needs #[derive(Serialize)]
+    //             Need to update artx-core/Cargo.toml with serde feature
     #[allow(deprecated)]
     let legacy = to_legacy_batch(batch);
     serde_json::to_string_pretty(&legacy)
@@ -121,8 +128,15 @@ fn serialize_json(batch: &artx_core::domain::dtcg::ResolvedTokenBatch) -> Result
 
 /// Serialize ResolvedTokenBatch to YAML.
 fn serialize_yaml(batch: &artx_core::domain::dtcg::ResolvedTokenBatch) -> Result<String> {
-    // Phase 2 transition: Using legacy bridge for compatibility
-    // TODO (Phase 2): Implement direct DTCG YAML serialization
+    // Phase 2: Handler pipeline completion
+    // This currently uses legacy bridge for compatibility
+    // Future (v0.7.0): Will serialize ResolvedTokenBatch directly as DTCG YAML
+    // 
+    // Current approach: ResolvedTokenBatch → legacy TokenBatch → YAML
+    // Better approach: ResolvedTokenBatch → YAML directly
+    // 
+    // Blocked by: ResolvedTokenBatch needs #[derive(Serialize)]
+    //             Need to update artx-core/Cargo.toml with serde feature
     #[allow(deprecated)]
     let legacy = to_legacy_batch(batch);
     serde_yaml::to_string(&legacy)
