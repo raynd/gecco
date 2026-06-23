@@ -7,3 +7,4 @@ description = "JS renderer adapter — produces ES module exports from computed 
 [dependencies]
 artx-core = { path = "../artx-core" }
 anyhow = "1"
+serde_json = "1"

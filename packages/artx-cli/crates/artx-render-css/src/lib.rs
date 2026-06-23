@@ -32,6 +32,7 @@
 use anyhow::Result;
 use std::collections::HashMap;
 
+use artx_core::domain::handler::ProcessedTokens;
 use artx_core::domain::models::{Token, TokenBatch, TokenScope};
 use artx_core::domain::naming::{NamingContext, TokenNaming};
 use artx_core::ports::renderer::{RenderContext, TokenRenderer};
@@ -54,6 +55,19 @@ impl TokenRenderer for CssRenderer {
             &context.viewports,
             &context.breakpoints,
         ))
+    }
+
+    fn render_processed(
+        &self,
+        tokens: &ProcessedTokens,
+        naming: &TokenNaming,
+        context: &RenderContext,
+    ) -> Result<String> {
+        // For now, render_processed falls back to the legacy path by converting
+        // ProcessedTokens back to TokenBatch. This ensures output parity with v0.5.0.
+        // Phase 2.3 will update the pipeline to avoid this conversion.
+        let batch: TokenBatch = serde_json::from_value(tokens.tokens.clone())?;
+        self.render(&batch, naming, context)
     }
 
     fn extension(&self) -> &str {

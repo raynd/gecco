@@ -148,6 +148,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "artx-core",
+ "serde_json",
 ]
 
 [[package]]
@@ -156,6 +157,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "artx-core",
+ "serde_json",
 ]
 
 [[package]]
@@ -164,6 +166,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "artx-core",
+ "serde_json",
 ]
 
 [[package]]
@@ -172,6 +175,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "artx-core",
+ "serde_json",
 ]
 
 [[package]]

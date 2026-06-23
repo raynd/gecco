@@ -7,3 +7,4 @@ description = "JSON renderer adapter — produces JSON output from computed toke
 [dependencies]
 artx-core = { path = "../artx-core" }
 anyhow = "1"
+serde_json = "1"

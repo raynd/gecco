@@ -14,6 +14,7 @@
 
 use anyhow::Result;
 
+use artx_core::domain::handler::ProcessedTokens;
 use artx_core::domain::models::{TokenBatch, TokenScope};
 use artx_core::domain::naming::TokenNaming;
 use artx_core::ports::renderer::{RenderContext, TokenRenderer};
@@ -29,6 +30,16 @@ impl TokenRenderer for ScssRenderer {
         context: &RenderContext,
     ) -> Result<String> {
         Ok(render_scss(batch, &context.prefix, &context.subject))
+    }
+
+    fn render_processed(
+        &self,
+        tokens: &ProcessedTokens,
+        naming: &TokenNaming,
+        context: &RenderContext,
+    ) -> Result<String> {
+        let batch: TokenBatch = serde_json::from_value(tokens.tokens.clone())?;
+        self.render(&batch, naming, context)
     }
 
     fn extension(&self) -> &str {
