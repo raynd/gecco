@@ -6,5 +6,7 @@ packages:
   - "docs"
 allowBuilds:
   "@biomejs/biome": true
+  "@raynd/artx-cli": true
+  "@raynd/artx-create": true
   esbuild: true
   sharp: true
