@@ -78,20 +78,11 @@ export async function scaffoldProject(options: ProjectOptions): Promise<void> {
   let npmrcContent: string;
 
   try {
-    const parentContent = await readFile(parentNpmrc, 'utf-8');
-    // Ensure enable-pre-post-scripts is present
-    if (!parentContent.includes('enable-pre-post-scripts')) {
-      npmrcContent = `${parentContent.trimEnd()}\n\n# Pre-approve trusted packages for build scripts\nenable-pre-post-scripts=true\n`;
-    } else {
-      npmrcContent = parentContent;
-    }
+    npmrcContent = await readFile(parentNpmrc, 'utf-8');
   } catch {
     // No parent .npmrc found — generate default with env var token
     npmrcContent = `@raynd:registry=https://npm.pkg.github.com
 //npm.pkg.github.com/:_authToken=\${GITHUB_TOKEN}
-
-# Pre-approve trusted packages for build scripts
-enable-pre-post-scripts=true
 `;
   }
   await writeFileWithDir(join(targetDir, '.npmrc'), npmrcContent);

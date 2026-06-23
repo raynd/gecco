@@ -94,7 +94,10 @@ function getInlineTemplates(template: string): TemplateFile[] {
     "clean": "artx clean"
   },
   "devDependencies": {
-    "@raynd/artx-cli": "^0.2.0"
+    "@raynd/artx-cli": "^0.6.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["@raynd/artx-cli"]
   }
 }
 `,

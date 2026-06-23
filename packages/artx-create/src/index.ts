@@ -73,7 +73,7 @@ ${pc.bold('Examples:')}
  */
 function showVersion(): void {
   // Version is managed in package.json
-  console.log('0.2.0');
+  console.log('0.6.8');
 }
 
 /**
