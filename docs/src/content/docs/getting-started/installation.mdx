@@ -130,11 +130,13 @@ To create a new design system project with recommended structure:
   <TabItem label="npm">
     ```bash
     npx @raynd/artx-create my-design-system
+    cd my-design-system
     ```
   </TabItem>
   <TabItem label="pnpm">
     ```bash
     pnpm dlx @raynd/artx-create my-design-system
+    cd my-design-system
     ```
   </TabItem>
 </Tabs>
@@ -144,6 +146,11 @@ This creates a new directory with:
 - Pre-configured `artx.config.yaml`
 - Sample token files for typography
 - Build scripts in `package.json`
+- **`.npmrc` automatically copied** to your project (v0.4.1+)
+
+<Aside type="note">
+  Starting with v0.4.1, `.npmrc` is automatically copied into your project when you run `artx-create`. You don't need to manually set it up for each project — just ensure your home directory `~/.npmrc` is configured with your GitHub PAT before running the scaffolder.
+</Aside>
 
 ## Supported Platforms
 
@@ -195,6 +202,78 @@ If you need to build Artx from source (for unsupported platforms or development)
 
 </Steps>
 
-## Next Steps
+## Troubleshooting
+
+### "artx: command not found" or binary not found
+
+If you see this error, the precompiled binary failed to download during installation:
+
+<Steps>
+
+1. **Verify your GitHub authentication**
+
+   Ensure your `~/.npmrc` has a valid GitHub PAT with `read:packages` scope:
+
+   ```bash
+   cat ~/.npmrc
+   ```
+
+2. **Rebuild from source**
+
+   If the binary still doesn't download, you can build from source:
+
+   ```bash
+   cd node_modules/@raynd/artx-cli
+   cargo build --release
+   ```
+
+3. **Check platform support**
+
+   Verify your platform is supported:
+
+   | OS | Architectures |
+   |----|---------------|
+   | macOS | x64, arm64 (Apple Silicon) |
+   | Linux | x64, arm64 |
+   | Windows | x64, arm64 |
+
+4. **Check the logs**
+
+   If the postinstall script failed silently, check npm's cache:
+
+   ```bash
+   npm cache clean --force
+   npm install -g @raynd/artx-cli --no-cache
+   ```
+
+</Steps>
+
+### "npm ERR! 401 Unauthorized" during installation
+
+This means your GitHub PAT is missing or expired:
+
+1. Generate a new token: [GitHub Personal Access Tokens](https://github.com/settings/tokens)
+2. Update `~/.npmrc`:
+   ```ini
+   @raynd:registry=https://npm.pkg.github.com
+   //npm.pkg.github.com/:_authToken=YOUR_NEW_TOKEN
+   ```
+3. Clear npm cache and reinstall:
+   ```bash
+   npm cache clean --force
+   npm install -g @raynd/artx-cli
+   ```
+
+### ".npmrc not found" in your project
+
+Since v0.4.1, `.npmrc` is automatically copied into your project. If it's missing:
+
+1. Ensure `~/.npmrc` exists with your GitHub PAT
+2. Regenerate your project:
+   ```bash
+   pnpm dlx @raynd/artx-create my-design-system
+   ```
+
+
 
 Now that Artx is installed, head to the [Quick Start](/getting-started/quick-start/) guide to build your first design tokens.

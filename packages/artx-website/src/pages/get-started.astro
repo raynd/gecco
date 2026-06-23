@@ -19,12 +19,16 @@ import DocsLayout from '@/layouts/DocsLayout.astro';
     </ul>
 
     <h3>Configure npm for GitHub Packages</h3>
-    <p>Create a <code>.npmrc</code> file in your home directory or project root:</p>
+    <p>Create a <code>.npmrc</code> file in your home directory (<code>~/.npmrc</code>):</p>
     <pre><code>{`@raynd:registry=https://npm.pkg.github.com
 //npm.pkg.github.com/:_authToken=YOUR_GITHUB_TOKEN`}</code></pre>
 
     <Callout type="info" title="Getting a GitHub Token">
       Create a Personal Access Token at <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">github.com/settings/tokens</a> with the <code>read:packages</code> scope.
+    </Callout>
+
+    <Callout type="tip" title="v0.4.1+ Auto-Copy">
+      Starting with v0.4.1, <code>.npmrc</code> is automatically copied into your project when you run <code>artx-create</code>. You only need to configure <code>~/.npmrc</code> once!
     </Callout>
   </section>
 
@@ -170,6 +174,42 @@ pnpm artx clean
 
 # Preview without writing files
 pnpm artx build --dry-run`}</code></pre>
+  </section>
+
+  <section id="troubleshooting">
+    <h2>Troubleshooting</h2>
+
+    <h3>Error: "artx: command not found"</h3>
+    <p>The precompiled binary failed to download during installation. Try these solutions:</p>
+    <ol>
+      <li>Verify your <code>~/.npmrc</code> has a valid GitHub token with <code>read:packages</code> scope</li>
+      <li>Clear npm cache and reinstall:
+        <pre><code>{`npm cache clean --force
+npm install -g @raynd/artx-cli`}</code></pre>
+      </li>
+      <li>If that fails, build from source:
+        <pre><code>{`cd node_modules/@raynd/artx-cli
+cargo build --release`}</code></pre>
+      </li>
+    </ol>
+
+    <h3>Error: "npm ERR! 401 Unauthorized"</h3>
+    <p>Your GitHub token is missing, expired, or has insufficient permissions:</p>
+    <ol>
+      <li>Generate a new token at <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">github.com/settings/tokens</a></li>
+      <li>Verify it has the <code>read:packages</code> scope</li>
+      <li>Update <code>~/.npmrc</code> with the new token</li>
+      <li>Retry installation</li>
+    </ol>
+
+    <h3>Error: ".npmrc not found"</h3>
+    <p>Starting with v0.4.1, <code>.npmrc</code> is automatically copied into your project. If you see this error:</p>
+    <ol>
+      <li>Ensure <code>~/.npmrc</code> exists with your GitHub token</li>
+      <li>Regenerate your project:
+        <pre><code>{`pnpm dlx @raynd/artx-create my-design-system`}</code></pre>
+      </li>
+    </ol>
   </section>
 
   <section id="next-steps">

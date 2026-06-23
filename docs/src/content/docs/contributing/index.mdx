@@ -1,0 +1,248 @@
+---
+title: Contributing
+description: Contribute to Artx development, releases, and documentation.
+---
+
+import { Steps, Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+
+## Welcome
+
+Artx is an open-source project. We welcome contributions of all kinds — code, documentation, bug reports, and feature requests.
+
+## Development Setup
+
+See the [Development Guide](./development/) for detailed instructions on setting up your local environment.
+
+## Workflow
+
+Artx uses **git-flow** branching strategy with **conventional commits**:
+
+### Branch Strategy
+
+- **`main`** — Stable, release-ready code (protected)
+- **`develop`** — Active development
+- **`feature/*`** — New features
+- **`bugfix/*`** — Bug fixes
+- **`hotfix/*`** — Critical production fixes
+
+### Commit Format
+
+Follow [Conventional Commits](https://www.conventionalcommits.org/):
+
+```
+feat: add color token support
+fix: resolve css parsing error
+docs: update installation guide
+chore: upgrade dependencies
+```
+
+**Types:** `feat`, `fix`, `chore`, `docs`, `style`, `refactor`, `perf`, `test`, `ci`
+
+### Process
+
+<Steps>
+
+1. **Create a feature branch** from `develop`:
+   ```bash
+   git checkout -b feature/my-feature develop
+   git push origin feature/my-feature
+   ```
+
+2. **Make changes and commit** with conventional format:
+   ```bash
+   git commit -m "feat: add new functionality"
+   ```
+
+3. **Create a Pull Request** targeting `develop`
+
+4. **Review and merge** once approved
+
+5. **Automatic testing** runs on your branch via GitHub Actions
+
+</Steps>
+
+## Creating a Release
+
+Releases are created from the `main` branch when development on `develop` is stable.
+
+### Release Process
+
+<Steps>
+
+1. **Ensure `develop` is stable**
+
+   All features for this release should be merged and tested.
+
+2. **Merge develop into main**
+
+   ```bash
+   git checkout main
+   git pull origin main
+   git merge develop
+   ```
+
+3. **Run the release script**
+
+   ```bash
+   pnpm release
+   ```
+
+   This script will:
+   - Format your code with `pnpm format`
+   - Lint with `pnpm lint`
+   - Run tests with `pnpm test`
+   - Prompt for version (patch/minor/major)
+   - Update all `package.json` files
+   - Create a git commit and annotated tag
+   - Push to remote
+
+4. **GitHub Actions automatically**
+
+   When the tag is pushed, GitHub Actions will:
+   - Build binaries for macOS, Linux, and Windows
+   - Create a GitHub Release with binaries attached
+   - Publish packages to GitHub Packages
+
+5. **Sync develop back to main**
+
+   ```bash
+   git checkout develop
+   git pull origin main
+   git merge main
+   git push origin develop
+   ```
+
+</Steps>
+
+### Release Script Options
+
+```bash
+# Interactive release (recommended)
+pnpm release
+
+# Release specific version
+pnpm release 0.5.0
+
+# Auto-bump patch version (0.4.1 → 0.4.2)
+pnpm release --patch
+
+# Auto-bump minor version (0.4.1 → 0.5.0)
+pnpm release --minor
+
+# Auto-bump major version (0.4.1 → 1.0.0)
+pnpm release --major
+```
+
+## Binary Distribution
+
+Artx binaries are distributed automatically via GitHub Actions:
+
+### How It Works
+
+1. Release tag (e.g., `v0.5.0`) is pushed
+2. GitHub Actions workflow `release-binaries.yml` triggers
+3. Builds native binaries for:
+   - **macOS**: arm64 (Apple Silicon), x64
+   - **Linux**: x64, arm64
+   - **Windows**: x64, arm64
+4. Creates GitHub Release with attached binaries
+5. Users download via npm's postinstall script
+
+### postinstall Script
+
+The `@raynd/artx-cli` package includes a postinstall script that:
+- Detects your platform
+- Downloads the correct binary
+- Extracts to `.bin/` directory
+
+If the download fails, helpful error messages guide troubleshooting.
+
+## Building Binaries Locally
+
+For testing or development:
+
+```bash
+# macOS (native)
+cargo build --release
+
+# Linux (native)
+cargo build --release
+
+# Cross-compile (requires cross tool)
+cross build --release --target aarch64-unknown-linux-gnu
+```
+
+Binaries are placed in `target/release/artx`.
+
+## Code Quality
+
+### Testing
+
+```bash
+# Run all tests
+pnpm test
+
+# Run CLI tests only
+pnpm test:cli
+```
+
+See [Testing Guide](./testing/) for detailed information.
+
+### Linting & Formatting
+
+```bash
+# Check code
+pnpm lint
+
+# Auto-fix issues
+pnpm lint:fix
+
+# Format code
+pnpm format
+```
+
+<Aside type="note">
+  Pre-commit hooks automatically run linting and formatting before commits. Some fixes may require the `--unsafe` flag.
+</Aside>
+
+## Documentation
+
+### Starlight Docs
+
+Main documentation site at `/docs`:
+
+```bash
+pnpm build:docs
+pnpm dev:website  # Live preview
+```
+
+Located in `docs/src/content/docs/`
+
+### Website
+
+Marketing/demo site at `/packages/artx-website`:
+
+```bash
+pnpm build:website
+pnpm dev:website
+```
+
+### Writing Guides
+
+- Keep examples simple and executable
+- Update version numbers when changing behavior
+- Link to related documentation
+- Add `Prerequisites` section for new features
+- Include `Troubleshooting` for complex topics
+
+## Code Organization
+
+See [Rust Guide](./rust-guide/) for crate structure and architecture.
+
+## Questions?
+
+- Check [Development Guide](./development/) for setup issues
+- Open an issue on [GitHub](https://github.com/raynd/artx/issues)
+- Start a discussion in [GitHub Discussions](https://github.com/raynd/artx/discussions)
+
+Thank you for contributing! 🎉

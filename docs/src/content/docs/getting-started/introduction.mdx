@@ -3,7 +3,7 @@ title: Introduction
 description: Learn about Artx, a Rust-based design token compiler aligned with DTCG 2025.10.
 ---
 
-import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { Card, CardGrid, LinkCard, Aside } from '@astrojs/starlight/components';
 
 ## What is Artx?
 
@@ -58,6 +58,10 @@ body:
 ## Next Steps
 
 <CardGrid>
-  <LinkCard title="Installation" description="Install Artx and configure package auth" href="/getting-started/installation/" />
+  <LinkCard title="Installation" description="Set up GitHub Packages auth and install Artx" href="/getting-started/installation/" />
   <LinkCard title="Quick Start" description="Build your first tokens in minutes" href="/getting-started/quick-start/" />
 </CardGrid>
+
+<Aside type="tip">
+  **Starting with v0.4.1:** Once you set up authentication in `~/.npmrc`, the scaffolder automatically copies it into your projects. No need to manually configure `.npmrc` for each new design system!
+</Aside>
