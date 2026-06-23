@@ -9,6 +9,15 @@ The Artx CLI builds DTCG token files (JSON or YAML) into production-ready output
 
 ## Installation
 
+Before installing, ensure your GitHub PAT is configured in `~/.npmrc`:
+
+```sh
+@raynd:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=YOUR_GITHUB_TOKEN
+```
+
+Then install globally:
+
 ```sh
 # Global install
 pnpm add -g @raynd/artx-cli
