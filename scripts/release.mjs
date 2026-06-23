@@ -35,7 +35,11 @@ function parseVersion(versionStr) {
   if (!match) {
     throw new Error(`Invalid version format: ${versionStr}`);
   }
-  return [Number.parseInt(match[1]), Number.parseInt(match[2]), Number.parseInt(match[3])];
+  return [
+    Number.parseInt(match[1], 10),
+    Number.parseInt(match[2], 10),
+    Number.parseInt(match[3], 10),
+  ];
 }
 
 /**
@@ -173,7 +177,7 @@ async function release() {
     try {
       exec('pnpm format');
       console.log('  ✓ Formatting applied\n');
-    } catch (error) {
+    } catch (_error) {
       console.error('❌ Formatter failed. Please fix issues and try again.');
       process.exit(1);
     }
@@ -183,7 +187,7 @@ async function release() {
     try {
       exec('pnpm lint');
       console.log('  ✓ Linter passed\n');
-    } catch (error) {
+    } catch (_error) {
       console.error('❌ Linter failed. Please fix issues and try again.');
       process.exit(1);
     }
@@ -193,7 +197,7 @@ async function release() {
     try {
       exec('pnpm test');
       console.log('  ✓ Tests passed\n');
-    } catch (error) {
+    } catch (_error) {
       console.error('❌ Tests failed. Please fix issues and try again.');
       process.exit(1);
     }

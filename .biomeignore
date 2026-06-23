@@ -1,0 +1,20 @@
+# Biome linter/formatter ignore patterns
+# Generated output files
+**/build/**
+**/src/styles/**
+examples/**/build/**
+examples/**/src/styles/**
+templates/**/build/**
+
+# Dependencies
+node_modules
+
+# Build artifacts
+dist
+target
+.astro
+
+# Generated files
+pnpm-lock.yaml
+**/*.min.js
+**/*.min.css
