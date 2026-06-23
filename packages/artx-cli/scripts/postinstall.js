@@ -95,7 +95,7 @@ async function downloadBinary() {
       if (response.statusCode !== 200) {
         reject(
           new Error(
-            `Failed to download binary: HTTP ${response.statusCode}\nURL: ${url}\nThis means the release hasn't been published yet, or the version doesn't exist.\n\nTo fix this, please build the binary from source:\n1. Install Rust from https://rust-lang.org/install\n2. Run: cd node_modules/@raynd/artx-cli && cargo build --release\n3. Move the binary: mv target/release/artx bin/ (or artx.exe on Windows)\n\nOr use the artx command from the monorepo: cd /path/to/artx && pnpm cli build`,
+            `Failed to download artx binary (HTTP ${response.statusCode})\n\nURL: ${url}\n\n❌ This usually means:\n  • The release v${PACKAGE_VERSION} doesn't have pre-built binaries attached\n  • You're offline or GitHub is unreachable\n  • The binary hasn't been published yet\n\n✅ Solutions:\n  1. BUILD FROM SOURCE (requires Rust):\n     curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh\n     cd node_modules/@raynd/artx-cli\n     cargo build --release\n     mv target/release/artx bin/ (or artx.exe on Windows)\n\n  2. USE AN EARLIER VERSION:\n     npm install @raynd/artx-cli@0.1.x\n\n  3. WAIT: Binaries may be published soon. Check:\n     https://github.com/raynd/artx/releases/v${PACKAGE_VERSION}\n`,
           ),
         );
         return;
@@ -187,14 +187,19 @@ async function main() {
   try {
     await downloadBinary();
   } catch (err) {
-    console.error(`\n⚠ Failed to download artx binary: ${err.message}`);
-    console.error('\n💡 Quick fix: Build the binary from source');
+    console.error(`\n⚠️  Failed to download artx binary: ${err.message}`);
+    console.error('\n💡 QUICK FIX: Build from source');
+    console.error('════════════════════════════════════════');
     console.error('1. Install Rust: https://rust-lang.org/install');
-    console.error('2. Run: cd node_modules/@raynd/artx-cli && cargo build --release');
-    console.error('3. Move binary: mv target/release/artx bin/ (artx.exe on Windows)');
-    console.error('\n🔧 Alternative: Use the monorepo');
-    console.error('Run: cd /path/to/artx && pnpm cli build');
-    console.error('\n⚠️  The artx command will not work until the binary is available!\n');
+    console.error('2. Build binary:');
+    console.error('   cd node_modules/@raynd/artx-cli');
+    console.error('   cargo build --release');
+    console.error('   mv target/release/artx bin/');
+    console.error('   chmod +x bin/artx  # macOS/Linux only');
+    console.error('\n🔧 ALTERNATIVE: Use earlier version');
+    console.error('════════════════════════════════════════');
+    console.error('   npm install @raynd/artx-cli@0.1.x\n');
+    console.error('⚠️  The artx command will NOT work until binary is available!\n');
     // Don't fail the install - the package can still be used
     process.exit(0);
   }
