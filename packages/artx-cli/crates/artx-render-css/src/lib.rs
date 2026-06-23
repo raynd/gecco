@@ -121,7 +121,13 @@ fn render_css(
             } else {
                 naming.format_working(&ctx)
             };
-            output.push_str(&format!("  --{}: {};\n", var_name, token.value));
+            // Lowercase hex colors for consistent formatting (#ABC123 → #abc123)
+            let value = if token.value.starts_with('#') {
+                token.value.to_lowercase()
+            } else {
+                token.value.clone()
+            };
+            output.push_str(&format!("  --{}: {};\n", var_name, value));
         }
     }
     output.push_str("}\n\n");
@@ -215,7 +221,8 @@ fn render_css(
         }
     }
 
-    output
+    // Remove trailing newline to avoid biome formatting complaints
+    output.trim_end().to_string()
 }
 
 fn token_viewport(token: &Token) -> &str {

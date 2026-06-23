@@ -1,0 +1,67 @@
+/**
+ * Do not edit directly, this file was auto-generated.
+ */
+
+:root {
+  --ds-type-caption-font-size-sm: 0.8rem;
+  --ds-type-caption-line-height-sm: 1.5;
+  --ds-type-caption-font-size-md: 0.8rem;
+  --ds-type-caption-line-height-md: 1.5;
+  --ds-type-caption-font-size-lg: 0.8rem;
+  --ds-type-caption-line-height-lg: 1.5;
+  --ds-type-body-font-size-sm: 1rem;
+  --ds-type-body-line-height-sm: 1.5;
+  --ds-type-body-font-size-md: 1rem;
+  --ds-type-body-line-height-md: 1.5;
+  --ds-type-body-font-size-lg: 1rem;
+  --ds-type-body-line-height-lg: 1.5;
+  --ds-type-heading-3-font-size-sm: 1.25rem;
+  --ds-type-heading-3-line-height-sm: 1.5;
+  --ds-type-heading-3-font-size-md: 1.25rem;
+  --ds-type-heading-3-line-height-md: 1.5;
+  --ds-type-heading-3-font-size-lg: 1.25rem;
+  --ds-type-heading-3-line-height-lg: 1.5;
+  --ds-type-heading-2-font-size-sm: 1.563rem;
+  --ds-type-heading-2-line-height-sm: 1.5;
+  --ds-type-heading-2-font-size-md: 1.563rem;
+  --ds-type-heading-2-line-height-md: 1.5;
+  --ds-type-heading-2-font-size-lg: 1.563rem;
+  --ds-type-heading-2-line-height-lg: 1.5;
+}
+
+:root {
+  --ds-type-caption-font-size: var(--ds-type-caption-font-size-sm);
+  --ds-type-caption-line-height: var(--ds-type-caption-line-height-sm);
+  --ds-type-body-font-size: var(--ds-type-body-font-size-sm);
+  --ds-type-body-line-height: var(--ds-type-body-line-height-sm);
+  --ds-type-heading-3-font-size: var(--ds-type-heading-3-font-size-sm);
+  --ds-type-heading-3-line-height: var(--ds-type-heading-3-line-height-sm);
+  --ds-type-heading-2-font-size: var(--ds-type-heading-2-font-size-sm);
+  --ds-type-heading-2-line-height: var(--ds-type-heading-2-line-height-sm);
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --ds-type-caption-font-size: var(--ds-type-caption-font-size-md);
+    --ds-type-caption-line-height: var(--ds-type-caption-line-height-md);
+    --ds-type-body-font-size: var(--ds-type-body-font-size-md);
+    --ds-type-body-line-height: var(--ds-type-body-line-height-md);
+    --ds-type-heading-3-font-size: var(--ds-type-heading-3-font-size-md);
+    --ds-type-heading-3-line-height: var(--ds-type-heading-3-line-height-md);
+    --ds-type-heading-2-font-size: var(--ds-type-heading-2-font-size-md);
+    --ds-type-heading-2-line-height: var(--ds-type-heading-2-line-height-md);
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --ds-type-caption-font-size: var(--ds-type-caption-font-size-lg);
+    --ds-type-caption-line-height: var(--ds-type-caption-line-height-lg);
+    --ds-type-body-font-size: var(--ds-type-body-font-size-lg);
+    --ds-type-body-line-height: var(--ds-type-body-line-height-lg);
+    --ds-type-heading-3-font-size: var(--ds-type-heading-3-font-size-lg);
+    --ds-type-heading-3-line-height: var(--ds-type-heading-3-line-height-lg);
+    --ds-type-heading-2-font-size: var(--ds-type-heading-2-font-size-lg);
+    --ds-type-heading-2-line-height: var(--ds-type-heading-2-line-height-lg);
+  }
+}

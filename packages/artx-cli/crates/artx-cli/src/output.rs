@@ -45,12 +45,6 @@ impl OutputFormat {
             _ => bail!("Unknown format '{}' — supported: css, scss, js, json", s),
         }
     }
-
-    /// Returns all supported format names.
-    #[allow(dead_code)]
-    pub fn all_names() -> &'static [&'static str] {
-        &["css", "scss", "js", "json"]
-    }
 }
 
 /// Selects a renderer adapter for the given format.

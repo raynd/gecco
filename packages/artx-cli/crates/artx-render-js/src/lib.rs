@@ -64,9 +64,15 @@ fn render_js(batch: &TokenBatch, prefix: &str, subject: &str) -> String {
         };
         let const_name = to_pascal_case(&base);
         let property_name = to_pascal_case(&token.property);
+        // Lowercase hex colors for consistent formatting (#ABC123 → #abc123)
+        let value = if token.value.starts_with('#') {
+            token.value.to_lowercase()
+        } else {
+            token.value.clone()
+        };
         output.push_str(&format!(
             "export const {}{} = \"{}\";\n",
-            const_name, property_name, token.value
+            const_name, property_name, value
         ));
     }
 

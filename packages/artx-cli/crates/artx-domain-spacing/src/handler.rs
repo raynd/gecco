@@ -17,6 +17,7 @@ pub struct SpacingHandler;
 
 impl SpacingHandler {
     /// Extract spacing tokens from resolved batch.
+    /// Note: Placeholder implementation, used only in tests.
     #[allow(dead_code)]
     fn extract_spacing_tokens(
         _resolved: &ResolvedTokenBatch,
@@ -52,6 +53,7 @@ impl SpacingHandler {
     }
 
     /// Compute responsive spacing from base and multipliers.
+    /// Note: Used only in tests for validation.
     #[allow(dead_code)]
     fn compute_responsive_spacing(
         base: f64,

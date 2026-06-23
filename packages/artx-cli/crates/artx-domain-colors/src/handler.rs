@@ -16,6 +16,7 @@ pub struct ColorsHandler;
 
 impl ColorsHandler {
     /// Extract color tokens from resolved batch.
+    /// Note: Placeholder implementation, used only in tests.
     #[allow(dead_code)]
     fn extract_color_tokens(
         _resolved: &ResolvedTokenBatch,
@@ -91,6 +92,7 @@ impl ColorsHandler {
     }
 
     /// Calculate relative luminance for contrast checking.
+    /// Note: Used only in tests for accessibility validation.
     #[allow(dead_code)]
     fn calculate_luminance(hex: &str) -> Option<f64> {
         // Parse hex to RGB

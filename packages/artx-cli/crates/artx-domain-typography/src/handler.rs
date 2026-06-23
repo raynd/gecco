@@ -17,6 +17,7 @@ pub struct TypographyHandler;
 
 impl TypographyHandler {
     /// Extract typography tokens from resolved batch.
+    /// Note: Placeholder implementation, used only in tests.
     #[allow(dead_code)]
     fn extract_typography_tokens(
         _resolved: &ResolvedTokenBatch,
@@ -30,6 +31,7 @@ impl TypographyHandler {
     }
 
     /// Compute responsive font sizes using modular scale.
+    /// Note: Used only in tests for scale computation validation.
     #[allow(dead_code)]
     fn compute_responsive_sizes(
         base: f64,
