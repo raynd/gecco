@@ -1,6 +1,6 @@
 {
   "name": "artx",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "private": true,
   "description": "Artx — Design system CLI for token generation",
   "repository": {
