@@ -13,7 +13,7 @@ User reported two critical issues when using `pnpm dlx @raynd/artx-create my-des
 
 ## Root Cause Analysis
 
-### Issue 1: `.npmrc` Placement
+### Issue 1: `.npmrc` Placement (CONFIRMED USER ISSUE)
 
 **Finding**: After investigating the codebase, **`@raynd/artx-create` does NOT create or copy any `.npmrc` file**.
 
@@ -21,14 +21,22 @@ User reported two critical issues when using `pnpm dlx @raynd/artx-create my-des
 - No code references to `.npmrc` in `packages/artx-create/src/`
 - The scaffolder only creates files defined in the template directories
 
-**Actual cause**: The user likely already has a `.npmrc` file in their current directory (or parent) that contains the GitHub Packages authentication. When they run `pnpm dlx @raynd/artx-create my-design-system`, pnpm/npm looks for `.npmrc` files traversing upward from the current directory.
+**User's actual workflow** (confirmed 2026-06-23):
+```
+artx-playground/
+├── .npmrc          ← exists here (for initial dlx command)
+└── my-design-system/  ← created by artx-create, NO .npmrc
+    ├── package.json
+    └── tokens/
+```
 
-**User's confusion**: The user thought the scaffolder was creating the `.npmrc` in the wrong location, but actually:
-- The `.npmrc` already exists (needed to install `@raynd/artx-create` from GitHub Packages)
-- The scaffolder creates `my-design-system/` as a subdirectory
-- When `npm install` runs inside `my-design-system/`, it finds the parent `.npmrc` and uses it (expected behavior)
+**The problem**: 
+- User runs `cd my-design-system && npm install`
+- npm SHOULD traverse up and find parent `.npmrc` (standard behavior)
+- However, for **portability and clarity**, each project should have its own `.npmrc`
+- If project is moved or cloned, the .npmrc dependency on parent directory breaks
 
-**Real problem**: The user wants to scaffold the project in the **current directory** instead of creating a subdirectory. This is a workflow issue, not a bug.
+**Best practice solution**: Copy `.npmrc` into the scaffolded project so it's self-contained.
 
 ### Issue 2: Binary Not Found (CRITICAL)
 
@@ -59,14 +67,15 @@ User reported two critical issues when using `pnpm dlx @raynd/artx-create my-des
 ### Three-Phase Approach
 
 #### Phase 1: Immediate Fix (CRITICAL)
-**Goal**: Make v0.2.0 usable today by uploading missing binaries.
+**Goal**: Make v0.2.0 usable today by uploading missing binaries AND fixing .npmrc workflow.
 
 **Tasks**:
 1. Build binaries for all supported platforms (macOS arm64/x64, Linux x64, Windows x64)
 2. Upload binaries to existing GitHub Release v0.2.0
-3. Test full installation flow
+3. **Copy .npmrc into scaffolded projects** (fixes user's reported issue)
 4. Improve postinstall error messages
 5. Add binary existence check wrapper
+6. Test full installation flow
 
 #### Phase 2: Automation (HIGH)
 **Goal**: Prevent this issue from recurring by automating binary releases.
@@ -81,10 +90,9 @@ User reported two critical issues when using `pnpm dlx @raynd/artx-create my-des
 **Goal**: Improve documentation and user experience.
 
 **Tasks**:
-1. Add `.npmrc.example` to templates
-2. Update scaffolded project README with Prerequisites section
-3. Add Troubleshooting section to README templates
-4. (Optional) Add `--cwd` flag for in-place scaffolding
+1. Update scaffolded project README with Prerequisites section
+2. Add Troubleshooting section to README templates
+3. (Optional) Add `--cwd` flag for in-place scaffolding
 
 ## Implementation Details
 
@@ -93,11 +101,17 @@ User reported two critical issues when using `pnpm dlx @raynd/artx-create my-des
 1. **External: GitHub Release v0.2.0**
    - Build and upload binary artifacts manually
 
-2. **packages/artx-cli/scripts/postinstall.js**
+2. **packages/artx-create/src/scaffold.ts** (NEW - .npmrc copying)
+   - Add `findNpmrc()` function to search for existing .npmrc
+   - Modify `scaffoldProject()` to copy .npmrc into target directory
+   - If not found, create .npmrc.example and warn user
+   - Lines to modify: ~34-67 (in scaffoldProject function)
+
+3. **packages/artx-cli/scripts/postinstall.js**
    - Lines 96-100: Improve error message with actionable steps
    - Lines 199-215: Consider making error more prominent (but keep exit 0 for npm install success)
 
-3. **packages/artx-cli/bin/artx**
+4. **packages/artx-cli/bin/artx**
    - Rewrite from shell script to Node.js wrapper
    - Add binary existence check before execution
    - Show helpful error message if binary missing
@@ -115,24 +129,18 @@ User reported two critical issues when using `pnpm dlx @raynd/artx-create my-des
 
 ### Phase 3 Files to Create/Modify
 
-1. **templates/default/.npmrc.example** (NEW)
-   - Template with placeholder for GitHub PAT
-   
-2. **templates/minimal/.npmrc.example** (NEW)
-   - Same as default
-
-3. **templates/default/README.md.hbs**
+1. **templates/default/README.md.hbs**
    - Add Prerequisites section (lines 7-11)
    - Add Troubleshooting section (new section at end)
 
-4. **templates/minimal/README.md.hbs**
+2. **templates/minimal/README.md.hbs**
    - Same updates as default
 
-5. **packages/artx-create/src/index.ts** (OPTIONAL)
+3. **packages/artx-create/src/index.ts** (OPTIONAL)
    - Add `--cwd` flag to CLI_OPTIONS
    - Handle in-place scaffolding
 
-6. **packages/artx-create/src/scaffold.ts** (OPTIONAL)
+4. **packages/artx-create/src/scaffold.ts** (OPTIONAL)
    - Support scaffolding to current directory when `--cwd` flag is set
    - Validate directory is empty
 

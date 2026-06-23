@@ -1,4 +1,5 @@
-import { mkdir, readdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { ProjectOptions } from './prompts.js';
 import { getTemplateFiles, processTemplate } from './templates.js';
@@ -26,6 +27,66 @@ interface TemplateContext {
   tokenPrefix: string;
   template: string;
   [key: string]: string;
+}
+
+/**
+ * Searches for an existing .npmrc file containing @raynd scope configuration
+ * Looks in: current directory, parent directories, and ~/.npmrc
+ */
+async function findNpmrc(): Promise<string | null> {
+  // Search upward from current directory
+  let dir = process.cwd();
+  const root = dirname(dir);
+
+  while (dir !== root) {
+    const npmrcPath = join(dir, '.npmrc');
+    try {
+      const content = await readFile(npmrcPath, 'utf-8');
+      // Check if it contains @raynd scope configuration
+      if (content.includes('@raynd')) {
+        return content;
+      }
+    } catch {
+      // File doesn't exist or can't be read, continue searching
+    }
+    dir = dirname(dir);
+  }
+
+  // Check root directory
+  try {
+    const content = await readFile(join(root, '.npmrc'), 'utf-8');
+    if (content.includes('@raynd')) {
+      return content;
+    }
+  } catch {
+    // Not found in root
+  }
+
+  // Finally, check global ~/.npmrc
+  try {
+    const globalNpmrc = join(homedir(), '.npmrc');
+    const content = await readFile(globalNpmrc, 'utf-8');
+    if (content.includes('@raynd')) {
+      return content;
+    }
+  } catch {
+    // Not found in global config
+  }
+
+  return null;
+}
+
+/**
+ * Creates a .npmrc.example template with GitHub Packages configuration
+ */
+function createNpmrcExample(): string {
+  return `# GitHub Packages authentication for @raynd scope
+# Get a Personal Access Token (PAT) with 'read:packages' scope from:
+# https://github.com/settings/tokens
+
+@raynd:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=YOUR_GITHUB_PAT_HERE
+`;
 }
 
 /**
@@ -70,5 +131,19 @@ export async function scaffoldProject(options: ProjectOptions): Promise<void> {
     const content = processTemplate(file, context);
     const targetPath = join(targetDir, file.outputPath);
     await writeFileWithDir(targetPath, content);
+  }
+
+  // Copy or create .npmrc for GitHub Packages authentication
+  const existingNpmrc = await findNpmrc();
+  if (existingNpmrc) {
+    // Found existing .npmrc with @raynd scope - copy it into project
+    await writeFileWithDir(join(targetDir, '.npmrc'), existingNpmrc);
+  } else {
+    // No .npmrc found - create .npmrc.example and show warning
+    const exampleContent = createNpmrcExample();
+    await writeFileWithDir(join(targetDir, '.npmrc.example'), exampleContent);
+    console.warn('\n⚠️  No .npmrc found with GitHub Packages authentication.');
+    console.warn('📝 Created .npmrc.example - copy to .npmrc and add your GitHub PAT.');
+    console.warn('🔗 Get a PAT: https://github.com/settings/tokens (read:packages scope)\n');
   }
 }

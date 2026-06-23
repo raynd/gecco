@@ -220,6 +220,9 @@ Token files follow the [Design Tokens Community Group specification](https://www
 # Dependencies
 /node_modules/
 
+# GitHub Packages authentication (contains sensitive PAT)
+.npmrc
+
 # Editor
 .idea/
 .vscode/
