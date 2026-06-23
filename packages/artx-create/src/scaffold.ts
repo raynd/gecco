@@ -13,9 +13,7 @@ const __dirname = dirname(__filename);
 async function getCliVersion(): Promise<string> {
   const pkgPath = join(__dirname, '..', 'package.json');
   const pkg = JSON.parse(await readFile(pkgPath, 'utf-8'));
-  // Use major.minor.0 as the minimum version constraint
-  const [major, minor] = pkg.version.split('.');
-  return `${major}.${minor}.0`;
+  return pkg.version;
 }
 
 /**
@@ -103,4 +101,11 @@ export async function scaffoldProject(options: ProjectOptions): Promise<void> {
 `;
   }
   await writeFileWithDir(join(targetDir, '.npmrc'), npmrcContent);
+
+  // Create pnpm-workspace.yaml with onlyBuiltDependencies (pnpm 11+ reads settings here)
+  const workspaceYaml = `# Auto-approve build scripts for trusted packages
+onlyBuiltDependencies:
+  - "@raynd/artx-cli"
+`;
+  await writeFileWithDir(join(targetDir, 'pnpm-workspace.yaml'), workspaceYaml);
 }

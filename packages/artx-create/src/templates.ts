@@ -95,9 +95,6 @@ function getInlineTemplates(template: string): TemplateFile[] {
   },
   "devDependencies": {
     "@raynd/artx-cli": "^{{cliVersion}}"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": ["@raynd/artx-cli"]
   }
 }
 `,
