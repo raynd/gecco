@@ -1,6 +1,7 @@
 # Biome linter/formatter ignore patterns
 # Generated output files (from artx build)
 **/build/**
+examples/**/src/styles/**
 templates/**/build/**
 
 # Directories to ignore entirely

@@ -8,9 +8,6 @@
       "complexity": {
         "noForEach": "off"
       },
-      "correctness": {
-        "noUnusedVariables": "off"
-      },
       "style": {
         "noNonNullAssertion": "off",
         "useConst": "error",
@@ -21,6 +18,19 @@
       }
     }
   },
+  "overrides": [
+    {
+      "includes": ["**/*.astro"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedImports": "off",
+            "noUnusedVariables": "off"
+          }
+        }
+      }
+    }
+  ],
   "formatter": {
     "enabled": true,
     "indentStyle": "space",
