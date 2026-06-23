@@ -95,20 +95,30 @@ fn build_domain(
     // Initialize handlers and validate domain
     let handler_registry = handlers::initialize_handlers();
     
-    // If a handler is available for this domain, validate with it
+    // If a handler is available for this domain, process and validate with it
     if let Some(handler) = handler_registry.get(name) {
-        // Create ProcessedTokens for handler validation
-        let processed = artx_core::domain::handler::ProcessedTokens::new(
-            name.to_string(),
-            serde_json::json!({}), // Placeholder - handlers focus on structure validation
+        // Convert NamingConfig to TokenNaming
+        let naming = TokenNaming::new(
+            domain.naming.static_pattern.as_deref(),
+            domain.naming.working_pattern.as_deref(),
         );
         
-        // Let the handler validate the tokens
-        if let Err(e) = handler.validate(&processed) {
-            if !options.quiet {
-                eprintln!("⚠ Domain validation warning for '{}': {}", name, e);
+        // Process tokens through the handler
+        match handler.process(resolved.clone(), &naming) {
+            Ok(processed) => {
+                // Validate the processed tokens
+                if let Err(e) = handler.validate(&processed) {
+                    if !options.quiet {
+                        eprintln!("⚠ Domain validation warning for '{}': {}", name, e);
+                    }
+                    // Note: We log warnings but don't fail - legacy behavior
+                }
             }
-            // Note: We log warnings but don't fail - legacy behavior
+            Err(e) => {
+                if !options.quiet {
+                    eprintln!("⚠ Domain processing warning for '{}': {}", name, e);
+                }
+            }
         }
     }
     
