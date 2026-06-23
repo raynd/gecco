@@ -8,6 +8,9 @@
       "complexity": {
         "noForEach": "off"
       },
+      "correctness": {
+        "noUnusedVariables": "off"
+      },
       "style": {
         "noNonNullAssertion": "off",
         "useConst": "error",

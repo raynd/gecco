@@ -1,20 +1,18 @@
 # Biome linter/formatter ignore patterns
-# Generated output files
+# Generated output files (from artx build)
 **/build/**
-**/src/styles/**
-examples/**/build/**
-examples/**/src/styles/**
 templates/**/build/**
 
-# Dependencies
+# Directories to ignore entirely
 node_modules
-
-# Build artifacts
 dist
 target
 .astro
+.git
 
-# Generated files
+# Dependency lock files
 pnpm-lock.yaml
+
+# Minified files
 **/*.min.js
 **/*.min.css
