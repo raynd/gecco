@@ -13,8 +13,20 @@
     "./tokens.json": "./tokens.json",
     "./tokens.yaml": "./tokens.yaml"
   },
-  "files": ["index.js", "index.d.ts", "tokens.json", "tokens.yaml"],
-  "keywords": ["design-tokens", "dtcg", "typography", "modular-scale", "minor-third", "artx"],
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "tokens.json",
+    "tokens.yaml"
+  ],
+  "keywords": [
+    "design-tokens",
+    "dtcg",
+    "typography",
+    "modular-scale",
+    "minor-third",
+    "artx"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",

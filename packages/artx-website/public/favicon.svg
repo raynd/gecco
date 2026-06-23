@@ -1,4 +1,5 @@
-<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" role="presentation" aria-hidden="true">
+  <title>Artx Logo</title>
   <!-- Geometric A with gradient accent -->
   <path d="M4 28L14 4H18L28 28H22L20 22H12L10 28H4ZM13.5 18H18.5L16 10L13.5 18Z" fill="#111827"/>
   <circle cx="26" cy="6" r="4" fill="url(#g)"/>

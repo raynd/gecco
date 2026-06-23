@@ -4,11 +4,11 @@ import { parseArgs } from 'node:util';
 import * as p from '@clack/prompts';
 import pc from 'picocolors';
 import {
+  getTemplatePrompt,
+  getTokenPrefixPrompt,
   type ProjectOptions,
   type TemplateType,
   VALID_TEMPLATES,
-  getTemplatePrompt,
-  getTokenPrefixPrompt,
   validateTokenPrefix,
 } from './prompts.js';
 import { scaffoldProject } from './scaffold.js';
