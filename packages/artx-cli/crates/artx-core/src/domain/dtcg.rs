@@ -6,6 +6,7 @@
 //! See: https://www.designtokens.org/tr/2025.10/format/
 
 use std::collections::HashMap;
+use serde::{Deserialize, Serialize};
 
 use crate::domain::format::format_number;
 
@@ -31,7 +32,7 @@ pub struct Token {
 }
 
 /// Union of all token value types from the DTCG spec.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum TokenValue {
     Color(ColorValue),
     Dimension(DimensionValue),
@@ -50,7 +51,7 @@ pub enum TokenValue {
 }
 
 /// Token type from the DTCG spec.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TokenType {
     Color,
     Dimension,
@@ -68,7 +69,7 @@ pub enum TokenType {
 }
 
 /// Color token value (spec: `{ colorSpace, components[], alpha?, hex? }`).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum ColorValue {
     /// Object form with colorSpace and components
     Object {
@@ -82,39 +83,39 @@ pub enum ColorValue {
 }
 
 /// Dimension token value (spec: `{ value: number, unit: "px"|"rem"|... }`).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DimensionValue {
     pub value: f64,
     pub unit: String,  // e.g., "px", "rem", "em", "%"
 }
 
 /// Font family token value (string or array of strings).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum FontFamilyValue {
     Single(String),
     Multiple(Vec<String>),
 }
 
 /// Font weight token value (number or named string).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum FontWeightValue {
     Number(u16),  // 1-1000
     Named(String),  // "normal", "bold", "100", etc.
 }
 
 /// Duration token value (spec: `{ value: number, unit: "ms"|"s" }`).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DurationValue {
     pub value: f64,
     pub unit: String,  // "ms" or "s"
 }
 
 /// Cubic Bézier token value (spec: `[x1, y1, x2, y2]`).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CubicBezierValue(pub [f64; 4]);
 
 /// Typography composite token value.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TypographyValue {
     pub font_family: Option<FontFamilyValue>,
     pub font_size: Option<DimensionValue>,
@@ -124,7 +125,7 @@ pub struct TypographyValue {
 }
 
 /// Shadow composite token value.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ShadowValue {
     pub color: String,  // Color reference or value
     pub offset_x: DimensionValue,
@@ -134,7 +135,7 @@ pub struct ShadowValue {
 }
 
 /// Border composite token value.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BorderValue {
     pub color: String,  // Color reference or value
     pub width: DimensionValue,
@@ -142,7 +143,7 @@ pub struct BorderValue {
 }
 
 /// Transition composite token value.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TransitionValue {
     pub duration: DurationValue,
     pub delay: Option<DurationValue>,
@@ -150,20 +151,20 @@ pub struct TransitionValue {
 }
 
 /// Gradient composite token value.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GradientValue {
     pub stops: Vec<GradientStop>,
 }
 
 /// Single stop in a gradient.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GradientStop {
     pub color: String,  // Color reference or value
     pub position: f64,  // 0-1 or 0-100%
 }
 
 /// Stroke style token value (string or object).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum StrokeStyleValue {
     String(String),
     Object {
@@ -175,7 +176,7 @@ pub enum StrokeStyleValue {
 /// A resolved token after alias/reference resolution.
 ///
 /// This represents a token in its final computed form, ready for rendering.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ResolvedToken {
     /// Full hierarchical path (e.g., "colors.primary.base")
     pub path: String,
@@ -197,7 +198,7 @@ pub struct ResolvedToken {
 }
 
 /// Batch of resolved tokens ready for rendering.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ResolvedTokenBatch {
     /// Flattened list of resolved tokens
     pub tokens: Vec<ResolvedToken>,

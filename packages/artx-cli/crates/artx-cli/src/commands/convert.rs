@@ -15,8 +15,6 @@ use std::path::Path;
 
 use artx_parser::parse_file;
 use artx_core::domain::resolver::resolve_batch;
-#[allow(deprecated)]
-use artx_core::domain::dtcg::to_legacy_batch;
 
 /// Convert command options.
 pub struct ConvertOptions {
@@ -111,35 +109,19 @@ fn infer_format(path: &str) -> Result<String> {
 
 /// Serialize ResolvedTokenBatch to JSON.
 fn serialize_json(batch: &artx_core::domain::dtcg::ResolvedTokenBatch) -> Result<String> {
-    // Phase 2: Handler pipeline completion
-    // This currently uses legacy bridge for compatibility
-    // Future (v0.7.0): Will serialize ResolvedTokenBatch directly as DTCG JSON
-    // 
-    // Current approach: ResolvedTokenBatch → legacy TokenBatch → JSON
-    // Better approach: ResolvedTokenBatch → JSON directly
-    // 
-    // Blocked by: ResolvedTokenBatch needs #[derive(Serialize)]
-    //             Need to update artx-core/Cargo.toml with serde feature
-    #[allow(deprecated)]
-    let legacy = to_legacy_batch(batch);
-    serde_json::to_string_pretty(&legacy)
+    // Phase 2.4: Direct DTCG serialization (now complete!)
+    // ResolvedTokenBatch now implements Serialize, so we can serialize it directly
+    // without the legacy bridge.
+    serde_json::to_string_pretty(batch)
         .context("Failed to serialize to JSON")
 }
 
 /// Serialize ResolvedTokenBatch to YAML.
 fn serialize_yaml(batch: &artx_core::domain::dtcg::ResolvedTokenBatch) -> Result<String> {
-    // Phase 2: Handler pipeline completion
-    // This currently uses legacy bridge for compatibility
-    // Future (v0.7.0): Will serialize ResolvedTokenBatch directly as DTCG YAML
-    // 
-    // Current approach: ResolvedTokenBatch → legacy TokenBatch → YAML
-    // Better approach: ResolvedTokenBatch → YAML directly
-    // 
-    // Blocked by: ResolvedTokenBatch needs #[derive(Serialize)]
-    //             Need to update artx-core/Cargo.toml with serde feature
-    #[allow(deprecated)]
-    let legacy = to_legacy_batch(batch);
-    serde_yaml::to_string(&legacy)
+    // Phase 2.4: Direct DTCG serialization (now complete!)
+    // ResolvedTokenBatch now implements Serialize, so we can serialize it directly
+    // without the legacy bridge.
+    serde_yaml::to_string(batch)
         .context("Failed to serialize to YAML")
 }
 
