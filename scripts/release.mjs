@@ -168,6 +168,26 @@ async function release() {
       process.exit(1);
     }
 
+    // Run linter
+    console.log('🔍 Running linter...');
+    try {
+      exec('pnpm lint');
+      console.log('  ✓ Linter passed\n');
+    } catch (error) {
+      console.error('❌ Linter failed. Please fix issues and try again.');
+      process.exit(1);
+    }
+
+    // Run tests
+    console.log('🧪 Running tests...');
+    try {
+      exec('pnpm test');
+      console.log('  ✓ Tests passed\n');
+    } catch (error) {
+      console.error('❌ Tests failed. Please fix issues and try again.');
+      process.exit(1);
+    }
+
     // Determine version
     const currentVersion = getCurrentVersion();
     let newVersion;
