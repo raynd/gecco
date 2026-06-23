@@ -1,90 +1,100 @@
-# Prompt Context — Artx (Minimal)
+# Prompt Context — Artx
 
-> **Purpose:** Minimal handoff context for future work.
-> **Status:** v0.5.0 domain-specific architecture complete and stable.
+> **Purpose:** Quick reference for diving into the project.
+> **Status:** v0.6.0 production ready.
+> **Current version:** v0.6.0 ✅ (both v0.5.0 and v0.6.0 released)
 > **Last updated:** 2026-06-23
-> **Current version:** v0.5.0 ✅
 
-## Current Baseline (v0.5.0)
+## Project Overview
 
-1. Workspace uses **11 Rust crates:**
-   - Core: `artx-core`, `artx-parser`, `artx-generate`
-   - Renderers: `artx-render-{css,scss,js,json}`
-   - **Domain handlers (NEW):** `artx-domain-{typography,colors,spacing}`
-   - CLI: `artx-cli`
+**Artx** is a Design System CLI for generating design tokens. It parses DTCG-compliant JSON token files and renders them to CSS, SCSS, JavaScript, and other formats.
 
-2. **Domain-specific handler architecture:**
-   - Each domain has its own crate with handler implementation
-   - `DomainHandler` trait for extensibility
-   - `DomainRegistry` for handler management
-   - Old `to_legacy_batch()` bridge retained for rendering compatibility
+- **Workspace:** 11 Rust crates + TypeScript packages (artx-create, artx-website)
+- **Language:** Rust (CLI), TypeScript (tooling)
+- **License:** MIT
+- **Latest release:** v0.6.0 (June 2026)
 
-3. Build pipeline: parser → resolver → handlers → renderers
-4. Test baseline: `cargo test --all` green, `cargo clippy` passes
-5. 3 domains with handlers: Typography, Colors, Spacing
-
-## v0.5.0 Completed
-
-- ✅ Domain handler trait & infrastructure
-- ✅ 3 domain-specific crates with handlers
-- ✅ Registry integration in build pipeline
-- ✅ 62 new tests (100% passing)
-- ✅ Zero breaking changes to CLI interface
-- ✅ Validation integrated (warnings mode)
-- ✅ All builds produce correct output
-
-## Architecture (v0.5.0)
+## Architecture (v0.6.0)
 
 ```
-artx-core/
-  └── domain/
-      ├── handler.rs         (DomainHandler trait)
-      ├── registry.rs        (Handler registry)
-      └── handler_template.rs (Template for new domains)
+Crates:
+├── artx-core          (domain handlers, token models, ports)
+├── artx-parser        (DTCG JSON parsing)
+├── artx-generate      (token value computation)
+├── artx-render-{css,scss,js,json}  (output formatters)
+├── artx-domain-{typography,colors,spacing}  (domain-specific handlers)
+└── artx-cli           (CLI entry point, build commands)
 
-artx-domain-typography/      (Typography handler)
-artx-domain-colors/          (Colors handler)
-artx-domain-spacing/         (Spacing handler)
+TypeScript:
+├── artx-create        (scaffolding tool)
+└── artx-website       (documentation)
 ```
 
-**Future domains:** Use handler template to add Shadows, Borders, Effects, etc.
+**Pipeline:** Parse → Resolve → Process (handlers) → Validate → Render
 
-## Quick commands
+## Versions & Releases
+
+| Version | Status | Key Features |
+|---------|--------|--------------|
+| v0.4.1 | Previous | Legacy generic domain pipeline |
+| v0.5.0 | ✅ Released | Domain-specific handler architecture |
+| v0.6.0 | ✅ Released | Handler pipeline refactoring, direct serialization, 82 tests |
+
+Both releases are tagged and pushed. Zero breaking changes.
+
+## Quick Start
 
 ```sh
-pnpm install
-pnpm test:cli
-pnpm lint
-cargo build --release        # Build CLI
-cargo test --all            # Run all tests
-cargo clippy --all          # Lint
+node: >=24.0.0
+pnpm: >=10.29.0
+
+pnpm install          # Install deps (respects engines field)
+pnpm test:cli         # Run all tests (should be 82 passing)
+pnpm lint             # Biome check (includes CSS files)
+cargo build --release # Build CLI binary
 ```
 
-## Known Issues
+## Key Implementation Details
 
-- Domain validation warnings in build output (non-blocking)
-  - "invalid type: map, expected a sequence"
-  - Handlers validate but don't yet transform the processed tokens
-  - Workaround: Warnings logged but build continues
+**Domain Handlers** (`artx-domain-*`):
+- Each domain (Typography, Colors, Spacing) has its own crate
+- Implement `DomainHandler` trait: `process()` and `validate()`
+- Handler registry in `artx-core/src/domain/registry.rs`
+- Output: `ProcessedTokens` (serde_json::Value for flexibility)
+
+**Serialization** (v0.6.0):
+- All token types implement `Serialize/Deserialize`
+- Direct DTCG serialization via `serde_json`
+- No intermediate format needed
+- All outputs (CSS, JSON, YAML) maintain 100% parity
+
+**Testing:**
+- 82 tests total (74 core + 8 golden master regression tests)
+- Output parity verified across formats
+- All Clippy warnings resolved
+
+## Important Files
+
+- `Cargo.toml` (root) — workspace definition
+- `package.json` — version, pnpm engines, scripts
+- `packages/artx-cli/Cargo.toml` — CLI dependencies
+- `artx-core/src/domain/handler.rs` — DomainHandler trait
+- `artx-core/src/domain/registry.rs` — Handler registry
+- `.github/workflows/ci.yml` — Pipeline config (pnpm v10, Node 24)
+- `.github/workflows/release.yml` — Release automation (fixed in latest)
 
 ## Future Work
 
-**Immediate (before v0.5.0 release):**
-- See `.prompt/rust-refactoring-plan.md` for 5-phase refactoring roadmap
-- Phase 1: Cleanup legacy artifacts
-- Phase 2: Complete handler pipeline (remove `to_legacy_batch()` bridge)
-- Phase 3: Enhanced domain handlers with richer validation
-- Phase 4: Reorganize crates (domains/, renderers/, generators/)
-- Phase 5: Refactor artx-core module structure
+**Next domains:** Add Shadows, Borders, Effects using handler template  
+**Handler template:** `artx-core/src/domain/handler_template.rs`  
+**Breaking changes:** None planned before v1.0
 
-**Post-v0.5.0:**
-- Add Shadows domain handler (using handler template)
-- Add Borders domain handler
-- Update docs/INTERNAL.md with v0.5.0 architecture
+## Common Commands
 
-## Notes
-
-- Use DTCG 2025.10 as canonical format direction
-- `$extensions.artx` is valid for Artx-specific metadata
-- Handler template at `artx-core/src/domain/handler_template.rs`
-- Feature gates: `domain-handlers` (default), `generic-domains` (legacy)
+```sh
+cargo test --all              # Full test suite
+cargo clippy --all            # Linting
+cargo build --release -p artx-cli  # Build CLI only
+pnpm format                   # Format code with Biome
+./target/release/artx --help  # CLI help
+```
