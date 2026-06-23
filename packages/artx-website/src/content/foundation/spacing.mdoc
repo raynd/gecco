@@ -1,0 +1,247 @@
+---
+title: Spacing
+description: Define spacing scales and layout tokens
+---
+
+# Spacing
+
+Spacing tokens ensure consistent whitespace across your design system. Artx enables you to define a spacing scale once and apply it everywhere—CSS, HTML, component libraries, and more.
+
+## Spacing Scale
+
+Define a spacing scale with dimension tokens. A common approach uses a base unit (e.g., 4px or 0.25rem) and multiples:
+
+```yaml
+space:
+  xs:
+    $type: dimension
+    $value: "0.25rem"
+    $description: "Extra small spacing (4px)"
+  sm:
+    $type: dimension
+    $value: "0.5rem"
+    $description: "Small spacing (8px)"
+  md:
+    $type: dimension
+    $value: "1rem"
+    $description: "Medium spacing (16px)"
+  lg:
+    $type: dimension
+    $value: "1.5rem"
+    $description: "Large spacing (24px)"
+  xl:
+    $type: dimension
+    $value: "2rem"
+    $description: "Extra large spacing (32px)"
+  xxl:
+    $type: dimension
+    $value: "4rem"
+    $description: "2X large spacing (64px)"
+```
+
+## Use Cases
+
+### Padding & Margins
+
+Use spacing tokens for component padding:
+
+```yaml
+component:
+  button:
+    padding:
+      x:
+        $type: dimension
+        $value: "{space.md}"
+      y:
+        $type: dimension
+        $value: "{space.sm}"
+  card:
+    padding:
+      $type: dimension
+      $value: "{space.lg}"
+```
+
+### Gaps & Layouts
+
+Define layout spacing for flex/grid containers:
+
+```yaml
+layout:
+  stack:
+    gap:
+      $type: dimension
+      $value: "{space.md}"
+      $description: "Gap between vertically stacked items"
+  grid:
+    gap:
+      $type: dimension
+      $value: "{space.lg}"
+      $description: "Gap between grid columns and rows"
+```
+
+## Responsive Spacing
+
+Define different spacing per viewport for responsive layouts:
+
+```yaml
+$extensions:
+  ds:
+    responsive:
+      sm: 1      # Use base value on mobile
+      md: 1.25   # Scale up 25% on tablet
+      lg: 1.5    # Scale up 50% on desktop
+```
+
+Artx generates both static and working tokens:
+
+```css
+/* Static tokens (per viewport) */
+--ds-space-md-sm: 1rem;      /* Mobile */
+--ds-space-md-md: 1.25rem;   /* Tablet */
+--ds-space-md-lg: 1.5rem;    /* Desktop */
+
+/* Working tokens (responsive) */
+--ds-space-md: var(--ds-space-md-sm);
+@media (min-width: 768px) {
+  --ds-space-md: var(--ds-space-md-md);
+}
+@media (min-width: 1024px) {
+  --ds-space-md: var(--ds-space-md-lg);
+}
+```
+
+## Configuration
+
+Enable spacing in `artx.config.yaml`:
+
+```yaml
+settings:
+  prefix: "ds"
+
+domains:
+  spacing:
+    source:
+      type: file
+      config: ./tokens/spacing.tokens.yaml
+    output:
+      directory: ./build
+      formats: [css, scss, js, json]
+    subject: dimension
+```
+
+## Output Examples
+
+### CSS Custom Properties
+
+Artx generates CSS variables for spacing:
+
+```css
+:root {
+  --ds-space-xs: 0.25rem;
+  --ds-space-sm: 0.5rem;
+  --ds-space-md: 1rem;
+  --ds-space-lg: 1.5rem;
+  --ds-space-xl: 2rem;
+  --ds-space-xxl: 4rem;
+}
+
+/* Responsive spacing */
+--ds-space-md-sm: 1rem;
+--ds-space-md-md: 1.25rem;
+--ds-space-md-lg: 1.5rem;
+
+@media (min-width: 768px) {
+  --ds-space-md: var(--ds-space-md-md);
+}
+@media (min-width: 1024px) {
+  --ds-space-md: var(--ds-space-md-lg);
+}
+```
+
+### SCSS Variables
+
+For advanced layouts with Sass:
+
+```scss
+$ds-space-xs: 0.25rem;
+$ds-space-sm: 0.5rem;
+$ds-space-md: 1rem;
+$ds-space-lg: 1.5rem;
+$ds-space-xl: 2rem;
+$ds-space-xxl: 4rem;
+
+// Use in mixins
+@mixin component-padding {
+  padding: $ds-space-md;
+  
+  @media (min-width: 768px) {
+    padding: $ds-space-lg;
+  }
+}
+
+@mixin stack-gap {
+  gap: $ds-space-md;
+}
+```
+
+### JavaScript Modules
+
+Access spacing values in code:
+
+```javascript
+import {
+  dsSpaceXs,
+  dsSpaceSm,
+  dsSpaceMd,
+  dsSpaceLg,
+  dsSpaceXl,
+  dsSpaceXxl
+} from './build/spacing/tokens.js';
+
+const spacing = {
+  xs: dsSpaceXs,
+  sm: dsSpaceSm,
+  md: dsSpaceMd,
+  lg: dsSpaceLg,
+  xl: dsSpaceXl,
+  xxl: dsSpaceXxl
+};
+
+// Use in styled components
+const buttonStyles = {
+  padding: `${spacing.sm} ${spacing.md}`
+};
+```
+
+## Best Practices
+
+1. **Use consistent multiples** — Stick to 4px or 8px base units for predictable scales
+2. **Name semantically** — `sm`, `md`, `lg` are clearer than `s1`, `s2`, `s3`
+3. **Avoid magic numbers** — Always reference tokens, never hardcode values
+4. **Plan responsiveness** — Design spacing that works across all screen sizes
+5. **Document intent** — Use `$description` to explain each spacing level's use case
+
+## Example: Complete Spacing System
+
+```yaml
+settings:
+  prefix: "ds"
+
+domains:
+  spacing:
+    source:
+      type: file
+      config: ./tokens/spacing.tokens.yaml
+    output:
+      directory: ./build
+      formats: [css, scss, js, json]
+    subject: dimension
+    naming:
+      static: "{prefix}-space-{name}-{viewport}"
+      working: "{prefix}-space-{name}"
+```
+
+## Related
+
+- [Colors](/foundation/colors) — Color palettes and theming
+- [Typography](/foundation/typography) — Font sizing and line heights

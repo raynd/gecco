@@ -52,7 +52,7 @@ my-design-system/
 
 ## Configuration
 
-The `artx.config.yaml` file defines your token domains:
+The `artx.config.yaml` file defines your token domains. You can configure one, two, or all three domains (typography, colors, spacing):
 
 ```yaml
 settings:
@@ -69,6 +69,24 @@ domains:
       directory: ./build
       formats: [css, scss, js, json]
     subject: type
+
+  colors:
+    source:
+      type: file
+      config: ./tokens/colors.tokens.yaml
+    output:
+      directory: ./build
+      formats: [css, scss, js, json]
+    subject: color
+
+  spacing:
+    source:
+      type: file
+      config: ./tokens/spacing.tokens.yaml
+    output:
+      directory: ./build
+      formats: [css, scss, js, json]
+    subject: dimension
 ```
 
 ## Next Steps

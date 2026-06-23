@@ -68,7 +68,7 @@ pnpm build
 
   <section id="configuration">
     <h2>Configuration</h2>
-    <p>The <code>artx.config.yaml</code> file defines your token domains:</p>
+    <p>The <code>artx.config.yaml</code> file defines your token domains. All three domains (typography, colors, spacing) are available in v0.4.1+:</p>
     <pre><code>{`settings:
   prefix: "ds"
 
@@ -80,9 +80,29 @@ domains:
       scales: ./tokens/scales.yaml
       breakpoints: ./tokens/breakpoints.yaml
     output:
-      directory: ./build/typography
+      directory: ./build
       formats: [css, scss, js, json]
-    subject: type`}</code></pre>
+    subject: type
+
+  colors:
+    source:
+      type: file
+      config: ./tokens/colors.tokens.yaml
+    output:
+      directory: ./build
+      formats: [css, scss, js, json]
+    subject: color
+
+  spacing:
+    source:
+      type: file
+      config: ./tokens/spacing.tokens.yaml
+    output:
+      directory: ./build
+      formats: [css, scss, js, json]
+    subject: dimension`}</code></pre>
+
+    <p>You can enable any combination of domains. See the <a href="/foundation">Foundation</a> section for details on each domain.</p>
   </section>
 
   <section id="using-tokens">
