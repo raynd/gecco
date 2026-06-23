@@ -30,16 +30,23 @@ interface TemplateContext {
 
 /**
  * Scaffolds a new Artx project based on the provided options
+ *
+ * If projectName is '.', scaffolds in the current directory.
+ * Otherwise, scaffolds in a new subdirectory with the given project name.
  */
 export async function scaffoldProject(options: ProjectOptions): Promise<void> {
   const { projectName, template, tokenPrefix } = options;
-  const targetDir = join(process.cwd(), projectName);
+  const isCwd = projectName === '.';
+  const targetDir = isCwd ? process.cwd() : join(process.cwd(), projectName);
 
   try {
     const stats = await stat(targetDir);
     if (stats.isDirectory()) {
       const files = await readdir(targetDir);
       if (files.length > 0) {
+        if (isCwd) {
+          throw new Error('Current directory is not empty. Please run in an empty directory.');
+        }
         throw new Error(`Directory "${projectName}" already exists and is not empty`);
       }
     }
@@ -54,7 +61,7 @@ export async function scaffoldProject(options: ProjectOptions): Promise<void> {
   const templateFiles = await getTemplateFiles(template);
 
   const context: TemplateContext = {
-    projectName,
+    projectName: isCwd ? projectName : projectName,
     tokenPrefix,
     template,
   };

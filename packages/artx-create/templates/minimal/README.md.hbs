@@ -2,6 +2,16 @@
 
 A minimal design token setup powered by [artx](https://artx.dev).
 
+## Prerequisites
+
+To run this project, you'll need:
+
+1. **Node.js 18+** - [Download](https://nodejs.org/)
+2. **GitHub Packages access** - If you need to reinstall dependencies:
+   - Create a Personal Access Token at https://github.com/settings/tokens (scope: `read:packages`)
+   - Copy `.npmrc.example` to `.npmrc`
+   - Add your token to `.npmrc`
+
 ## Quick Start
 
 ```bash
@@ -40,6 +50,28 @@ h1 {
   font-size: var(--{{prefix}}-type-display-font-size);
 }
 ```
+
+## Troubleshooting
+
+### `artx` command not found
+
+The binary should be automatically downloaded. If missing:
+
+```bash
+cd node_modules/@raynd/artx-cli
+cargo build --release
+mkdir -p bin && cp target/release/artx bin/
+cd ../..
+npm run build
+```
+
+### GitHub Packages authentication error
+
+Create `.npmrc` from `.npmrc.example` and add your GitHub token:
+
+1. Get a token: https://github.com/settings/tokens (scope: `read:packages`)
+2. Update `.npmrc` with your token
+3. Run `npm install` again
 
 ## Learn More
 

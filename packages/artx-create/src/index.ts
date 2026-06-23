@@ -7,10 +7,8 @@ import {
   type ProjectOptions,
   type TemplateType,
   VALID_TEMPLATES,
-  getProjectNamePrompt,
   getTemplatePrompt,
   getTokenPrefixPrompt,
-  validateProjectName,
   validateTokenPrefix,
 } from './prompts.js';
 import { scaffoldProject } from './scaffold.js';
@@ -29,6 +27,10 @@ const CLI_OPTIONS = {
     short: 'p',
     description: 'CSS custom property prefix',
   },
+  cwd: {
+    type: 'boolean' as const,
+    description: 'Scaffold in current directory (default: true)',
+  },
   help: {
     type: 'boolean' as const,
     short: 'h',
@@ -46,24 +48,22 @@ const CLI_OPTIONS = {
  */
 function showHelp(): void {
   console.log(`
-${pc.bold('Usage:')} artx-create [project-name] [options]
-
-${pc.bold('Arguments:')}
-  project-name          Name of the project to create
+${pc.bold('Usage:')} artx-create [options]
 
 ${pc.bold('Options:')}
   -t, --template <type>  Template to use (${VALID_TEMPLATES.join(', ')}) [default: "default"]
   -p, --prefix <prefix>  CSS custom property prefix [default: "ds"]
+  --cwd                  Scaffold in current directory [default: true]
   -h, --help             Show this help message
   -v, --version          Show version number
 
 ${pc.bold('Examples:')}
-  ${pc.dim('# Interactive mode')}
+  ${pc.dim('# Interactive mode (scaffolds in current directory)')}
   $ pnpm dlx @raynd/artx-create
 
-  ${pc.dim('# Non-interactive mode with all arguments')}
-  $ pnpm dlx @raynd/artx-create my-project --template default --prefix ds
-  $ pnpm dlx @raynd/artx-create my-project -t minimal -p acme
+  ${pc.dim('# Non-interactive mode with options')}
+  $ pnpm dlx @raynd/artx-create --template default --prefix ds
+  $ pnpm dlx @raynd/artx-create -t minimal -p acme
 `);
 }
 
@@ -72,7 +72,7 @@ ${pc.bold('Examples:')}
  */
 function showVersion(): void {
   // Version is managed in package.json
-  console.log('0.1.7');
+  console.log('0.2.0');
 }
 
 /**
@@ -96,25 +96,25 @@ function validateTemplate(value: string): string | undefined {
  * Parse and validate CLI arguments
  */
 interface ParsedArgs {
-  projectName?: string;
   template?: string;
   prefix?: string;
+  cwd: boolean;
   help: boolean;
   version: boolean;
 }
 
 function parseCliArgs(): ParsedArgs {
   try {
-    const { values, positionals } = parseArgs({
+    const { values } = parseArgs({
       options: CLI_OPTIONS,
-      allowPositionals: true,
+      allowPositionals: false,
       strict: true,
     });
 
     return {
-      projectName: positionals[0],
       template: values.template,
       prefix: values.prefix,
+      cwd: values.cwd ?? true,
       help: values.help ?? false,
       version: values.version ?? false,
     };
@@ -130,18 +130,8 @@ function parseCliArgs(): ParsedArgs {
 /**
  * Run in non-interactive mode with CLI arguments
  */
-async function runNonInteractive(
-  projectName: string,
-  template: string,
-  prefix: string,
-): Promise<void> {
+async function runNonInteractive(template: string, prefix: string): Promise<void> {
   // Validate all arguments
-  const projectNameError = validateProjectName(projectName);
-  if (projectNameError) {
-    console.error(pc.red(`Error: ${projectNameError}`));
-    process.exit(1);
-  }
-
   const templateError = validateTemplate(template);
   if (templateError) {
     console.error(pc.red(`Error: ${templateError}`));
@@ -155,19 +145,18 @@ async function runNonInteractive(
   }
 
   const options: ProjectOptions = {
-    projectName,
+    projectName: '.',
     template,
     tokenPrefix: prefix,
   };
 
-  console.log(pc.cyan(`Creating Artx project "${projectName}"...`));
+  console.log(pc.cyan('Creating Artx project in current directory...'));
 
   try {
     await scaffoldProject(options);
-    console.log(pc.green(`✓ Project "${projectName}" created successfully!`));
+    console.log(pc.green('✓ Project created successfully!'));
     console.log();
     console.log(pc.bold('Next steps:'));
-    console.log(`  cd ${projectName}`);
     console.log('  npm install');
     console.log('  npm run build');
   } catch (error) {
@@ -184,12 +173,6 @@ async function runInteractive(): Promise<void> {
   console.log();
   p.intro(pc.bgCyan(pc.black(' create-artx ')));
 
-  const projectName = await getProjectNamePrompt();
-  if (p.isCancel(projectName)) {
-    p.cancel('Operation cancelled.');
-    process.exit(0);
-  }
-
   const template = await getTemplatePrompt();
   if (p.isCancel(template)) {
     p.cancel('Operation cancelled.');
@@ -203,19 +186,19 @@ async function runInteractive(): Promise<void> {
   }
 
   const options: ProjectOptions = {
-    projectName,
+    projectName: '.',
     template,
     tokenPrefix,
   };
 
   const spinner = p.spinner();
-  spinner.start('Creating your Artx project...');
+  spinner.start('Creating your Artx project in current directory...');
 
   try {
     await scaffoldProject(options);
     spinner.stop('Project created!');
 
-    const nextSteps = [`cd ${projectName}`, 'npm install', 'npm run build'];
+    const nextSteps = ['npm install', 'npm run build'];
 
     p.note(nextSteps.join('\n'), 'Next steps');
 
@@ -244,11 +227,11 @@ async function main(): Promise<void> {
   }
 
   // Check if all required arguments are provided for non-interactive mode
-  const hasAllArgs = args.projectName && args.template && args.prefix;
+  const hasAllArgs = args.template && args.prefix;
 
   if (hasAllArgs) {
     // Run in non-interactive mode
-    await runNonInteractive(args.projectName!, args.template!, args.prefix!);
+    await runNonInteractive(args.template!, args.prefix!);
   } else if (isTTY()) {
     // Fall back to interactive mode if we have a TTY
     await runInteractive();

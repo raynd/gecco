@@ -1,0 +1,17 @@
+# GitHub Packages Configuration
+# 
+# If you're using @raynd packages from GitHub Packages, configure your registry here:
+#
+# 1. Generate a Personal Access Token (PAT) at: https://github.com/settings/tokens
+#    - Scopes needed: read:packages
+#
+# 2. Replace <YOUR_GITHUB_TOKEN> below with your PAT
+#
+# 3. Uncomment the lines below (remove the #)
+
+# @raynd:registry=https://npm.pkg.github.com
+# //npm.pkg.github.com/:_authToken=<YOUR_GITHUB_TOKEN>
+
+# Alternative: Set the token as an environment variable
+# export NPM_TOKEN=<YOUR_GITHUB_TOKEN>
+# Then use npm config set //npm.pkg.github.com/:_authToken $NPM_TOKEN
