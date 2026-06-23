@@ -10,6 +10,9 @@ path = "src/main.rs"
 
 [dependencies]
 artx-core = { path = "../artx-core" }
+artx-domain-typography = { path = "../artx-domain-typography" }
+artx-domain-colors = { path = "../artx-domain-colors" }
+artx-domain-spacing = { path = "../artx-domain-spacing" }
 artx-render-css = { path = "../artx-render-css" }
 artx-render-scss = { path = "../artx-render-scss" }
 artx-render-js = { path = "../artx-render-js" }

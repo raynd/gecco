@@ -3,13 +3,14 @@
  */
 
 :root {
-  --ds-color-brand-primary: #3366ff;
-  --ds-color-brand-secondary: #ff6b35;
-  --ds-color-brand-accent: #3366ff;
-  --ds-color-neutral-white: #ffffff;
+  --ds-color-brand-primary: #3366FF;
+  --ds-color-brand-secondary: #FF6B35;
+  --ds-color-brand-accent: #3366FF;
+  --ds-color-neutral-white: #FFFFFF;
   --ds-color-neutral-black: #000000;
-  --ds-color-feedback-success: #10b981;
-  --ds-color-feedback-warning: #f59e0b;
-  --ds-color-feedback-error: #ef4444;
-  --ds-color-feedback-info: #3b82f6;
+  --ds-color-feedback-success: #10B981;
+  --ds-color-feedback-warning: #F59E0B;
+  --ds-color-feedback-error: #EF4444;
+  --ds-color-feedback-info: #3B82F6;
 }
+

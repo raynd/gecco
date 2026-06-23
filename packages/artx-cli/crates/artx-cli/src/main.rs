@@ -24,6 +24,7 @@
 
 mod commands;
 mod config;
+mod handlers;
 mod output;
 
 use std::path::PathBuf;

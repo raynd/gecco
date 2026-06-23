@@ -12,18 +12,9 @@ use crate::domain::handler::{DomainHandler, DomainRegistry};
 /// 2. Registers all available domain handlers
 /// 3. Returns the configured registry ready for use
 pub fn create_domain_registry() -> DomainRegistry {
-    let registry = DomainRegistry::new();
-    
-    // Register all domain-specific handlers
-    // Note: These handlers would be imported from their respective crates
-    // For now, this is a placeholder showing the pattern
-    
-    // In Phase 5 integration:
-    // registry.register(Box::new(artx_domain_typography::TypographyHandler));
-    // registry.register(Box::new(artx_domain_colors::ColorsHandler));
-    // registry.register(Box::new(artx_domain_spacing::SpacingHandler));
-    
-    registry
+    // Note: Handlers are registered by the CLI module (see artx-cli/src/handlers.rs)
+    // This keeps artx-core independent from domain-specific implementations
+    DomainRegistry::new()
 }
 
 /// Get a specific handler by domain name.

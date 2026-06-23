@@ -136,7 +136,7 @@ impl DomainHandler for TypographyHandler {
             
             // Line height should be reasonable (0.5 to 3.0)
             if let Ok(lh) = token.line_height.parse::<f64>() {
-                if lh < 0.5 || lh > 3.0 {
+                if !(0.5..=3.0).contains(&lh) {
                     return Err(anyhow::anyhow!(
                         "Line height for '{}' is unrealistic: {} (expected 0.5-3.0)",
                         token.name,

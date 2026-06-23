@@ -64,6 +64,9 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "artx-core",
+ "artx-domain-colors",
+ "artx-domain-spacing",
+ "artx-domain-typography",
  "artx-generate",
  "artx-parser",
  "artx-render-css",
