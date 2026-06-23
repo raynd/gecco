@@ -13,8 +13,8 @@
 
 import { execSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import * as readline from 'node:readline';
 import path from 'node:path';
+import * as readline from 'node:readline';
 
 const PROJECT_ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -35,7 +35,7 @@ function parseVersion(versionStr) {
   if (!match) {
     throw new Error(`Invalid version format: ${versionStr}`);
   }
-  return [parseInt(match[1]), parseInt(match[2]), parseInt(match[3])];
+  return [Number.parseInt(match[1]), Number.parseInt(match[2]), Number.parseInt(match[3])];
 }
 
 /**
@@ -231,7 +231,7 @@ async function release() {
 
     await new Promise((resolve) => {
       rl.on('line', (line) => {
-        releaseNotes += line + '\n';
+        releaseNotes += `${line}\n`;
       });
       rl.on('close', () => {
         resolve();
