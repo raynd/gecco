@@ -90,20 +90,11 @@ jobs:
       - name: Download all artifacts
         uses: actions/download-artifact@v6
         with:
-          path: artifacts
+          path: release-files
+          merge-multiple: true
 
-      - name: Prepare artifacts for release
+      - name: List artifacts for release
         run: |
-          echo "Artifact structure after download:"
-          find artifacts -type f
-          
-          # Flatten: move actual files from artifact directories to root
-          mkdir -p release-files
-          find artifacts -type f -name "*.tar.gz" -o -name "*.zip" | while read file; do
-            echo "Moving: $file"
-            cp "$file" release-files/
-          done
-          
           echo "Files ready for release:"
           ls -lh release-files/
 
@@ -112,13 +103,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          # Create release with binaries from release-files directory
+          # Create release with binaries
           gh release create "$TAG" \
             --repo "${{ github.repository }}" \
             release-files/* \
             --title "Release $TAG" \
-            --generate-notes \
-            --draft=false
+            --generate-notes
 
       - name: Verify release artifacts
         env:
