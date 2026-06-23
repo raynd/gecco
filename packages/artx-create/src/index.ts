@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util';
 import * as p from '@clack/prompts';
 import pc from 'picocolors';
 import {
+  getProjectNamePrompt,
   getTemplatePrompt,
   getTokenPrefixPrompt,
   type ProjectOptions,
@@ -173,6 +174,12 @@ async function runInteractive(): Promise<void> {
   console.log();
   p.intro(pc.bgCyan(pc.black(' create-artx ')));
 
+  const projectName = await getProjectNamePrompt();
+  if (p.isCancel(projectName)) {
+    p.cancel('Operation cancelled.');
+    process.exit(0);
+  }
+
   const template = await getTemplatePrompt();
   if (p.isCancel(template)) {
     p.cancel('Operation cancelled.');
@@ -186,19 +193,19 @@ async function runInteractive(): Promise<void> {
   }
 
   const options: ProjectOptions = {
-    projectName: '.',
+    projectName,
     template,
     tokenPrefix,
   };
 
   const spinner = p.spinner();
-  spinner.start('Creating your Artx project in current directory...');
+  spinner.start('Creating your Artx project...');
 
   try {
     await scaffoldProject(options);
     spinner.stop('Project created!');
 
-    const nextSteps = ['npm install', 'npm run build'];
+    const nextSteps = [`cd ${projectName}`, 'npm install', 'npm run build'];
 
     p.note(nextSteps.join('\n'), 'Next steps');
 
