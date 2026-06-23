@@ -9,7 +9,6 @@ use artx_domain_colors::ColorsHandler;
 use artx_domain_spacing::SpacingHandler;
 
 /// Create and initialize the domain handler registry with all handlers.
-#[allow(dead_code)]
 pub fn initialize_handlers() -> DomainRegistry {
     let mut registry = DomainRegistry::new();
     
