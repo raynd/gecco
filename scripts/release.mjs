@@ -134,7 +134,21 @@ function exec(cmd, options = {}) {
  */
 async function release() {
   try {
-    console.log('\n🚀 Artx Release Script\n');
+    console.log('\n🚀 Artx Release Script (git-flow)\n');
+
+    // Check branch
+    const currentBranch = exec('git rev-parse --abbrev-ref HEAD').trim();
+    if (currentBranch !== 'main') {
+      console.error(`❌ Error: Releases must be created from 'main' branch`);
+      console.error(`Currently on: ${currentBranch}\n`);
+      console.error('Git-flow workflow:');
+      console.error('  1. Work on develop or feature/* branches');
+      console.error('  2. Create PR to merge into main');
+      console.error('  3. Switch to main: git checkout main');
+      console.error('  4. Pull latest: git pull origin main');
+      console.error('  5. Run release: pnpm release\n');
+      process.exit(1);
+    }
 
     // Check for uncommitted changes
     const status = exec('git status --porcelain').trim();
@@ -142,6 +156,15 @@ async function release() {
       console.error('❌ Error: Uncommitted changes detected');
       console.error('Please commit all changes before releasing:\n');
       console.error(status);
+      process.exit(1);
+    }
+
+    // Check that main is up to date with remote
+    exec('git fetch origin');
+    const behind = exec('git rev-list --left-only --count origin/main...HEAD').trim();
+    if (behind !== '0') {
+      console.error('❌ Error: main branch is behind origin/main');
+      console.error('Please pull latest: git pull origin main\n');
       process.exit(1);
     }
 
@@ -253,6 +276,10 @@ async function release() {
     // Summary
     console.log('\n✨ Release Complete!\n');
     console.log(`Release v${newVersion} has been created and pushed.`);
+    console.log('\nNext steps (git-flow):');
+    console.log('  1. Switch to develop: git checkout develop');
+    console.log('  2. Merge main back: git merge main');
+    console.log('  3. Push: git push origin develop');
     console.log('\nAutomated CI/CD will now:');
     console.log('  1. Build binaries for all platforms');
     console.log('  2. Create GitHub Release with binaries');

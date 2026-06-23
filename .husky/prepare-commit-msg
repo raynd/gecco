@@ -1,0 +1,26 @@
+#!/bin/sh
+
+# Validate branch name follows git-flow convention
+# Allowed: main, develop, feature/*, bugfix/*, hotfix/*, release/*
+
+BRANCH=$(git rev-parse --abbrev-ref HEAD)
+
+# Allow these branches without restriction
+if [ "$BRANCH" = "main" ] || [ "$BRANCH" = "develop" ]; then
+  exit 0
+fi
+
+# Validate pattern: feature/*, bugfix/*, hotfix/*, release/*
+if ! echo "$BRANCH" | grep -E '^(feature|bugfix|hotfix|release)/[a-z0-9._-]+$' > /dev/null; then
+  echo "❌ Invalid branch name: $BRANCH"
+  echo ""
+  echo "Please use git-flow naming convention:"
+  echo "  feature/my-feature"
+  echo "  bugfix/my-bug-fix"
+  echo "  hotfix/critical-issue"
+  echo "  release/0.5.0"
+  echo ""
+  exit 1
+fi
+
+exit 0
