@@ -15,6 +15,7 @@ use std::path::Path;
 
 use artx_parser::parse_file;
 use artx_core::domain::resolver::resolve_batch;
+#[allow(deprecated)]
 use artx_core::domain::dtcg::to_legacy_batch;
 
 /// Convert command options.
@@ -110,8 +111,9 @@ fn infer_format(path: &str) -> Result<String> {
 
 /// Serialize ResolvedTokenBatch to JSON.
 fn serialize_json(batch: &artx_core::domain::dtcg::ResolvedTokenBatch) -> Result<String> {
-    // For now, convert to legacy batch and serialize that
-    // TODO: Implement direct DTCG JSON serialization
+    // Phase 2 transition: Using legacy bridge for compatibility
+    // TODO (Phase 2): Implement direct DTCG JSON serialization
+    #[allow(deprecated)]
     let legacy = to_legacy_batch(batch);
     serde_json::to_string_pretty(&legacy)
         .context("Failed to serialize to JSON")
@@ -119,8 +121,9 @@ fn serialize_json(batch: &artx_core::domain::dtcg::ResolvedTokenBatch) -> Result
 
 /// Serialize ResolvedTokenBatch to YAML.
 fn serialize_yaml(batch: &artx_core::domain::dtcg::ResolvedTokenBatch) -> Result<String> {
-    // For now, convert to legacy batch and serialize that
-    // TODO: Implement direct DTCG YAML serialization
+    // Phase 2 transition: Using legacy bridge for compatibility
+    // TODO (Phase 2): Implement direct DTCG YAML serialization
+    #[allow(deprecated)]
     let legacy = to_legacy_batch(batch);
     serde_yaml::to_string(&legacy)
         .context("Failed to serialize to YAML")

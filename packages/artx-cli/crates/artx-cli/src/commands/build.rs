@@ -14,6 +14,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 
+#[allow(deprecated)]
 use artx_core::domain::dtcg::{
     to_legacy_batch, DimensionValue, FontFamilyValue, ResolvedTokenBatch, TokenValue,
 };
@@ -122,6 +123,9 @@ fn build_domain(
         }
     }
     
+    // Phase 2 transition: to_legacy_batch() is deprecated in v0.6.0
+    // Will be replaced with direct handler processing in next refactoring
+    #[allow(deprecated)]
     let batch = to_legacy_batch(&resolved);
 
     if batch.is_empty() {

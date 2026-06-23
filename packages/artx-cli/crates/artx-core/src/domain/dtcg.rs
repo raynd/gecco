@@ -236,6 +236,12 @@ impl Default for ResolvedTokenBatch {
 ///
 /// This adapter enables existing renderers to work with DTCG tokens during migration.
 /// It treats each DTCG token as a single Token, using the token's `scope` for responsiveness.
+///
+/// # Deprecated
+///
+/// This function is part of the legacy rendering bridge and will be removed in v0.7.0.
+/// Use domain handlers and direct renderer implementation with ProcessedTokens instead.
+#[deprecated(since = "0.6.0", note = "Use domain handlers with ProcessedTokens directly")]
 pub fn to_legacy_batch(resolved: &ResolvedTokenBatch) -> crate::domain::models::TokenBatch {
     use crate::domain::models::{Token, TokenBatch, TokenScope};
 
