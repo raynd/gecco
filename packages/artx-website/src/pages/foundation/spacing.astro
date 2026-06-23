@@ -1,0 +1,219 @@
+---
+import DocsWideLayout from '@/layouts/DocsWideLayout.astro';
+---
+
+<DocsWideLayout title="Spacing" description="Spacing scales and responsive layout tokens">
+  <h1>Spacing</h1>
+  <p class="lead">
+    Spacing tokens ensure consistent whitespace throughout your design system. Define a scale
+    once, apply it everywhere.
+  </p>
+
+  <section id="overview">
+    <h2>What Are Spacing Tokens?</h2>
+    <p>
+      Spacing tokens define a consistent scale for padding, margins, gaps, and layout measurements.
+      Using a spacing scale eliminates arbitrary values and ensures visual harmony.
+    </p>
+  </section>
+
+  <section id="scale">
+    <h2>Creating a Spacing Scale</h2>
+    <p>Define spacing using dimension tokens with a consistent base unit:</p>
+
+    <pre><code>{`space:
+  xs:
+    $type: dimension
+    $value: "0.25rem"
+  sm:
+    $type: dimension
+    $value: "0.5rem"
+  md:
+    $type: dimension
+    $value: "1rem"
+  lg:
+    $type: dimension
+    $value: "1.5rem"
+  xl:
+    $type: dimension
+    $value: "2rem"`}</code></pre>
+
+    <p>
+      A 4px or 8px base unit works well. The scale above uses a 4px base (0.25rem with 16px root
+      font).
+    </p>
+  </section>
+
+  <section id="use-cases">
+    <h2>Use Cases</h2>
+
+    <h3>Component Padding</h3>
+    <pre><code>{`component:
+  button:
+    padding:
+      x:
+        $type: dimension
+        $value: "{space.md}"
+      y:
+        $type: dimension
+        $value: "{space.sm}"`}</code></pre>
+
+    <h3>Layout Gaps</h3>
+    <pre><code>{`layout:
+  stack:
+    gap:
+      $type: dimension
+      $value: "{space.md}"
+      $description: "Gap between stacked items"`}</code></pre>
+
+    <h3>Container Margins</h3>
+    <pre><code>{`container:
+  page:
+    margin:
+      $type: dimension
+      $value: "{space.lg}"
+      $description: "Page container outer margin"`}</code></pre>
+  </section>
+
+  <section id="responsive">
+    <h2>Responsive Spacing</h2>
+    <p>
+      Define different spacing per viewport for responsive layouts using
+      <code>$extensions.ds.responsive</code>:
+    </p>
+
+    <pre><code>{`space:
+  md:
+    $type: dimension
+    $value: "1rem"
+    $extensions:
+      ds:
+        responsive:
+          sm: 1
+          md: 1.25
+          lg: 1.5`}</code></pre>
+
+    <p>Artx generates both static and working tokens:</p>
+
+    <pre><code>{`/* Static tokens per viewport */
+--ds-space-md-sm: 1rem;      /* Mobile */
+--ds-space-md-md: 1.25rem;   /* Tablet */
+--ds-space-md-lg: 1.5rem;    /* Desktop */
+
+/* Working tokens (responsive) */
+--ds-space-md: var(--ds-space-md-sm);
+@media (min-width: 768px) {
+  --ds-space-md: var(--ds-space-md-md);
+}`}</code></pre>
+  </section>
+
+  <section id="output">
+    <h2>Output Formats</h2>
+
+    <h3>CSS Custom Properties</h3>
+    <pre><code>{`:root {
+  --ds-space-xs: 0.25rem;
+  --ds-space-sm: 0.5rem;
+  --ds-space-md: 1rem;
+}`}</code></pre>
+
+    <h3>SCSS Variables</h3>
+    <pre><code>{`$ds-space-xs: 0.25rem;
+$ds-space-sm: 0.5rem;
+$ds-space-md: 1rem;
+
+@mixin component-padding {
+  padding: $ds-space-md;
+}`}</code></pre>
+
+    <h3>JavaScript</h3>
+    <pre><code>{`import {
+  dsSpaceXs,
+  dsSpaceSm,
+  dsSpaceMd
+} from './build/spacing/tokens.js';
+
+const spacing = {
+  xs: dsSpaceXs,
+  sm: dsSpaceSm,
+  md: dsSpaceMd
+};`}</code></pre>
+  </section>
+
+  <section id="best-practices">
+    <h2>Best Practices</h2>
+    <ul>
+      <li>
+        <strong>Use consistent base units</strong> — Stick to 4px or 8px for predictable scales
+      </li>
+      <li>
+        <strong>Name semantically</strong> —
+        <code>sm</code>, <code>md</code>, <code>lg</code> are clearer than <code>s1</code>,
+        <code>s2</code>
+      </li>
+      <li><strong>Avoid magic numbers</strong> — Always reference tokens, never hardcode values</li>
+      <li><strong>Plan responsiveness</strong> — Design spacing that works across all screen sizes</li>
+      <li>
+        <strong>Document purpose</strong> — Use
+        <code>$description</code> to explain each spacing level
+      </li>
+    </ul>
+  </section>
+
+  <section id="links">
+    <h2>Related</h2>
+    <ul>
+      <li><a href="/foundation/colors">Colors</a> — Color palettes and theming</li>
+      <li><a href="/foundation/typography">Typography</a> — Font sizing and styling</li>
+      <li><a href="/foundation">Foundation</a> — Overview of all domains</li>
+    </ul>
+  </section>
+</DocsWideLayout>
+
+<style>
+  .lead {
+    font-size: 1.25rem;
+    color: var(--color-text-secondary);
+    margin-bottom: var(--space-2xl);
+  }
+
+  section {
+    margin-bottom: var(--space-3xl);
+  }
+
+  section h2 {
+    margin-top: 0;
+    margin-bottom: var(--space-md);
+  }
+
+  section h3 {
+    font-size: 1rem;
+    margin-top: var(--space-xl);
+    margin-bottom: var(--space-sm);
+  }
+
+  ul {
+    margin-bottom: var(--space-lg);
+  }
+
+  ul li {
+    margin-bottom: var(--space-xs);
+  }
+
+  code {
+    background: var(--color-bg-secondary);
+    padding: 0.1em 0.3em;
+    border-radius: 3px;
+    font-family: 'Monaco', 'Courier New', monospace;
+    font-size: 0.9em;
+  }
+
+  pre {
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    padding: var(--space-md);
+    overflow-x: auto;
+    margin-bottom: var(--space-lg);
+  }
+</style>

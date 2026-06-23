@@ -1,0 +1,152 @@
+---
+import DocsWideLayout from '@/layouts/DocsWideLayout.astro';
+---
+
+<DocsWideLayout title="Colors" description="Color palettes, semantic colors, and theming">
+  <h1>Colors</h1>
+  <p class="lead">
+    Color tokens form the foundation of visual consistency. Define them once, use them everywhere.
+  </p>
+
+  <section id="overview">
+    <h2>What Are Color Tokens?</h2>
+    <p>
+      Color tokens represent your design system's color palette. They define brand colors, semantic
+      colors (success, error, warning), and theme-specific variations for light and dark modes.
+    </p>
+  </section>
+
+  <section id="structure">
+    <h2>Color Token Structure</h2>
+    <p>Colors follow the DTCG <code>color</code> type. Organize them by purpose:</p>
+
+    <h3>Brand Colors</h3>
+    <p>Your core brand palette:</p>
+    <pre><code>{`color:
+  brand:
+    primary:
+      $type: color
+      $value: "#0066cc"
+    secondary:
+      $type: color
+      $value: "#ff6600"`}</code></pre>
+
+    <h3>Semantic Colors</h3>
+    <p>Map brand colors to functional purposes:</p>
+    <pre><code>{`color:
+  semantic:
+    success:
+      $type: color
+      $value: "{color.brand.success}"
+    error:
+      $type: color
+      $value: "{color.brand.danger}"`}</code></pre>
+  </section>
+
+  <section id="theming">
+    <h2>Dark/Light Theme Support</h2>
+    <p>Define separate colors for light and dark modes:</p>
+    <pre><code>{`color:
+  light:
+    background:
+      $type: color
+      $value: "#ffffff"
+  dark:
+    background:
+      $type: color
+      $value: "#1a1a1a"`}</code></pre>
+
+    <p>
+      Then use CSS media queries to switch themes at runtime, or use data attributes for
+      user-controlled theme switching.
+    </p>
+  </section>
+
+  <section id="output">
+    <h2>Output Formats</h2>
+
+    <h3>CSS Custom Properties</h3>
+    <pre><code>{`:root {
+  --ds-color-brand-primary: #0066cc;
+  --ds-color-semantic-success: var(--ds-color-brand-success);
+}`}</code></pre>
+
+    <h3>SCSS Variables</h3>
+    <pre><code>{`$ds-color-brand-primary: #0066cc;
+$ds-color-semantic-success: $ds-color-brand-success;`}</code></pre>
+
+    <h3>JavaScript</h3>
+    <pre><code>{`import {
+  dsColorBrandPrimary,
+  dsColorSemanticSuccess
+} from './build/colors/tokens.js';`}</code></pre>
+  </section>
+
+  <section id="best-practices">
+    <h2>Best Practices</h2>
+    <ul>
+      <li><strong>Use semantic names</strong> — <code>error</code>, <code>success</code> instead of <code>red</code>, <code>green</code></li>
+      <li><strong>Reference brand colors</strong> — Semantic colors should reference brand colors using aliases</li>
+      <li><strong>Plan for dark mode</strong> — Design with both light and dark themes</li>
+      <li><strong>Test contrast</strong> — Ensure WCAG compliance with sufficient color contrast</li>
+      <li><strong>Document purpose</strong> — Use <code>$description</code> to explain each color's use</li>
+    </ul>
+  </section>
+
+  <section id="links">
+    <h2>Related</h2>
+    <ul>
+      <li><a href="/foundation/typography">Typography</a> — Font sizing and styling</li>
+      <li><a href="/foundation/spacing">Spacing</a> — Layout and whitespace</li>
+      <li><a href="/foundation">Foundation</a> — Overview of all domains</li>
+    </ul>
+  </section>
+</DocsWideLayout>
+
+<style>
+  .lead {
+    font-size: 1.25rem;
+    color: var(--color-text-secondary);
+    margin-bottom: var(--space-2xl);
+  }
+
+  section {
+    margin-bottom: var(--space-3xl);
+  }
+
+  section h2 {
+    margin-top: 0;
+    margin-bottom: var(--space-md);
+  }
+
+  section h3 {
+    font-size: 1rem;
+    margin-top: var(--space-xl);
+    margin-bottom: var(--space-sm);
+  }
+
+  ul {
+    margin-bottom: var(--space-lg);
+  }
+
+  ul li {
+    margin-bottom: var(--space-xs);
+  }
+
+  code {
+    background: var(--color-bg-secondary);
+    padding: 0.1em 0.3em;
+    border-radius: 3px;
+    font-family: 'Monaco', 'Courier New', monospace;
+    font-size: 0.9em;
+  }
+
+  pre {
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    padding: var(--space-md);
+    overflow-x: auto;
+    margin-bottom: var(--space-lg);
+  }
+</style>
