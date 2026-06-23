@@ -69,10 +69,17 @@ cargo clippy --all          # Lint
 
 ## Future Work
 
-- Complete handler rendering pipeline (remove `to_legacy_batch()` bridge)
+**Immediate (before v0.5.0 release):**
+- See `.prompt/rust-refactoring-plan.md` for 5-phase refactoring roadmap
+- Phase 1: Cleanup legacy artifacts
+- Phase 2: Complete handler pipeline (remove `to_legacy_batch()` bridge)
+- Phase 3: Enhanced domain handlers with richer validation
+- Phase 4: Reorganize crates (domains/, renderers/, generators/)
+- Phase 5: Refactor artx-core module structure
+
+**Post-v0.5.0:**
 - Add Shadows domain handler (using handler template)
 - Add Borders domain handler
-- Improve domain validation error messages
 - Update docs/INTERNAL.md with v0.5.0 architecture
 
 ## Notes
