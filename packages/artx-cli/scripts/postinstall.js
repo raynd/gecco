@@ -18,6 +18,42 @@ const PACKAGE_VERSION = require('../package.json').version;
 const GITHUB_REPO = 'raynd/artx';
 
 /**
+ * Find GitHub auth token from .npmrc files (project, user home)
+ */
+function findGithubToken() {
+  // Check environment variable first
+  if (process.env.GITHUB_TOKEN) return process.env.GITHUB_TOKEN;
+  if (process.env.GH_TOKEN) return process.env.GH_TOKEN;
+
+  // Search for .npmrc files starting from the package location up to project root
+  const searchPaths = [];
+
+  // Walk up from the package directory to find project .npmrc
+  let dir = path.join(__dirname, '..');
+  for (let i = 0; i < 10; i++) {
+    searchPaths.push(path.join(dir, '.npmrc'));
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+
+  // Also check user home
+  searchPaths.push(path.join(os.homedir(), '.npmrc'));
+
+  for (const npmrcPath of searchPaths) {
+    try {
+      const content = fs.readFileSync(npmrcPath, 'utf-8');
+      const match = content.match(/\/\/npm\.pkg\.github\.com\/:_authToken=(.+)/);
+      if (match) return match[1].trim();
+    } catch {
+      // File doesn't exist, try next
+    }
+  }
+
+  return null;
+}
+
+/**
  * Get platform-specific binary name
  */
 function getBinaryName() {
@@ -70,9 +106,18 @@ async function downloadBinary() {
 
   console.log(`Downloading artx binary from ${url}...`);
 
+  const token = findGithubToken();
+  const headers = {
+    'User-Agent': 'artx-cli',
+    Accept: 'application/octet-stream',
+  };
+  if (token) {
+    headers.Authorization = `token ${token}`;
+  }
+
   return new Promise((resolve, reject) => {
     https
-      .get(url, { headers: { 'User-Agent': 'artx-cli' } }, (response) => {
+      .get(url, { headers }, (response) => {
         // Follow redirects
         if (response.statusCode === 302 || response.statusCode === 301) {
           https
