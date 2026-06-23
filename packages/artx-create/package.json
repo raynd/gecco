@@ -3,7 +3,7 @@
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
   },
-  "version": "0.4.1",
+  "version": "0.6.2",
   "description": "Create a new Artx design system project",
   "keywords": [
     "create",
