@@ -92,18 +92,32 @@ jobs:
         with:
           path: artifacts
 
+      - name: Prepare artifacts for release
+        run: |
+          # List structure for debugging
+          echo "Artifact structure:"
+          find artifacts -type f
+          
+          # Move files from subdirectories to artifacts root
+          for artifact_dir in artifacts/*/; do
+            if [ -d "$artifact_dir" ]; then
+              mv "$artifact_dir"* artifacts/ 2>/dev/null || true
+              rmdir "$artifact_dir" 2>/dev/null || true
+            fi
+          done
+          
+          echo "Final artifacts:"
+          ls -lh artifacts/
+
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          # Find all artifacts and flatten them
-          find artifacts -type f -exec mv {} artifacts/ \;
-          
           # Create release with binaries
           gh release create "$TAG" \
             --repo "${{ github.repository }}" \
-            artifacts/* \
+            artifacts/*.{tar.gz,zip} \
             --title "Release $TAG" \
             --generate-notes \
             --draft=false
