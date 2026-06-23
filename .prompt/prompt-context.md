@@ -1,8 +1,8 @@
 # Prompt Context — Artx
 
 > **Purpose:** Quick reference for diving into the project.
-> **Status:** v0.6.2+ production ready - all lint errors fixed ✅
-> **Current version:** v0.6.2+
+> **Status:** v0.6.13 — install pipeline working ✅
+> **Current version:** v0.6.13
 > **Last updated:** 2026-06-23
 
 ## Project Overview
@@ -12,7 +12,7 @@
 - **Workspace:** 11 Rust crates + TypeScript packages (artx-create, artx-website)
 - **Language:** Rust (CLI), TypeScript (tooling)
 - **License:** MIT
-- **Latest release:** v0.6.2 (June 2026)
+- **Registry:** GitHub Packages (private, `@raynd` scope)
 
 ## Architecture (v0.6.0)
 
@@ -32,36 +32,45 @@ TypeScript:
 
 **Pipeline:** Parse → Resolve → Process (handlers) → Validate → Render
 
-## Versions & Releases
+## Release & Publishing
 
-| Version | Status | Key Features |
-|---------|--------|--------------|
-| v0.4.1 | Previous | Legacy generic domain pipeline |
-| v0.5.0 | ✅ Released | Domain-specific handler architecture |
-| v0.6.0 | ✅ Released | Handler pipeline refactoring, direct serialization |
-| v0.6.1 | ✅ Released | CI fixes (pnpm version) |
-| v0.6.2 | ✅ Released | Lint stabilization fixes |
-| v0.6.2+ | Current | All lint errors fixed, hex colors lowercase |
+| Component | Published to | Trigger |
+|-----------|-------------|---------|
+| `@raynd/artx-cli` | GitHub Packages | `v*` tag push |
+| `@raynd/artx-create` | GitHub Packages | `v*` tag push |
+| Binaries (Linux x64/arm64, macOS arm64, Windows x64) | GitHub Releases | `v*` tag push |
 
-All releases tagged and pushed. Zero breaking changes.
+**Single workflow:** `.github/workflows/release.yml` handles builds, release, and npm publish.
 
-## Current Status (2026-06-23)
+**Key design decisions (v0.6.6+):**
+- `bin/artx.js` is a JS wrapper that spawns `bin/artx-bin` (downloaded by postinstall)
+- Postinstall authenticates to GitHub using token from `.npmrc`
+- Scaffold copies parent `.npmrc` (with auth) into generated projects
+- Generated projects include `pnpm-workspace.yaml` with `allowBuilds: {"@raynd/artx-cli": true}`
+- CLI version in templates is injected dynamically from package.json
 
-✅ **Production Ready**
-- Tests: 82 passing
-- Clippy: 0 warnings
-- Lint: 101 files, 0 errors
-- Known Issues: None
+## Quick Start (End Users)
 
-## Quick Start
+```sh
+# Requires .npmrc with GitHub Packages auth:
+# @raynd:registry=https://npm.pkg.github.com
+# //npm.pkg.github.com/:_authToken=<PAT>
+
+pnpm dlx @raynd/artx-create    # Scaffold new project
+cd <project-name>
+pnpm install                    # Installs CLI + downloads binary
+pnpm build                      # Generates design tokens
+```
+
+## Quick Start (Development)
 
 ```sh
 node: >=24.0.0
 pnpm: >=10.29.0
 
-pnpm install          # Install deps (respects engines field)
-pnpm test:cli         # Run all tests (should be 82 passing)
-pnpm lint             # Biome check (includes CSS files)
+pnpm install          # Install deps
+pnpm test:cli         # Run all tests (82 passing)
+pnpm lint             # Biome check (102 files)
 cargo build --release # Build CLI binary
 ```
 
@@ -71,48 +80,26 @@ cargo build --release # Build CLI binary
 - Each domain (Typography, Colors, Spacing) has its own crate
 - Implement `DomainHandler` trait: `process()` and `validate()`
 - Handler registry in `artx-core/src/domain/registry.rs`
-- Output: `ProcessedTokens` (serde_json::Value for flexibility)
 
 **Serialization** (v0.6.0):
 - All token types implement `Serialize/Deserialize`
 - Direct DTCG serialization via `serde_json`
-- No intermediate format needed
-- All outputs (CSS, JSON, YAML) maintain 100% parity
 
-**Testing:**
-- 82 tests total (74 core + 8 golden master regression tests)
-- Output parity verified across formats
-- All Clippy warnings resolved
-- All lint errors resolved (lowercase hex colors in renderers)
-
-## Recent Fixes (2026-06-23)
-
-**Commit `a1238ca`: Lint errors and dead code cleanup**
-- ✅ CSS/JS renderers now output lowercase hex (#abc123 not #ABC123)
-- ✅ Removed trailing newlines from generated files
-- ✅ Cleaned up dead_code markers (documented test-only functions)
-- ✅ Removed unused `OutputFormat::all_names()` method
-- ✅ All 101 files pass biome lint
-
-**Remaining #[allow(dead_code)] markers (4 legitimate):**
-- `config.rs`: `schema` field (serde deserialization only)
-- Domain handlers: test-only helper functions (documented)
+**Install Pipeline** (v0.6.13):
+- `artx-create` scaffold: copies `.npmrc` from cwd, generates `pnpm-workspace.yaml`
+- `artx-cli` postinstall: finds token in `.npmrc`, downloads platform binary with auth
+- Binary stored as `bin/artx-bin`, invoked via `bin/artx.js` wrapper
 
 ## Important Files
 
-- `Cargo.toml` (root) — workspace definition
 - `package.json` — version, pnpm engines, scripts
-- `packages/artx-cli/Cargo.toml` — CLI dependencies
+- `.github/workflows/release.yml` — Single release workflow (build + publish)
+- `packages/artx-cli/bin/artx.js` — JS wrapper for binary
+- `packages/artx-cli/scripts/postinstall.js` — Binary download with auth
+- `packages/artx-create/src/scaffold.ts` — Project scaffolding (copies .npmrc, creates workspace yaml)
+- `packages/artx-create/src/templates.ts` — Inline + file-based templates
+- `templates/default/package.json.hbs` — Uses `{{cliVersion}}` placeholder
 - `artx-core/src/domain/handler.rs` — DomainHandler trait
-- `artx-core/src/domain/registry.rs` — Handler registry
-- `.github/workflows/ci.yml` — Pipeline config (pnpm v10, Node 24)
-- `.github/workflows/release.yml` — Release automation (fixed in latest)
-
-## Future Work
-
-**Next domains:** Add Shadows, Borders, Effects using handler template  
-**Handler template:** `artx-core/src/domain/handler_template.rs`  
-**Breaking changes:** None planned before v1.0
 
 ## Common Commands
 
@@ -120,6 +107,6 @@ cargo build --release # Build CLI binary
 cargo test --all              # Full test suite
 cargo clippy --all            # Linting
 cargo build --release -p artx-cli  # Build CLI only
-pnpm format                   # Format code with Biome
-./target/release/artx --help  # CLI help
+pnpm lint                     # Biome check
+pnpm format                   # Format with Biome
 ```
