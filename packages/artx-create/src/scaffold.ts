@@ -102,10 +102,9 @@ export async function scaffoldProject(options: ProjectOptions): Promise<void> {
   }
   await writeFileWithDir(join(targetDir, '.npmrc'), npmrcContent);
 
-  // Create pnpm-workspace.yaml with onlyBuiltDependencies (pnpm 11+ reads settings here)
-  const workspaceYaml = `# Auto-approve build scripts for trusted packages
-onlyBuiltDependencies:
-  - "@raynd/artx-cli"
+  // Create pnpm-workspace.yaml with allowBuilds (pnpm 11+ reads settings here)
+  const workspaceYaml = `allowBuilds:
+  "@raynd/artx-cli": true
 `;
   await writeFileWithDir(join(targetDir, 'pnpm-workspace.yaml'), workspaceYaml);
 }
