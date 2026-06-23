@@ -1,7 +1,22 @@
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { ProjectOptions } from './prompts.js';
 import { getTemplateFiles, processTemplate } from './templates.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
+/**
+ * Read the CLI version from this package's package.json
+ */
+async function getCliVersion(): Promise<string> {
+  const pkgPath = join(__dirname, '..', 'package.json');
+  const pkg = JSON.parse(await readFile(pkgPath, 'utf-8'));
+  // Use major.minor.0 as the minimum version constraint
+  const [major, minor] = pkg.version.split('.');
+  return `${major}.${minor}.0`;
+}
 
 /**
  * Creates a directory and all parent directories if they don't exist
@@ -59,11 +74,13 @@ export async function scaffoldProject(options: ProjectOptions): Promise<void> {
   await ensureDir(targetDir);
 
   const templateFiles = await getTemplateFiles(template);
+  const cliVersion = await getCliVersion();
 
   const context: TemplateContext = {
     projectName: isCwd ? projectName : projectName,
     tokenPrefix,
     template,
+    cliVersion,
   };
 
   for (const file of templateFiles) {
