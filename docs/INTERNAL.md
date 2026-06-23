@@ -420,3 +420,65 @@ All actions use Node.js 24 compatible versions:
 4. Run `pnpm test:cli` and `pnpm lint`
 5. Commit with conventional commit message (enforced by commitlint)
 6. Submit a pull request
+
+## Binary Publishing (Postinstall)
+
+The `@raynd/artx-cli` package uses a postinstall script to download pre-built binaries from GitHub Releases. This allows users to install the CLI without needing Rust installed locally.
+
+### How it works
+
+1. User installs `@raynd/artx-cli` via npm/pnpm
+2. Postinstall script runs: `scripts/postinstall.js`
+3. Script detects platform/architecture (macOS arm64/x64, Linux x64, Windows x64)
+4. Binary is downloaded from: `https://github.com/raynd/artx/releases/download/v<VERSION>/<BINARY_NAME>.tar.gz`
+5. Binary is extracted to `packages/artx-cli/bin/artx`
+6. Wrapper script `bin/artx` executes the binary
+
+### Automated binary builds (`release-binaries.yml`)
+
+When a release tag is pushed (`v*`):
+
+1. **Build Matrix** (parallel):
+   - macOS arm64 binary
+   - macOS x64 binary
+   - Linux x64 binary
+   - Windows x64 binary
+
+2. **Packaging**:
+   - Unix: tar.gz format
+   - Windows: zip format
+
+3. **Release Creation**:
+   - All binaries uploaded to GitHub Release
+   - Release notes auto-generated
+
+### Manual binary upload (if CI fails)
+
+If binaries need to be manually uploaded:
+
+```bash
+cd /tmp/artx-binaries
+gh release upload v0.2.0 artx-darwin-*.tar.gz artx-linux-*.tar.gz --repo raynd/artx
+```
+
+### Troubleshooting binary downloads
+
+If binary download fails during `npm install`:
+
+1. **Check release exists**: https://github.com/raynd/artx/releases
+2. **Check CI workflow ran**: https://github.com/raynd/artx/actions
+3. **Manual build from source**:
+   ```bash
+   cd node_modules/@raynd/artx-cli
+   cargo build --release
+   mkdir -p bin && cp target/release/artx bin/
+   ```
+4. **Skip postinstall**: `ARTX_SKIP_POSTINSTALL=1 npm install`
+
+### Binary wrapper error messages
+
+If the binary is not found when running `artx` command, the wrapper script (`bin/artx`) shows:
+- Why the binary is missing
+- Steps to build from source
+- Steps to download manually
+- Link to troubleshooting guide

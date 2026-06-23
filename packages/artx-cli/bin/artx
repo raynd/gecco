@@ -1,8 +1,16 @@
 #!/usr/bin/env node
 
+/**
+ * Artx CLI Wrapper
+ *
+ * This wrapper script locates and executes the artx binary.
+ * If the binary is not found, it provides helpful troubleshooting steps.
+ */
+
 const { spawnSync } = require('child_process');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 
 // Determine the binary path based on platform
 const platform = process.platform;
@@ -13,22 +21,63 @@ if (platform === 'win32') {
   binaryName = 'artx.exe';
 }
 
-// Check for prebuilt binary first
-const prebuiltPath = path.join(__dirname, '..', 'prebuilt', `${platform}-${arch}`, binaryName);
-const localBuildPath = path.join(__dirname, '..', 'target', 'release', binaryName);
-const debugBuildPath = path.join(__dirname, '..', 'target', 'debug', binaryName);
+// Possible locations to search for the binary (in priority order)
+const possiblePaths = [
+  path.join(__dirname, '..', 'bin', binaryName),
+  path.join(__dirname, '..', 'prebuilt', `${platform}-${arch}`, binaryName),
+  path.join(__dirname, '..', 'target', 'release', binaryName),
+  path.join(__dirname, '..', 'target', 'debug', binaryName),
+];
 
 let binaryPath;
 
-if (fs.existsSync(prebuiltPath)) {
-  binaryPath = prebuiltPath;
-} else if (fs.existsSync(localBuildPath)) {
-  binaryPath = localBuildPath;
-} else if (fs.existsSync(debugBuildPath)) {
-  binaryPath = debugBuildPath;
-} else {
-  console.error('Artx binary not found. Run `pnpm build` in the generator package first.');
-  console.error('Or install prebuilt binaries via npm.');
+for (const p of possiblePaths) {
+  if (fs.existsSync(p)) {
+    binaryPath = p;
+    break;
+  }
+}
+
+if (!binaryPath) {
+  console.error('\n❌ Artx binary not found!\n');
+  console.error('The artx CLI binary is missing. This typically happens when:');
+  console.error('  • npm/pnpm postinstall failed to download prebuilt binaries');
+  console.error('  • You\'re in a CI environment without the binary');
+  console.error('  • The release doesn\'t have published binaries yet\n');
+
+  console.error('💡 Quick solutions:\n');
+
+  const inMonorepo = fs.existsSync(
+    path.join(__dirname, '..', '..', '..', 'pnpm-workspace.yaml'),
+  );
+
+  if (inMonorepo) {
+    console.error('Option 1: Use the monorepo (recommended)');
+    console.error('  cd /path/to/artx && pnpm cli build\n');
+  }
+
+  console.error(`Option ${inMonorepo ? '2' : '1'}: Build from source`);
+  console.error('  1. Install Rust from https://rustup.rs/');
+  console.error('  2. cd node_modules/@raynd/artx-cli');
+  console.error('  3. cargo build --release');
+  const target = path.join(__dirname, '..', 'bin');
+  const binaryExt = platform === 'win32' ? '.exe' : '';
+  console.error(
+    `  4. mkdir -p ${target} && cp target/release/artx${binaryExt} ${target}/\n`,
+  );
+
+  const version = require('../package.json').version;
+  console.error(`Option ${inMonorepo ? '3' : '2'}: Manual binary download`);
+  console.error(
+    `  https://github.com/raynd/artx/releases/download/v${version}/`,
+  );
+  console.error(
+    `  Download artx-${platform}-${arch}.tar.gz (or .zip on Windows)`,
+  );
+  console.error(`  Extract to: ${target}\n`);
+
+  console.error('📖 Full troubleshooting: https://github.com/raynd/artx#troubleshooting\n');
+
   process.exit(1);
 }
 
