@@ -255,6 +255,56 @@ pnpm build:docs
 - **`examples/artx-foundation/`** — Reference implementation
 - **`docs/`** — Starlight documentation
 
+## Contributing
+
+This project uses **git-flow** branching strategy with **conventional commits**.
+
+### Branch Strategy
+
+- **`main`** — Stable, release-ready code (protected)
+- **`develop`** — Active development
+- **`feature/*`** — New features (e.g., `feature/color-tokens`)
+- **`bugfix/*`** — Bug fixes (e.g., `bugfix/css-import`)
+- **`hotfix/*`** — Critical production fixes
+
+### Workflow
+
+1. Create feature branch from `develop`:
+   ```bash
+   git checkout -b feature/my-feature develop
+   ```
+
+2. Commit with conventional format:
+   ```bash
+   git commit -m "feat: add color token support"
+   git commit -m "fix: resolve css parsing error"
+   git commit -m "chore: upgrade dependencies"
+   ```
+
+3. Create Pull Request → merge to `develop`
+
+4. Release from `main`:
+   ```bash
+   git checkout main
+   git pull origin main
+   git merge develop
+   pnpm release
+   ```
+
+### Commit Types
+
+- `feat` — New feature
+- `fix` — Bug fix
+- `chore` — Build, dependencies, tooling
+- `docs` — Documentation
+- `style` — Formatting only
+- `refactor` — Code refactor
+- `perf` — Performance improvement
+- `test` — Test changes
+- `ci` — CI/CD configuration
+
+Pre-commit hooks enforce branch names and commit format.
+
 ## Roadmap
 
 - [x] Typography domain with modular scales
