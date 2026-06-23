@@ -12,12 +12,10 @@ const https = require('node:https');
 const path = require('node:path');
 const os = require('node:os');
 const zlib = require('node:zlib');
-const { pipeline } = require('node:stream/promises');
 const tar = require('tar');
 
 const PACKAGE_VERSION = require('../package.json').version;
 const GITHUB_REPO = 'raynd/artx';
-const BINARY_NAME = 'artx';
 
 /**
  * Get platform-specific binary name
