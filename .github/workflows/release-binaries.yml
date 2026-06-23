@@ -73,7 +73,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v6
         with:
-          name: ${{ matrix.artifact }}
+          name: binary-${{ matrix.target }}
           path: packages/artx-cli/artifacts/${{ matrix.artifact }}
           retention-days: 1
 
@@ -94,30 +94,28 @@ jobs:
 
       - name: Prepare artifacts for release
         run: |
-          # List structure for debugging
-          echo "Artifact structure:"
+          echo "Artifact structure after download:"
           find artifacts -type f
           
-          # Move files from subdirectories to artifacts root
-          for artifact_dir in artifacts/*/; do
-            if [ -d "$artifact_dir" ]; then
-              mv "$artifact_dir"* artifacts/ 2>/dev/null || true
-              rmdir "$artifact_dir" 2>/dev/null || true
-            fi
+          # Flatten: move actual files from artifact directories to root
+          mkdir -p release-files
+          find artifacts -type f -name "*.tar.gz" -o -name "*.zip" | while read file; do
+            echo "Moving: $file"
+            cp "$file" release-files/
           done
           
-          echo "Final artifacts:"
-          ls -lh artifacts/
+          echo "Files ready for release:"
+          ls -lh release-files/
 
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          # Create release with binaries
+          # Create release with binaries from release-files directory
           gh release create "$TAG" \
             --repo "${{ github.repository }}" \
-            artifacts/*.{tar.gz,zip} \
+            release-files/* \
             --title "Release $TAG" \
             --generate-notes \
             --draft=false
