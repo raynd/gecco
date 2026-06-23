@@ -1,4 +1,4 @@
-import { mkdir, readdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { ProjectOptions } from './prompts.js';
 import { getTemplateFiles, processTemplate } from './templates.js';
@@ -72,13 +72,27 @@ export async function scaffoldProject(options: ProjectOptions): Promise<void> {
     await writeFileWithDir(targetPath, content);
   }
 
-  // Always create .npmrc with GitHub Packages configuration
-  // This enables pnpm to find @raynd/artx-cli and pre-approves build scripts
-  const npmrcContent = `# GitHub Packages Configuration for @raynd scope
-@raynd:registry=https://npm.pkg.github.com
+  // Copy .npmrc from the parent directory (where the user ran the command) if it exists,
+  // otherwise generate a default one with env var token support
+  const parentNpmrc = join(process.cwd(), '.npmrc');
+  let npmrcContent: string;
+
+  try {
+    const parentContent = await readFile(parentNpmrc, 'utf-8');
+    // Ensure enable-pre-post-scripts is present
+    if (!parentContent.includes('enable-pre-post-scripts')) {
+      npmrcContent = `${parentContent.trimEnd()}\n\n# Pre-approve trusted packages for build scripts\nenable-pre-post-scripts=true\n`;
+    } else {
+      npmrcContent = parentContent;
+    }
+  } catch {
+    // No parent .npmrc found — generate default with env var token
+    npmrcContent = `@raynd:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=\${GITHUB_TOKEN}
 
 # Pre-approve trusted packages for build scripts
 enable-pre-post-scripts=true
 `;
+  }
   await writeFileWithDir(join(targetDir, '.npmrc'), npmrcContent);
 }
