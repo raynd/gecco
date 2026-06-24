@@ -70,11 +70,8 @@ impl TokenRegistry {
     }
 
     /// Evaluate expression-capable token values in-place.
-    ///
-    /// Phase 8 scaffolds this API so the pipeline can add an explicit
-    /// expression-evaluation stage without breaking callers.
     pub fn evaluate_expressions(&mut self) -> anyhow::Result<()> {
-        Ok(())
+        crate::model::expression_eval::evaluate_registry_expressions(self)
     }
 }
 

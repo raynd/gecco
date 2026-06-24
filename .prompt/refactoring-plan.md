@@ -4,7 +4,7 @@
 >
 > **Constraint:** Current functionality (93 tests, all output formats, full install pipeline) must never break.
 >
-> **Progress:** Phases 1-8 complete ✅
+> **Progress:** Phases 1-8.1 complete ✅
 
 ---
 
@@ -22,10 +22,11 @@
 10. [Phase 6.1: Typed ProcessedTokens Hardening](#phase-61-typed-processedtokens-hardening)
 11. [Phase 7: DTCG JSON Schema Input](#phase-7-dtcg-json-schema-input)
 12. [Phase 8: Value Expression AST](#phase-8-value-expression-ast)
-13. [Dependency Graph](#dependency-graph)
-14. [File-by-File Migration Map](#file-by-file-migration-map)
-15. [Test Strategy](#test-strategy)
-16. [Future Roadmap](#future-roadmap)
+13. [Phase 8.1: Expression Evaluation Engine](#phase-81-expression-evaluation-engine)
+14. [Dependency Graph](#dependency-graph)
+15. [File-by-File Migration Map](#file-by-file-migration-map)
+16. [Test Strategy](#test-strategy)
+17. [Future Roadmap](#future-roadmap)
 
 ---
 
@@ -696,6 +697,66 @@ impl TokenRegistry {
 
 ---
 
+## Phase 8.1: Expression Evaluation Engine — ✅ DONE
+
+> **Goal:** Implement real expression evaluation semantics for the Phase 8 AST so expression tokens produce computed values (not just parsed structures).
+>
+> **Risk:** MEDIUM — changes token value semantics and must preserve existing outputs for non-expression tokens.
+>
+> **Status:** ✅ COMPLETE. Implemented `core/src/model/expression_eval.rs` with real evaluation for `Literal`, `Reference`, `BinaryOp`, and `Function` (`calc`, `clamp`) plus strict erroring for unsupported operations/functions. `TokenRegistry::evaluate_expressions()` now mutates registry values, and the full CLI/test pipeline remains green.
+
+### 8.1.1 Scope
+
+1. Implement `TokenRegistry::evaluate_expressions()` (currently no-op).
+2. Evaluate supported AST nodes into `TokenValue`:
+   - `Literal`
+   - `Reference` (already resolved aliases should still be respected)
+   - `BinaryOp` (`+`, `-`, `*`, `/`) for numeric/dimension-safe combinations
+   - `Function` for initial set: `calc(...)`, `clamp(...)` (others return explicit error for now)
+3. Enforce type-safe operations:
+   - number + number ✅
+   - dimension +/- dimension with same unit ✅
+   - number * dimension / dimension * number ✅
+   - invalid unit/type mixes ❌ with clear error
+4. Keep evaluation deterministic and side-effect free.
+
+### 8.1.2 Implementation Plan
+
+1. Add evaluator module:
+   - `core/src/model/expression_eval.rs`
+   - `pub fn evaluate_expression(expr: &ValueExpression, registry: &TokenRegistry) -> Result<TokenValue>`
+2. Wire `TokenRegistry::evaluate_expressions()` to:
+   - detect expression-like token values,
+   - parse (or consume pre-parsed AST),
+   - replace token value with evaluated `TokenValue`,
+   - preserve token metadata.
+3. Keep pipeline order:
+   - `parse -> resolve_aliases -> evaluate_expressions -> process -> render`
+4. Add strict error propagation (no silent fallback to raw string on invalid expressions).
+
+### 8.1.3 Test Requirements
+
+Add/extend tests in parser/core to cover:
+
+- `{spacing.base} * 1.5` resolves to expected dimension.
+- `calc({spacing.md} + {spacing.sm})` resolves correctly.
+- `clamp({type.min}, {type.pref}, {type.max})` returns stable output type.
+- Invalid operations fail with actionable errors:
+  - mixed units (`rem + px`)
+  - divide by zero
+  - unknown function name
+  - malformed expression.
+- Non-expression tokens remain unchanged (parity safety).
+
+### 8.1.4 Exit Criteria
+
+- `evaluate_expressions()` performs real evaluation and mutates registry values.
+- CLI `build`, `convert`, and `validate` continue passing with existing fixtures.
+- New expression evaluation tests pass.
+- Existing output parity tests still pass.
+
+---
+
 ## Dependency Graph
 
 ### Target (after all phases)
@@ -808,12 +869,12 @@ These are NOT part of this refactoring but inform the architecture decisions:
 ## Execution Order Summary
 
 ```
-Phase 1  ──▶  Phase 2  ──▶  Phase 3  ──▶  Phase 4  ──▶  Phase 5  ──▶  Phase 5.5  ──▶  Phase 6  ──▶  Phase 6.1  ──▶  Phase 7  ──▶  Phase 8
-Rename       Merge         Agnostic      Inbound       Clean         Adapter         Remove       Typed            JSON          AST
-folders      domains       model         port          outbound      taxonomy        legacy       hardening        schema        (future)
+Phase 1  ──▶  Phase 2  ──▶  Phase 3  ──▶  Phase 4  ──▶  Phase 5  ──▶  Phase 5.5  ──▶  Phase 6  ──▶  Phase 6.1  ──▶  Phase 7  ──▶  Phase 8  ──▶  Phase 8.1
+Rename       Merge         Agnostic      Inbound       Clean         Adapter         Remove       Typed            JSON          AST            Evaluate
+folders      domains       model         port          outbound      taxonomy        legacy       hardening        schema        scaffold       expressions
              into core                   trait         adapters      (interim)       bridge       (`ProcessedTokens`) input
 
-  ✅ DONE      ✅ DONE     ✅ DONE      ✅ DONE       ✅ DONE        ✅ DONE         ✅ DONE      ✅ DONE           ✅ DONE       ✅ DONE
+  ✅ DONE      ✅ DONE     ✅ DONE      ✅ DONE       ✅ DONE        ✅ DONE         ✅ DONE      ✅ DONE           ✅ DONE       ✅ DONE         ✅ DONE
 ```
 
-> **Phases 1–8 complete.** Refactor plan complete; future work can build on these foundations.
+> **Phases 1–8.1 complete.** Refactor and follow-up evaluation engine are complete.
