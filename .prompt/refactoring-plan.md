@@ -4,7 +4,7 @@
 >
 > **Constraint:** Current functionality (93 tests, all output formats, full install pipeline) must never break.
 >
-> **Progress:** Phases 1-6 complete ✅ | Phases 7-8 remain
+> **Progress:** Phases 1-6.1 complete ✅ | Phases 7-8 remain
 
 ---
 
@@ -19,12 +19,13 @@
 7. [Phase 5: Clean Outbound Adapters](#phase-5-clean-outbound-adapters)
 8. [Phase 5.5: Outbound Adapter Taxonomy](#phase-55-outbound-adapter-taxonomy)
 9. [Phase 6: Remove Legacy Bridge](#phase-6-remove-legacy-bridge)
-10. [Phase 7: DTCG JSON Schema Input](#phase-7-dtcg-json-schema-input)
-11. [Phase 8: Value Expression AST](#phase-8-value-expression-ast)
-12. [Dependency Graph](#dependency-graph)
-13. [File-by-File Migration Map](#file-by-file-migration-map)
-14. [Test Strategy](#test-strategy)
-15. [Future Roadmap](#future-roadmap)
+10. [Phase 6.1: Typed ProcessedTokens Hardening](#phase-61-typed-processedtokens-hardening)
+11. [Phase 7: DTCG JSON Schema Input](#phase-7-dtcg-json-schema-input)
+12. [Phase 8: Value Expression AST](#phase-8-value-expression-ast)
+13. [Dependency Graph](#dependency-graph)
+14. [File-by-File Migration Map](#file-by-file-migration-map)
+15. [Test Strategy](#test-strategy)
+16. [Future Roadmap](#future-roadmap)
 
 ---
 
@@ -526,6 +527,36 @@ let output = renderer.render(&processed, &naming, &context)?;
 
 ---
 
+## Phase 6.1: Typed ProcessedTokens Hardening — ✅ DONE
+
+> **Goal:** Remove the remaining loose JSON bridge inside `ProcessedTokens` by replacing `tokens: serde_json::Value` with `registry: TokenRegistry` end-to-end.
+>
+> **Risk:** MEDIUM — touches handler output + all renderer adapters, but behavior should remain unchanged.
+>
+> **Status:** ✅ COMPLETE. `ProcessedTokens` now carries `registry: TokenRegistry` (no `serde_json::Value` field). Renderers consume `tokens.registry` directly, handlers and CLI now construct typed `ProcessedTokens`, and test suite remains green with output parity.
+
+### 6.1.1 Why this phase exists
+
+Phase 6 removed legacy `TokenBatch` conversion, but `ProcessedTokens` still stores `serde_json::Value`, and renderers deserialize back into `TokenRegistry`. This creates avoidable conversion overhead and weakens type safety.
+
+### 6.1.2 Target changes
+
+1. Update `ProcessedTokens`:
+   - from: `tokens: serde_json::Value`
+   - to: `registry: TokenRegistry`
+2. Update all domain handlers to return typed `ProcessedTokens`.
+3. Update all renderers to consume `tokens.registry` directly (remove `serde_json::from_value(...)` in renderers).
+4. Update CLI build path to construct `ProcessedTokens` with typed registry only.
+5. Keep output parity unchanged (CSS/SCSS/JS/JSON).
+
+### 6.1.3 Exit criteria
+
+- No `serde_json::Value` field in `ProcessedTokens`.
+- No renderer deserialization from `ProcessedTokens.tokens`.
+- Full test suite and output parity tests pass with identical generated output.
+
+---
+
 ## Phase 7: DTCG JSON Schema Input
 
 > **Goal:** Ensure proper DTCG-spec JSON input support alongside YAML.
@@ -773,12 +804,12 @@ These are NOT part of this refactoring but inform the architecture decisions:
 ## Execution Order Summary
 
 ```
-Phase 1  ──▶  Phase 2  ──▶  Phase 3  ──▶  Phase 4  ──▶  Phase 5  ──▶  Phase 5.5  ──▶  Phase 6  ──▶  Phase 7  ──▶  Phase 8
-Rename       Merge         Agnostic      Inbound       Clean         Adapter         Remove       JSON          AST
-folders      domains       model         port          outbound      taxonomy        legacy       schema        (future)
-             into core                   trait         adapters      (interim)       bridge       input
+Phase 1  ──▶  Phase 2  ──▶  Phase 3  ──▶  Phase 4  ──▶  Phase 5  ──▶  Phase 5.5  ──▶  Phase 6  ──▶  Phase 6.1  ──▶  Phase 7  ──▶  Phase 8
+Rename       Merge         Agnostic      Inbound       Clean         Adapter         Remove       Typed            JSON          AST
+folders      domains       model         port          outbound      taxonomy        legacy       hardening        schema        (future)
+             into core                   trait         adapters      (interim)       bridge       (`ProcessedTokens`) input
 
-  ✅ DONE      ✅ DONE     ✅ DONE      ✅ DONE       ✅ DONE        ✅ DONE         ✅ DONE      LOW risk      LOW risk
+  ✅ DONE      ✅ DONE     ✅ DONE      ✅ DONE       ✅ DONE        ✅ DONE         ✅ DONE      ✅ DONE           LOW risk      LOW risk
 ```
 
-> **Phases 1–6 complete.** Next up: Phase 7 (DTCG JSON schema input parity).
+> **Phases 1–6.1 complete.** Next up: Phase 7 (DTCG JSON schema input parity).

@@ -145,10 +145,7 @@ fn build_domain(
 
     let mut context = context;
     context.viewports = collect_viewports(&projected);
-    let render_tokens = ProcessedTokens::new(
-        name,
-        serde_json::to_value(&resolved).context("Failed to serialize token registry")?,
-    );
+    let render_tokens = ProcessedTokens::new(name, resolved.clone());
 
     for format_str in formats {
         let format = OutputFormat::from_str(&format_str)?;

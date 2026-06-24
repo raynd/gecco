@@ -34,9 +34,7 @@ use std::collections::HashMap;
 
 use artx_core::domain::handler::ProcessedTokens;
 use artx_core::domain::naming::{NamingContext, TokenNaming};
-use artx_core::model::{
-    RenderScope, RenderToken, TokenRegistry, project_registry_tokens,
-};
+use artx_core::model::{RenderScope, RenderToken, project_registry_tokens};
 use artx_core::ports::renderer::{RenderContext, TokenRenderer};
 
 /// CSS custom properties renderer.
@@ -49,8 +47,7 @@ impl TokenRenderer for CssRenderer {
         naming: &TokenNaming,
         context: &RenderContext,
     ) -> Result<String> {
-        let registry: TokenRegistry = serde_json::from_value(tokens.tokens.clone())?;
-        let projected = project_registry_tokens(&registry);
+        let projected = project_registry_tokens(&tokens.registry);
         Ok(render_css(
             &projected,
             naming,

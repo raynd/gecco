@@ -18,10 +18,10 @@ mod integration_tests {
 
         fn process(
             &self,
-            _resolved: TokenRegistry,
+            resolved: TokenRegistry,
             _naming: &artx_core::domain::naming::TokenNaming,
         ) -> anyhow::Result<ProcessedTokens> {
-            Ok(ProcessedTokens::new("typography", serde_json::json!({"tokens": []})))
+            Ok(ProcessedTokens::new("typography", resolved))
         }
 
         fn validate(&self, _tokens: &ProcessedTokens) -> anyhow::Result<()> {
@@ -38,10 +38,10 @@ mod integration_tests {
 
         fn process(
             &self,
-            _resolved: TokenRegistry,
+            resolved: TokenRegistry,
             _naming: &artx_core::domain::naming::TokenNaming,
         ) -> anyhow::Result<ProcessedTokens> {
-            Ok(ProcessedTokens::new("colors", serde_json::json!({"colors": []})))
+            Ok(ProcessedTokens::new("colors", resolved))
         }
 
         fn validate(&self, _tokens: &ProcessedTokens) -> anyhow::Result<()> {
@@ -58,10 +58,10 @@ mod integration_tests {
 
         fn process(
             &self,
-            _resolved: TokenRegistry,
+            resolved: TokenRegistry,
             _naming: &artx_core::domain::naming::TokenNaming,
         ) -> anyhow::Result<ProcessedTokens> {
-            Ok(ProcessedTokens::new("spacing", serde_json::json!({"spacing": []})))
+            Ok(ProcessedTokens::new("spacing", resolved))
         }
 
         fn validate(&self, _tokens: &ProcessedTokens) -> anyhow::Result<()> {

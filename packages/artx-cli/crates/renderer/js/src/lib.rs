@@ -16,7 +16,7 @@ use anyhow::Result;
 
 use artx_core::domain::handler::ProcessedTokens;
 use artx_core::domain::naming::TokenNaming;
-use artx_core::model::{RenderScope, RenderToken, TokenRegistry, project_registry_tokens};
+use artx_core::model::{RenderScope, RenderToken, project_registry_tokens};
 use artx_core::ports::renderer::{RenderContext, TokenRenderer};
 
 /// ES module renderer.
@@ -29,8 +29,7 @@ impl TokenRenderer for JsRenderer {
         _naming: &TokenNaming,
         context: &RenderContext,
     ) -> Result<String> {
-        let registry: TokenRegistry = serde_json::from_value(tokens.tokens.clone())?;
-        let projected = project_registry_tokens(&registry);
+        let projected = project_registry_tokens(&tokens.registry);
         Ok(render_js(&projected, &context.prefix, &context.subject))
     }
 

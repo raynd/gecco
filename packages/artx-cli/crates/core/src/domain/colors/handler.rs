@@ -2,7 +2,7 @@
 
 use crate::domain::handler::{DomainHandler, ProcessedTokens};
 use crate::domain::naming::TokenNaming;
-use crate::model::TokenRegistry;
+use crate::model::{ColorValue, TokenRegistry, TokenType, TokenValue};
 use super::models::{ColorToken, ColorTokenBatch, ColorMetadata, ColorFormat};
 
 /// Colors domain handler.
@@ -158,11 +158,8 @@ impl DomainHandler for ColorsHandler {
             .add_tokens(tokens)
             .with_metadata(metadata);
         
-        // Serialize to JSON
-        let tokens_json = serde_json::to_value(&batch.tokens)?;
-        
         // Create ProcessedTokens
-        let mut processed = ProcessedTokens::new("colors", tokens_json);
+        let mut processed = ProcessedTokens::new("colors", resolved);
         
         // Add metadata
         if let Some(format) = &batch.metadata.format {
@@ -187,31 +184,22 @@ impl DomainHandler for ColorsHandler {
     }
 
     fn validate(&self, tokens: &ProcessedTokens) -> anyhow::Result<()> {
-        // Deserialize tokens JSON
-        let tokens: Vec<ColorToken> = serde_json::from_value(tokens.tokens.clone())?;
-        
-        // Validate each token
-        for token in tokens {
-            // Token name cannot be empty
+        for token in &tokens.registry.tokens {
             if token.name.trim().is_empty() {
                 return Err(anyhow::anyhow!("Color token name cannot be empty"));
             }
-            
-            // Validate color value format
-            Self::validate_color_value(&token.value, token.format)?;
-            
-            // If there are theme variants, validate them too
-            if let Some(themes) = &token.themes {
-                for (theme_name, theme_value) in themes {
-                    Self::validate_color_value(theme_value, token.format)
-                        .map_err(|e| {
-                            anyhow::anyhow!(
-                                "Invalid color in '{}' theme for token '{}': {}",
-                                theme_name,
-                                token.name,
-                                e
-                            )
-                        })?;
+
+            if token.token_type == TokenType::Color {
+                match &token.value {
+                    TokenValue::Color(ColorValue::Hex(value)) => {
+                        Self::validate_color_value(value, ColorFormat::Hex)?;
+                    }
+                    TokenValue::Color(ColorValue::Object { hex, .. }) => {
+                        if let Some(value) = hex {
+                            Self::validate_color_value(value, ColorFormat::Hex)?;
+                        }
+                    }
+                    _ => {}
                 }
             }
         }
@@ -223,6 +211,17 @@ impl DomainHandler for ColorsHandler {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::{ResolvedToken, TokenType, TokenValue};
+
+    fn processed_with_tokens(domain: &str, tokens: Vec<ResolvedToken>) -> ProcessedTokens {
+        ProcessedTokens::new(
+            domain,
+            TokenRegistry {
+                tokens,
+                metadata: std::collections::HashMap::new(),
+            },
+        )
+    }
 
     #[test]
     fn test_handler_name() {
@@ -273,36 +272,61 @@ mod tests {
 
     #[test]
     fn test_validation_valid_token() {
-        let mut processed = ProcessedTokens::new("colors", serde_json::json!([]));
-        
-        let token = ColorToken::new("primary", "#0066CC", ColorFormat::Hex);
-        processed.tokens = serde_json::to_value(vec![token]).unwrap();
-        
+        let processed = processed_with_tokens(
+            "colors",
+            vec![ResolvedToken {
+                path: "color.primary.value".to_string(),
+                name: "primary".to_string(),
+                token_type: TokenType::Color,
+                value: TokenValue::Color(ColorValue::Hex("#0066CC".to_string())),
+                scope: None,
+                description: None,
+            }],
+        );
         let handler = ColorsHandler;
         assert!(handler.validate(&processed).is_ok());
     }
 
     #[test]
     fn test_validation_invalid_hex_format() {
-        let mut processed = ProcessedTokens::new("colors", serde_json::json!([]));
-        
-        let token = ColorToken::new("primary", "0066CC", ColorFormat::Hex);  // Missing #
-        processed.tokens = serde_json::to_value(vec![token]).unwrap();
-        
+        let processed = processed_with_tokens(
+            "colors",
+            vec![ResolvedToken {
+                path: "color.primary.value".to_string(),
+                name: "primary".to_string(),
+                token_type: TokenType::Color,
+                value: TokenValue::Color(ColorValue::Hex("0066CC".to_string())),
+                scope: None,
+                description: None,
+            }],
+        );
         let handler = ColorsHandler;
         assert!(handler.validate(&processed).is_err());
     }
 
     #[test]
     fn test_validation_with_themes() {
-        let mut processed = ProcessedTokens::new("colors", serde_json::json!([]));
-        
-        let token = ColorToken::new("background", "#FFFFFF", ColorFormat::Hex)
-            .add_theme("light", "#FFFFFF")
-            .add_theme("dark", "#1A1A1A");
-        
-        processed.tokens = serde_json::to_value(vec![token]).unwrap();
-        
+        let processed = processed_with_tokens(
+            "colors",
+            vec![
+                ResolvedToken {
+                    path: "color.background.light".to_string(),
+                    name: "background".to_string(),
+                    token_type: TokenType::Color,
+                    value: TokenValue::Color(ColorValue::Hex("#FFFFFF".to_string())),
+                    scope: Some("light".to_string()),
+                    description: None,
+                },
+                ResolvedToken {
+                    path: "color.background.dark".to_string(),
+                    name: "background".to_string(),
+                    token_type: TokenType::Color,
+                    value: TokenValue::Color(ColorValue::Hex("#1A1A1A".to_string())),
+                    scope: Some("dark".to_string()),
+                    description: None,
+                },
+            ],
+        );
         let handler = ColorsHandler;
         assert!(handler.validate(&processed).is_ok());
     }

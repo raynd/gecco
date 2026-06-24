@@ -2,7 +2,7 @@
 
 use crate::domain::handler::{DomainHandler, ProcessedTokens};
 use crate::domain::naming::TokenNaming;
-use crate::model::TokenRegistry;
+use crate::model::{FontWeightValue, TokenRegistry, TokenType, TokenValue};
 use super::models::{TypographyToken, TypographyTokenBatch, TypographyMetadata};
 use std::collections::HashMap;
 
@@ -69,22 +69,12 @@ impl DomainHandler for TypographyHandler {
         resolved: TokenRegistry,
         _naming: &TokenNaming,
     ) -> anyhow::Result<ProcessedTokens> {
-        // Extract typography tokens
         let tokens = Self::extract_typography_tokens(&resolved);
-        
-        // Build metadata
         let metadata = TypographyMetadata::new();
-        
-        // Create batch
         let batch = TypographyTokenBatch::new()
             .add_tokens(tokens)
             .with_metadata(metadata);
-        
-        // Serialize to JSON
-        let tokens_json = serde_json::to_value(&batch.tokens)?;
-        
-        // Create ProcessedTokens
-        let mut processed = ProcessedTokens::new("typography", tokens_json);
+        let mut processed = ProcessedTokens::new("typography", resolved);
         
         // Add metadata
         if let Some(ratio) = batch.metadata.scale_ratio {
@@ -109,41 +99,57 @@ impl DomainHandler for TypographyHandler {
     }
 
     fn validate(&self, tokens: &ProcessedTokens) -> anyhow::Result<()> {
-        // Deserialize tokens JSON
-        let tokens: Vec<TypographyToken> = serde_json::from_value(tokens.tokens.clone())?;
-        
-        // Validate each token
-        for token in tokens {
-            // Font weight must be 100-900
-            if token.font_weight % 100 != 0 || token.font_weight < 100 || token.font_weight > 900 {
-                return Err(anyhow::anyhow!(
-                    "Invalid font weight for '{}': {} (must be 100-900 in steps of 100)",
-                    token.name,
-                    token.font_weight
-                ));
-            }
-            
-            // Token name cannot be empty
+        for token in &tokens.registry.tokens {
             if token.name.trim().is_empty() {
                 return Err(anyhow::anyhow!("Typography token name cannot be empty"));
             }
-            
-            // Font family cannot be empty
-            if token.font_family.trim().is_empty() {
-                return Err(anyhow::anyhow!(
-                    "Font family cannot be empty for token '{}'",
-                    token.name
-                ));
-            }
-            
-            // Line height should be reasonable (0.5 to 3.0)
-            if let Ok(lh) = token.line_height.parse::<f64>() {
-                if !(0.5..=3.0).contains(&lh) {
+
+            if token.token_type == TokenType::FontFamily {
+                let family = match &token.value {
+                    TokenValue::FontFamily(crate::model::FontFamilyValue::Single(value)) => value,
+                    TokenValue::FontFamily(crate::model::FontFamilyValue::Multiple(values)) => {
+                        if values.is_empty() {
+                            ""
+                        } else {
+                            values[0].as_str()
+                        }
+                    }
+                    _ => "",
+                };
+                if family.trim().is_empty() {
                     return Err(anyhow::anyhow!(
-                        "Line height for '{}' is unrealistic: {} (expected 0.5-3.0)",
-                        token.name,
-                        lh
+                        "Font family cannot be empty for token '{}'",
+                        token.name
                     ));
+                }
+            }
+
+            if token.token_type == TokenType::FontWeight {
+                if let TokenValue::FontWeight(FontWeightValue::Number(weight)) = token.value.clone() {
+                    if weight % 100 != 0 || weight < 100 || weight > 900 {
+                        return Err(anyhow::anyhow!(
+                            "Invalid font weight for '{}': {} (must be 100-900 in steps of 100)",
+                            token.name,
+                            weight
+                        ));
+                    }
+                }
+            }
+
+            if token.path.ends_with("line-height") {
+                let line_height = match &token.value {
+                    TokenValue::Number(value) => Some(*value),
+                    TokenValue::String(value) => value.parse::<f64>().ok(),
+                    _ => None,
+                };
+                if let Some(lh) = line_height {
+                    if !(0.5..=3.0).contains(&lh) {
+                        return Err(anyhow::anyhow!(
+                            "Line height for '{}' is unrealistic: {} (expected 0.5-3.0)",
+                            token.name,
+                            lh
+                        ));
+                    }
                 }
             }
         }
@@ -155,6 +161,17 @@ impl DomainHandler for TypographyHandler {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::{ResolvedToken, TokenType, TokenValue};
+
+    fn processed_with_tokens(domain: &str, tokens: Vec<ResolvedToken>) -> ProcessedTokens {
+        ProcessedTokens::new(
+            domain,
+            TokenRegistry {
+                tokens,
+                metadata: HashMap::new(),
+            },
+        )
+    }
 
     #[test]
     fn test_handler_name() {
@@ -201,11 +218,17 @@ mod tests {
 
     #[test]
     fn test_validation_invalid_font_weight() {
-        let mut processed = ProcessedTokens::new("typography", serde_json::json!([]));
-        
-        let token = TypographyToken::new("heading", 1, "sans-serif", 750, "1.2");
-        processed.tokens = serde_json::to_value(vec![token]).unwrap();
-        
+        let processed = processed_with_tokens(
+            "typography",
+            vec![ResolvedToken {
+                path: "type.heading.font-weight".to_string(),
+                name: "heading".to_string(),
+                token_type: TokenType::FontWeight,
+                value: TokenValue::FontWeight(FontWeightValue::Number(750)),
+                scope: None,
+                description: None,
+            }],
+        );
         let handler = TypographyHandler;
         let result = handler.validate(&processed);
         
@@ -215,11 +238,37 @@ mod tests {
 
     #[test]
     fn test_validation_valid_token() {
-        let mut processed = ProcessedTokens::new("typography", serde_json::json!([]));
-        
-        let token = TypographyToken::new("heading", 1, "sans-serif", 700, "1.2");
-        processed.tokens = serde_json::to_value(vec![token]).unwrap();
-        
+        let processed = processed_with_tokens(
+            "typography",
+            vec![
+                ResolvedToken {
+                    path: "type.heading.font-family".to_string(),
+                    name: "heading".to_string(),
+                    token_type: TokenType::FontFamily,
+                    value: TokenValue::FontFamily(crate::model::FontFamilyValue::Single(
+                        "sans-serif".to_string(),
+                    )),
+                    scope: None,
+                    description: None,
+                },
+                ResolvedToken {
+                    path: "type.heading.font-weight".to_string(),
+                    name: "heading".to_string(),
+                    token_type: TokenType::FontWeight,
+                    value: TokenValue::FontWeight(FontWeightValue::Number(700)),
+                    scope: None,
+                    description: None,
+                },
+                ResolvedToken {
+                    path: "type.heading.line-height".to_string(),
+                    name: "heading".to_string(),
+                    token_type: TokenType::Number,
+                    value: TokenValue::Number(1.2),
+                    scope: None,
+                    description: None,
+                },
+            ],
+        );
         let handler = TypographyHandler;
         let result = handler.validate(&processed);
         
@@ -228,11 +277,17 @@ mod tests {
 
     #[test]
     fn test_validation_invalid_line_height() {
-        let mut processed = ProcessedTokens::new("typography", serde_json::json!([]));
-        
-        let token = TypographyToken::new("heading", 1, "sans-serif", 700, "5.0");
-        processed.tokens = serde_json::to_value(vec![token]).unwrap();
-        
+        let processed = processed_with_tokens(
+            "typography",
+            vec![ResolvedToken {
+                path: "type.heading.line-height".to_string(),
+                name: "heading".to_string(),
+                token_type: TokenType::Number,
+                value: TokenValue::Number(5.0),
+                scope: None,
+                description: None,
+            }],
+        );
         let handler = TypographyHandler;
         let result = handler.validate(&processed);
         

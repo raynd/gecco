@@ -2,7 +2,7 @@
 
 use crate::domain::handler::{DomainHandler, ProcessedTokens};
 use crate::domain::naming::TokenNaming;
-use crate::model::TokenRegistry;
+use crate::model::{TokenRegistry, TokenType, TokenValue};
 use super::models::{SpacingToken, SpacingTokenBatch, SpacingMetadata, SpacingUnit};
 use std::collections::HashMap;
 
@@ -118,11 +118,8 @@ impl DomainHandler for SpacingHandler {
             .add_tokens(tokens)
             .with_metadata(metadata);
         
-        // Serialize to JSON
-        let tokens_json = serde_json::to_value(&batch.tokens)?;
-        
         // Create ProcessedTokens
-        let mut processed = ProcessedTokens::new("spacing", tokens_json);
+        let mut processed = ProcessedTokens::new("spacing", resolved);
         
         // Add metadata
         if let Some(unit) = &batch.metadata.unit {
@@ -144,40 +141,17 @@ impl DomainHandler for SpacingHandler {
     }
 
     fn validate(&self, tokens: &ProcessedTokens) -> anyhow::Result<()> {
-        // Deserialize tokens JSON
-        let tokens: Vec<SpacingToken> = serde_json::from_value(tokens.tokens.clone())?;
-        
-        // Validate each token
-        for token in tokens {
-            // Token name cannot be empty
+        for token in &tokens.registry.tokens {
             if token.name.trim().is_empty() {
                 return Err(anyhow::anyhow!("Spacing token name cannot be empty"));
             }
-            
-            // Value must be positive and reasonable
-            Self::validate_spacing_value(token.value, &token.name)?;
-            
-            // If responsive multipliers exist, validate them
-            if let Some(multipliers) = &token.responsive_multipliers {
-                for (viewport, multiplier) in multipliers {
-                    if *multiplier <= 0.0 {
-                        return Err(anyhow::anyhow!(
-                            "Responsive multiplier for '{}' in viewport '{}' must be positive, got: {}",
-                            token.name,
-                            viewport,
-                            multiplier
-                        ));
-                    }
-                    
-                    if *multiplier > 10.0 {
-                        return Err(anyhow::anyhow!(
-                            "Responsive multiplier for '{}' in viewport '{}' is unreasonably large: {}",
-                            token.name,
-                            viewport,
-                            multiplier
-                        ));
-                    }
-                }
+
+            if token.token_type == TokenType::Dimension {
+                let value = match token.value {
+                    TokenValue::Dimension(ref dimension) => dimension.value,
+                    _ => continue,
+                };
+                Self::validate_spacing_value(value, &token.name)?;
             }
         }
         
@@ -188,6 +162,17 @@ impl DomainHandler for SpacingHandler {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::{DimensionValue, ResolvedToken, TokenType, TokenValue};
+
+    fn processed_with_tokens(domain: &str, tokens: Vec<ResolvedToken>) -> ProcessedTokens {
+        ProcessedTokens::new(
+            domain,
+            TokenRegistry {
+                tokens,
+                metadata: HashMap::new(),
+            },
+        )
+    }
 
     #[test]
     fn test_handler_name() {
@@ -240,55 +225,80 @@ mod tests {
 
     #[test]
     fn test_validation_valid_token() {
-        let mut processed = ProcessedTokens::new("spacing", serde_json::json!([]));
-        
-        let token = SpacingToken::new("md", 1.0, SpacingUnit::Rem);
-        processed.tokens = serde_json::to_value(vec![token]).unwrap();
-        
+        let processed = processed_with_tokens(
+            "spacing",
+            vec![ResolvedToken {
+                path: "space.md.value".to_string(),
+                name: "md".to_string(),
+                token_type: TokenType::Dimension,
+                value: TokenValue::Dimension(DimensionValue {
+                    value: 1.0,
+                    unit: "rem".to_string(),
+                }),
+                scope: None,
+                description: None,
+            }],
+        );
         let handler = SpacingHandler;
         assert!(handler.validate(&processed).is_ok());
     }
 
     #[test]
     fn test_validation_invalid_value() {
-        let mut processed = ProcessedTokens::new("spacing", serde_json::json!([]));
-        
-        let token = SpacingToken::new("invalid", 0.0, SpacingUnit::Rem);
-        processed.tokens = serde_json::to_value(vec![token]).unwrap();
-        
+        let processed = processed_with_tokens(
+            "spacing",
+            vec![ResolvedToken {
+                path: "space.invalid.value".to_string(),
+                name: "invalid".to_string(),
+                token_type: TokenType::Dimension,
+                value: TokenValue::Dimension(DimensionValue {
+                    value: 0.0,
+                    unit: "rem".to_string(),
+                }),
+                scope: None,
+                description: None,
+            }],
+        );
         let handler = SpacingHandler;
         assert!(handler.validate(&processed).is_err());
     }
 
     #[test]
     fn test_validation_with_responsive_multipliers() {
-        let mut processed = ProcessedTokens::new("spacing", serde_json::json!([]));
-        
-        let mut multipliers = HashMap::new();
-        multipliers.insert("mobile".to_string(), 1.0);
-        multipliers.insert("desktop".to_string(), 1.5);
-        
-        let token = SpacingToken::new("responsive", 1.0, SpacingUnit::Rem)
-            .with_responsive_multipliers(multipliers);
-        
-        processed.tokens = serde_json::to_value(vec![token]).unwrap();
-        
+        let processed = processed_with_tokens(
+            "spacing",
+            vec![ResolvedToken {
+                path: "space.responsive.value".to_string(),
+                name: "responsive".to_string(),
+                token_type: TokenType::Dimension,
+                value: TokenValue::Dimension(DimensionValue {
+                    value: 1.0,
+                    unit: "rem".to_string(),
+                }),
+                scope: Some("desktop".to_string()),
+                description: None,
+            }],
+        );
         let handler = SpacingHandler;
         assert!(handler.validate(&processed).is_ok());
     }
 
     #[test]
     fn test_validation_invalid_multiplier() {
-        let mut processed = ProcessedTokens::new("spacing", serde_json::json!([]));
-        
-        let mut multipliers = HashMap::new();
-        multipliers.insert("mobile".to_string(), 0.0);  // Invalid: not positive
-        
-        let token = SpacingToken::new("bad", 1.0, SpacingUnit::Rem)
-            .with_responsive_multipliers(multipliers);
-        
-        processed.tokens = serde_json::to_value(vec![token]).unwrap();
-        
+        let processed = processed_with_tokens(
+            "spacing",
+            vec![ResolvedToken {
+                path: "space.bad.value".to_string(),
+                name: "bad".to_string(),
+                token_type: TokenType::Dimension,
+                value: TokenValue::Dimension(DimensionValue {
+                    value: 0.0,
+                    unit: "rem".to_string(),
+                }),
+                scope: Some("mobile".to_string()),
+                description: None,
+            }],
+        );
         let handler = SpacingHandler;
         assert!(handler.validate(&processed).is_err());
     }

@@ -40,17 +40,14 @@ pub trait DomainHandler: Send + Sync {
 
 /// Output of domain processing — can be domain-specific structure.
 ///
-/// This struct allows each domain handler to return differently structured data
-/// while maintaining a common interface. The `tokens` field uses JSON for
-/// flexibility without requiring upfront serialization.
+/// This struct carries typed token data produced by the core pipeline.
 #[derive(Debug, Clone)]
 pub struct ProcessedTokens {
     /// Domain name (e.g., "typography", "colors")
     pub domain: String,
 
-    /// Processed tokens as JSON value.
-    /// Each domain can structure this differently based on its needs.
-    pub tokens: serde_json::Value,
+    /// Typed resolved registry for downstream rendering and reporting.
+    pub registry: TokenRegistry,
 
     /// Metadata (e.g., viewports, scales, responsive multipliers)
     /// Used for code generation and output formatting
@@ -59,10 +56,10 @@ pub struct ProcessedTokens {
 
 impl ProcessedTokens {
     /// Create new ProcessedTokens.
-    pub fn new(domain: impl Into<String>, tokens: serde_json::Value) -> Self {
+    pub fn new(domain: impl Into<String>, registry: TokenRegistry) -> Self {
         Self {
             domain: domain.into(),
-            tokens,
+            registry,
             metadata: HashMap::new(),
         }
     }
@@ -141,10 +138,10 @@ mod tests {
 
         fn process(
             &self,
-            _resolved: TokenRegistry,
+            resolved: TokenRegistry,
             _naming: &TokenNaming,
         ) -> anyhow::Result<ProcessedTokens> {
-            Ok(ProcessedTokens::new("mock", serde_json::json!({})))
+            Ok(ProcessedTokens::new("mock", resolved))
         }
 
         fn validate(&self, _tokens: &ProcessedTokens) -> anyhow::Result<()> {
@@ -187,14 +184,14 @@ mod tests {
 
     #[test]
     fn test_processed_tokens_new() {
-        let tokens = ProcessedTokens::new("typography", serde_json::json!({}));
+        let tokens = ProcessedTokens::new("typography", TokenRegistry::new());
         assert_eq!(tokens.domain, "typography");
         assert!(tokens.metadata.is_empty());
     }
 
     #[test]
     fn test_processed_tokens_with_metadata() {
-        let tokens = ProcessedTokens::new("typography", serde_json::json!({}))
+        let tokens = ProcessedTokens::new("typography", TokenRegistry::new())
             .with_metadata("viewports", "mobile,tablet,desktop")
             .with_metadata("scale", "1.25");
 
