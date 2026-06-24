@@ -1,7 +1,7 @@
 # Prompt Context — Artx
 
 > **Purpose:** Quick reference for diving into the project.
-> **Status:** v0.6.17 — full install pipeline working, major refactoring planned
+> **Status:** v0.6.17 — full install pipeline working, hexagonal refactor through Phase 5.5 complete
 > **Current version:** v0.6.17
 > **Last updated:** 2026-06-24
 
@@ -11,7 +11,7 @@ A **Design Token Transformation Pipeline Engine** — a specialized compiler/tra
 
 Built in **Rust** with a **Hexagonal Architecture** (Ports & Adapters). Distributed as an npm package via GitHub Packages (`@raynd` scope, private).
 
-## Current Crate Structure (after Phase 1-2 refactor)
+## Current Crate Structure (after Phase 1-5.5 refactor)
 
 All Rust crates live under `packages/artx-cli/crates/`:
 
@@ -19,7 +19,7 @@ All Rust crates live under `packages/artx-cli/crates/`:
 core/              (artx-core) → Domain core: token model, ports, naming, resolver,
                                   domain handlers (typography, colors, spacing)
 cli/               (artx-cli)  → CLI entry point (clap), orchestrates pipeline
-parser/            (parser)    → DTCG parser (JSON + YAML → ResolvedTokenBatch)
+parser/            (parser)    → DTCG parser (JSON + YAML → TokenRegistry)
 generator/         (generator) → Token generation (typography scales)
 renderer/css/      (renderer-css)  → TokenRenderer → CSS custom properties
 renderer/scss/     (renderer-scss) → TokenRenderer → SCSS variables
@@ -27,7 +27,7 @@ renderer/js/       (renderer-js)   → TokenRenderer → ES modules
 renderer/json/     (renderer-json) → TokenRenderer → structured JSON
 ```
 
-**8 crates total. 93 tests passing.**
+**8 crates total. 95 tests passing.**
 
 **Pipeline:** Parse → Resolve aliases → Domain handler (process + validate) → Render
 
@@ -57,7 +57,7 @@ packages/artx-typography → Typography scale presets (JS packages)
 ## Development
 
 ```sh
-cargo test --all              # 93 tests
+cargo test --all              # 95 tests
 cargo build --release         # Build CLI binary
 pnpm lint                     # Biome (102 files)
 ```
