@@ -14,6 +14,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 
+use artx_core::domain::handler::ProcessedTokens;
 #[allow(deprecated)]
 use artx_core::domain::dtcg::to_legacy_batch;
 use artx_core::domain::naming::TokenNaming;
@@ -116,12 +117,12 @@ fn build_domain(
 
     let num_formats = formats.len();
 
-    // Initialize handlers and try to use new pipeline (Phase 2.3)
+    // Initialize handlers and use handler pipeline when available.
     let handler_registry = handlers::initialize_handlers();
     
     if let Some(handler) = handler_registry.get(name) {
-        // New pipeline: handler.process() -> validate -> render_processed()
-        // But for output parity, we still need TokenBatch format from the legacy path
+        // New pipeline: handler.process() -> validate -> render(ProcessedTokens)
+        // For output parity, we still derive renderer input from legacy TokenBatch.
         match handler.process(resolved.clone(), &naming) {
             Ok(processed) => {
                 // Validate the processed tokens
@@ -154,7 +155,11 @@ fn build_domain(
                     for format_str in formats {
                         let format = OutputFormat::from_str(&format_str)?;
                         let renderer = output::select_renderer(&format);
-                        let output_str = renderer.render(&batch, &naming, &context)?;
+                        let processed_tokens = ProcessedTokens::new(
+                            name,
+                            serde_json::to_value(&batch).context("Failed to serialize token batch")?,
+                        );
+                        let output_str = renderer.render(&processed_tokens, &naming, &context)?;
 
                         if options.dry_run {
                             if num_formats > 1 {
@@ -194,7 +199,7 @@ fn build_domain(
         }
     }
 
-    // Legacy pipeline: to_legacy_batch() -> render() (for domains without handlers)
+    // Legacy pipeline: to_legacy_batch() -> ProcessedTokens -> render()
     #[allow(deprecated)]
     let batch = to_legacy_batch(&resolved);
 
@@ -217,7 +222,11 @@ fn build_domain(
     for format_str in formats {
         let format = OutputFormat::from_str(&format_str)?;
         let renderer = output::select_renderer(&format);
-        let output_str = renderer.render(&batch, &naming, &context)?;
+        let processed_tokens = ProcessedTokens::new(
+            name,
+            serde_json::to_value(&batch).context("Failed to serialize token batch")?,
+        );
+        let output_str = renderer.render(&processed_tokens, &naming, &context)?;
 
         if options.dry_run {
             if num_formats > 1 {

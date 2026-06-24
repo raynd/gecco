@@ -43,31 +43,19 @@ pub struct CssRenderer;
 impl TokenRenderer for CssRenderer {
     fn render(
         &self,
-        batch: &TokenBatch,
+        tokens: &ProcessedTokens,
         naming: &TokenNaming,
         context: &RenderContext,
     ) -> Result<String> {
+        let batch: TokenBatch = serde_json::from_value(tokens.tokens.clone())?;
         Ok(render_css(
-            batch,
+            &batch,
             naming,
             &context.subject,
             &context.prefix,
             &context.viewports,
             &context.breakpoints,
         ))
-    }
-
-    fn render_processed(
-        &self,
-        tokens: &ProcessedTokens,
-        naming: &TokenNaming,
-        context: &RenderContext,
-    ) -> Result<String> {
-        // For now, render_processed falls back to the legacy path by converting
-        // ProcessedTokens back to TokenBatch. This ensures output parity with v0.5.0.
-        // Phase 2.3 will update the pipeline to avoid this conversion.
-        let batch: TokenBatch = serde_json::from_value(tokens.tokens.clone())?;
-        self.render(&batch, naming, context)
     }
 
     fn extension(&self) -> &str {

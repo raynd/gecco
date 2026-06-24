@@ -246,11 +246,13 @@ Alternatively, keep resolver as a separate module but have it operate on `&mut T
 
 ---
 
-## Phase 4: Inbound Port & Adapter Pattern
+## Phase 4: Inbound Port & Adapter Pattern — ✅ DONE
 
 > **Goal:** Define a `TokenSource` trait (inbound port) in core. Parser and generator implement this trait as adapters.
 >
 > **Risk:** LOW — additive, wraps existing functions.
+>
+> **Status:** ✅ COMPLETE. `TokenSource` trait in `core/src/ports/source.rs`. `DtcgAdapter` (parser) and `ScaleGeneratorAdapter` (generator) both implement it. CLI uses `parse_file_with_source(&dyn TokenSource, path)`. 95 tests pass.
 
 ### 4.1 Inbound Port Trait
 
@@ -330,11 +332,13 @@ But this can also stay as `crates/parser/` for simplicity. The trait implementat
 
 ---
 
-## Phase 5: Clean Outbound Adapters
+## Phase 5: Clean Outbound Adapters — ✅ DONE
 
 > **Goal:** Simplify `TokenRenderer` trait to a single render method that works with the new `TokenRegistry`/`ProcessedTokens`. Group renderer folders.
 >
 > **Risk:** MEDIUM — changes the renderer contract.
+>
+> **Status:** ✅ COMPLETE. `TokenRenderer` now has a single `render(&ProcessedTokens, ...)` method. CSS/SCSS/JS/JSON renderers migrated and CLI build path updated to pass `ProcessedTokens` in both handler and legacy branches. Output parity and full CLI test suite pass.
 
 ### 5.1 Simplified TokenRenderer Trait
 
@@ -723,7 +727,7 @@ Rename       Merge         Agnostic      Inbound       Clean         Remove     
 folders      domains       model         port          outbound      legacy       schema        (future)
              into core                   trait         adapters      bridge       input
 
-  ✅ DONE      ✅ DONE     ✅ DONE      LOW risk      MEDIUM risk   HIGH risk    LOW risk      LOW risk
+  ✅ DONE      ✅ DONE     ✅ DONE      ✅ DONE       MEDIUM risk   HIGH risk    LOW risk      LOW risk
 ```
 
-> **Phases 1–3 complete.** Next up: Phase 4 (Inbound Port — `TokenSource` trait).
+> **Phases 1–5 complete.** Next up: Phase 6 (remove legacy bridge: `to_legacy_batch` + legacy models).

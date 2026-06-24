@@ -26,7 +26,7 @@ mod phase_2_output_tests {
     #[test]
     fn test_phase_2_2_4_pipeline_complete() {
         // Phase 2.2-2.4: ✅ COMPLETE
-        // - render_processed() method added to TokenRenderer trait
+        // - render() now accepts ProcessedTokens directly
         // - All 4 renderers updated (CSS, SCSS, JS, JSON)
         // - Build command integrated with handler pipeline
         // - Convert command uses direct DTCG serialization
@@ -136,7 +136,7 @@ mod phase_2_output_tests {
         //
         // Success criteria (all met):
         // ✅ Phase 2.1: to_legacy_batch() deprecated
-        // ✅ Phase 2.2: render_processed() trait method
+        // ✅ Phase 2.2: renderer consumes ProcessedTokens
         // ✅ Phase 2.3: Handler pipeline in build command
         // ✅ Phase 2.4: Direct DTCG serialization
         // ✅ Phase 2.5: Output parity tests

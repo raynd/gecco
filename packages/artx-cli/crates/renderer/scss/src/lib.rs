@@ -25,21 +25,12 @@ pub struct ScssRenderer;
 impl TokenRenderer for ScssRenderer {
     fn render(
         &self,
-        batch: &TokenBatch,
+        tokens: &ProcessedTokens,
         _naming: &TokenNaming,
         context: &RenderContext,
     ) -> Result<String> {
-        Ok(render_scss(batch, &context.prefix, &context.subject))
-    }
-
-    fn render_processed(
-        &self,
-        tokens: &ProcessedTokens,
-        naming: &TokenNaming,
-        context: &RenderContext,
-    ) -> Result<String> {
         let batch: TokenBatch = serde_json::from_value(tokens.tokens.clone())?;
-        self.render(&batch, naming, context)
+        Ok(render_scss(&batch, &context.prefix, &context.subject))
     }
 
     fn extension(&self) -> &str {
