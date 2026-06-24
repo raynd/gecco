@@ -1,9 +1,9 @@
 //! Colors domain handler — implements DomainHandler for color tokens.
 
-use artx_core::domain::handler::{DomainHandler, ProcessedTokens};
-use artx_core::domain::dtcg::ResolvedTokenBatch;
-use artx_core::domain::naming::TokenNaming;
-use crate::models::{ColorToken, ColorTokenBatch, ColorMetadata, ColorFormat};
+use crate::domain::handler::{DomainHandler, ProcessedTokens};
+use crate::domain::dtcg::ResolvedTokenBatch;
+use crate::domain::naming::TokenNaming;
+use super::models::{ColorToken, ColorTokenBatch, ColorMetadata, ColorFormat};
 
 /// Colors domain handler.
 ///

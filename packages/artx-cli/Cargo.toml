@@ -9,7 +9,4 @@ members = [
     "crates/renderer/scss",
     "crates/renderer/js",
     "crates/renderer/json",
-    "crates/domain/typography",
-    "crates/domain/colors",
-    "crates/domain/spacing",
 ]
