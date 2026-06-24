@@ -1,9 +1,9 @@
 # Prompt Context — Artx
 
 > **Purpose:** Quick reference for diving into the project.
-> **Status:** v0.6.13 — install pipeline working ✅
-> **Current version:** v0.6.13
-> **Last updated:** 2026-06-23
+> **Status:** v0.6.15 — full install pipeline working ✅
+> **Current version:** v0.6.15
+> **Last updated:** 2026-06-24
 
 ## Project Overview
 
@@ -44,7 +44,8 @@ TypeScript:
 
 **Key design decisions (v0.6.6+):**
 - `bin/artx.js` is a JS wrapper that spawns `bin/artx-bin` (downloaded by postinstall)
-- Postinstall authenticates to GitHub using token from `.npmrc`
+- Postinstall uses GitHub API to download binary (private repo compatible)
+- Token discovery: npm_config env → process.cwd() walk → __dirname walk → ~/.npmrc
 - Scaffold copies parent `.npmrc` (with auth) into generated projects
 - Generated projects include `pnpm-workspace.yaml` with `allowBuilds: {"@raynd/artx-cli": true}`
 - CLI version in templates is injected dynamically from package.json
@@ -85,9 +86,9 @@ cargo build --release # Build CLI binary
 - All token types implement `Serialize/Deserialize`
 - Direct DTCG serialization via `serde_json`
 
-**Install Pipeline** (v0.6.13):
+**Install Pipeline** (v0.6.15):
 - `artx-create` scaffold: copies `.npmrc` from cwd, generates `pnpm-workspace.yaml`
-- `artx-cli` postinstall: finds token in `.npmrc`, downloads platform binary with auth
+- `artx-cli` postinstall: finds token, fetches release via GitHub API, downloads asset
 - Binary stored as `bin/artx-bin`, invoked via `bin/artx.js` wrapper
 
 ## Important Files
@@ -95,39 +96,13 @@ cargo build --release # Build CLI binary
 - `package.json` — version, pnpm engines, scripts
 - `.github/workflows/release.yml` — Single release workflow (build + publish)
 - `packages/artx-cli/bin/artx.js` — JS wrapper for binary
-- `packages/artx-cli/scripts/postinstall.js` — Binary download with auth
+- `packages/artx-cli/scripts/postinstall.js` — Binary download with GitHub API auth
 - `packages/artx-create/src/scaffold.ts` — Project scaffolding (copies .npmrc, creates workspace yaml)
 - `packages/artx-create/src/templates.ts` — Inline + file-based templates
 - `templates/default/package.json.hbs` — Uses `{{cliVersion}}` placeholder
 - `artx-core/src/domain/handler.rs` — DomainHandler trait
 
-## Known Issue: Binary Download 404 (to fix next session)
-
-**Symptom:** `pnpm build` → "❌ artx binary not found" after install.  
-**Root cause:** Postinstall gets HTTP 404 downloading from GitHub Releases.  
-The `findGithubToken()` in `scripts/postinstall.js` searches `.npmrc` files by walking up from `__dirname` (deep inside `node_modules/.pnpm/@raynd+artx-cli@.../scripts/`), but never reaches the project root `.npmrc` where the token lives.
-
-**Reproduction:**
-```sh
-cd /tmp && mkdir test && cd test
-echo '@raynd:registry=https://npm.pkg.github.com' > .npmrc
-echo '//npm.pkg.github.com/:_authToken=<PAT>' >> .npmrc
-pnpm dlx @raynd/artx-create@0.6.13
-cd my-design-system-test && pnpm install && pnpm build  # fails
-node node_modules/@raynd/artx-cli/scripts/postinstall.js  # shows 404
-```
-
-**Fix needed in `packages/artx-cli/scripts/postinstall.js`:**
-1. The token search walks up from `__dirname` (scripts/) but pnpm's virtual store path (`node_modules/.pnpm/...`) is 8+ levels deep — the 10-iteration limit doesn't reach project root
-2. Better approach: also search from `process.cwd()` (the project root where `.npmrc` lives)
-3. Or read `process.env.npm_config_//npm.pkg.github.com/:_authToken` which pnpm injects during install
-
-**Quick test after fix:**
-```sh
-cd artx-playground/my-design-system-test
-node node_modules/@raynd/artx-cli/scripts/postinstall.js
-# Should print "✓ Installed artx to ..."
-```
+## Common Commands
 
 ```sh
 cargo test --all              # Full test suite
