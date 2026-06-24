@@ -20,6 +20,14 @@ pub fn resolve_batch(batch: TokenRegistry) -> Result<TokenRegistry> {
     resolver.resolve()
 }
 
+/// Resolve aliases/references in-place without cloning.
+pub fn resolve_aliases_in_place(batch: &mut TokenRegistry) -> Result<()> {
+    let input = std::mem::take(batch);
+    let resolved = resolve_batch(input)?;
+    *batch = resolved;
+    Ok(())
+}
+
 struct Resolver {
     tokens: Vec<ResolvedToken>,
     token_map: HashMap<String, usize>,  // path → index

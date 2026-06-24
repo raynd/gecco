@@ -8,7 +8,7 @@ pub mod registry;
 pub mod resolved;
 pub mod token;
 
-pub use registry::TokenRegistry;
+pub use registry::{ResolvedTokenBatch, TokenRegistry};
 pub use resolved::ResolvedToken;
 pub use token::{
     BorderValue, ColorValue, CubicBezierValue, DimensionValue, DurationValue, FontFamilyValue,
