@@ -40,6 +40,12 @@ impl TokenSource for DtcgAdapter {
 ///
 /// Auto-detects format from file extension (.json, .yaml, .yml).
 pub fn parse_file(path: &Path) -> Result<TokenRegistry> {
+    let adapter = DtcgAdapter;
+    parse_file_with_source(&adapter, path)
+}
+
+/// Parse a token file using a specific source adapter.
+pub fn parse_file_with_source(source: &dyn TokenSource, path: &Path) -> Result<TokenRegistry> {
     let content = std::fs::read_to_string(path)
         .with_context(|| format!("Failed to read token file: {}", path.display()))?;
 
@@ -49,9 +55,8 @@ pub fn parse_file(path: &Path) -> Result<TokenRegistry> {
         .unwrap_or("")
         .to_lowercase();
 
-    let adapter = DtcgAdapter;
     match extension.as_str() {
-        "json" | "yaml" | "yml" => adapter.parse(&content),
+        "json" | "yaml" | "yml" => source.parse(&content),
         _ => Err(anyhow::anyhow!(
             "Unsupported file extension: {}. Use .json or .yaml",
             extension

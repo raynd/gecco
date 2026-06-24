@@ -59,3 +59,35 @@ impl TokenSource for ScaleGeneratorAdapter {
         vec![]
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    use artx_core::model::DimensionValue;
+    use artx_core::ports::source::TokenSource;
+
+    #[test]
+    fn test_scale_adapter_metadata() {
+        let adapter = ScaleGeneratorAdapter {
+            config: ScaleConfig {
+                ratio: 1.25,
+                base: DimensionValue {
+                    value: 1.0,
+                    unit: "rem".to_string(),
+                },
+                steps: HashMap::new(),
+                font_family: None,
+                font_weights: None,
+                line_heights: None,
+                viewports: None,
+                responsive: None,
+                breakpoints: None,
+                step_responsive: None,
+            },
+        };
+        assert_eq!(adapter.name(), "scale-generator");
+        assert!(adapter.supported_formats().is_empty());
+    }
+}

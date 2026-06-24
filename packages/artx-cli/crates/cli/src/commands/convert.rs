@@ -14,7 +14,7 @@ use std::fs;
 use std::path::Path;
 
 use artx_core::model::TokenRegistry;
-use parser::parse_file;
+use parser::{parse_file_with_source, DtcgAdapter};
 
 /// Convert command options.
 pub struct ConvertOptions {
@@ -45,7 +45,8 @@ pub fn execute(options: ConvertOptions) -> Result<()> {
     let input_path = Path::new(&options.input);
 
     // Parse input file
-    let mut resolved_batch = parse_file(input_path)
+    let source = DtcgAdapter;
+    let mut resolved_batch = parse_file_with_source(&source, input_path)
         .context("Failed to parse input file")?;
 
     // Resolve all references

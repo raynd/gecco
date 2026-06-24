@@ -20,7 +20,7 @@ use artx_core::domain::naming::TokenNaming;
 use artx_core::model::{DimensionValue, FontFamilyValue, TokenRegistry, TokenType, TokenValue};
 use artx_core::ports::renderer::RenderContext;
 use generator::{ScaleConfig, ScaleGenerator, TypographyGenerator};
-use parser::parse_file;
+use parser::{parse_file_with_source, DtcgAdapter};
 
 use crate::config::{Config, DomainConfig, GenerateConfig, SourceType};
 use crate::handlers;
@@ -87,7 +87,8 @@ fn build_domain(
         run_generation(gen_config, &domain.source.config)?;
     }
 
-    let mut resolved = parse_file(&domain.source.config)
+    let source = DtcgAdapter;
+    let mut resolved = parse_file_with_source(&source, &domain.source.config)
         .with_context(|| format!("Failed to parse: {}", domain.source.config.display()))?;
     resolved
         .resolve_aliases()
@@ -370,7 +371,8 @@ fn load_breakpoints(domain: &DomainConfig) -> Result<std::collections::HashMap<S
         return Ok(std::collections::HashMap::new());
     };
 
-    let mut resolved = parse_file(path)
+    let source = DtcgAdapter;
+    let mut resolved = parse_file_with_source(&source, path)
         .with_context(|| format!("Failed to parse breakpoints: {}", path.display()))?;
     resolved
         .resolve_aliases()

@@ -8,7 +8,7 @@
 //! ```
 
 use anyhow::{bail, Context, Result};
-use parser::parse_file;
+use parser::{parse_file_with_source, DtcgAdapter};
 
 use crate::config::{Config, DomainConfig};
 
@@ -88,7 +88,8 @@ fn validate_domain(name: &str, domain: &DomainConfig) -> Result<()> {
     }
 
     if domain.source.config.exists() {
-        let mut parsed = parse_file(&domain.source.config)
+        let source = DtcgAdapter;
+        let mut parsed = parse_file_with_source(&source, &domain.source.config)
             .with_context(|| format!("Failed to parse {}", domain.source.config.display()))?;
         parsed
             .resolve_aliases()
@@ -96,7 +97,8 @@ fn validate_domain(name: &str, domain: &DomainConfig) -> Result<()> {
     }
 
     if let Some(ref breakpoints) = domain.source.breakpoints {
-        let mut parsed = parse_file(breakpoints)
+        let source = DtcgAdapter;
+        let mut parsed = parse_file_with_source(&source, breakpoints)
             .with_context(|| format!("Failed to parse {}", breakpoints.display()))?;
         parsed
             .resolve_aliases()
