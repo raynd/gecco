@@ -64,16 +64,16 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "artx-core",
- "artx-domain-colors",
- "artx-domain-spacing",
- "artx-domain-typography",
- "artx-generate",
- "artx-parser",
- "artx-render-css",
- "artx-render-js",
- "artx-render-json",
- "artx-render-scss",
  "clap",
+ "domain-colors",
+ "domain-spacing",
+ "domain-typography",
+ "generator",
+ "parser",
+ "renderer-css",
+ "renderer-js",
+ "renderer-json",
+ "renderer-scss",
  "serde",
  "serde_json",
  "serde_yaml",
@@ -87,95 +87,6 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror",
-]
-
-[[package]]
-name = "artx-domain-colors"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "artx-core",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "artx-domain-spacing"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "artx-core",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "artx-domain-typography"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "artx-core",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "artx-generate"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "artx-core",
- "thiserror",
-]
-
-[[package]]
-name = "artx-parser"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "artx-core",
- "serde_json",
- "serde_yaml",
- "thiserror",
-]
-
-[[package]]
-name = "artx-render-css"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "artx-core",
- "serde_json",
-]
-
-[[package]]
-name = "artx-render-js"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "artx-core",
- "serde_json",
-]
-
-[[package]]
-name = "artx-render-json"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "artx-core",
- "serde_json",
-]
-
-[[package]]
-name = "artx-render-scss"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "artx-core",
- "serde_json",
 ]
 
 [[package]]
@@ -225,10 +136,52 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1d07550c9036bf2ae0c684c4297d503f838287c83c53686d05370d0e139ae570"
 
 [[package]]
+name = "domain-colors"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "artx-core",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "domain-spacing"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "artx-core",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "domain-typography"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "artx-core",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
+
+[[package]]
+name = "generator"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "artx-core",
+ "thiserror",
+]
 
 [[package]]
 name = "hashbrown"
@@ -277,6 +230,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
+name = "parser"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "artx-core",
+ "serde_json",
+ "serde_yaml",
+ "thiserror",
+]
+
+[[package]]
 name = "proc-macro2"
 version = "1.0.106"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -292,6 +256,42 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "41f2619966050689382d2b44f664f4bc593e129785a36d6ee376ddf37259b924"
 dependencies = [
  "proc-macro2",
+]
+
+[[package]]
+name = "renderer-css"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "artx-core",
+ "serde_json",
+]
+
+[[package]]
+name = "renderer-js"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "artx-core",
+ "serde_json",
+]
+
+[[package]]
+name = "renderer-json"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "artx-core",
+ "serde_json",
+]
+
+[[package]]
+name = "renderer-scss"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "artx-core",
+ "serde_json",
 ]
 
 [[package]]

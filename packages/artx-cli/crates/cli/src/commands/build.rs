@@ -21,8 +21,8 @@ use artx_core::domain::dtcg::{
 use artx_core::domain::naming::TokenNaming;
 use artx_core::domain::resolver::resolve_batch;
 use artx_core::ports::renderer::RenderContext;
-use artx_generate::{ScaleConfig, ScaleGenerator, TypographyGenerator};
-use artx_parser::parse_file;
+use generator::{ScaleConfig, ScaleGenerator, TypographyGenerator};
+use parser::parse_file;
 
 use crate::config::{Config, DomainConfig, GenerateConfig, SourceType};
 use crate::handlers;

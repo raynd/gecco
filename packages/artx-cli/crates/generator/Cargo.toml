@@ -1,10 +1,10 @@
 [package]
-name = "artx-generate"
+name = "generator"
 version = "0.1.0"
 edition = "2021"
 description = "Token generator for Artx — produces DTCG tokens from scale presets"
 
 [dependencies]
-artx-core = { path = "../artx-core" }
+artx-core = { path = "../core" }
 anyhow = "1"
 thiserror = "2"

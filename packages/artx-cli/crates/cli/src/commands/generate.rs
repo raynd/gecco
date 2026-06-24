@@ -12,7 +12,7 @@ use anyhow::{Context, Result};
 use std::fs;
 
 use artx_core::domain::dtcg::{DimensionValue, ResolvedTokenBatch, TokenType, TokenValue};
-use artx_generate::{ScaleConfig, ScaleGenerator, TypographyGenerator};
+use generator::{ScaleConfig, ScaleGenerator, TypographyGenerator};
 
 /// Generate command options.
 pub struct GenerateOptions {

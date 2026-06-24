@@ -13,7 +13,7 @@ use anyhow::{Context, Result};
 use std::fs;
 use std::path::Path;
 
-use artx_parser::parse_file;
+use parser::parse_file;
 use artx_core::domain::resolver::resolve_batch;
 
 /// Convert command options.

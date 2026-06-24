@@ -1,10 +1,10 @@
 [package]
-name = "artx-render-js"
+name = "renderer-js"
 version = "0.1.0"
 edition = "2021"
 description = "JS renderer adapter — produces ES module exports from computed tokens"
 
 [dependencies]
-artx-core = { path = "../artx-core" }
+artx-core = { path = "../../core" }
 anyhow = "1"
 serde_json = "1"

@@ -1,10 +1,10 @@
 [package]
-name = "artx-parser"
+name = "parser"
 version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-artx-core = { path = "../artx-core" }
+artx-core = { path = "../core" }
 anyhow = "1.0"
 thiserror = "2.0"
 serde_json = "1.0"

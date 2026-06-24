@@ -1,10 +1,10 @@
 [package]
-name = "artx-render-json"
+name = "renderer-json"
 version = "0.1.0"
 edition = "2021"
 description = "JSON renderer adapter — produces JSON output from computed tokens"
 
 [dependencies]
-artx-core = { path = "../artx-core" }
+artx-core = { path = "../../core" }
 anyhow = "1"
 serde_json = "1"

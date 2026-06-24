@@ -1,11 +1,11 @@
 [package]
-name = "artx-domain-spacing"
+name = "domain-spacing"
 version = "0.1.0"
 edition = "2021"
 description = "Spacing domain handler for Artx — layout tokens and responsive spacing"
 
 [dependencies]
-artx-core = { path = "../artx-core" }
+artx-core = { path = "../../core" }
 anyhow = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

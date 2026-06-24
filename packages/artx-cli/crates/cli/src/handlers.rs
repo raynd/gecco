@@ -4,9 +4,9 @@
 //! and provides utilities for handler lookup and processing.
 
 use artx_core::domain::handler::DomainRegistry;
-use artx_domain_typography::TypographyHandler;
-use artx_domain_colors::ColorsHandler;
-use artx_domain_spacing::SpacingHandler;
+use domain_typography::TypographyHandler;
+use domain_colors::ColorsHandler;
+use domain_spacing::SpacingHandler;
 
 /// Create and initialize the domain handler registry with all handlers.
 pub fn initialize_handlers() -> DomainRegistry {

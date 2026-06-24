@@ -14,10 +14,10 @@
 use anyhow::{bail, Result};
 
 use artx_core::ports::renderer::TokenRenderer;
-use artx_render_css::CssRenderer;
-use artx_render_js::JsRenderer;
-use artx_render_json::JsonRenderer;
-use artx_render_scss::ScssRenderer;
+use renderer_css::CssRenderer;
+use renderer_js::JsRenderer;
+use renderer_json::JsonRenderer;
+use renderer_scss::ScssRenderer;
 
 /// Supported output formats.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

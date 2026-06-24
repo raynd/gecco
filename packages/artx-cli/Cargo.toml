@@ -1,12 +1,15 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/artx-core",
-    "crates/artx-parser",
-    "crates/artx-generate",
-    "crates/artx-render-css",
-    "crates/artx-render-scss",
-    "crates/artx-render-js",
-    "crates/artx-render-json",
-    "crates/artx-cli", "crates/artx-domain-typography", "crates/artx-domain-colors", "crates/artx-domain-spacing",
+    "crates/core",
+    "crates/cli",
+    "crates/parser",
+    "crates/generator",
+    "crates/renderer/css",
+    "crates/renderer/scss",
+    "crates/renderer/js",
+    "crates/renderer/json",
+    "crates/domain/typography",
+    "crates/domain/colors",
+    "crates/domain/spacing",
 ]

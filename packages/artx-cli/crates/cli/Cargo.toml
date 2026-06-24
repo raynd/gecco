@@ -1,0 +1,26 @@
+[package]
+name = "artx-cli"
+version = "0.1.0"
+edition = "2021"
+description = "Artx — Design system CLI for token generation"
+
+[[bin]]
+name = "artx"
+path = "src/main.rs"
+
+[dependencies]
+artx-core = { path = "../core" }
+domain-typography = { path = "../domain/typography" }
+domain-colors = { path = "../domain/colors" }
+domain-spacing = { path = "../domain/spacing" }
+renderer-css = { path = "../renderer/css" }
+renderer-scss = { path = "../renderer/scss" }
+renderer-js = { path = "../renderer/js" }
+renderer-json = { path = "../renderer/json" }
+parser = { path = "../parser" }
+generator = { path = "../generator" }
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+anyhow = "1"

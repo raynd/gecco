@@ -9,7 +9,7 @@
 //! # Example
 //!
 //! ```ignore
-//! use artx_generate::{generate, ScaleConfig};
+//! use generator::{generate, ScaleConfig};
 //! use artx_core::domain::dtcg::DimensionValue;
 //!
 //! let config = ScaleConfig {

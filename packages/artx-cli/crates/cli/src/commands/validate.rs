@@ -9,7 +9,7 @@
 
 use anyhow::{bail, Context, Result};
 use artx_core::domain::resolver::resolve_batch;
-use artx_parser::parse_file;
+use parser::parse_file;
 
 use crate::config::{Config, DomainConfig};
 

@@ -1,113 +1,65 @@
 # Prompt Context — Artx
 
 > **Purpose:** Quick reference for diving into the project.
-> **Status:** v0.6.15 — full install pipeline working ✅
-> **Current version:** v0.6.15
+> **Status:** v0.6.17 — full install pipeline working, major refactoring planned
+> **Current version:** v0.6.17
 > **Last updated:** 2026-06-24
 
-## Project Overview
+## What is Artx?
 
-**Artx** is a Design System CLI for generating design tokens. It parses DTCG-compliant JSON token files and renders them to CSS, SCSS, JavaScript, and other formats.
+A **Design Token Transformation Pipeline Engine** — a specialized compiler/transpiler for design tokens. Parses DTCG-compliant token files (YAML/JSON), resolves references, applies domain-specific processing, and renders to CSS, SCSS, JS, JSON (and more in the future).
 
-- **Workspace:** 11 Rust crates + TypeScript packages (artx-create, artx-website)
-- **Language:** Rust (CLI), TypeScript (tooling)
-- **License:** MIT
-- **Registry:** GitHub Packages (private, `@raynd` scope)
+Built in **Rust** with a **Hexagonal Architecture** (Ports & Adapters). Distributed as an npm package via GitHub Packages (`@raynd` scope, private).
 
-## Architecture (v0.6.0)
+## Current Crate Structure (pre-refactor)
+
+All Rust crates live under `packages/artx-cli/crates/`:
 
 ```
-Crates:
-├── artx-core          (domain handlers, token models, ports)
-├── artx-parser        (DTCG JSON parsing)
-├── artx-generate      (token value computation)
-├── artx-render-{css,scss,js,json}  (output formatters)
-├── artx-domain-{typography,colors,spacing}  (domain-specific handlers)
-└── artx-cli           (CLI entry point, build commands)
-
-TypeScript:
-├── artx-create        (scaffolding tool)
-└── artx-website       (documentation)
+artx-core            → Domain core: token model, ports, naming, resolver
+artx-parser          → DTCG parser (JSON + YAML → ResolvedTokenBatch)
+artx-generate        → Token generation (typography scales)
+artx-domain-typography → DomainHandler for typography tokens
+artx-domain-colors   → DomainHandler for color tokens
+artx-domain-spacing  → DomainHandler for spacing tokens
+artx-render-css      → TokenRenderer → CSS custom properties
+artx-render-scss     → TokenRenderer → SCSS variables
+artx-render-js       → TokenRenderer → ES modules
+artx-render-json     → TokenRenderer → structured JSON
+artx-cli             → CLI entry point (clap), orchestrates pipeline
 ```
 
-**Pipeline:** Parse → Resolve → Process (handlers) → Validate → Render
+**Pipeline:** Parse → Resolve aliases → Domain handler (process + validate) → Render
 
-## Release & Publishing
+## Key Traits (in artx-core)
 
-| Component | Published to | Trigger |
-|-----------|-------------|---------|
-| `@raynd/artx-cli` | GitHub Packages | `v*` tag push |
-| `@raynd/artx-create` | GitHub Packages | `v*` tag push |
-| Binaries (Linux x64/arm64, macOS arm64, Windows x64) | GitHub Releases | `v*` tag push |
+- `DomainHandler` — `process(ResolvedTokenBatch, &TokenNaming) → ProcessedTokens` + `validate()`
+- `TokenRenderer` — `render(&TokenBatch, ...) → String` + `render_processed(&ProcessedTokens, ...)`
+- `DomainRegistry` — handler lookup by domain name
 
-**Single workflow:** `.github/workflows/release.yml` handles builds, release, and npm publish.
+## TypeScript Packages
 
-**Key design decisions (v0.6.6+):**
-- `bin/artx.js` is a JS wrapper that spawns `bin/artx-bin` (downloaded by postinstall)
-- Postinstall uses GitHub API to download binary (private repo compatible)
-- Token discovery: npm_config env → process.cwd() walk → __dirname walk → ~/.npmrc
-- Scaffold copies parent `.npmrc` (with auth) into generated projects
-- Generated projects include `pnpm-workspace.yaml` with `allowBuilds: {"@raynd/artx-cli": true}`
-- CLI version in templates is injected dynamically from package.json
+```
+packages/artx-create  → `pnpm dlx @raynd/artx-create` scaffolding tool
+packages/artx-website → Astro documentation site
+packages/artx-typography → Typography scale presets (JS packages)
+```
 
-## Quick Start (End Users)
+## Release & Install Pipeline (v0.6.15+)
+
+- Single workflow: `.github/workflows/release.yml` (build binaries → GitHub Release → npm publish)
+- `bin/artx.js` JS wrapper spawns `bin/artx-bin` (postinstall downloads from GitHub API)
+- Scaffold copies `.npmrc` auth, generates `pnpm-workspace.yaml` with `allowBuilds`
+- Targets: linux-x64, linux-arm64, darwin-arm64 (macos-14), windows-x64
+
+## Development
 
 ```sh
-# Requires .npmrc with GitHub Packages auth:
-# @raynd:registry=https://npm.pkg.github.com
-# //npm.pkg.github.com/:_authToken=<PAT>
-
-pnpm dlx @raynd/artx-create    # Scaffold new project
-cd <project-name>
-pnpm install                    # Installs CLI + downloads binary
-pnpm build                      # Generates design tokens
+cargo test --all              # 93 tests
+cargo build --release         # Build CLI binary
+pnpm lint                     # Biome (102 files)
 ```
 
-## Quick Start (Development)
+## Refactoring
 
-```sh
-node: >=24.0.0
-pnpm: >=10.29.0
-
-pnpm install          # Install deps
-pnpm test:cli         # Run all tests (82 passing)
-pnpm lint             # Biome check (102 files)
-cargo build --release # Build CLI binary
-```
-
-## Key Implementation Details
-
-**Domain Handlers** (`artx-domain-*`):
-- Each domain (Typography, Colors, Spacing) has its own crate
-- Implement `DomainHandler` trait: `process()` and `validate()`
-- Handler registry in `artx-core/src/domain/registry.rs`
-
-**Serialization** (v0.6.0):
-- All token types implement `Serialize/Deserialize`
-- Direct DTCG serialization via `serde_json`
-
-**Install Pipeline** (v0.6.15):
-- `artx-create` scaffold: copies `.npmrc` from cwd, generates `pnpm-workspace.yaml`
-- `artx-cli` postinstall: finds token, fetches release via GitHub API, downloads asset
-- Binary stored as `bin/artx-bin`, invoked via `bin/artx.js` wrapper
-
-## Important Files
-
-- `package.json` — version, pnpm engines, scripts
-- `.github/workflows/release.yml` — Single release workflow (build + publish)
-- `packages/artx-cli/bin/artx.js` — JS wrapper for binary
-- `packages/artx-cli/scripts/postinstall.js` — Binary download with GitHub API auth
-- `packages/artx-create/src/scaffold.ts` — Project scaffolding (copies .npmrc, creates workspace yaml)
-- `packages/artx-create/src/templates.ts` — Inline + file-based templates
-- `templates/default/package.json.hbs` — Uses `{{cliVersion}}` placeholder
-- `artx-core/src/domain/handler.rs` — DomainHandler trait
-
-## Common Commands
-
-```sh
-cargo test --all              # Full test suite
-cargo clippy --all            # Linting
-cargo build --release -p artx-cli  # Build CLI only
-pnpm lint                     # Biome check
-pnpm format                   # Format with Biome
-```
+See `.prompt/refactoring-plan.md` for the comprehensive architecture refactoring plan.
