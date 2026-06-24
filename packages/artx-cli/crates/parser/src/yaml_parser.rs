@@ -1,15 +1,15 @@
 //! YAML parser for DTCG token files.
 
 use anyhow::{Context, Result};
-use artx_core::domain::dtcg::{DimensionValue, ResolvedToken, ResolvedTokenBatch, TokenType, TokenValue};
+use artx_core::model::{DimensionValue, ResolvedToken, TokenRegistry, TokenType, TokenValue};
 use serde_yaml::Value;
 
 /// Parse a YAML string into a token batch.
-pub fn parse(content: &str) -> Result<ResolvedTokenBatch> {
+pub fn parse(content: &str) -> Result<TokenRegistry> {
     let yaml: Value = serde_yaml::from_str(content)
         .context("Failed to parse YAML — invalid syntax or encoding")?;
 
-    let mut batch = ResolvedTokenBatch::new();
+    let mut batch = TokenRegistry::new();
     let mut tokens = Vec::new();
 
     // Flatten the token hierarchy

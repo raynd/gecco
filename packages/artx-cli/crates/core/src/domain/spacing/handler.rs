@@ -1,8 +1,8 @@
 //! Spacing domain handler — implements DomainHandler for spacing tokens.
 
 use crate::domain::handler::{DomainHandler, ProcessedTokens};
-use crate::domain::dtcg::ResolvedTokenBatch;
 use crate::domain::naming::TokenNaming;
+use crate::model::TokenRegistry;
 use super::models::{SpacingToken, SpacingTokenBatch, SpacingMetadata, SpacingUnit};
 use std::collections::HashMap;
 
@@ -20,7 +20,7 @@ impl SpacingHandler {
     /// Note: Placeholder implementation, used only in tests.
     #[allow(dead_code)]
     fn extract_spacing_tokens(
-        _resolved: &ResolvedTokenBatch,
+        _resolved: &TokenRegistry,
     ) -> Vec<SpacingToken> {
         // This is a placeholder — in real implementation, would:
         // 1. Filter resolved.tokens by dimension type
@@ -86,7 +86,7 @@ impl DomainHandler for SpacingHandler {
 
     fn process(
         &self,
-        resolved: ResolvedTokenBatch,
+        resolved: TokenRegistry,
         _naming: &TokenNaming,
     ) -> anyhow::Result<ProcessedTokens> {
         // Extract spacing tokens

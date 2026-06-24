@@ -5,7 +5,7 @@
 //! zero breaking changes to the CLI interface.
 
 use std::collections::HashMap;
-use crate::domain::dtcg::ResolvedTokenBatch;
+use crate::model::TokenRegistry;
 use crate::domain::naming::TokenNaming;
 
 /// Domain handler contract — all domains must implement this trait.
@@ -25,7 +25,7 @@ pub trait DomainHandler: Send + Sync {
     /// 3. Return ProcessedTokens with domain-specific structure
     fn process(
         &self,
-        resolved: ResolvedTokenBatch,
+        resolved: TokenRegistry,
         naming: &TokenNaming,
     ) -> anyhow::Result<ProcessedTokens>;
 
@@ -141,7 +141,7 @@ mod tests {
 
         fn process(
             &self,
-            _resolved: ResolvedTokenBatch,
+            _resolved: TokenRegistry,
             _naming: &TokenNaming,
         ) -> anyhow::Result<ProcessedTokens> {
             Ok(ProcessedTokens::new("mock", serde_json::json!({})))

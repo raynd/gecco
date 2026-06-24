@@ -1,10 +1,10 @@
 //! DTCG token file parser — JSON and YAML support.
 //!
 //! Parses both W3C DTCG 2025.10 JSON and human-friendly YAML formats into
-//! the canonical domain model (artx-core::domain::dtcg).
+//! the canonical model registry (artx-core::model).
 
 use anyhow::{Context, Result};
-use artx_core::domain::dtcg::ResolvedTokenBatch;
+use artx_core::model::TokenRegistry;
 use std::path::Path;
 
 pub mod errors;
@@ -14,7 +14,7 @@ pub mod yaml_parser;
 /// Parse a token file (JSON or YAML) by extension.
 ///
 /// Auto-detects format from file extension (.json, .yaml, .yml).
-pub fn parse_file(path: &Path) -> Result<ResolvedTokenBatch> {
+pub fn parse_file(path: &Path) -> Result<TokenRegistry> {
     let content = std::fs::read_to_string(path)
         .with_context(|| format!("Failed to read token file: {}", path.display()))?;
 
@@ -35,7 +35,7 @@ pub fn parse_file(path: &Path) -> Result<ResolvedTokenBatch> {
 }
 
 /// Parse a token string (JSON or YAML) by format name.
-pub fn parse_string(content: &str, format: &str) -> Result<ResolvedTokenBatch> {
+pub fn parse_string(content: &str, format: &str) -> Result<TokenRegistry> {
     match format.to_lowercase().as_str() {
         "json" => json_parser::parse(content),
         "yaml" | "yml" => yaml_parser::parse(content),

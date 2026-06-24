@@ -25,4 +25,5 @@
 //! 4. **Adapter agnostic**: Domain doesn't know about YAML, CSS, or any format
 
 pub mod domain;
+pub mod model;
 pub mod ports;

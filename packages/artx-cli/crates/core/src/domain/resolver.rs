@@ -6,9 +6,7 @@
 //! 3. Detects and errors on circular references
 //! 4. Populates token scopes from artx extensions
 
-use super::dtcg::{
-    ResolvedToken, ResolvedTokenBatch, TokenValue,
-};
+use crate::model::{ResolvedToken, TokenRegistry, TokenValue};
 use anyhow::{bail, Result};
 use std::collections::{HashMap, HashSet};
 
@@ -17,7 +15,7 @@ use std::collections::{HashMap, HashSet};
 /// This is a two-pass resolver:
 /// - Pass 1: Build reference graph, detect cycles
 /// - Pass 2: Resolve all aliases and populate final values
-pub fn resolve_batch(batch: ResolvedTokenBatch) -> Result<ResolvedTokenBatch> {
+pub fn resolve_batch(batch: TokenRegistry) -> Result<TokenRegistry> {
     let resolver = Resolver::new(batch);
     resolver.resolve()
 }
@@ -31,7 +29,7 @@ struct Resolver {
 }
 
 impl Resolver {
-    fn new(batch: ResolvedTokenBatch) -> Self {
+    fn new(batch: TokenRegistry) -> Self {
         let mut token_map = HashMap::new();
         for (idx, token) in batch.tokens.iter().enumerate() {
             token_map.insert(token.path.clone(), idx);
@@ -46,14 +44,14 @@ impl Resolver {
         }
     }
 
-    fn resolve(mut self) -> Result<ResolvedTokenBatch> {
+    fn resolve(mut self) -> Result<TokenRegistry> {
         // Resolve all tokens in order
         for i in 0..self.tokens.len() {
             let path = self.tokens[i].path.clone();
             self.resolve_token(&path)?;
         }
 
-        Ok(ResolvedTokenBatch {
+        Ok(TokenRegistry {
             tokens: self.tokens,
             metadata: self.metadata,
         })
@@ -125,7 +123,7 @@ fn extract_reference(s: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::dtcg::TokenType;
+    use crate::model::TokenType;
 
     fn make_token(path: &str, value: &str) -> ResolvedToken {
         ResolvedToken {
@@ -145,7 +143,7 @@ mod tests {
             make_token("colors.secondary", "green"),
         ];
 
-        let batch = ResolvedTokenBatch {
+        let batch = TokenRegistry {
             tokens,
             metadata: HashMap::new(),
         };
@@ -163,7 +161,7 @@ mod tests {
             make_token("colors.brand", "{colors.primary}"),
         ];
 
-        let batch = ResolvedTokenBatch {
+        let batch = TokenRegistry {
             tokens,
             metadata: HashMap::new(),
         };
@@ -194,7 +192,7 @@ mod tests {
             make_token("colors.secondary", "{colors.primary}"),
         ];
 
-        let batch = ResolvedTokenBatch {
+        let batch = TokenRegistry {
             tokens,
             metadata: HashMap::new(),
         };
@@ -208,7 +206,7 @@ mod tests {
     fn test_missing_reference() {
         let tokens = vec![make_token("colors.primary", "{colors.missing}")];
 
-        let batch = ResolvedTokenBatch {
+        let batch = TokenRegistry {
             tokens,
             metadata: HashMap::new(),
         };

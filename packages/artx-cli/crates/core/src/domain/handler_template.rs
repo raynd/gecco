@@ -23,7 +23,7 @@
 //! ```
 
 use super::handler::{DomainHandler, ProcessedTokens};
-use crate::domain::dtcg::ResolvedTokenBatch;
+use crate::model::TokenRegistry;
 use crate::domain::naming::TokenNaming;
 
 /// Example Domain Handler Template
@@ -39,11 +39,11 @@ impl DomainHandler for ExampleDomainHandler {
 
     fn process(
         &self,
-        _resolved: ResolvedTokenBatch,
+        _resolved: TokenRegistry,
         _naming: &TokenNaming,
     ) -> anyhow::Result<ProcessedTokens> {
         // Steps to implement:
-        // 1. Extract tokens from ResolvedTokenBatch that belong to this domain
+        // 1. Extract tokens from TokenRegistry that belong to this domain
         // 2. Filter by domain type or naming pattern
         // 3. Apply domain-specific transformations/computations
         // 4. Build ProcessedTokens with structured output

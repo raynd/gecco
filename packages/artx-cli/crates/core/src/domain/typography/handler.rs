@@ -1,8 +1,8 @@
 //! Typography domain handler — implements DomainHandler for typography tokens.
 
 use crate::domain::handler::{DomainHandler, ProcessedTokens};
-use crate::domain::dtcg::ResolvedTokenBatch;
 use crate::domain::naming::TokenNaming;
+use crate::model::TokenRegistry;
 use super::models::{TypographyToken, TypographyTokenBatch, TypographyMetadata};
 use std::collections::HashMap;
 
@@ -20,7 +20,7 @@ impl TypographyHandler {
     /// Note: Placeholder implementation, used only in tests.
     #[allow(dead_code)]
     fn extract_typography_tokens(
-        _resolved: &ResolvedTokenBatch,
+        _resolved: &TokenRegistry,
     ) -> Vec<TypographyToken> {
         // This is a placeholder — in real implementation, would:
         // 1. Filter resolved.tokens by domain type
@@ -66,7 +66,7 @@ impl DomainHandler for TypographyHandler {
 
     fn process(
         &self,
-        resolved: ResolvedTokenBatch,
+        resolved: TokenRegistry,
         _naming: &TokenNaming,
     ) -> anyhow::Result<ProcessedTokens> {
         // Extract typography tokens

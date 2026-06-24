@@ -10,7 +10,7 @@
 //!
 //! ```ignore
 //! use generator::{generate, ScaleConfig};
-//! use artx_core::domain::dtcg::DimensionValue;
+//! use artx_core::model::DimensionValue;
 //!
 //! let config = ScaleConfig {
 //!     ratio: 1.250,
@@ -32,10 +32,10 @@ pub use scale::{ScaleGenerator, ScaleConfig};
 pub use typography::TypographyGenerator;
 
 use anyhow::Result;
-use artx_core::domain::dtcg::ResolvedTokenBatch;
+use artx_core::model::TokenRegistry;
 
 /// Generates a token batch from a scale configuration.
-pub fn generate(config: ScaleConfig) -> Result<ResolvedTokenBatch> {
+pub fn generate(config: ScaleConfig) -> Result<TokenRegistry> {
     let generator = ScaleGenerator::new(config);
     generator.generate()
 }

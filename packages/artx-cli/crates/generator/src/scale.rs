@@ -4,8 +4,8 @@
 //! `fontSize = base × ratio^step × responsive_multiplier`
 
 use anyhow::Result;
-use artx_core::domain::dtcg::{
-    DimensionValue, FontFamilyValue, FontWeightValue, ResolvedToken, ResolvedTokenBatch, TokenType,
+use artx_core::model::{
+    DimensionValue, FontFamilyValue, FontWeightValue, ResolvedToken, TokenRegistry, TokenType,
     TokenValue,
 };
 use std::collections::HashMap;
@@ -58,7 +58,7 @@ impl ScaleGenerator {
     }
 
     /// Generate typography tokens from the scale configuration.
-    pub fn generate(&self) -> Result<ResolvedTokenBatch> {
+    pub fn generate(&self) -> Result<TokenRegistry> {
         let mut tokens = Vec::new();
         let viewports = self.config.viewports.clone().unwrap_or_default();
         let responsive = self.config.responsive.clone().unwrap_or_default();
@@ -124,7 +124,7 @@ impl ScaleGenerator {
             }
         }
 
-        Ok(ResolvedTokenBatch {
+        Ok(TokenRegistry {
             tokens,
             metadata: HashMap::new(),
         })

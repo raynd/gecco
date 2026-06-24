@@ -207,6 +207,9 @@ pub struct ResolvedTokenBatch {
     pub metadata: HashMap<String, String>,
 }
 
+/// Central agnostic token collection (Phase 3 naming).
+pub type TokenRegistry = ResolvedTokenBatch;
+
 impl ResolvedTokenBatch {
     /// Create a new empty batch.
     pub fn new() -> Self {
@@ -224,6 +227,26 @@ impl ResolvedTokenBatch {
     /// Get tokens by path prefix.
     pub fn tokens_by_prefix(&self, prefix: &str) -> Vec<&ResolvedToken> {
         self.tokens.iter().filter(|t| t.path.starts_with(prefix)).collect()
+    }
+
+    /// Add a resolved token to the registry.
+    pub fn add(&mut self, token: ResolvedToken) {
+        self.tokens.push(token);
+    }
+
+    /// Read-only token slice.
+    pub fn tokens(&self) -> &[ResolvedToken] {
+        &self.tokens
+    }
+
+    /// New API alias (Phase 3 naming).
+    pub fn by_type(&self, token_type: TokenType) -> Vec<&ResolvedToken> {
+        self.tokens_by_type(token_type)
+    }
+
+    /// New API alias (Phase 3 naming).
+    pub fn by_prefix(&self, prefix: &str) -> Vec<&ResolvedToken> {
+        self.tokens_by_prefix(prefix)
     }
 }
 

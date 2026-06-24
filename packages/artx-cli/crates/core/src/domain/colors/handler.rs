@@ -1,8 +1,8 @@
 //! Colors domain handler — implements DomainHandler for color tokens.
 
 use crate::domain::handler::{DomainHandler, ProcessedTokens};
-use crate::domain::dtcg::ResolvedTokenBatch;
 use crate::domain::naming::TokenNaming;
+use crate::model::TokenRegistry;
 use super::models::{ColorToken, ColorTokenBatch, ColorMetadata, ColorFormat};
 
 /// Colors domain handler.
@@ -19,7 +19,7 @@ impl ColorsHandler {
     /// Note: Placeholder implementation, used only in tests.
     #[allow(dead_code)]
     fn extract_color_tokens(
-        _resolved: &ResolvedTokenBatch,
+        _resolved: &TokenRegistry,
     ) -> Vec<ColorToken> {
         // This is a placeholder — in real implementation, would:
         // 1. Filter resolved.tokens by color type
@@ -127,7 +127,7 @@ impl DomainHandler for ColorsHandler {
 
     fn process(
         &self,
-        resolved: ResolvedTokenBatch,
+        resolved: TokenRegistry,
         _naming: &TokenNaming,
     ) -> anyhow::Result<ProcessedTokens> {
         // Extract color tokens

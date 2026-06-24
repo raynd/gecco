@@ -3,7 +3,7 @@
 //! High-level API for generating typography tokens with sensible defaults.
 
 use anyhow::Result;
-use artx_core::domain::dtcg::{DimensionValue, ResolvedTokenBatch};
+use artx_core::model::{DimensionValue, TokenRegistry};
 use std::collections::HashMap;
 
 use crate::scale::{ScaleConfig, ScaleGenerator};
@@ -25,7 +25,7 @@ impl TypographyGenerator {
         base_size: DimensionValue,
         viewports: Vec<String>,
         responsive_multipliers: HashMap<String, f64>,
-    ) -> Result<ResolvedTokenBatch> {
+    ) -> Result<TokenRegistry> {
         let ratio = Self::preset_ratio(preset)?;
 
         // Default typography steps

@@ -1,15 +1,15 @@
 //! JSON parser for DTCG token files.
 
 use anyhow::{Context, Result};
-use artx_core::domain::dtcg::{DimensionValue, ResolvedToken, ResolvedTokenBatch, TokenType, TokenValue};
+use artx_core::model::{DimensionValue, ResolvedToken, TokenRegistry, TokenType, TokenValue};
 use serde_json::Value;
 
 /// Parse a JSON string into a token batch.
-pub fn parse(content: &str) -> Result<ResolvedTokenBatch> {
+pub fn parse(content: &str) -> Result<TokenRegistry> {
     let json: Value = serde_json::from_str(content)
         .context("Failed to parse JSON — invalid syntax or encoding")?;
 
-    let mut batch = ResolvedTokenBatch::new();
+    let mut batch = TokenRegistry::new();
     let mut tokens = Vec::new();
 
     // Flatten the token hierarchy and resolve values
