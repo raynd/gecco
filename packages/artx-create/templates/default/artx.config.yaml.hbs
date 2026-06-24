@@ -1,0 +1,60 @@
+# Artx Configuration
+# See: https://github.com/raynd/artx
+
+settings:
+  prefix: "{{tokenPrefix}}"
+
+domains:
+  typography:
+    source:
+      type: file
+      config: ./tokens/typography.tokens.yaml
+      scales: ./tokens/scales.yaml
+      breakpoints: ./tokens/breakpoints.yaml
+    output:
+      directory: ./build/typography
+      filename: tokens
+      formats: [css, scss, js, json]
+    naming:
+{{#if tokenPrefix}}
+      static: "{prefix}-type-{name}-{property}-{viewport}"
+      working: "{prefix}-type-{name}-{property}"
+{{else}}
+      static: "type-{name}-{property}-{viewport}"
+      working: "type-{name}-{property}"
+{{/if}}
+    subject: type
+  colors:
+    source:
+      type: file
+      config: ./tokens/colors.yaml
+    output:
+      directory: ./build/colors
+      filename: tokens
+      formats: [css, scss, js, json]
+    naming:
+{{#if tokenPrefix}}
+      static: "{prefix}-color-{name}-{property}"
+      working: "{prefix}-color-{name}-{property}"
+{{else}}
+      static: "color-{name}-{property}"
+      working: "color-{name}-{property}"
+{{/if}}
+    subject: color
+  spacing:
+    source:
+      type: file
+      config: ./tokens/spacing.yaml
+    output:
+      directory: ./build/spacing
+      filename: tokens
+      formats: [css, scss, js, json]
+    naming:
+{{#if tokenPrefix}}
+      static: "{prefix}-space-{name}-{property}"
+      working: "{prefix}-space-{name}-{property}"
+{{else}}
+      static: "space-{name}-{property}"
+      working: "space-{name}-{property}"
+{{/if}}
+    subject: space
