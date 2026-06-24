@@ -6,6 +6,7 @@
 #[cfg(test)]
 mod integration_tests {
     use artx_core::domain::handler::{DomainHandler, DomainRegistry, ProcessedTokens};
+    use artx_core::model::TokenRegistry;
 
     /// Mock handler for testing.
     struct MockTypographyHandler;
@@ -17,7 +18,7 @@ mod integration_tests {
 
         fn process(
             &self,
-            _resolved: artx_core::domain::dtcg::ResolvedTokenBatch,
+            _resolved: TokenRegistry,
             _naming: &artx_core::domain::naming::TokenNaming,
         ) -> anyhow::Result<ProcessedTokens> {
             Ok(ProcessedTokens::new("typography", serde_json::json!({"tokens": []})))
@@ -37,7 +38,7 @@ mod integration_tests {
 
         fn process(
             &self,
-            _resolved: artx_core::domain::dtcg::ResolvedTokenBatch,
+            _resolved: TokenRegistry,
             _naming: &artx_core::domain::naming::TokenNaming,
         ) -> anyhow::Result<ProcessedTokens> {
             Ok(ProcessedTokens::new("colors", serde_json::json!({"colors": []})))
@@ -57,7 +58,7 @@ mod integration_tests {
 
         fn process(
             &self,
-            _resolved: artx_core::domain::dtcg::ResolvedTokenBatch,
+            _resolved: TokenRegistry,
             _naming: &artx_core::domain::naming::TokenNaming,
         ) -> anyhow::Result<ProcessedTokens> {
             Ok(ProcessedTokens::new("spacing", serde_json::json!({"spacing": []})))

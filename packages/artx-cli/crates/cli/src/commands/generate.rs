@@ -11,7 +11,7 @@
 use anyhow::{Context, Result};
 use std::fs;
 
-use artx_core::domain::dtcg::{DimensionValue, ResolvedTokenBatch, TokenType, TokenValue};
+use artx_core::model::{DimensionValue, TokenRegistry, TokenType, TokenValue};
 use generator::{ScaleConfig, ScaleGenerator, TypographyGenerator};
 
 /// Generate command options.
@@ -107,17 +107,17 @@ fn generate_typography(options: &GenerateOptions) -> Result<()> {
     Ok(())
 }
 
-fn serialize_json(batch: &ResolvedTokenBatch) -> Result<String> {
+fn serialize_json(batch: &TokenRegistry) -> Result<String> {
     let value = build_nested_value(batch)?;
     serde_json::to_string_pretty(&value).context("Failed to serialize generated JSON")
 }
 
-fn serialize_yaml(batch: &ResolvedTokenBatch) -> Result<String> {
+fn serialize_yaml(batch: &TokenRegistry) -> Result<String> {
     let value = build_nested_value(batch)?;
     serde_yaml::to_string(&value).context("Failed to serialize generated YAML")
 }
 
-fn build_nested_value(batch: &ResolvedTokenBatch) -> Result<serde_json::Value> {
+fn build_nested_value(batch: &TokenRegistry) -> Result<serde_json::Value> {
     let mut root = serde_json::Map::new();
     for token in &batch.tokens {
         insert_token(&mut root, &token.path, &token.token_type, &token.value)?;

@@ -8,7 +8,6 @@
 //! ```
 
 use anyhow::{bail, Context, Result};
-use artx_core::domain::resolver::resolve_batch;
 use parser::parse_file;
 
 use crate::config::{Config, DomainConfig};
@@ -89,15 +88,19 @@ fn validate_domain(name: &str, domain: &DomainConfig) -> Result<()> {
     }
 
     if domain.source.config.exists() {
-        let parsed = parse_file(&domain.source.config)
+        let mut parsed = parse_file(&domain.source.config)
             .with_context(|| format!("Failed to parse {}", domain.source.config.display()))?;
-        resolve_batch(parsed).context("Failed to resolve token references")?;
+        parsed
+            .resolve_aliases()
+            .context("Failed to resolve token references")?;
     }
 
     if let Some(ref breakpoints) = domain.source.breakpoints {
-        let parsed = parse_file(breakpoints)
+        let mut parsed = parse_file(breakpoints)
             .with_context(|| format!("Failed to parse {}", breakpoints.display()))?;
-        resolve_batch(parsed).context("Failed to resolve breakpoint references")?;
+        parsed
+            .resolve_aliases()
+            .context("Failed to resolve breakpoint references")?;
     }
 
     if let Some(ref scales) = domain.source.scales {

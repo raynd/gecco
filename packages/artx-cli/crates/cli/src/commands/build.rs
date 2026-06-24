@@ -15,11 +15,9 @@ use std::path::Path;
 use anyhow::{Context, Result};
 
 #[allow(deprecated)]
-use artx_core::domain::dtcg::{
-    to_legacy_batch, DimensionValue, FontFamilyValue, ResolvedTokenBatch, TokenValue,
-};
+use artx_core::domain::dtcg::to_legacy_batch;
 use artx_core::domain::naming::TokenNaming;
-use artx_core::domain::resolver::resolve_batch;
+use artx_core::model::{DimensionValue, FontFamilyValue, TokenRegistry, TokenType, TokenValue};
 use artx_core::ports::renderer::RenderContext;
 use generator::{ScaleConfig, ScaleGenerator, TypographyGenerator};
 use parser::parse_file;
@@ -89,9 +87,11 @@ fn build_domain(
         run_generation(gen_config, &domain.source.config)?;
     }
 
-    let parsed = parse_file(&domain.source.config)
+    let mut resolved = parse_file(&domain.source.config)
         .with_context(|| format!("Failed to parse: {}", domain.source.config.display()))?;
-    let resolved = resolve_batch(parsed).context("Failed to resolve token references")?;
+    resolved
+        .resolve_aliases()
+        .context("Failed to resolve token references")?;
 
     let naming = TokenNaming::new(
         domain.naming.static_pattern.as_deref(),
@@ -284,7 +284,7 @@ fn run_generation(gen_config: &GenerateConfig, output_path: &Path) -> Result<()>
     Ok(())
 }
 
-fn serialize_generated_batch(batch: &ResolvedTokenBatch) -> Result<String> {
+fn serialize_generated_batch(batch: &TokenRegistry) -> Result<String> {
     let mut root = serde_yaml::Mapping::new();
 
     for token in &batch.tokens {
@@ -297,7 +297,7 @@ fn serialize_generated_batch(batch: &ResolvedTokenBatch) -> Result<String> {
 fn insert_generated_token(
     root: &mut serde_yaml::Mapping,
     path: &str,
-    token_type: &artx_core::domain::dtcg::TokenType,
+    token_type: &TokenType,
     value: &TokenValue,
 ) -> Result<()> {
     let parts: Vec<&str> = path.split('.').collect();
@@ -321,8 +321,8 @@ fn insert_generated_token(
     token_map.insert(
         serde_yaml::Value::String("$type".to_string()),
         serde_yaml::Value::String(match token_type {
-            artx_core::domain::dtcg::TokenType::Dimension => "dimension".to_string(),
-            artx_core::domain::dtcg::TokenType::Number => "number".to_string(),
+            TokenType::Dimension => "dimension".to_string(),
+            TokenType::Number => "number".to_string(),
             _ => "string".to_string(),
         }),
     );
@@ -370,9 +370,11 @@ fn load_breakpoints(domain: &DomainConfig) -> Result<std::collections::HashMap<S
         return Ok(std::collections::HashMap::new());
     };
 
-    let parsed = parse_file(path)
+    let mut resolved = parse_file(path)
         .with_context(|| format!("Failed to parse breakpoints: {}", path.display()))?;
-    let resolved = resolve_batch(parsed).context("Failed to resolve breakpoint tokens")?;
+    resolved
+        .resolve_aliases()
+        .context("Failed to resolve breakpoint tokens")?;
 
     Ok(resolved
         .tokens

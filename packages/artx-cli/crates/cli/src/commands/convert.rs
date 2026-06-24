@@ -13,8 +13,8 @@ use anyhow::{Context, Result};
 use std::fs;
 use std::path::Path;
 
+use artx_core::model::TokenRegistry;
 use parser::parse_file;
-use artx_core::domain::resolver::resolve_batch;
 
 /// Convert command options.
 pub struct ConvertOptions {
@@ -45,11 +45,12 @@ pub fn execute(options: ConvertOptions) -> Result<()> {
     let input_path = Path::new(&options.input);
 
     // Parse input file
-    let resolved_batch = parse_file(input_path)
+    let mut resolved_batch = parse_file(input_path)
         .context("Failed to parse input file")?;
 
     // Resolve all references
-    let resolved_batch = resolve_batch(resolved_batch)
+    resolved_batch
+        .resolve_aliases()
         .context("Failed to resolve references")?;
 
     // Determine output format
@@ -107,19 +108,19 @@ fn infer_format(path: &str) -> Result<String> {
     }
 }
 
-/// Serialize ResolvedTokenBatch to JSON.
-fn serialize_json(batch: &artx_core::domain::dtcg::ResolvedTokenBatch) -> Result<String> {
+/// Serialize TokenRegistry to JSON.
+fn serialize_json(batch: &TokenRegistry) -> Result<String> {
     // Phase 2.4: Direct DTCG serialization (now complete!)
-    // ResolvedTokenBatch now implements Serialize, so we can serialize it directly
+    // TokenRegistry implements Serialize, so we can serialize it directly
     // without the legacy bridge.
     serde_json::to_string_pretty(batch)
         .context("Failed to serialize to JSON")
 }
 
-/// Serialize ResolvedTokenBatch to YAML.
-fn serialize_yaml(batch: &artx_core::domain::dtcg::ResolvedTokenBatch) -> Result<String> {
+/// Serialize TokenRegistry to YAML.
+fn serialize_yaml(batch: &TokenRegistry) -> Result<String> {
     // Phase 2.4: Direct DTCG serialization (now complete!)
-    // ResolvedTokenBatch now implements Serialize, so we can serialize it directly
+    // TokenRegistry implements Serialize, so we can serialize it directly
     // without the legacy bridge.
     serde_yaml::to_string(batch)
         .context("Failed to serialize to YAML")

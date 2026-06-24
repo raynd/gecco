@@ -197,9 +197,9 @@ pub struct ResolvedToken {
     pub description: Option<String>,
 }
 
-/// Batch of resolved tokens ready for rendering.
+/// Central agnostic token collection — resolved and ready for processing/rendering.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ResolvedTokenBatch {
+pub struct TokenRegistry {
     /// Flattened list of resolved tokens
     pub tokens: Vec<ResolvedToken>,
 
@@ -207,10 +207,10 @@ pub struct ResolvedTokenBatch {
     pub metadata: HashMap<String, String>,
 }
 
-/// Central agnostic token collection (Phase 3 naming).
-pub type TokenRegistry = ResolvedTokenBatch;
+/// Backward-compatible alias kept during Phase 3 migration.
+pub type ResolvedTokenBatch = TokenRegistry;
 
-impl ResolvedTokenBatch {
+impl TokenRegistry {
     /// Create a new empty batch.
     pub fn new() -> Self {
         Self {
@@ -248,9 +248,16 @@ impl ResolvedTokenBatch {
     pub fn by_prefix(&self, prefix: &str) -> Vec<&ResolvedToken> {
         self.tokens_by_prefix(prefix)
     }
+
+    /// Resolve aliases/references in-place.
+    pub fn resolve_aliases(&mut self) -> anyhow::Result<()> {
+        let resolved = crate::domain::resolver::resolve_batch(self.clone())?;
+        *self = resolved;
+        Ok(())
+    }
 }
 
-impl Default for ResolvedTokenBatch {
+impl Default for TokenRegistry {
     fn default() -> Self {
         Self::new()
     }
@@ -266,7 +273,7 @@ impl Default for ResolvedTokenBatch {
 /// This function is part of the legacy rendering bridge and will be removed in v0.7.0.
 /// Use domain handlers and direct renderer implementation with ProcessedTokens instead.
 #[deprecated(since = "0.6.0", note = "Use domain handlers with ProcessedTokens directly")]
-pub fn to_legacy_batch(resolved: &ResolvedTokenBatch) -> crate::domain::models::TokenBatch {
+pub fn to_legacy_batch(resolved: &TokenRegistry) -> crate::domain::models::TokenBatch {
     use crate::domain::models::{Token, TokenBatch, TokenScope};
 
     let tokens: Vec<Token> = resolved
