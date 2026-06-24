@@ -109,7 +109,7 @@ async function downloadBinary() {
   const binaryName = getBinaryName();
   const isWindows = os.platform() === 'win32';
   const extension = isWindows ? '.zip' : '.tar.gz';
-  const url = `https://github.com/${GITHUB_REPO}/releases/download/v${PACKAGE_VERSION}/${binaryName}${extension}`;
+  const assetName = `${binaryName}${extension}`;
 
   const binDir = path.join(__dirname, '..', 'bin');
   const targetPath = path.join(binDir, isWindows ? 'artx-bin.exe' : 'artx-bin');
@@ -119,21 +119,67 @@ async function downloadBinary() {
     fs.mkdirSync(binDir, { recursive: true });
   }
 
-  console.log(`Downloading artx binary from ${url}...`);
-
   const token = findGithubToken();
-  const headers = {
-    'User-Agent': 'artx-cli',
-    Accept: 'application/octet-stream',
-  };
-  if (token) {
-    headers.Authorization = `token ${token}`;
-  }
+
+  // For private repos, use the GitHub API to find and download the asset
+  const releaseUrl = `https://api.github.com/repos/${GITHUB_REPO}/releases/tags/v${PACKAGE_VERSION}`;
+  console.log(`Fetching release info for v${PACKAGE_VERSION}...`);
+
+  const assetUrl = await new Promise((resolve, reject) => {
+    const headers = {
+      'User-Agent': 'artx-cli',
+      Accept: 'application/vnd.github+json',
+    };
+    if (token) headers.Authorization = `token ${token}`;
+
+    https
+      .get(releaseUrl, { headers }, (response) => {
+        if (response.statusCode !== 200) {
+          reject(
+            new Error(
+              `Failed to fetch release info (HTTP ${response.statusCode})\n\nURL: ${releaseUrl}\n\n❌ This usually means:\n  • No auth token found (private repo requires authentication)\n  • The release v${PACKAGE_VERSION} doesn't exist\n\nToken found: ${!!token}\n\n✅ Solutions:\n  1. Ensure .npmrc has: //npm.pkg.github.com/:_authToken=<YOUR_PAT>\n  2. Or set GITHUB_TOKEN environment variable\n  3. BUILD FROM SOURCE (requires Rust):\n     cd node_modules/@raynd/artx-cli && cargo build --release\n     mv target/release/artx bin/artx-bin\n`,
+            ),
+          );
+          return;
+        }
+
+        let body = '';
+        response.on('data', (chunk) => {
+          body += chunk;
+        });
+        response.on('end', () => {
+          try {
+            const release = JSON.parse(body);
+            const asset = release.assets.find((a) => a.name === assetName);
+            if (!asset) {
+              reject(
+                new Error(
+                  `Asset "${assetName}" not found in release v${PACKAGE_VERSION}.\nAvailable: ${release.assets.map((a) => a.name).join(', ')}`,
+                ),
+              );
+              return;
+            }
+            resolve(asset.url);
+          } catch (e) {
+            reject(new Error(`Failed to parse release info: ${e.message}`));
+          }
+        });
+      })
+      .on('error', reject);
+  });
+
+  console.log(`Downloading ${assetName}...`);
 
   return new Promise((resolve, reject) => {
+    const headers = {
+      'User-Agent': 'artx-cli',
+      Accept: 'application/octet-stream',
+    };
+    if (token) headers.Authorization = `token ${token}`;
+
     https
-      .get(url, { headers }, (response) => {
-        // Follow redirects
+      .get(assetUrl, { headers }, (response) => {
+        // Follow redirects (GitHub API redirects to S3 signed URL)
         if (response.statusCode === 302 || response.statusCode === 301) {
           https
             .get(
@@ -153,7 +199,7 @@ async function downloadBinary() {
       if (response.statusCode !== 200) {
         reject(
           new Error(
-            `Failed to download artx binary (HTTP ${response.statusCode})\n\nURL: ${url}\n\n❌ This usually means:\n  • The release v${PACKAGE_VERSION} doesn't have pre-built binaries attached\n  • You're offline or GitHub is unreachable\n  • The binary hasn't been published yet\n\n✅ Solutions:\n  1. BUILD FROM SOURCE (requires Rust):\n     curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh\n     cd node_modules/@raynd/artx-cli\n     cargo build --release\n     mv target/release/artx bin/ (or artx.exe on Windows)\n\n  2. USE AN EARLIER VERSION:\n     npm install @raynd/artx-cli@0.1.x\n\n  3. WAIT: Binaries may be published soon. Check:\n     https://github.com/raynd/artx/releases/v${PACKAGE_VERSION}\n`,
+            `Failed to download binary (HTTP ${response.statusCode})\n\n✅ Solutions:\n  1. BUILD FROM SOURCE (requires Rust):\n     cd node_modules/@raynd/artx-cli && cargo build --release\n     mv target/release/artx bin/artx-bin\n  2. Check: https://github.com/${GITHUB_REPO}/releases/v${PACKAGE_VERSION}\n`,
           ),
         );
         return;
