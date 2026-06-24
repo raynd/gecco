@@ -4,22 +4,10 @@ use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result, anyhow, bail};
 
-use super::{DimensionValue, MathOp, TokenRegistry, TokenValue, ValueExpression};
-
-#[derive(Debug, Clone, PartialEq)]
-enum LexToken {
-    Number(f64),
-    Dimension(f64, String),
-    Reference(String),
-    Ident(String),
-    Plus,
-    Minus,
-    Star,
-    Slash,
-    LParen,
-    RParen,
-    Comma,
-}
+use super::{
+    DimensionValue, MathOp, TokenRegistry, TokenValue, ValueExpression,
+    parse_value_expression,
+};
 
 /// Evaluate a parsed expression node into a concrete token value.
 pub fn evaluate_expression(expr: &ValueExpression, registry: &TokenRegistry) -> Result<TokenValue> {
@@ -69,7 +57,7 @@ fn evaluate_token_by_path(
     visiting.insert(path.to_string());
 
     let token = &registry.tokens[idx];
-    let evaluated = evaluate_token_value(&token.value, registry, index, memo, visiting)
+    let evaluated = evaluate_token_value(token, registry, index, memo, visiting)
         .with_context(|| format!("Failed to evaluate expression for token '{}'", token.path))?;
 
     visiting.remove(path);
@@ -78,18 +66,18 @@ fn evaluate_token_by_path(
 }
 
 fn evaluate_token_value(
-    value: &TokenValue,
+    token: &super::ResolvedToken,
     registry: &TokenRegistry,
     index: &HashMap<String, usize>,
     memo: &mut HashMap<String, TokenValue>,
     visiting: &mut HashSet<String>,
 ) -> Result<TokenValue> {
-    match value {
+    match &token.value {
         TokenValue::String(raw) if looks_like_expression(raw) => {
             let expr = parse_value_expression(raw)?;
             evaluate_expr_with_index(&expr, registry, index, memo, visiting)
         }
-        _ => Ok(value.clone()),
+        _ => Ok(token.value.clone()),
     }
 }
 
@@ -97,8 +85,6 @@ fn looks_like_expression(input: &str) -> bool {
     input.contains('{')
         || input.contains('(')
         || input.contains(')')
-        || input.starts_with("calc(")
-        || input.starts_with("clamp(")
         || input.contains('+')
         || input.contains('-')
         || input.contains('*')
@@ -129,9 +115,7 @@ fn evaluate_expr_with_index(
 ) -> Result<TokenValue> {
     match expr {
         ValueExpression::Literal(value) => Ok(value.clone()),
-        ValueExpression::Reference(path) => {
-            evaluate_token_by_path(path, registry, index, memo, visiting)
-        }
+        ValueExpression::Reference(path) => evaluate_token_by_path(path, registry, index, memo, visiting),
         ValueExpression::BinaryOp { left, op, right } => {
             let left = evaluate_expr_with_index(left, registry, index, memo, visiting)?;
             let right = evaluate_expr_with_index(right, registry, index, memo, visiting)?;
@@ -149,8 +133,7 @@ fn evaluate_expr_with_index(
                     bail!("Function 'clamp' expects exactly 3 arguments");
                 }
                 let min = evaluate_expr_with_index(&args[0], registry, index, memo, visiting)?;
-                let preferred =
-                    evaluate_expr_with_index(&args[1], registry, index, memo, visiting)?;
+                let preferred = evaluate_expr_with_index(&args[1], registry, index, memo, visiting)?;
                 let max = evaluate_expr_with_index(&args[2], registry, index, memo, visiting)?;
                 return apply_clamp(&min, &preferred, &max);
             }
@@ -203,18 +186,14 @@ fn sub(left: &TokenValue, right: &TokenValue) -> Result<TokenValue> {
 fn mul(left: &TokenValue, right: &TokenValue) -> Result<TokenValue> {
     match (left, right) {
         (TokenValue::Number(a), TokenValue::Number(b)) => Ok(TokenValue::Number(a * b)),
-        (TokenValue::Number(a), TokenValue::Dimension(b)) => Ok(TokenValue::Dimension(
-            DimensionValue {
-                value: a * b.value,
-                unit: b.unit.clone(),
-            },
-        )),
-        (TokenValue::Dimension(a), TokenValue::Number(b)) => Ok(TokenValue::Dimension(
-            DimensionValue {
-                value: a.value * b,
-                unit: a.unit.clone(),
-            },
-        )),
+        (TokenValue::Number(a), TokenValue::Dimension(b)) => Ok(TokenValue::Dimension(DimensionValue {
+            value: a * b.value,
+            unit: b.unit.clone(),
+        })),
+        (TokenValue::Dimension(a), TokenValue::Number(b)) => Ok(TokenValue::Dimension(DimensionValue {
+            value: a.value * b,
+            unit: a.unit.clone(),
+        })),
         _ => bail!("Unsupported '*' operation for token value types"),
     }
 }
@@ -223,12 +202,10 @@ fn div(left: &TokenValue, right: &TokenValue) -> Result<TokenValue> {
     match (left, right) {
         (_, TokenValue::Number(0.0)) => bail!("Division by zero"),
         (TokenValue::Number(a), TokenValue::Number(b)) => Ok(TokenValue::Number(a / b)),
-        (TokenValue::Dimension(a), TokenValue::Number(b)) => Ok(TokenValue::Dimension(
-            DimensionValue {
-                value: a.value / b,
-                unit: a.unit.clone(),
-            },
-        )),
+        (TokenValue::Dimension(a), TokenValue::Number(b)) => Ok(TokenValue::Dimension(DimensionValue {
+            value: a.value / b,
+            unit: a.unit.clone(),
+        })),
         _ => bail!("Unsupported '/' operation for token value types"),
     }
 }
@@ -238,277 +215,21 @@ fn apply_clamp(min: &TokenValue, preferred: &TokenValue, max: &TokenValue) -> Re
         (TokenValue::Number(min), TokenValue::Number(preferred), TokenValue::Number(max)) => {
             Ok(TokenValue::Number(preferred.max(*min).min(*max)))
         }
-        (
-            TokenValue::Dimension(min),
-            TokenValue::Dimension(preferred),
-            TokenValue::Dimension(max),
-        ) if min.unit == preferred.unit && preferred.unit == max.unit => {
+        (TokenValue::Dimension(min), TokenValue::Dimension(preferred), TokenValue::Dimension(max))
+            if min.unit == preferred.unit && preferred.unit == max.unit =>
+        {
             Ok(TokenValue::Dimension(DimensionValue {
                 value: preferred.value.max(min.value).min(max.value),
                 unit: min.unit.clone(),
             }))
         }
-        (
-            TokenValue::Dimension(min),
-            TokenValue::Dimension(preferred),
-            TokenValue::Dimension(max),
-        ) => bail!(
+        (TokenValue::Dimension(min), TokenValue::Dimension(preferred), TokenValue::Dimension(max)) => bail!(
             "clamp() requires matching units, got '{}', '{}', '{}'",
             min.unit,
             preferred.unit,
             max.unit
         ),
         _ => bail!("Unsupported clamp() argument types"),
-    }
-}
-
-fn parse_value_expression(input: &str) -> Result<ValueExpression> {
-    let tokens = lex(input)?;
-    let mut parser = ParserState { tokens, index: 0 };
-    let expr = parser.parse_expression()?;
-    if parser.index != parser.tokens.len() {
-        bail!("Malformed expression: trailing tokens")
-    }
-    Ok(expr)
-}
-
-fn lex(input: &str) -> Result<Vec<LexToken>> {
-    let mut tokens = Vec::new();
-    let chars: Vec<char> = input.chars().collect();
-    let mut i = 0;
-    while i < chars.len() {
-        let c = chars[i];
-        if c.is_whitespace() {
-            i += 1;
-            continue;
-        }
-
-        match c {
-            '+' => {
-                tokens.push(LexToken::Plus);
-                i += 1;
-            }
-            '-' => {
-                let next_is_digit = i + 1 < chars.len() && (chars[i + 1].is_ascii_digit());
-                let prev_allows_unary = tokens.is_empty()
-                    || matches!(
-                        tokens.last(),
-                        Some(
-                            LexToken::Plus
-                                | LexToken::Minus
-                                | LexToken::Star
-                                | LexToken::Slash
-                                | LexToken::LParen
-                                | LexToken::Comma
-                        )
-                    );
-                if next_is_digit && prev_allows_unary {
-                    let (next_i, token) = lex_number_or_dimension(&chars, i)?;
-                    tokens.push(token);
-                    i = next_i;
-                } else {
-                    tokens.push(LexToken::Minus);
-                    i += 1;
-                }
-            }
-            '*' => {
-                tokens.push(LexToken::Star);
-                i += 1;
-            }
-            '/' => {
-                tokens.push(LexToken::Slash);
-                i += 1;
-            }
-            '(' => {
-                tokens.push(LexToken::LParen);
-                i += 1;
-            }
-            ')' => {
-                tokens.push(LexToken::RParen);
-                i += 1;
-            }
-            ',' => {
-                tokens.push(LexToken::Comma);
-                i += 1;
-            }
-            '{' => {
-                let start = i + 1;
-                let mut end = start;
-                while end < chars.len() && chars[end] != '}' {
-                    end += 1;
-                }
-                if end >= chars.len() {
-                    bail!("Malformed expression: missing closing '}}'");
-                }
-                let path: String = chars[start..end].iter().collect();
-                tokens.push(LexToken::Reference(path));
-                i = end + 1;
-            }
-            d if d.is_ascii_digit() => {
-                let (next_i, token) = lex_number_or_dimension(&chars, i)?;
-                tokens.push(token);
-                i = next_i;
-            }
-            a if a.is_ascii_alphabetic() || a == '_' => {
-                let start = i;
-                while i < chars.len() && (chars[i].is_ascii_alphanumeric() || chars[i] == '_' || chars[i] == '-') {
-                    i += 1;
-                }
-                let ident: String = chars[start..i].iter().collect();
-                tokens.push(LexToken::Ident(ident));
-            }
-            _ => bail!("Malformed expression: unexpected character '{}'", c),
-        }
-    }
-    Ok(tokens)
-}
-
-fn lex_number_or_dimension(chars: &[char], start: usize) -> Result<(usize, LexToken)> {
-    let mut i = start;
-    if chars[i] == '-' {
-        i += 1;
-    }
-    let mut has_dot = false;
-    while i < chars.len() {
-        let c = chars[i];
-        if c == '.' && !has_dot {
-            has_dot = true;
-            i += 1;
-            continue;
-        }
-        if c.is_ascii_digit() {
-            i += 1;
-            continue;
-        }
-        break;
-    }
-    let number_str: String = chars[start..i].iter().collect();
-    let number = number_str.parse::<f64>().with_context(|| format!("Invalid number '{}'", number_str))?;
-
-    let unit_start = i;
-    while i < chars.len() && (chars[i].is_ascii_alphabetic() || chars[i] == '%') {
-        i += 1;
-    }
-    if i > unit_start {
-        let unit: String = chars[unit_start..i].iter().collect();
-        return Ok((i, LexToken::Dimension(number, unit)));
-    }
-
-    Ok((i, LexToken::Number(number)))
-}
-
-struct ParserState {
-    tokens: Vec<LexToken>,
-    index: usize,
-}
-
-impl ParserState {
-    fn parse_expression(&mut self) -> Result<ValueExpression> {
-        self.parse_add_sub()
-    }
-
-    fn parse_add_sub(&mut self) -> Result<ValueExpression> {
-        let mut left = self.parse_mul_div()?;
-        loop {
-            let op = match self.peek() {
-                Some(LexToken::Plus) => MathOp::Add,
-                Some(LexToken::Minus) => MathOp::Sub,
-                _ => break,
-            };
-            self.index += 1;
-            let right = self.parse_mul_div()?;
-            left = ValueExpression::BinaryOp {
-                left: Box::new(left),
-                op,
-                right: Box::new(right),
-            };
-        }
-        Ok(left)
-    }
-
-    fn parse_mul_div(&mut self) -> Result<ValueExpression> {
-        let mut left = self.parse_primary()?;
-        loop {
-            let op = match self.peek() {
-                Some(LexToken::Star) => MathOp::Mul,
-                Some(LexToken::Slash) => MathOp::Div,
-                _ => break,
-            };
-            self.index += 1;
-            let right = self.parse_primary()?;
-            left = ValueExpression::BinaryOp {
-                left: Box::new(left),
-                op,
-                right: Box::new(right),
-            };
-        }
-        Ok(left)
-    }
-
-    fn parse_primary(&mut self) -> Result<ValueExpression> {
-        let token = self
-            .next()
-            .ok_or_else(|| anyhow!("Malformed expression: unexpected end of input"))?;
-        match token {
-            LexToken::Number(value) => Ok(ValueExpression::Literal(TokenValue::Number(value))),
-            LexToken::Dimension(value, unit) => Ok(ValueExpression::Literal(TokenValue::Dimension(
-                DimensionValue { value, unit },
-            ))),
-            LexToken::Reference(path) => Ok(ValueExpression::Reference(path)),
-            LexToken::Ident(name) => {
-                if matches!(self.peek(), Some(LexToken::LParen)) {
-                    self.index += 1; // consume '('
-                    let mut args = Vec::new();
-                    if !matches!(self.peek(), Some(LexToken::RParen)) {
-                        loop {
-                            args.push(self.parse_expression()?);
-                            if matches!(self.peek(), Some(LexToken::Comma)) {
-                                self.index += 1;
-                                continue;
-                            }
-                            break;
-                        }
-                    }
-                    self.expect_rparen()?;
-                    Ok(ValueExpression::Function { name, args })
-                } else {
-                    Ok(ValueExpression::Literal(TokenValue::String(name)))
-                }
-            }
-            LexToken::LParen => {
-                let expr = self.parse_expression()?;
-                self.expect_rparen()?;
-                Ok(expr)
-            }
-            LexToken::Minus => {
-                let inner = self.parse_primary()?;
-                Ok(ValueExpression::BinaryOp {
-                    left: Box::new(ValueExpression::Literal(TokenValue::Number(0.0))),
-                    op: MathOp::Sub,
-                    right: Box::new(inner),
-                })
-            }
-            _ => bail!("Malformed expression: unexpected token"),
-        }
-    }
-
-    fn expect_rparen(&mut self) -> Result<()> {
-        match self.next() {
-            Some(LexToken::RParen) => Ok(()),
-            _ => bail!("Malformed expression: missing closing ')'"),
-        }
-    }
-
-    fn peek(&self) -> Option<&LexToken> {
-        self.tokens.get(self.index)
-    }
-
-    fn next(&mut self) -> Option<LexToken> {
-        let value = self.tokens.get(self.index).cloned();
-        if value.is_some() {
-            self.index += 1;
-        }
-        value
     }
 }
 

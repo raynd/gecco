@@ -81,6 +81,7 @@ name = "artx-core"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "nom",
  "serde",
  "serde_json",
  "thiserror",
@@ -208,7 +209,6 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "artx-core",
- "nom",
  "serde_json",
  "serde_yaml",
  "thiserror",

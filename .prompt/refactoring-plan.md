@@ -4,7 +4,7 @@
 >
 > **Constraint:** Current functionality (93 tests, all output formats, full install pipeline) must never break.
 >
-> **Progress:** Phases 1-8.1 complete ✅
+> **Progress:** Phases 1-8.2 complete ✅
 
 ---
 
@@ -23,10 +23,11 @@
 11. [Phase 7: DTCG JSON Schema Input](#phase-7-dtcg-json-schema-input)
 12. [Phase 8: Value Expression AST](#phase-8-value-expression-ast)
 13. [Phase 8.1: Expression Evaluation Engine](#phase-81-expression-evaluation-engine)
-14. [Dependency Graph](#dependency-graph)
-15. [File-by-File Migration Map](#file-by-file-migration-map)
-16. [Test Strategy](#test-strategy)
-17. [Future Roadmap](#future-roadmap)
+14. [Phase 8.2: Parser/Evaluator Unification](#phase-82-parserevaluator-unification)
+15. [Dependency Graph](#dependency-graph)
+16. [File-by-File Migration Map](#file-by-file-migration-map)
+17. [Test Strategy](#test-strategy)
+18. [Future Roadmap](#future-roadmap)
 
 ---
 
@@ -757,6 +758,59 @@ Add/extend tests in parser/core to cover:
 
 ---
 
+## Phase 8.2: Parser/Evaluator Unification
+
+> **Goal:** Remove duplicate expression parsing logic and establish one canonical parser path for evaluation and validation.
+>
+> **Risk:** MEDIUM — behavior drift risk if parser semantics diverge during refactor.
+>
+> **Status:** COMPLETE ✅
+
+### 8.2.1 Why this phase exists
+
+Phase 8.1 introduced working evaluation semantics, but parsing now exists in two places:
+
+- `parser/src/expression_parser.rs` (nom-based parser)
+- `core/src/model/expression_eval.rs` (custom lexer/parser)
+
+This duplication increases maintenance cost and can introduce subtle inconsistencies.
+
+### 8.2.2 Scope
+
+1. Choose one canonical parser implementation (recommended: nom-based parser).
+2. Remove duplicated parser path from the non-canonical location.
+3. Ensure `evaluate_expressions()` and validation use the same parser behavior.
+4. Preserve all current expression semantics:
+   - operator precedence and grouping
+   - unary minus
+   - references
+   - `calc(...)`, `clamp(...)`
+5. Keep current error strictness (malformed expressions fail explicitly).
+
+### 8.2.3 Implementation steps
+
+1. Expose a stable parser API returning `ValueExpression`.
+2. Refactor core evaluator to consume that API instead of private duplicate parsing.
+3. Delete duplicated lexer/parser code.
+4. Keep integration points unchanged:
+   - `build`, `convert`, `validate` still call `evaluate_expressions()` after alias resolution.
+5. Run full regression suite.
+
+### 8.2.4 Test requirements
+
+- Add parser conformance tests (precedence, unary, nested functions, malformed tails).
+- Re-run all existing Phase 8.1 expression evaluation tests unchanged.
+- Add equivalence tests to prove canonical parser output/evaluation parity for known fixtures.
+- Confirm non-expression output parity remains unchanged.
+
+### 8.2.5 Exit criteria
+
+- Exactly one expression parser implementation remains in the codebase.
+- `evaluate_expressions()` uses canonical parser path.
+- Full tests/build pass with no behavior regressions.
+
+---
+
 ## Dependency Graph
 
 ### Target (after all phases)
@@ -869,12 +923,12 @@ These are NOT part of this refactoring but inform the architecture decisions:
 ## Execution Order Summary
 
 ```
-Phase 1  ──▶  Phase 2  ──▶  Phase 3  ──▶  Phase 4  ──▶  Phase 5  ──▶  Phase 5.5  ──▶  Phase 6  ──▶  Phase 6.1  ──▶  Phase 7  ──▶  Phase 8  ──▶  Phase 8.1
-Rename       Merge         Agnostic      Inbound       Clean         Adapter         Remove       Typed            JSON          AST            Evaluate
-folders      domains       model         port          outbound      taxonomy        legacy       hardening        schema        scaffold       expressions
+Phase 1  ──▶  Phase 2  ──▶  Phase 3  ──▶  Phase 4  ──▶  Phase 5  ──▶  Phase 5.5  ──▶  Phase 6  ──▶  Phase 6.1  ──▶  Phase 7  ──▶  Phase 8  ──▶  Phase 8.1  ──▶  Phase 8.2
+Rename       Merge         Agnostic      Inbound       Clean         Adapter         Remove       Typed            JSON          AST            Evaluate         Unify
+folders      domains       model         port          outbound      taxonomy        legacy       hardening        schema        scaffold       expressions      parsers
              into core                   trait         adapters      (interim)       bridge       (`ProcessedTokens`) input
 
-  ✅ DONE      ✅ DONE     ✅ DONE      ✅ DONE       ✅ DONE        ✅ DONE         ✅ DONE      ✅ DONE           ✅ DONE       ✅ DONE         ✅ DONE
+  ✅ DONE      ✅ DONE     ✅ DONE      ✅ DONE       ✅ DONE        ✅ DONE         ✅ DONE      ✅ DONE           ✅ DONE       ✅ DONE         ✅ DONE          ✅ DONE
 ```
 
-> **Phases 1–8.1 complete.** Refactor and follow-up evaluation engine are complete.
+> **Phases 1–8.2 complete.** Next follow-up: post-refactor onboarding/integration initiative.

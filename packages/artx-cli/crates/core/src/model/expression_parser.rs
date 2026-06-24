@@ -1,7 +1,6 @@
-//! Expression parser for future value-expression support.
+//! Canonical expression parser for value-expression AST.
 
-use anyhow::{Result, bail};
-use artx_core::model::{MathOp, TokenValue, ValueExpression};
+use anyhow::{Result, anyhow};
 use nom::Parser;
 use nom::branch::alt;
 use nom::bytes::complete::{take_until, take_while, take_while1};
@@ -10,12 +9,34 @@ use nom::combinator::{all_consuming, map, map_res, opt, recognize};
 use nom::multi::separated_list0;
 use nom::sequence::{delimited, pair};
 
-/// Parse a string into a value expression AST.
+use super::{DimensionValue, MathOp, TokenValue, ValueExpression};
+
+/// Parse a string into a `ValueExpression` AST.
 pub fn parse_value_expression(input: &str) -> Result<ValueExpression> {
     let parsed = all_consuming(delimited(multispace0, expression, multispace0))
         .parse(input)
-        .map_err(|e| anyhow::anyhow!("Failed to parse expression '{}': {}", input, e))?;
+        .map_err(|e| anyhow!("Failed to parse expression '{}': {}", input, e))?;
     Ok(parsed.1)
+}
+
+/// Parse as expression when it appears expression-like, otherwise return string literal.
+pub fn parse_or_literal(input: &str) -> Result<ValueExpression> {
+    if input.contains('{')
+        || input.contains('(')
+        || input.contains('+')
+        || input.contains('-')
+        || input.contains('*')
+        || input.contains('/')
+    {
+        return parse_value_expression(input);
+    }
+    Ok(ValueExpression::Literal(TokenValue::String(input.to_string())))
+}
+
+/// Validate that expression syntax parses.
+pub fn validate_expression(input: &str) -> Result<()> {
+    let _ = parse_value_expression(input)?;
+    Ok(())
 }
 
 fn expression(input: &str) -> nom::IResult<&str, ValueExpression> {
@@ -43,11 +64,11 @@ fn additive(input: &str) -> nom::IResult<&str, ValueExpression> {
 }
 
 fn multiplicative(input: &str) -> nom::IResult<&str, ValueExpression> {
-    let (mut input, mut left) = primary(input)?;
+    let (mut input, mut left) = unary(input)?;
     loop {
         let op = opt(delimited(multispace0, alt((char('*'), char('/'))), multispace0)).parse(input)?;
         if let (next_input, Some(symbol)) = op {
-            let (next_input, right) = primary(next_input)?;
+            let (next_input, right) = unary(next_input)?;
             let operator = if symbol == '*' { MathOp::Mul } else { MathOp::Div };
             left = ValueExpression::BinaryOp {
                 left: Box::new(left),
@@ -62,10 +83,28 @@ fn multiplicative(input: &str) -> nom::IResult<&str, ValueExpression> {
     Ok((input, left))
 }
 
+fn unary(input: &str) -> nom::IResult<&str, ValueExpression> {
+    let negated = map(
+        preceded_minus,
+        |expr| ValueExpression::BinaryOp {
+            left: Box::new(ValueExpression::Literal(TokenValue::Number(0.0))),
+            op: MathOp::Sub,
+            right: Box::new(expr),
+        },
+    );
+    alt((negated, primary)).parse(input)
+}
+
+fn preceded_minus(input: &str) -> nom::IResult<&str, ValueExpression> {
+    let (input, _) = delimited(multispace0, char('-'), multispace0).parse(input)?;
+    unary(input)
+}
+
 fn primary(input: &str) -> nom::IResult<&str, ValueExpression> {
     alt((
         function_call,
         reference,
+        dimension_literal,
         number_literal,
         quoted_string_literal,
         parenthesized,
@@ -128,6 +167,25 @@ fn number_literal(input: &str) -> nom::IResult<&str, ValueExpression> {
     .parse(input)
 }
 
+fn dimension_literal(input: &str) -> nom::IResult<&str, ValueExpression> {
+    map(
+        pair(
+            map_res(
+                recognize((opt(char('-')), digit1, opt(pair(char('.'), digit1)))),
+                str::parse::<f64>,
+            ),
+            take_while1(|c: char| c.is_ascii_alphabetic() || c == '%'),
+        ),
+        |(value, unit): (f64, &str)| {
+            ValueExpression::Literal(TokenValue::Dimension(DimensionValue {
+                value,
+                unit: unit.to_string(),
+            }))
+        },
+    )
+    .parse(input)
+}
+
 fn quoted_string_literal(input: &str) -> nom::IResult<&str, ValueExpression> {
     map(
         delimited(char('"'), take_until("\""), char('"')),
@@ -146,56 +204,32 @@ fn bareword_literal(input: &str) -> nom::IResult<&str, ValueExpression> {
     .parse(input)
 }
 
-/// Parse if expression-like, otherwise keep as a plain string literal.
-pub fn parse_or_literal(input: &str) -> Result<ValueExpression> {
-    if input.contains('{')
-        || input.contains('(')
-        || input.contains('+')
-        || input.contains('-')
-        || input.contains('*')
-        || input.contains('/')
-    {
-        return parse_value_expression(input);
-    }
-    Ok(ValueExpression::Literal(TokenValue::String(input.to_string())))
-}
-
-/// Best-effort validation helper for expression inputs.
-pub fn validate_expression(input: &str) -> Result<()> {
-    let _ = parse_value_expression(input)?;
-    Ok(())
-}
-
-/// Ensures a function call has at least one argument.
-pub fn validate_function_has_args(expr: &ValueExpression) -> Result<()> {
-    if let ValueExpression::Function { name, args } = expr {
-        if args.is_empty() {
-            bail!("Function '{}' must contain at least one argument", name);
-        }
-    }
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn parses_reference() {
-        let expr = parse_value_expression("{spacing.base}").expect("should parse");
-        assert!(matches!(expr, ValueExpression::Reference(path) if path == "spacing.base"));
+    fn parses_precedence_correctly() {
+        let parsed = parse_value_expression("1 + 2 * 3").expect("should parse");
+        assert!(matches!(parsed, ValueExpression::BinaryOp { op: MathOp::Add, .. }));
     }
 
     #[test]
-    fn parses_binary_math() {
-        let expr = parse_value_expression("{spacing.base} * 1.5").expect("should parse");
-        assert!(matches!(expr, ValueExpression::BinaryOp { op: MathOp::Mul, .. }));
+    fn parses_unary_minus() {
+        let parsed = parse_value_expression("-{spacing.base}").expect("should parse");
+        assert!(matches!(parsed, ValueExpression::BinaryOp { op: MathOp::Sub, .. }));
     }
 
     #[test]
-    fn parses_function_calls() {
-        let expr = parse_value_expression("clamp({type.min}, {type.mid}, {type.max})")
+    fn parses_nested_functions() {
+        let parsed = parse_value_expression("calc(clamp(1rem, 2rem, 3rem) + 1rem)")
             .expect("should parse");
-        assert!(matches!(expr, ValueExpression::Function { name, args } if name == "clamp" && args.len() == 3));
+        assert!(matches!(parsed, ValueExpression::Function { name, .. } if name == "calc"));
+    }
+
+    #[test]
+    fn rejects_malformed_tail() {
+        let parsed = parse_value_expression("1 + )");
+        assert!(parsed.is_err());
     }
 }

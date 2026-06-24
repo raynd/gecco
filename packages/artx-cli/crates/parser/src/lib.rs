@@ -9,7 +9,6 @@ use artx_core::ports::source::TokenSource;
 use std::path::Path;
 
 pub mod errors;
-pub mod expression_parser;
 pub mod json_parser;
 pub mod yaml_parser;
 
@@ -107,7 +106,7 @@ mod tests {
 
     #[test]
     fn test_parse_expression_helper() {
-        let expr = expression_parser::parse_value_expression("calc({space.md} + 2)");
+        let expr = artx_core::model::parse_value_expression("calc({space.md} + 2)");
         assert!(expr.is_ok(), "Failed to parse expression helper");
     }
 }
