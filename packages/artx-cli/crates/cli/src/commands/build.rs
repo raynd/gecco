@@ -15,10 +15,11 @@ use std::path::Path;
 use anyhow::{Context, Result};
 
 use artx_core::domain::handler::ProcessedTokens;
-#[allow(deprecated)]
-use artx_core::domain::dtcg::to_legacy_batch;
 use artx_core::domain::naming::TokenNaming;
-use artx_core::model::{DimensionValue, FontFamilyValue, TokenRegistry, TokenType, TokenValue};
+use artx_core::model::{
+    DimensionValue, FontFamilyValue, TokenRegistry, TokenType, TokenValue, collect_viewports,
+    project_registry_tokens,
+};
 use artx_core::ports::renderer::RenderContext;
 use generator::{ScaleConfig, ScaleGenerator, TypographyGenerator};
 use parser::{parse_file_with_source, DtcgAdapter};
@@ -117,116 +118,42 @@ fn build_domain(
 
     let num_formats = formats.len();
 
-    // Initialize handlers and use handler pipeline when available.
+    // Run domain handlers when available for validation/metadata.
     let handler_registry = handlers::initialize_handlers();
-    
+
     if let Some(handler) = handler_registry.get(name) {
-        // New pipeline: handler.process() -> validate -> render(ProcessedTokens)
-        // For output parity, we still derive renderer input from legacy TokenBatch.
         match handler.process(resolved.clone(), &naming) {
             Ok(processed) => {
-                // Validate the processed tokens
                 if let Err(e) = handler.validate(&processed) {
                     if !options.quiet {
                         eprintln!("⚠ Domain validation warning for '{}': {}", name, e);
                     }
                 }
-                
-                // For now, still use legacy TokenBatch for rendering to maintain parity
-                // Phase 2.4 will implement direct domain-specific rendering
-                #[allow(deprecated)]
-                let batch = to_legacy_batch(&resolved);
-
-                if !batch.is_empty() {
-                    let mut viewports = Vec::new();
-                    for token in batch.responsive_tokens() {
-                        if let artx_core::domain::models::TokenScope::Responsive { viewport } =
-                            &token.scope
-                        {
-                            if !viewports.contains(viewport) {
-                                viewports.push(viewport.clone());
-                            }
-                        }
-                    }
-
-                    let mut context = context;
-                    context.viewports = viewports;
-
-                    for format_str in formats {
-                        let format = OutputFormat::from_str(&format_str)?;
-                        let renderer = output::select_renderer(&format);
-                        let processed_tokens = ProcessedTokens::new(
-                            name,
-                            serde_json::to_value(&batch).context("Failed to serialize token batch")?,
-                        );
-                        let output_str = renderer.render(&processed_tokens, &naming, &context)?;
-
-                        if options.dry_run {
-                            if num_formats > 1 {
-                                println!("// === {} ===\n", format_str.to_uppercase());
-                            }
-                            println!("{}", output_str);
-                        } else {
-                            let sub_dir = domain.output.directory.join(renderer.output_subdir());
-                            fs::create_dir_all(&sub_dir).with_context(|| {
-                                format!("Failed to create directory: {}", sub_dir.display())
-                            })?;
-
-                            let out_path = sub_dir.join(format!(
-                                "{}.{}",
-                                domain.output.filename,
-                                renderer.extension()
-                            ));
-
-                            fs::write(&out_path, &output_str).with_context(|| {
-                                format!("Failed to write file: {}", out_path.display())
-                            })?;
-
-                            if !options.quiet {
-                                println!("✓ Generated {}", out_path.display());
-                            }
-                        }
-                    }
-                }
-                return Ok(());
             }
             Err(e) => {
                 if !options.quiet {
                     eprintln!("⚠ Domain processing failed for '{}': {}", name, e);
                 }
-                // Fall through to legacy path
             }
         }
     }
 
-    // Legacy pipeline: to_legacy_batch() -> ProcessedTokens -> render()
-    #[allow(deprecated)]
-    let batch = to_legacy_batch(&resolved);
-
-    if batch.is_empty() {
+    let projected = project_registry_tokens(&resolved);
+    if projected.is_empty() {
         return Ok(());
     }
 
-    let mut viewports = Vec::new();
-    for token in batch.responsive_tokens() {
-        if let artx_core::domain::models::TokenScope::Responsive { viewport } = &token.scope {
-            if !viewports.contains(viewport) {
-                viewports.push(viewport.clone());
-            }
-        }
-    }
-
     let mut context = context;
-    context.viewports = viewports;
+    context.viewports = collect_viewports(&projected);
+    let render_tokens = ProcessedTokens::new(
+        name,
+        serde_json::to_value(&resolved).context("Failed to serialize token registry")?,
+    );
 
     for format_str in formats {
         let format = OutputFormat::from_str(&format_str)?;
         let renderer = output::select_renderer(&format);
-        let processed_tokens = ProcessedTokens::new(
-            name,
-            serde_json::to_value(&batch).context("Failed to serialize token batch")?,
-        );
-        let output_str = renderer.render(&processed_tokens, &naming, &context)?;
+        let output_str = renderer.render(&render_tokens, &naming, &context)?;
 
         if options.dry_run {
             if num_formats > 1 {

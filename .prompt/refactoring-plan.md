@@ -4,7 +4,7 @@
 >
 > **Constraint:** Current functionality (93 tests, all output formats, full install pipeline) must never break.
 >
-> **Progress:** Phases 1-5 complete ✅ | Phases 6-8 remain
+> **Progress:** Phases 1-6 complete ✅ | Phases 7-8 remain
 
 ---
 
@@ -460,13 +460,15 @@ crates/renderer/
 
 ---
 
-## Phase 6: Remove Legacy Bridge
+## Phase 6: Remove Legacy Bridge — ✅ DONE
 
 > **Goal:** Delete `models.rs` (legacy `TokenBatch`, `Token`, `TokenScope`) and `to_legacy_batch()`. All rendering goes through `ProcessedTokens` directly.
 >
 > **Risk:** HIGH — this is the biggest breaking internal change. But the test suite covers this.
 >
 > **Prerequisite:** Phase 5 must be complete (renderers use new trait).
+>
+> **Status:** ✅ COMPLETE. `core/src/domain/models.rs` removed, `to_legacy_batch()` removed from `dtcg.rs`, renderer adapters now deserialize `TokenRegistry` and project to renderer tokens via `model/render.rs`, and build no longer uses deprecated bridge conversions.
 
 ### 6.1 What Gets Deleted
 
@@ -776,7 +778,7 @@ Rename       Merge         Agnostic      Inbound       Clean         Adapter    
 folders      domains       model         port          outbound      taxonomy        legacy       schema        (future)
              into core                   trait         adapters      (interim)       bridge       input
 
-  ✅ DONE      ✅ DONE     ✅ DONE      ✅ DONE       ✅ DONE        PLANNED        HIGH risk    LOW risk      LOW risk
+  ✅ DONE      ✅ DONE     ✅ DONE      ✅ DONE       ✅ DONE        ✅ DONE         ✅ DONE      LOW risk      LOW risk
 ```
 
-> **Phases 1–5 complete.** Next up: Phase 5.5 (taxonomy) or Phase 6 (remove legacy bridge: `to_legacy_batch` + legacy models).
+> **Phases 1–6 complete.** Next up: Phase 7 (DTCG JSON schema input parity).

@@ -5,10 +5,12 @@
 //! backward compatibility.
 
 pub mod registry;
+pub mod render;
 pub mod resolved;
 pub mod token;
 
 pub use registry::{ResolvedTokenBatch, TokenRegistry};
+pub use render::{RenderScope, RenderToken, collect_viewports, project_registry_tokens};
 pub use resolved::ResolvedToken;
 pub use token::{
     BorderValue, ColorValue, CubicBezierValue, DimensionValue, DurationValue, FontFamilyValue,

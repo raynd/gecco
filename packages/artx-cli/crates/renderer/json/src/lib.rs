@@ -24,8 +24,10 @@ use anyhow::Result;
 use std::collections::HashMap;
 
 use artx_core::domain::handler::ProcessedTokens;
-use artx_core::domain::models::{Token, TokenBatch, TokenScope};
 use artx_core::domain::naming::TokenNaming;
+use artx_core::model::{
+    RenderScope, RenderToken, TokenRegistry, project_registry_tokens,
+};
 use artx_core::ports::renderer::{RenderContext, TokenRenderer};
 
 /// JSON renderer.
@@ -38,8 +40,9 @@ impl TokenRenderer for JsonRenderer {
         _naming: &TokenNaming,
         context: &RenderContext,
     ) -> Result<String> {
-        let batch: TokenBatch = serde_json::from_value(tokens.tokens.clone())?;
-        Ok(render_json(&batch, &context.prefix, &context.subject))
+        let registry: TokenRegistry = serde_json::from_value(tokens.tokens.clone())?;
+        let projected = project_registry_tokens(&registry);
+        Ok(render_json(&projected, &context.prefix, &context.subject))
     }
 
     fn extension(&self) -> &str {
@@ -51,10 +54,10 @@ impl TokenRenderer for JsonRenderer {
     }
 }
 
-fn render_json(batch: &TokenBatch, prefix: &str, subject: &str) -> String {
+fn render_json(tokens: &[RenderToken], prefix: &str, subject: &str) -> String {
     let mut names_ordered: Vec<&str> = Vec::new();
-    let mut by_name: HashMap<&str, Vec<&Token>> = HashMap::new();
-    for token in &batch.tokens {
+    let mut by_name: HashMap<&str, Vec<&RenderToken>> = HashMap::new();
+    for token in tokens {
         by_name.entry(token.name.as_str()).or_default().push(token);
         if !names_ordered.contains(&token.name.as_str()) {
             names_ordered.push(&token.name);
@@ -69,7 +72,7 @@ fn render_json(batch: &TokenBatch, prefix: &str, subject: &str) -> String {
         output.push_str(&format!("  \"{}-{}-{}\": {{\n", prefix, subject, name));
 
         let mut viewports_ordered: Vec<&str> = Vec::new();
-        let mut by_viewport: HashMap<&str, Vec<&Token>> = HashMap::new();
+        let mut by_viewport: HashMap<&str, Vec<&RenderToken>> = HashMap::new();
         for token in name_tokens {
             let viewport = token_viewport(token);
             by_viewport.entry(viewport).or_default().push(token);
@@ -109,9 +112,9 @@ fn render_json(batch: &TokenBatch, prefix: &str, subject: &str) -> String {
     output
 }
 
-fn token_viewport(token: &Token) -> &str {
+fn token_viewport(token: &RenderToken) -> &str {
     match &token.scope {
-        TokenScope::Static => "static",
-        TokenScope::Responsive { viewport } => viewport,
+        RenderScope::Static => "static",
+        RenderScope::Responsive { viewport } => viewport,
     }
 }

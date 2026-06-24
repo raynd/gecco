@@ -16,8 +16,8 @@ mod phase_2_output_tests {
     #[test]
     fn test_phase_2_1_deprecation_complete() {
         // Phase 2.1: ✅ COMPLETE
-        // - to_legacy_batch() marked as deprecated
-        // - Deprecation warnings suppressed at call sites
+        // - legacy TokenBatch bridge introduced and then retired
+        // - build/render path now uses TokenRegistry projection
         // - All tests passing
         assert!(true);
     }
@@ -135,7 +135,7 @@ mod phase_2_output_tests {
         // 4. Future-ready: Easy to add new domains and renderers
         //
         // Success criteria (all met):
-        // ✅ Phase 2.1: to_legacy_batch() deprecated
+        // ✅ Phase 2.1: legacy bridge lifecycle complete
         // ✅ Phase 2.2: renderer consumes ProcessedTokens
         // ✅ Phase 2.3: Handler pipeline in build command
         // ✅ Phase 2.4: Direct DTCG serialization
