@@ -1,0 +1,12 @@
+{
+  "colors": {
+    "primary": {
+      "$type": "color",
+      "$value": "#6366f1"
+    },
+    "secondary": {
+      "$type": "color",
+      "$value": "#8b5cf6"
+    }
+  }
+}

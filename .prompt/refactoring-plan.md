@@ -557,11 +557,13 @@ Phase 6 removed legacy `TokenBatch` conversion, but `ProcessedTokens` still stor
 
 ---
 
-## Phase 7: DTCG JSON Schema Input
+## Phase 7: DTCG JSON Schema Input — ✅ DONE
 
 > **Goal:** Ensure proper DTCG-spec JSON input support alongside YAML.
 >
 > **Risk:** LOW — parser already handles JSON, just needs verification and possible enhancement.
+>
+> **Status:** ✅ COMPLETE. Added DTCG fixtures under `crates/parser/tests/fixtures/dtcg` (`colors`, `spacing`, `typography` in YAML+JSON, plus `references.json`) and parity tests in `crates/parser/tests/json_yaml_parity.rs` to assert JSON/YAML parse equivalence. Schema validation remains optional and can be added later.
 
 ### 7.1 Current State
 
@@ -809,7 +811,7 @@ Rename       Merge         Agnostic      Inbound       Clean         Adapter    
 folders      domains       model         port          outbound      taxonomy        legacy       hardening        schema        (future)
              into core                   trait         adapters      (interim)       bridge       (`ProcessedTokens`) input
 
-  ✅ DONE      ✅ DONE     ✅ DONE      ✅ DONE       ✅ DONE        ✅ DONE         ✅ DONE      ✅ DONE           LOW risk      LOW risk
+  ✅ DONE      ✅ DONE     ✅ DONE      ✅ DONE       ✅ DONE        ✅ DONE         ✅ DONE      ✅ DONE           ✅ DONE       LOW risk
 ```
 
-> **Phases 1–6.1 complete.** Next up: Phase 7 (DTCG JSON schema input parity).
+> **Phases 1–7 complete.** Next up: Phase 8 (Value Expression AST, future-ready).

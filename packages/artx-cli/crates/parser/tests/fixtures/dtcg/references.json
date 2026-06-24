@@ -1,0 +1,28 @@
+{
+  "colors": {
+    "primary": {
+      "$type": "color",
+      "$value": "#2563eb"
+    },
+    "link": {
+      "$type": "color",
+      "$value": "{colors.primary}"
+    }
+  },
+  "spacing": {
+    "base": {
+      "$type": "dimension",
+      "$value": {
+        "value": 1.0,
+        "unit": "rem"
+      }
+    },
+    "lg": {
+      "$type": "dimension",
+      "$value": {
+        "value": 1.5,
+        "unit": "rem"
+      }
+    }
+  }
+}
