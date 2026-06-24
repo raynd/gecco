@@ -9,5 +9,6 @@ anyhow = "1.0"
 thiserror = "2.0"
 serde_json = "1.0"
 serde_yaml = "0.9"
+nom = "8.0"
 
 [dev-dependencies]

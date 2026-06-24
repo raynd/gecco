@@ -68,6 +68,14 @@ impl TokenRegistry {
     pub fn resolve_aliases(&mut self) -> anyhow::Result<()> {
         crate::domain::resolver::resolve_aliases_in_place(self)
     }
+
+    /// Evaluate expression-capable token values in-place.
+    ///
+    /// Phase 8 scaffolds this API so the pipeline can add an explicit
+    /// expression-evaluation stage without breaking callers.
+    pub fn evaluate_expressions(&mut self) -> anyhow::Result<()> {
+        Ok(())
+    }
 }
 
 impl Default for TokenRegistry {

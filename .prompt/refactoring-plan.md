@@ -4,7 +4,7 @@
 >
 > **Constraint:** Current functionality (93 tests, all output formats, full install pipeline) must never break.
 >
-> **Progress:** Phases 1-6.1 complete ✅ | Phases 7-8 remain
+> **Progress:** Phases 1-8 complete ✅
 
 ---
 
@@ -607,13 +607,15 @@ fn json_yaml_parity() {
 
 ---
 
-## Phase 8: Value Expression AST (Future-Ready)
+## Phase 8: Value Expression AST (Future-Ready) — ✅ DONE
 
 > **Goal:** Prepare the token model for complex value expressions like `calc({spacing.base} * 1.5)` or fluid typography formulas.
 >
 > **Risk:** LOW — additive, no breaking changes. This is forward-looking infrastructure.
 >
 > **When:** After Phases 1-7 are complete. Not urgent.
+>
+> **Status:** ✅ COMPLETE. Added `ValueExpression`/`MathOp` model types in core, added parser-side `expression_parser` using `nom`, added `TokenRegistry::evaluate_expressions()` pipeline entrypoint, and wired CLI flows (`build`/`convert`/`validate`) to call the evaluation stage after alias resolution. Added expression parser tests.
 
 ### 8.1 When Do You Need an AST?
 
@@ -811,7 +813,7 @@ Rename       Merge         Agnostic      Inbound       Clean         Adapter    
 folders      domains       model         port          outbound      taxonomy        legacy       hardening        schema        (future)
              into core                   trait         adapters      (interim)       bridge       (`ProcessedTokens`) input
 
-  ✅ DONE      ✅ DONE     ✅ DONE      ✅ DONE       ✅ DONE        ✅ DONE         ✅ DONE      ✅ DONE           ✅ DONE       LOW risk
+  ✅ DONE      ✅ DONE     ✅ DONE      ✅ DONE       ✅ DONE        ✅ DONE         ✅ DONE      ✅ DONE           ✅ DONE       ✅ DONE
 ```
 
-> **Phases 1–7 complete.** Next up: Phase 8 (Value Expression AST, future-ready).
+> **Phases 1–8 complete.** Refactor plan complete; future work can build on these foundations.

@@ -94,6 +94,9 @@ fn validate_domain(name: &str, domain: &DomainConfig) -> Result<()> {
         parsed
             .resolve_aliases()
             .context("Failed to resolve token references")?;
+        parsed
+            .evaluate_expressions()
+            .context("Failed to evaluate token expressions")?;
     }
 
     if let Some(ref breakpoints) = domain.source.breakpoints {
@@ -103,6 +106,9 @@ fn validate_domain(name: &str, domain: &DomainConfig) -> Result<()> {
         parsed
             .resolve_aliases()
             .context("Failed to resolve breakpoint references")?;
+        parsed
+            .evaluate_expressions()
+            .context("Failed to evaluate breakpoint expressions")?;
     }
 
     if let Some(ref scales) = domain.source.scales {

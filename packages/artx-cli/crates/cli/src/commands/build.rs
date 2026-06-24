@@ -95,6 +95,9 @@ fn build_domain(
     resolved
         .resolve_aliases()
         .context("Failed to resolve token references")?;
+    resolved
+        .evaluate_expressions()
+        .context("Failed to evaluate token expressions")?;
 
     let naming = TokenNaming::new(
         domain.naming.static_pattern.as_deref(),
@@ -310,6 +313,9 @@ fn load_breakpoints(domain: &DomainConfig) -> Result<std::collections::HashMap<S
     resolved
         .resolve_aliases()
         .context("Failed to resolve breakpoint tokens")?;
+    resolved
+        .evaluate_expressions()
+        .context("Failed to evaluate breakpoint token expressions")?;
 
     Ok(resolved
         .tokens

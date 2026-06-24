@@ -8,6 +8,7 @@ pub mod registry;
 pub mod render;
 pub mod resolved;
 pub mod token;
+pub mod value_expression;
 
 pub use registry::{ResolvedTokenBatch, TokenRegistry};
 pub use render::{RenderScope, RenderToken, collect_viewports, project_registry_tokens};
@@ -17,3 +18,4 @@ pub use token::{
     FontWeightValue, GradientStop, GradientValue, ShadowValue, StrokeStyleValue, Token, TokenType,
     TokenValue, TransitionValue, TypographyValue,
 };
+pub use value_expression::{MathOp, ValueExpression};

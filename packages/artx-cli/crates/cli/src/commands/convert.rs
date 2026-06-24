@@ -53,6 +53,9 @@ pub fn execute(options: ConvertOptions) -> Result<()> {
     resolved_batch
         .resolve_aliases()
         .context("Failed to resolve references")?;
+    resolved_batch
+        .evaluate_expressions()
+        .context("Failed to evaluate expressions")?;
 
     // Determine output format
     let output_format = if let Some(ref fmt) = options.format {
