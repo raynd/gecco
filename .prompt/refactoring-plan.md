@@ -4,7 +4,7 @@
 >
 > **Constraint:** Current functionality (93 tests, all output formats, full install pipeline) must never break.
 >
-> **Progress:** Phases 1-2 complete ✅ | Phases 3-8 remain
+> **Progress:** Phases 1-5 complete ✅ | Phases 6-8 remain
 
 ---
 
@@ -17,13 +17,14 @@
 5. [Phase 3: Agnostic Token Model](#phase-3-agnostic-token-model)
 6. [Phase 4: Inbound Port & Adapter Pattern](#phase-4-inbound-port--adapter-pattern)
 7. [Phase 5: Clean Outbound Adapters](#phase-5-clean-outbound-adapters)
-8. [Phase 6: Remove Legacy Bridge](#phase-6-remove-legacy-bridge)
-9. [Phase 7: DTCG JSON Schema Input](#phase-7-dtcg-json-schema-input)
-10. [Phase 8: Value Expression AST](#phase-8-value-expression-ast)
-11. [Dependency Graph](#dependency-graph)
-12. [File-by-File Migration Map](#file-by-file-migration-map)
-13. [Test Strategy](#test-strategy)
-14. [Future Roadmap](#future-roadmap)
+8. [Phase 5.5: Outbound Adapter Taxonomy](#phase-55-outbound-adapter-taxonomy)
+9. [Phase 6: Remove Legacy Bridge](#phase-6-remove-legacy-bridge)
+10. [Phase 7: DTCG JSON Schema Input](#phase-7-dtcg-json-schema-input)
+11. [Phase 8: Value Expression AST](#phase-8-value-expression-ast)
+12. [Dependency Graph](#dependency-graph)
+13. [File-by-File Migration Map](#file-by-file-migration-map)
+14. [Test Strategy](#test-strategy)
+15. [Future Roadmap](#future-roadmap)
 
 ---
 
@@ -73,6 +74,20 @@
 3. **Adapters are replaceable** — swap DTCG parser for Figma adapter without touching core
 4. **Domains are part of core** — typography/colors/spacing logic is pure business logic
 5. **One model to rule them all** — single agnostic `TokenRegistry` flows through the entire pipeline
+6. **Renderer is one outbound adapter type** — outbound is broader than file generation
+
+### Adapter Taxonomy Initiative (naming + future scope)
+
+To keep the architecture scalable beyond a transpiler, use this language consistently:
+
+- **Inbound adapters** = where token data/commands come from (`TokenSource`)
+  - Today: DTCG parser (YAML/JSON), generator
+  - Future: Figma, Style Dictionary, API input, GUI input, watch events
+- **Outbound adapters** = where processed results go
+  - **Renderer adapters** (current): CSS, SCSS, JS, JSON file artifacts
+  - **Non-rendering outbound adapters** (future): API response adapter, persistence/storage adapter, sync/publish adapter, reporting/telemetry adapter
+
+Decision: keep `TokenRenderer` as the renderer-specific outbound port for now; introduce additional outbound ports when the first non-rendering outbound adapter is implemented.
 
 ---
 
@@ -411,6 +426,40 @@ crates/renderer/
 
 ---
 
+## Phase 5.5: Outbound Adapter Taxonomy — ✅ DONE
+
+> **Goal:** Formalize renderer as one outbound adapter subtype and prepare extension points for non-rendering outbound adapters (API, persistence, sync, reporting) without breaking current CLI flow.
+>
+> **Risk:** LOW — naming/contract clarification and additive interfaces only.
+>
+> **Status:** ✅ COMPLETE. Core ports now classify inbound vs outbound adapters explicitly. `TokenRenderer` is documented as the rendering outbound subtype, and additive outbound port stubs were introduced for `TokenSink`, `TokenPublish`, and `TokenReport` (not yet wired).
+
+### 5.5.1 Scope
+
+1. Keep `TokenRenderer` as the renderer-specific outbound port.
+2. Introduce terminology in code/docs: "outbound adapters" (category) vs "renderers" (subtype).
+3. Define candidate outbound ports for future implementation (do not wire yet):
+   - `TokenSink` (persist/store processed tokens)
+   - `TokenPublish` (push/sync to remote systems)
+   - `TokenReport` (emit validation/report artifacts)
+4. Ensure no behavior change in existing renderer pipeline.
+
+### 5.5.2 Deliverables
+
+- Architecture docs updated with adapter taxonomy.
+- Core port docs updated to classify `TokenRenderer` under outbound adapters.
+- Optional stub trait file(s) for future outbound ports, gated as unused until first adapter is implemented.
+- No output format regressions (CSS/SCSS/JS/JSON parity preserved).
+
+### 5.5.3 Exit Criteria
+
+- Team can describe architecture as:
+  - inbound adapters (`TokenSource`)
+  - outbound adapters (renderers now, additional outbound adapters later)
+- Renderer naming remains stable in code while outbound terminology is consistent in docs.
+
+---
+
 ## Phase 6: Remove Legacy Bridge
 
 > **Goal:** Delete `models.rs` (legacy `TokenBatch`, `Token`, `TokenScope`) and `to_legacy_batch()`. All rendering goes through `ProcessedTokens` directly.
@@ -722,12 +771,12 @@ These are NOT part of this refactoring but inform the architecture decisions:
 ## Execution Order Summary
 
 ```
-Phase 1  ──▶  Phase 2  ──▶  Phase 3  ──▶  Phase 4  ──▶  Phase 5  ──▶  Phase 6  ──▶  Phase 7  ──▶  Phase 8
-Rename       Merge         Agnostic      Inbound       Clean         Remove       JSON          AST
-folders      domains       model         port          outbound      legacy       schema        (future)
-             into core                   trait         adapters      bridge       input
+Phase 1  ──▶  Phase 2  ──▶  Phase 3  ──▶  Phase 4  ──▶  Phase 5  ──▶  Phase 5.5  ──▶  Phase 6  ──▶  Phase 7  ──▶  Phase 8
+Rename       Merge         Agnostic      Inbound       Clean         Adapter         Remove       JSON          AST
+folders      domains       model         port          outbound      taxonomy        legacy       schema        (future)
+             into core                   trait         adapters      (interim)       bridge       input
 
-  ✅ DONE      ✅ DONE     ✅ DONE      ✅ DONE       MEDIUM risk   HIGH risk    LOW risk      LOW risk
+  ✅ DONE      ✅ DONE     ✅ DONE      ✅ DONE       ✅ DONE        PLANNED        HIGH risk    LOW risk      LOW risk
 ```
 
-> **Phases 1–5 complete.** Next up: Phase 6 (remove legacy bridge: `to_legacy_batch` + legacy models).
+> **Phases 1–5 complete.** Next up: Phase 5.5 (taxonomy) or Phase 6 (remove legacy bridge: `to_legacy_batch` + legacy models).

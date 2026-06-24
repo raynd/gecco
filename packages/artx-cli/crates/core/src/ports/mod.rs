@@ -5,17 +5,26 @@
 //!
 //! # Port Types
 //!
-//! - **Renderer** (outbound): Takes data out of the domain
-//! - **Source** (inbound): Brings token data into the domain
+//! - **Inbound adapters**:
+//!   - `TokenSource`: brings token data into the core pipeline
+//! - **Outbound adapters**:
+//!   - `TokenRenderer`: renders processed tokens to output formats (current)
+//!   - `TokenSink`: persists/stores processed tokens (planned)
+//!   - `TokenPublish`: syncs/publishes processed tokens to remote systems (planned)
+//!   - `TokenReport`: emits report artifacts from processed tokens (planned)
 //!
 //! # Hexagonal Architecture
 //!
 //! ```text
-//! ┌─────────────────┐     ┌───────────────────┐     ┌──────────────────┐
-//! │      Domain       │────▶│ Renderer Adapter │
-//! │  (pure logic)     │     │  impl Renderer   │
-//! └───────────────────┘     └──────────────────┘
+//!          inbound adapters                     outbound adapters
+//! ┌─────────────────────┐   ┌───────────────────┐   ┌──────────────────┐
+//! │ TokenSource Adapter │──▶│      Domain       │──▶│  TokenRenderer   │
+//! │ (parser/generator)  │   │   (pure logic)    │   │   Adapter(s)     │
+//! └─────────────────────┘   └───────────────────┘   └──────────────────┘
 //! ```
 
+pub mod publish;
+pub mod report;
 pub mod renderer;
+pub mod sink;
 pub mod source;

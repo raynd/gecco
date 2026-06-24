@@ -1,4 +1,4 @@
-//! Renderer port — outbound adapter contract.
+//! Renderer port — outbound adapter contract (rendering subtype).
 //!
 //! Renderer adapters format computed tokens into output formats
 //! (CSS, SCSS, JS, JSON, etc.).

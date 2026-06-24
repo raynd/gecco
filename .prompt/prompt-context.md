@@ -33,8 +33,10 @@ renderer/json/     (renderer-json) → TokenRenderer → structured JSON
 
 ## Key Traits (in artx-core)
 
-- `DomainHandler` — `process(ResolvedTokenBatch, &TokenNaming) → ProcessedTokens` + `validate()`
-- `TokenRenderer` — `render(&TokenBatch, ...) → String` + `render_processed(&ProcessedTokens, ...)`
+- Inbound adapter: `TokenSource` — `parse(input) → TokenRegistry`
+- Outbound adapter (rendering subtype): `TokenRenderer` — `render(&ProcessedTokens, ...) → String`
+- Outbound adapter stubs (Phase 5.5): `TokenSink`, `TokenPublish`, `TokenReport`
+- `DomainHandler` — `process(TokenRegistry, &TokenNaming) → ProcessedTokens` + `validate()`
 - `DomainRegistry` — handler lookup by domain name
 
 ## TypeScript Packages
