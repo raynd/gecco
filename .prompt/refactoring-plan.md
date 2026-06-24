@@ -3,15 +3,17 @@
 > **Goal:** Transform Artx from a flat collection of `artx-*` crates into a clean Hexagonal Architecture (Ports & Adapters) with an agnostic token model at its core — scalable, extensible, and future-proof for GUI and plugin support.
 >
 > **Constraint:** Current functionality (93 tests, all output formats, full install pipeline) must never break.
+>
+> **Progress:** Phases 1-2 complete ✅ | Phases 3-8 remain
 
 ---
 
 ## Table of Contents
 
 1. [Architecture Vision](#1-architecture-vision)
-2. [Current State Analysis](#2-current-state-analysis)
-3. [Phase 1: Structural Rename](#phase-1-structural-rename)
-4. [Phase 2: Merge Domains into Core](#phase-2-merge-domains-into-core)
+2. [Current State](#2-current-state)
+3. [Phase 1: Structural Rename — ✅ DONE](#phase-1-structural-rename--done)
+4. [Phase 2: Merge Domains into Core — ✅ DONE](#phase-2-merge-domains-into-core--done)
 5. [Phase 3: Agnostic Token Model](#phase-3-agnostic-token-model)
 6. [Phase 4: Inbound Port & Adapter Pattern](#phase-4-inbound-port--adapter-pattern)
 7. [Phase 5: Clean Outbound Adapters](#phase-5-clean-outbound-adapters)
@@ -74,7 +76,28 @@
 
 ---
 
-## 2. Current State Analysis
+## 2. Current State
+
+### Crate Structure (after Phases 1-2)
+
+```
+packages/artx-cli/crates/
+├── core/              (artx-core — domain model, ports, domain handlers)
+│   └── src/domain/
+│       ├── typography/   (TypographyHandler + models)
+│       ├── colors/       (ColorsHandler + models)
+│       └── spacing/      (SpacingHandler + models)
+├── cli/               (artx-cli — CLI entry point, commands)
+├── parser/            (parser — DTCG JSON/YAML parsing)
+├── generator/         (generator — scale preset generation)
+└── renderer/
+    ├── css/           (renderer-css — CSS custom properties)
+    ├── scss/          (renderer-scss — SCSS variables)
+    ├── js/            (renderer-js — ES module exports)
+    └── json/          (renderer-json — structured JSON)
+```
+
+**8 crates total. 93 tests passing.**
 
 ### What's Good ✅
 
@@ -84,197 +107,70 @@
 - Resolver handles aliases and circular detection correctly
 - Naming system is clean and extensible
 - Parser already supports both JSON and YAML
+- Domain handlers now live inside core (clean hexagonal boundary)
+- Crate folder structure is clean and grouped
 
-### What Needs Fixing ❌
+### What Still Needs Fixing ❌
 
 | Problem | Location | Impact |
 |---------|----------|--------|
-| `artx-` prefix on all crate names/folders | everywhere | Cluttered, redundant |
-| Flat crate structure | `crates/` | No logical grouping |
 | DTCG types live in core as `dtcg.rs` | `core/src/domain/dtcg.rs` | Core knows about DTCG naming |
 | Legacy `Token`/`TokenBatch` still used for rendering | `core/src/domain/models.rs` | Dual model confusion |
 | `to_legacy_batch()` conversion bridge | `core/src/domain/dtcg.rs:246` | Wasteful, deprecated |
 | No inbound port trait | missing | Parsers aren't adapters |
 | `render()` + `render_processed()` dual methods | `ports/renderer.rs` | Should be one method |
-| Domain handlers are separate crates | 3 crates | Should be modules in core |
-| 11 separate crates for a small project | workspace | Over-decomposed |
 
 ### Dependency Graph (Current)
 
 ```
-artx-cli ──▶ artx-core
-         ──▶ artx-parser ──▶ artx-core
-         ──▶ artx-generate ──▶ artx-core
-         ──▶ artx-domain-typography ──▶ artx-core
-         ──▶ artx-domain-colors ──▶ artx-core
-         ──▶ artx-domain-spacing ──▶ artx-core
-         ──▶ artx-render-css ──▶ artx-core
-         ──▶ artx-render-scss ──▶ artx-core
-         ──▶ artx-render-js ──▶ artx-core
-         ──▶ artx-render-json ──▶ artx-core
+artx-cli ──▶ artx-core (includes domain handlers)
+         ──▶ parser ──▶ artx-core
+         ──▶ generator ──▶ artx-core
+         ──▶ renderer-css ──▶ artx-core
+         ──▶ renderer-scss ──▶ artx-core
+         ──▶ renderer-js ──▶ artx-core
+         ──▶ renderer-json ──▶ artx-core
 ```
 
 ---
 
-## Phase 1: Structural Rename
+## Phase 1: Structural Rename — ✅ DONE
 
-> **Goal:** Remove `artx-` prefix from all crate names and folders. Group related crates under `adapter/`, `domain/` inside core.
+> **Completed.** All crate folders renamed, package names updated, imports migrated.
 >
-> **Risk:** LOW — pure mechanical rename, no logic changes.
->
-> **Tests after:** All 93 must pass.
+> Commits: `refactor: Phase 1 — rename crate folders, drop artx- prefix`
 
-### 1.1 Folder Renames
+<details>
+<summary>What was done (click to expand)</summary>
 
-```
-BEFORE                              AFTER
-crates/artx-core/            →     crates/core/
-crates/artx-cli/             →     crates/cli/
-crates/artx-parser/          →     crates/parser/
-crates/artx-generate/        →     crates/generator/
-crates/artx-render-css/      →     crates/renderer/css/
-crates/artx-render-scss/     →     crates/renderer/scss/
-crates/artx-render-js/       →     crates/renderer/js/
-crates/artx-render-json/     →     crates/renderer/json/
-crates/artx-domain-typography/ →   (merged into core — see Phase 2)
-crates/artx-domain-colors/    →   (merged into core — see Phase 2)
-crates/artx-domain-spacing/   →   (merged into core — see Phase 2)
-```
+- Renamed 11 crate folders (artx-core→core, artx-cli→cli, etc.)
+- Updated Cargo package names (artx-core kept to avoid Rust `core` conflict)
+- Grouped renderers under `renderer/css|scss|js|json`
+- Updated all `use` imports across 10 source files
+- Updated workspace Cargo.toml
+- All 93 tests pass, zero clippy warnings
 
-### 1.2 Cargo Package Names
-
-In each crate's `Cargo.toml`, update `[package] name`:
-
-| Old name | New name | Rust import |
-|----------|----------|-------------|
-| `artx-core` | `artx-core` | `use artx_core::` |
-| `artx-cli` | `artx-cli` | `use artx_cli::` (binary crate) |
-| `artx-parser` | `parser` | `use parser::` |
-| `artx-generate` | `generator` | `use generator::` |
-| `artx-render-css` | `renderer-css` | `use renderer_css::` |
-| `artx-render-scss` | `renderer-scss` | `use renderer_scss::` |
-| `artx-render-js` | `renderer-js` | `use renderer_js::` |
-| `artx-render-json` | `renderer-json` | `use renderer_json::` |
-
-> **Note:** `artx-core` keeps the `artx-` prefix because `core` is a Rust built-in crate name. Using `core` would shadow `::core` and cause subtle compilation issues. The folder is still renamed to `core/` for cleanliness.
-
-### 1.3 Workspace Cargo.toml Update
-
-```toml
-[workspace]
-resolver = "2"
-members = [
-    "crates/core",
-    "crates/cli",
-    "crates/parser",
-    "crates/generator",
-    "crates/renderer/css",
-    "crates/renderer/scss",
-    "crates/renderer/js",
-    "crates/renderer/json",
-]
-```
-
-### 1.4 Import Updates
-
-Every `.rs` file that uses `use artx_parser::` must change to `use parser::`. Search-and-replace list:
-
-```
-artx_parser     →  parser
-artx_generate   →  generator
-artx_render_css →  renderer_css
-artx_render_scss → renderer_scss
-artx_render_js  →  renderer_js
-artx_render_json → renderer_json
-artx_domain_typography → artx_core::domain::typography  (after Phase 2)
-artx_domain_colors     → artx_core::domain::colors      (after Phase 2)
-artx_domain_spacing    → artx_core::domain::spacing      (after Phase 2)
-```
-
-### 1.5 Implementation Steps
-
-1. Create target folder structure (`crates/renderer/css/`, etc.)
-2. Move files with `git mv` to preserve history
-3. Update all `Cargo.toml` files (package names + dependency paths)
-4. Update root workspace `Cargo.toml`
-5. Global search-replace imports in all `.rs` files
-6. Update `.github/workflows/release.yml` if it references crate paths
-7. Run `cargo test --all` — all 93 tests must pass
-8. Run `cargo build --release` — binary must compile
-9. Run `cargo clippy --all` — no new warnings
+</details>
 
 ---
 
-## Phase 2: Merge Domains into Core
+## Phase 2: Merge Domains into Core — ✅ DONE
 
-> **Goal:** Move typography, colors, and spacing handlers from standalone crates into `core/src/domain/` modules.
+> **Completed.** Typography, colors, spacing handlers moved into core as submodules.
 >
-> **Rationale:** Domain handlers are pure business logic — they operate on the agnostic model with no I/O. They belong in the core hexagon. Having them as separate crates was over-decomposition that adds dependency complexity without benefit.
->
-> **Risk:** LOW — moving code, no logic changes.
+> Commits: `refactor: Phase 2 — merge domain handlers into core`
 
-### 2.1 Target Structure (core crate)
+<details>
+<summary>What was done (click to expand)</summary>
 
-```
-crates/core/src/
-├── lib.rs
-├── domain/
-│   ├── mod.rs
-│   ├── handler.rs          (DomainHandler trait, ProcessedTokens, DomainRegistry)
-│   ├── registry.rs         (handler initialization helpers)
-│   ├── typography/
-│   │   ├── mod.rs
-│   │   ├── handler.rs      (TypographyHandler)
-│   │   └── models.rs       (TypographyToken, TypographyMetadata, etc.)
-│   ├── colors/
-│   │   ├── mod.rs
-│   │   ├── handler.rs      (ColorsHandler)
-│   │   └── models.rs       (ColorToken, ColorFormat, etc.)
-│   └── spacing/
-│       ├── mod.rs
-│       ├── handler.rs      (SpacingHandler)
-│       └── models.rs       (SpacingToken, SpacingUnit, etc.)
-├── model/                  (Phase 3 — agnostic token model)
-├── ports/
-│   ├── mod.rs
-│   ├── source.rs           (Phase 4 — TokenSource trait)
-│   └── renderer.rs         (TokenRenderer trait)
-└── ...
-```
+- Created `core/src/domain/{typography,colors,spacing}/` with handler.rs, models.rs, mod.rs
+- Updated imports from `use artx_core::` to `use crate::` and `use super::models::`
+- Deleted 3 standalone domain crates
+- CLI imports from `artx_core::domain::typography::TypographyHandler` etc.
+- Crate count: 11 → 8
+- Core now has 62 tests (absorbed domain handler tests), total still 93
 
-### 2.2 Implementation Steps
-
-1. Create `core/src/domain/typography/`, `colors/`, `spacing/` directories
-2. Copy handler.rs and models.rs from each domain crate into core
-3. Update imports (replace `use artx_core::` with `use crate::`)
-4. Update `core/src/domain/mod.rs` to expose new modules
-5. Delete standalone domain crates
-6. Update CLI's `handlers.rs` imports: `use artx_core::domain::typography::TypographyHandler`
-7. Remove domain crates from workspace Cargo.toml
-8. Remove domain crate dependencies from `cli/Cargo.toml`
-9. Run tests
-
-### 2.3 API Change
-
-The `DomainRegistry` initialization moves from CLI to core:
-
-```rust
-// BEFORE (in cli/src/handlers.rs):
-use artx_domain_typography::TypographyHandler;
-use artx_domain_colors::ColorsHandler;
-use artx_domain_spacing::SpacingHandler;
-
-pub fn initialize_handlers() -> DomainRegistry { ... }
-
-// AFTER (in core/src/domain/registry.rs):
-use crate::domain::typography::TypographyHandler;
-use crate::domain::colors::ColorsHandler;
-use crate::domain::spacing::SpacingHandler;
-
-pub fn create_default_registry() -> DomainRegistry { ... }
-```
-
-The CLI's `handlers.rs` becomes a thin wrapper or is eliminated entirely.
+</details>
 
 ---
 
@@ -769,32 +665,9 @@ impl TokenRegistry {
 
 ## File-by-File Migration Map
 
-### Phase 1 Renames
+### Phase 1 Renames — ✅ DONE
 
-| Source | Destination |
-|--------|-------------|
-| `crates/artx-core/` | `crates/core/` |
-| `crates/artx-cli/` | `crates/cli/` |
-| `crates/artx-parser/` | `crates/parser/` |
-| `crates/artx-generate/` | `crates/generator/` |
-| `crates/artx-render-css/` | `crates/renderer/css/` |
-| `crates/artx-render-scss/` | `crates/renderer/scss/` |
-| `crates/artx-render-js/` | `crates/renderer/js/` |
-| `crates/artx-render-json/` | `crates/renderer/json/` |
-
-### Phase 2 Merges
-
-| Source | Destination |
-|--------|-------------|
-| `crates/artx-domain-typography/src/handler.rs` | `crates/core/src/domain/typography/handler.rs` |
-| `crates/artx-domain-typography/src/models.rs` | `crates/core/src/domain/typography/models.rs` |
-| `crates/artx-domain-colors/src/handler.rs` | `crates/core/src/domain/colors/handler.rs` |
-| `crates/artx-domain-colors/src/models.rs` | `crates/core/src/domain/colors/models.rs` |
-| `crates/artx-domain-spacing/src/handler.rs` | `crates/core/src/domain/spacing/handler.rs` |
-| `crates/artx-domain-spacing/src/models.rs` | `crates/core/src/domain/spacing/models.rs` |
-| `crates/artx-domain-typography/` | **DELETE** |
-| `crates/artx-domain-colors/` | **DELETE** |
-| `crates/artx-domain-spacing/` | **DELETE** |
+### Phase 2 Merges — ✅ DONE
 
 ### Phase 3 Model Reorg
 
@@ -830,7 +703,7 @@ After each phase:
 
 ### Output Parity Tests
 
-The existing `crates/artx-cli/tests/output_parity.rs` tests are CRITICAL. They verify that CSS/SCSS/JS/JSON output hasn't changed. These must pass throughout all phases.
+The existing `crates/cli/tests/output_parity.rs` tests are CRITICAL. They verify that CSS/SCSS/JS/JSON output hasn't changed. These must pass throughout all phases.
 
 ### New Tests to Add
 
@@ -870,7 +743,7 @@ Rename       Merge         Agnostic      Inbound       Clean         Remove     
 folders      domains       model         port          outbound      legacy       schema        (future)
              into core                   trait         adapters      bridge       input
 
-LOW risk     LOW risk      MEDIUM risk   LOW risk      MEDIUM risk   HIGH risk    LOW risk      LOW risk
+  ✅ DONE      ✅ DONE     MEDIUM risk   LOW risk      MEDIUM risk   HIGH risk    LOW risk      LOW risk
 ```
 
-> Each phase is independently deployable. Tests must pass after every phase. No phase depends on a later phase.
+> **Start from Phase 3.** Phases 1-2 are complete. Each remaining phase is independently deployable. Tests must pass after every phase. No phase depends on a later phase.

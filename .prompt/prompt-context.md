@@ -11,23 +11,23 @@ A **Design Token Transformation Pipeline Engine** — a specialized compiler/tra
 
 Built in **Rust** with a **Hexagonal Architecture** (Ports & Adapters). Distributed as an npm package via GitHub Packages (`@raynd` scope, private).
 
-## Current Crate Structure (pre-refactor)
+## Current Crate Structure (after Phase 1-2 refactor)
 
 All Rust crates live under `packages/artx-cli/crates/`:
 
 ```
-artx-core            → Domain core: token model, ports, naming, resolver
-artx-parser          → DTCG parser (JSON + YAML → ResolvedTokenBatch)
-artx-generate        → Token generation (typography scales)
-artx-domain-typography → DomainHandler for typography tokens
-artx-domain-colors   → DomainHandler for color tokens
-artx-domain-spacing  → DomainHandler for spacing tokens
-artx-render-css      → TokenRenderer → CSS custom properties
-artx-render-scss     → TokenRenderer → SCSS variables
-artx-render-js       → TokenRenderer → ES modules
-artx-render-json     → TokenRenderer → structured JSON
-artx-cli             → CLI entry point (clap), orchestrates pipeline
+core/              (artx-core) → Domain core: token model, ports, naming, resolver,
+                                  domain handlers (typography, colors, spacing)
+cli/               (artx-cli)  → CLI entry point (clap), orchestrates pipeline
+parser/            (parser)    → DTCG parser (JSON + YAML → ResolvedTokenBatch)
+generator/         (generator) → Token generation (typography scales)
+renderer/css/      (renderer-css)  → TokenRenderer → CSS custom properties
+renderer/scss/     (renderer-scss) → TokenRenderer → SCSS variables
+renderer/js/       (renderer-js)   → TokenRenderer → ES modules
+renderer/json/     (renderer-json) → TokenRenderer → structured JSON
 ```
+
+**8 crates total. 93 tests passing.**
 
 **Pipeline:** Parse → Resolve aliases → Domain handler (process + validate) → Render
 
