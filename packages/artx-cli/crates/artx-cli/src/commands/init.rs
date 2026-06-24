@@ -15,7 +15,7 @@ use anyhow::{bail, Context, Result};
 
 const DEFAULT_TEMPLATE_CONFIG: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../../../templates/default/artx.config.yaml"
+    "/../../../../templates/default/artx.config.yaml.hbs"
 ));
 const DEFAULT_TEMPLATE_TYPOGRAPHY: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -31,7 +31,7 @@ const DEFAULT_TEMPLATE_BREAKPOINTS: &str = include_str!(concat!(
 ));
 const MINIMAL_TEMPLATE_CONFIG: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../../../templates/minimal/artx.config.yaml"
+    "/../../../../templates/minimal/artx.config.yaml.hbs"
 ));
 const MINIMAL_TEMPLATE_TYPOGRAPHY: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
