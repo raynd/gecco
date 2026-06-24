@@ -102,3 +102,46 @@
 - Users can configure output paths cleanly and predictably.
 - Existing behavior remains functional and tested.
 
+---
+
+## 7. Recommended Additions (from architecture review)
+
+These items were identified during the Phase 1–8.2 review and should be considered for inclusion:
+
+### 7.1 Watch Mode (`artx watch`)
+- Rebuild on token file changes using filesystem watchers.
+- Critical for integration DX — users expect live reload during development.
+- Scope: new CLI command, no core changes needed.
+
+### 7.2 Diagnostic Command (`artx doctor`)
+- Validates config structure and paths.
+- Reports framework detection findings (Next.js, Nuxt, etc.).
+- Useful for debugging integration issues.
+
+### 7.3 Config Migration Path
+- Since `version: 1` is introduced, define behavior for legacy (v0) configs.
+- Options: auto-migrate with backup, or error with clear migration instructions.
+- Never silently break existing configs.
+
+### 7.4 Monorepo Support
+- Many real-world users have tokens in a shared package with consumers in sibling packages.
+- Integration mode should support `--root` flag pointing to token source location.
+- Config should allow relative paths resolved from a configurable base.
+
+### 7.5 User-Level Config (`.artxrc`)
+- Per-user preferences (default format, verbosity, color output) separate from project config.
+- Loaded from home directory, merged under project config.
+- Lower priority than project config — never overrides project settings.
+
+---
+
+## 8. Post-Refactor Cleanup (housekeeping before this initiative)
+
+✅ **Completed** — All items resolved in the final cleanup commit.
+
+1. ~~**Delete `core/src/domain/dtcg.rs`**~~ — ✅ Done
+2. ~~**Remove `ResolvedTokenBatch` type alias**~~ — ✅ Done
+3. ~~**Remove or archive `handler_template.rs`**~~ — ✅ Done
+4. **Audit `#[allow(dead_code)]`** in domain handlers — deferred (stubs are intentional; handler dead code is acceptable for now).
+5. ~~**Update test count references**~~ — ✅ Done (111 tests)
+

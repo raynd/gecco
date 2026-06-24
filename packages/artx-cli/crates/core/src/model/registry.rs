@@ -16,8 +16,6 @@ pub struct TokenRegistry {
     pub metadata: HashMap<String, String>,
 }
 
-/// Backward-compatible alias kept during Phase 3 migration.
-pub type ResolvedTokenBatch = TokenRegistry;
 
 impl TokenRegistry {
     /// Create a new empty registry.

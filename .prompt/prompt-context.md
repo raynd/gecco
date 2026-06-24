@@ -1,7 +1,7 @@
 # Prompt Context — Artx
 
 > **Purpose:** Fast orientation for contributors and automation prompts.
-> **Status:** v0.6.17 — install/release pipeline stable, architecture refactor complete through **Phase 8.2**
+> **Status:** v0.6.17 — install/release pipeline stable, architecture refactor complete through **Phase 8.2** + post-refactor cleanup (111 tests passing)
 > **Last updated:** 2026-06-24
 
 ## What Artx is

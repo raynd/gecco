@@ -2,7 +2,6 @@
 //!
 //! This module contains all domain concepts:
 //!
-//! - `dtcg`: W3C DTCG spec canonical types
 //! - `resolver`: Reference resolution, type inheritance, cycle detection
 //! - `errors`: Domain-specific error types
 //! - `naming`: Token naming pattern system
@@ -13,7 +12,6 @@
 //! - `colors`: Colors domain handler
 //! - `spacing`: Spacing domain handler
 
-pub mod dtcg;
 pub mod errors;
 pub mod format;
 pub mod handler;

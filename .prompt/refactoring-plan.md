@@ -2,9 +2,9 @@
 
 > **Goal:** Transform Artx from a flat collection of `artx-*` crates into a clean Hexagonal Architecture (Ports & Adapters) with an agnostic token model at its core — scalable, extensible, and future-proof for GUI and plugin support.
 >
-> **Constraint:** Current functionality (93 tests, all output formats, full install pipeline) must never break.
+> **Constraint:** Current functionality (111 tests, all output formats, full install pipeline) must never break.
 >
-> **Progress:** Phases 1-8.2 complete ✅
+> **Progress:** Phases 1–8.2 complete ✅ — Post-refactor cleanup done.
 
 ---
 
@@ -96,18 +96,21 @@ Decision: keep `TokenRenderer` as the renderer-specific outbound port for now; i
 
 ## 2. Current State
 
-### Crate Structure (after Phases 1-2)
+### Crate Structure (final — after all phases + cleanup)
 
 ```
 packages/artx-cli/crates/
 ├── core/              (artx-core — domain model, ports, domain handlers)
-│   └── src/domain/
-│       ├── typography/   (TypographyHandler + models)
-│       ├── colors/       (ColorsHandler + models)
-│       └── spacing/      (SpacingHandler + models)
+│   └── src/
+│       ├── model/       (TokenRegistry, expressions, render projection)
+│       ├── ports/       (TokenSource, TokenRenderer, stubs)
+│       └── domain/
+│           ├── typography/   (TypographyHandler)
+│           ├── colors/       (ColorsHandler)
+│           └── spacing/      (SpacingHandler)
 ├── cli/               (artx-cli — CLI entry point, commands)
-├── parser/            (parser — DTCG JSON/YAML parsing)
-├── generator/         (generator — scale preset generation)
+├── parser/            (parser — DTCG JSON/YAML inbound adapter)
+├── generator/         (generator — scale preset inbound adapter)
 └── renderer/
     ├── css/           (renderer-css — CSS custom properties)
     ├── scss/          (renderer-scss — SCSS variables)
@@ -115,28 +118,17 @@ packages/artx-cli/crates/
     └── json/          (renderer-json — structured JSON)
 ```
 
-**8 crates total. 93 tests passing.**
+**8 crates total. 111 tests passing.**
 
-### What's Good ✅
+### Architecture highlights
 
-- `DomainHandler` trait is well-designed (process + validate)
-- `TokenRenderer` trait with render context works
-- DTCG types in `dtcg.rs` are mostly format-agnostic already (Token, TokenValue, TokenType)
-- Resolver handles aliases and circular detection correctly
-- Naming system is clean and extensible
-- Parser already supports both JSON and YAML
-- Domain handlers now live inside core (clean hexagonal boundary)
-- Crate folder structure is clean and grouped
-
-### What Still Needs Fixing ❌
-
-| Problem | Location | Impact |
-|---------|----------|--------|
-| DTCG types live in core as `dtcg.rs` | `core/src/domain/dtcg.rs` | Core knows about DTCG naming |
-| Legacy `Token`/`TokenBatch` still used for rendering | `core/src/domain/models.rs` | Dual model confusion |
-| `to_legacy_batch()` conversion bridge | `core/src/domain/dtcg.rs:246` | Wasteful, deprecated |
-| No inbound port trait | missing | Parsers aren't adapters |
-| `render()` + `render_processed()` dual methods | `ports/renderer.rs` | Should be one method |
+- Hexagonal ports/adapters: `TokenSource` (inbound), `TokenRenderer` (outbound)
+- Agnostic `TokenRegistry` flows through entire pipeline
+- Canonical `nom`-based expression parser in `core/src/model/expression_parser.rs`
+- Typed `ProcessedTokens` (carries `registry: TokenRegistry`, no serde_json::Value)
+- Render projection layer converts `TokenRegistry` → `Vec<RenderToken>` at renderer boundary
+- Domain handlers are pure business logic (no I/O)
+- Outbound adapter taxonomy stubs: `TokenSink`, `TokenPublish`, `TokenReport`
 
 ### Dependency Graph (Current)
 
@@ -931,4 +923,4 @@ folders      domains       model         port          outbound      taxonomy   
   ✅ DONE      ✅ DONE     ✅ DONE      ✅ DONE       ✅ DONE        ✅ DONE         ✅ DONE      ✅ DONE           ✅ DONE       ✅ DONE         ✅ DONE          ✅ DONE
 ```
 
-> **Phases 1–8.2 complete.** Next follow-up: post-refactor onboarding/integration initiative.
+> **Phases 1–8.2 complete. Post-refactor cleanup done (dtcg.rs shim, ResolvedTokenBatch alias, handler_template.rs removed).** Next: post-refactor onboarding/integration initiative.
