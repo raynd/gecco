@@ -174,50 +174,41 @@ artx-cli ──▶ artx-core (includes domain handlers)
 
 ---
 
-## Phase 3: Agnostic Token Model
+## Phase 3: Agnostic Token Model — ⚠️ PARTIALLY DONE
 
 > **Goal:** Rename and reorganize the token model so the core has zero knowledge of DTCG terminology. The current types in `dtcg.rs` are already mostly agnostic — they just need to be relocated and renamed.
 >
 > **Risk:** MEDIUM — touches the central data types used everywhere.
+>
+> **Status:** API surface created (`core/src/model/`), consumers migrated to new imports. But types still live in `dtcg.rs` as re-exports — actual relocation not done yet.
 
-### 3.1 The Current Situation
+### 3.1 What's Done ✅
 
-`core/src/domain/dtcg.rs` contains:
-- `Token` (path, token_type, value, description, extensions)
-- `TokenValue` enum (Color, Dimension, FontFamily, etc.)
-- `TokenType` enum
-- `ResolvedToken` (path, name, token_type, value, scope, description)
-- `ResolvedTokenBatch` (tokens vec + metadata)
-- `to_legacy_batch()` — deprecated bridge
+- Created `core/src/model/` module (mod.rs, token.rs, resolved.rs, registry.rs)
+- Added `pub type TokenRegistry = ResolvedTokenBatch` alias
+- Added new API methods: `add()`, `tokens()`, `by_type()`, `by_prefix()`
+- Updated all consumers (parser, generator, resolver, handlers) to import from `artx_core::model::*`
+- `pub mod model` added to `core/src/lib.rs`
+- All 93 tests pass
 
-Despite the filename `dtcg.rs`, these types are **already format-agnostic**. The `Token` struct doesn't reference DTCG at all. It's just poorly named/placed.
+### 3.2 What's NOT Done ❌
 
-### 3.2 Target Model
+1. **Types still live in `dtcg.rs`** — `model/token.rs`, `model/resolved.rs`, `model/registry.rs` are just `pub use` re-exports, not the actual type definitions
+2. **`dtcg.rs` not deleted** — still 333 lines, should be emptied/removed after types move
+3. **`TokenRegistry` is a type alias, not a standalone struct** — should be a real struct (rename `ResolvedTokenBatch` → `TokenRegistry` in-place)
+4. **Resolver not integrated** — `resolve_batch()` is still a free function, not `TokenRegistry::resolve_aliases()`
+5. **`to_legacy_batch()` still exists** in `dtcg.rs` (removal is Phase 6, but the function should at least move or stay clearly marked)
 
-Create `core/src/model/` directory:
+### 3.3 Remaining Steps (for next session)
 
-```
-core/src/model/
-├── mod.rs          (re-exports)
-├── token.rs        (Token, TokenValue, TokenType)
-├── registry.rs     (TokenRegistry — renamed from ResolvedTokenBatch)
-└── resolved.rs     (ResolvedToken — intermediate form)
-```
+1. Move all type definitions from `dtcg.rs` INTO `model/token.rs`, `model/resolved.rs`, `model/registry.rs`
+2. Rename `ResolvedTokenBatch` struct to `TokenRegistry` (not just alias)
+3. Delete `dtcg.rs` (or reduce to only `to_legacy_batch()` which stays until Phase 6)
+4. Move `to_legacy_batch()` to `domain/models.rs` or a `compat.rs` module
+5. Integrate resolver: add `resolve_aliases(&mut self)` method on `TokenRegistry`, keep `resolver.rs` as implementation detail
+6. Run tests — all 93 must pass
 
-### 3.3 Type Renames
-
-| Current | New | Rationale |
-|---------|-----|-----------|
-| `ResolvedTokenBatch` | `TokenRegistry` | "Registry" better conveys a collection of resolved tokens ready for processing |
-| `ResolvedToken` | `ResolvedToken` | Keep — name is already good |
-| `Token` (in dtcg.rs) | `Token` | Keep — move to `model/token.rs` |
-| `TokenValue` | `TokenValue` | Keep — already agnostic |
-| `TokenType` | `TokenType` | Keep — already agnostic |
-| `TokenBatch` (in models.rs) | **DELETE** | Legacy, replaced by TokenRegistry |
-| `Token` (in models.rs) | **DELETE** | Legacy, replaced by model::Token |
-| `to_legacy_batch()` | **DELETE** | Bridge no longer needed after Phase 6 |
-
-### 3.4 TokenRegistry API
+### 3.4 Target TokenRegistry API
 
 ```rust
 /// The central token collection — agnostic, resolved, ready for processing.
@@ -237,18 +228,7 @@ impl TokenRegistry {
 }
 ```
 
-### 3.5 Implementation Steps
-
-1. Create `core/src/model/` with token.rs, registry.rs, resolved.rs
-2. Move types from `dtcg.rs` into new modules
-3. Rename `ResolvedTokenBatch` → `TokenRegistry` everywhere
-4. Update `domain/mod.rs` to expose `model` module
-5. Delete `dtcg.rs` (contents moved)
-6. Update all `use` statements across all crates (parser, generator, renderers, CLI)
-7. Keep `models.rs` temporarily (removed in Phase 6)
-8. Run tests — all must pass
-
-### 3.6 Resolver Integration
+### 3.5 Resolver Integration
 
 Move `resolver.rs` logic INTO `TokenRegistry::resolve_aliases()`:
 
@@ -743,7 +723,7 @@ Rename       Merge         Agnostic      Inbound       Clean         Remove     
 folders      domains       model         port          outbound      legacy       schema        (future)
              into core                   trait         adapters      bridge       input
 
-  ✅ DONE      ✅ DONE     MEDIUM risk   LOW risk      MEDIUM risk   HIGH risk    LOW risk      LOW risk
+  ✅ DONE      ✅ DONE     ⚠️ PARTIAL   LOW risk      MEDIUM risk   HIGH risk    LOW risk      LOW risk
 ```
 
-> **Start from Phase 3.** Phases 1-2 are complete. Each remaining phase is independently deployable. Tests must pass after every phase. No phase depends on a later phase.
+> **Phase 3 is partially done** — new API surface exists but types are still re-exports from `dtcg.rs`. Complete the actual type relocation before moving to Phase 4.
