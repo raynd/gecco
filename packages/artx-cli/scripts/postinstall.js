@@ -21,17 +21,32 @@ const GITHUB_REPO = 'raynd/artx';
  * Find GitHub auth token from .npmrc files (project, user home)
  */
 function findGithubToken() {
-  // Check environment variable first
+  // Check environment variables first
   if (process.env.GITHUB_TOKEN) return process.env.GITHUB_TOKEN;
   if (process.env.GH_TOKEN) return process.env.GH_TOKEN;
 
-  // Search for .npmrc files starting from the package location up to project root
+  // pnpm injects npm config as env vars during install
+  const npmConfigToken = process.env['npm_config_//npm.pkg.github.com/:_authToken'];
+  if (npmConfigToken) return npmConfigToken;
+
   const searchPaths = [];
 
-  // Walk up from the package directory to find project .npmrc
-  let dir = path.join(__dirname, '..');
-  for (let i = 0; i < 10; i++) {
+  // Search from cwd (project root where .npmrc lives)
+  let dir = process.cwd();
+  for (let i = 0; i < 5; i++) {
     searchPaths.push(path.join(dir, '.npmrc'));
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+
+  // Walk up from the package directory (handles linked/nested installs)
+  dir = path.join(__dirname, '..');
+  for (let i = 0; i < 20; i++) {
+    const npmrcPath = path.join(dir, '.npmrc');
+    if (!searchPaths.includes(npmrcPath)) {
+      searchPaths.push(npmrcPath);
+    }
     const parent = path.dirname(dir);
     if (parent === dir) break;
     dir = parent;
