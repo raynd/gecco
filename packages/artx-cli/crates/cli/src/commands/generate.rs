@@ -12,7 +12,8 @@ use anyhow::{Context, Result};
 use std::fs;
 
 use artx_core::model::{DimensionValue, TokenRegistry, TokenType, TokenValue};
-use generator::{ScaleConfig, ScaleGenerator, TypographyGenerator};
+use artx_core::ports::source::TokenSource;
+use generator::{ScaleConfig, ScaleGeneratorAdapter, TypographyGenerator};
 
 /// Generate command options.
 pub struct GenerateOptions {
@@ -82,8 +83,9 @@ fn generate_typography(options: &GenerateOptions) -> Result<()> {
         step_responsive: None,
     };
 
-    let batch = ScaleGenerator::new(config)
-        .generate()
+    let adapter = ScaleGeneratorAdapter { config };
+    let batch = adapter
+        .parse("")
         .context("Failed to generate typography tokens")?;
 
     let output_format = options.format.as_deref().unwrap_or("yaml");

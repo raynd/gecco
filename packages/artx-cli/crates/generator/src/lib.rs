@@ -33,9 +33,29 @@ pub use typography::TypographyGenerator;
 
 use anyhow::Result;
 use artx_core::model::TokenRegistry;
+use artx_core::ports::source::TokenSource;
 
 /// Generates a token batch from a scale configuration.
 pub fn generate(config: ScaleConfig) -> Result<TokenRegistry> {
     let generator = ScaleGenerator::new(config);
     generator.generate()
+}
+
+/// Inbound adapter that produces tokens from scale configuration.
+pub struct ScaleGeneratorAdapter {
+    pub config: ScaleConfig,
+}
+
+impl TokenSource for ScaleGeneratorAdapter {
+    fn parse(&self, _input: &str) -> Result<TokenRegistry> {
+        generate(self.config.clone())
+    }
+
+    fn name(&self) -> &'static str {
+        "scale-generator"
+    }
+
+    fn supported_formats(&self) -> Vec<&'static str> {
+        vec![]
+    }
 }

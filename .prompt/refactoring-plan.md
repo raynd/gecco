@@ -174,13 +174,13 @@ artx-cli ──▶ artx-core (includes domain handlers)
 
 ---
 
-## Phase 3: Agnostic Token Model — ⚠️ PARTIALLY DONE
+## Phase 3: Agnostic Token Model — ✅ DONE
 
 > **Goal:** Rename and reorganize the token model so the core has zero knowledge of DTCG terminology. The current types in `dtcg.rs` are already mostly agnostic — they just need to be relocated and renamed.
 >
 > **Risk:** MEDIUM — touches the central data types used everywhere.
 >
-> **Status:** API surface created (`core/src/model/`), consumers migrated to new imports. But types still live in `dtcg.rs` as re-exports — actual relocation not done yet.
+> **Status:** ✅ COMPLETE. Types relocated to `model/token.rs`, `model/resolved.rs`, `model/registry.rs`. `TokenRegistry` is the real struct with `resolve_aliases()`. `dtcg.rs` reduced to a backward-compat shim (re-exports + `to_legacy_batch()` only, removed in Phase 6). 93 tests pass.
 
 ### 3.1 What's Done ✅
 
@@ -723,7 +723,7 @@ Rename       Merge         Agnostic      Inbound       Clean         Remove     
 folders      domains       model         port          outbound      legacy       schema        (future)
              into core                   trait         adapters      bridge       input
 
-  ✅ DONE      ✅ DONE     ⚠️ PARTIAL   LOW risk      MEDIUM risk   HIGH risk    LOW risk      LOW risk
+  ✅ DONE      ✅ DONE     ✅ DONE      LOW risk      MEDIUM risk   HIGH risk    LOW risk      LOW risk
 ```
 
-> **Phase 3 is partially done** — new API surface exists but types are still re-exports from `dtcg.rs`. Complete the actual type relocation before moving to Phase 4.
+> **Phases 1–3 complete.** Next up: Phase 4 (Inbound Port — `TokenSource` trait).

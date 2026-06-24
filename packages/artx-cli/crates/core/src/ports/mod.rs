@@ -6,6 +6,7 @@
 //! # Port Types
 //!
 //! - **Renderer** (outbound): Takes data out of the domain
+//! - **Source** (inbound): Brings token data into the domain
 //!
 //! # Hexagonal Architecture
 //!
@@ -17,3 +18,4 @@
 //! ```
 
 pub mod renderer;
+pub mod source;

@@ -5,11 +5,36 @@
 
 use anyhow::{Context, Result};
 use artx_core::model::TokenRegistry;
+use artx_core::ports::source::TokenSource;
 use std::path::Path;
 
 pub mod errors;
 pub mod json_parser;
 pub mod yaml_parser;
+
+/// DTCG inbound adapter (JSON + YAML).
+pub struct DtcgAdapter;
+
+impl TokenSource for DtcgAdapter {
+    fn parse(&self, input: &str) -> Result<TokenRegistry> {
+        let trimmed = input.trim_start();
+
+        // Fast-path detection, then graceful fallback.
+        if trimmed.starts_with('{') || trimmed.starts_with('[') {
+            return json_parser::parse(input).or_else(|_| yaml_parser::parse(input));
+        }
+
+        yaml_parser::parse(input).or_else(|_| json_parser::parse(input))
+    }
+
+    fn name(&self) -> &'static str {
+        "dtcg"
+    }
+
+    fn supported_formats(&self) -> Vec<&'static str> {
+        vec!["json", "yaml", "yml"]
+    }
+}
 
 /// Parse a token file (JSON or YAML) by extension.
 ///
@@ -24,9 +49,9 @@ pub fn parse_file(path: &Path) -> Result<TokenRegistry> {
         .unwrap_or("")
         .to_lowercase();
 
+    let adapter = DtcgAdapter;
     match extension.as_str() {
-        "json" => json_parser::parse(&content),
-        "yaml" | "yml" => yaml_parser::parse(&content),
+        "json" | "yaml" | "yml" => adapter.parse(&content),
         _ => Err(anyhow::anyhow!(
             "Unsupported file extension: {}. Use .json or .yaml",
             extension
@@ -36,9 +61,9 @@ pub fn parse_file(path: &Path) -> Result<TokenRegistry> {
 
 /// Parse a token string (JSON or YAML) by format name.
 pub fn parse_string(content: &str, format: &str) -> Result<TokenRegistry> {
+    let adapter = DtcgAdapter;
     match format.to_lowercase().as_str() {
-        "json" => json_parser::parse(content),
-        "yaml" | "yml" => yaml_parser::parse(content),
+        "json" | "yaml" | "yml" => adapter.parse(content),
         _ => Err(anyhow::anyhow!(
             "Unsupported format: {}. Use 'json' or 'yaml'",
             format
@@ -49,6 +74,7 @@ pub fn parse_string(content: &str, format: &str) -> Result<TokenRegistry> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use artx_core::ports::source::TokenSource;
 
     #[test]
     fn test_parse_json() {
@@ -64,5 +90,12 @@ mod tests {
 
         let batch = parse_string(yaml, "yaml");
         assert!(batch.is_ok(), "Failed to parse YAML: {:?}", batch.err());
+    }
+
+    #[test]
+    fn test_adapter_metadata() {
+        let adapter = DtcgAdapter;
+        assert_eq!(adapter.name(), "dtcg");
+        assert_eq!(adapter.supported_formats(), vec!["json", "yaml", "yml"]);
     }
 }
