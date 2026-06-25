@@ -41,6 +41,72 @@ interface TemplateContext {
   [key: string]: string;
 }
 
+interface PackageJsonData {
+  [key: string]: unknown;
+  devDependencies?: Record<string, string>;
+  scripts?: Record<string, string>;
+}
+
+async function fileExists(path: string): Promise<boolean> {
+  try {
+    await stat(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function readJsonFile<T>(path: string): Promise<T> {
+  const content = await readFile(path, 'utf-8');
+  return JSON.parse(content) as T;
+}
+
+async function writeJsonFile(path: string, data: unknown): Promise<void> {
+  await writeFileWithDir(path, `${JSON.stringify(data, null, 2)}\n`);
+}
+
+async function ensureWritableFile(filePath: string): Promise<void> {
+  if (await fileExists(filePath)) {
+    throw new Error(`File already exists: ${filePath}`);
+  }
+}
+
+async function writeTemplateFiles(
+  targetDir: string,
+  templateFiles: Awaited<ReturnType<typeof getTemplateFiles>>,
+  context: TemplateContext,
+): Promise<void> {
+  for (const file of templateFiles) {
+    const content = processTemplate(file, context);
+    const targetPath = join(targetDir, file.outputPath);
+    await ensureWritableFile(targetPath);
+    await writeFileWithDir(targetPath, content);
+  }
+}
+
+async function mergePackageJson(targetDir: string, cliVersion: string): Promise<void> {
+  const packagePath = join(targetDir, 'package.json');
+  if (!(await fileExists(packagePath))) {
+    throw new Error('package.json not found in integration target');
+  }
+
+  const pkg = await readJsonFile<PackageJsonData>(packagePath);
+  const devDependencies = { ...(pkg.devDependencies ?? {}) };
+  const scripts = { ...(pkg.scripts ?? {}) };
+
+  devDependencies['@raynd/artx-cli'] = `^${cliVersion}`;
+  if (!scripts['build:tokens']) {
+    scripts['build:tokens'] = 'artx build';
+  }
+  if (!scripts['validate:tokens']) {
+    scripts['validate:tokens'] = 'artx validate';
+  }
+
+  pkg.devDependencies = devDependencies;
+  pkg.scripts = scripts;
+  await writeJsonFile(packagePath, pkg);
+}
+
 /**
  * Scaffolds a new Artx project based on the provided options
  *
@@ -48,28 +114,36 @@ interface TemplateContext {
  * Otherwise, scaffolds in a new subdirectory with the given project name.
  */
 export async function scaffoldProject(options: ProjectOptions): Promise<void> {
-  const { projectName, template, tokenPrefix } = options;
+  const { projectName, template, tokenPrefix, mode } = options;
+  const isIntegrate = mode === 'integrate';
   const isCwd = projectName === '.';
-  const targetDir = isCwd ? process.cwd() : join(process.cwd(), projectName);
+  const targetDir = isIntegrate || isCwd ? process.cwd() : join(process.cwd(), projectName);
 
-  try {
-    const stats = await stat(targetDir);
-    if (stats.isDirectory()) {
-      const files = await readdir(targetDir);
-      if (files.length > 0) {
-        if (isCwd) {
-          throw new Error('Current directory is not empty. Please run in an empty directory.');
+  if (isIntegrate) {
+    if (!(await fileExists(join(targetDir, 'package.json')))) {
+      throw new Error(
+        'Integration mode requires an existing package.json in the current directory',
+      );
+    }
+  } else {
+    try {
+      const stats = await stat(targetDir);
+      if (stats.isDirectory()) {
+        const files = await readdir(targetDir);
+        if (files.length > 0) {
+          if (isCwd) {
+            throw new Error('Current directory is not empty. Please run in an empty directory.');
+          }
+          throw new Error(`Directory "${projectName}" already exists and is not empty`);
         }
-        throw new Error(`Directory "${projectName}" already exists and is not empty`);
+      }
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw error;
       }
     }
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-      throw error;
-    }
+    await ensureDir(targetDir);
   }
-
-  await ensureDir(targetDir);
 
   const templateFiles = await getTemplateFiles(template);
   const cliVersion = await getCliVersion();
@@ -81,30 +155,56 @@ export async function scaffoldProject(options: ProjectOptions): Promise<void> {
     cliVersion,
   };
 
-  for (const file of templateFiles) {
-    const content = processTemplate(file, context);
-    const targetPath = join(targetDir, file.outputPath);
-    await writeFileWithDir(targetPath, content);
-  }
+  if (isIntegrate) {
+    await mergePackageJson(targetDir, cliVersion);
 
-  // Copy .npmrc from the parent directory (where the user ran the command) if it exists,
-  // otherwise generate a default one with env var token support
-  const parentNpmrc = join(process.cwd(), '.npmrc');
-  let npmrcContent: string;
+    const allowedOutputs = new Set([
+      'artx.config.yaml',
+      '.npmrc.example',
+      ...templateFiles
+        .filter((file) => file.outputPath.startsWith('tokens/'))
+        .map((file) => file.outputPath),
+    ]);
 
-  try {
-    npmrcContent = await readFile(parentNpmrc, 'utf-8');
-  } catch {
-    // No parent .npmrc found — generate default with env var token
-    npmrcContent = `@raynd:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=\${GITHUB_TOKEN}
-`;
-  }
-  await writeFileWithDir(join(targetDir, '.npmrc'), npmrcContent);
+    for (const file of templateFiles) {
+      if (!allowedOutputs.has(file.outputPath) || file.outputPath === 'package.json') {
+        continue;
+      }
+      const content = processTemplate(file, context);
+      const targetPath = join(targetDir, file.outputPath);
+      await ensureWritableFile(targetPath);
+      await writeFileWithDir(targetPath, content);
+    }
 
-  // Create pnpm-workspace.yaml with allowBuilds (pnpm 11+ reads settings here)
-  const workspaceYaml = `allowBuilds:
+    const workspacePath = join(targetDir, 'pnpm-workspace.yaml');
+    if (!(await fileExists(workspacePath))) {
+      const workspaceYaml = `allowBuilds:
   "@raynd/artx-cli": true
 `;
-  await writeFileWithDir(join(targetDir, 'pnpm-workspace.yaml'), workspaceYaml);
+      await writeFileWithDir(workspacePath, workspaceYaml);
+    }
+  } else {
+    await writeTemplateFiles(targetDir, templateFiles, context);
+
+    // Copy .npmrc from the parent directory (where the user ran the command) if it exists,
+    // otherwise generate a default one with env var token support
+    const parentNpmrc = join(process.cwd(), '.npmrc');
+    let npmrcContent: string;
+
+    try {
+      npmrcContent = await readFile(parentNpmrc, 'utf-8');
+    } catch {
+      // No parent .npmrc found — generate default with env var token
+      npmrcContent = `@raynd:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=\${GITHUB_TOKEN}
+`;
+    }
+    await writeFileWithDir(join(targetDir, '.npmrc'), npmrcContent);
+
+    // Create pnpm-workspace.yaml with allowBuilds (pnpm 11+ reads settings here)
+    const workspaceYaml = `allowBuilds:
+  "@raynd/artx-cli": true
+`;
+    await writeFileWithDir(join(targetDir, 'pnpm-workspace.yaml'), workspaceYaml);
+  }
 }

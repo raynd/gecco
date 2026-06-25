@@ -3,7 +3,9 @@
 import { parseArgs } from 'node:util';
 import * as p from '@clack/prompts';
 import pc from 'picocolors';
+import { detectProject, type ProjectMode } from './detector.js';
 import {
+  getModePrompt,
   getProjectNamePrompt,
   getTemplatePrompt,
   getTokenPrefixPrompt,
@@ -32,6 +34,11 @@ const CLI_OPTIONS = {
     short: 'p',
     description: 'CSS custom property prefix',
   },
+  mode: {
+    type: 'string' as const,
+    short: 'm',
+    description: 'Setup mode (standalone, integrate)',
+  },
   cwd: {
     type: 'boolean' as const,
     description: 'Scaffold in current directory (default: true)',
@@ -58,6 +65,7 @@ ${pc.bold('Usage:')} artx-create [options]
 ${pc.bold('Options:')}
   -t, --template <type>  Template to use (${VALID_TEMPLATES.join(', ')}) [default: "default"]
   --no-template          Scaffold config/scripts only without token files
+  -m, --mode <mode>      Setup mode (standalone, integrate) [default: standalone]
   -p, --prefix <prefix>  CSS custom property prefix [default: "ds"]
   --cwd                  Scaffold in current directory [default: true]
   -h, --help             Show this help message
@@ -72,6 +80,7 @@ ${pc.bold('Examples:')}
   $ pnpm dlx @raynd/artx-create -t minimal -p acme
   $ pnpm dlx @raynd/artx-create -t default-json -p ds
   $ pnpm dlx @raynd/artx-create --no-template -p ds
+  $ pnpm dlx @raynd/artx-create --mode integrate --template minimal -p ds
 `);
 }
 
@@ -100,12 +109,20 @@ function validateTemplate(value: string): string | undefined {
   return undefined;
 }
 
+function validateMode(value: string): string | undefined {
+  if (!['standalone', 'integrate'].includes(value)) {
+    return 'Mode must be either standalone or integrate';
+  }
+  return undefined;
+}
+
 /**
  * Parse and validate CLI arguments
  */
 interface ParsedArgs {
   template?: string;
   prefix?: string;
+  mode: string;
   cwd: boolean;
   noTemplate: boolean;
   help: boolean;
@@ -123,6 +140,7 @@ function parseCliArgs(): ParsedArgs {
     return {
       template: values.template,
       prefix: values.prefix,
+      mode: values.mode ?? 'standalone',
       cwd: values.cwd ?? true,
       noTemplate: values['no-template'] ?? false,
       help: values.help ?? false,
@@ -140,7 +158,11 @@ function parseCliArgs(): ParsedArgs {
 /**
  * Run in non-interactive mode with CLI arguments
  */
-async function runNonInteractive(template: TemplateType, prefix: string): Promise<void> {
+async function runNonInteractive(
+  template: TemplateType,
+  prefix: string,
+  mode: ProjectMode,
+): Promise<void> {
   // Validate all arguments
   const templateError = validateTemplate(template);
   if (templateError) {
@@ -154,10 +176,17 @@ async function runNonInteractive(template: TemplateType, prefix: string): Promis
     process.exit(1);
   }
 
+  const modeError = validateMode(mode);
+  if (modeError) {
+    console.error(pc.red(`Error: ${modeError}`));
+    process.exit(1);
+  }
+
   const options: ProjectOptions = {
-    projectName: '.',
+    projectName: mode === 'integrate' ? '.' : '.',
     template,
     tokenPrefix: prefix,
+    mode,
   };
 
   console.log(pc.cyan('Creating Artx project in current directory...'));
@@ -183,10 +212,21 @@ async function runInteractive(): Promise<void> {
   console.log();
   p.intro(pc.bgCyan(pc.black(' create-artx ')));
 
-  const projectName = await getProjectNamePrompt();
-  if (p.isCancel(projectName)) {
+  const detection = await detectProject(process.cwd());
+  const mode = await getModePrompt(detection);
+  if (p.isCancel(mode)) {
     p.cancel('Operation cancelled.');
     process.exit(0);
+  }
+
+  let projectName = '.';
+  if (mode === 'standalone') {
+    const projectNameInput = await getProjectNamePrompt();
+    if (p.isCancel(projectNameInput)) {
+      p.cancel('Operation cancelled.');
+      process.exit(0);
+    }
+    projectName = projectNameInput;
   }
 
   const template = await getTemplatePrompt();
@@ -205,6 +245,7 @@ async function runInteractive(): Promise<void> {
     projectName,
     template: template as TemplateType,
     tokenPrefix,
+    mode: mode as ProjectMode,
   };
 
   const spinner = p.spinner();
@@ -242,13 +283,19 @@ async function main(): Promise<void> {
     process.exit(0);
   }
 
+  const modeError = validateMode(args.mode);
+  if (modeError) {
+    console.error(pc.red(`Error: ${modeError}`));
+    process.exit(1);
+  }
+
   // Check if all required arguments are provided for non-interactive mode
   const template = args.noTemplate ? 'none' : args.template;
   const hasAllArgs = template && args.prefix;
 
   if (hasAllArgs) {
     // Run in non-interactive mode
-    await runNonInteractive(template as TemplateType, args.prefix!);
+    await runNonInteractive(template as TemplateType, args.prefix!, args.mode as ProjectMode);
   } else if (isTTY()) {
     // Fall back to interactive mode if we have a TTY
     await runInteractive();

@@ -1,4 +1,5 @@
 import * as p from '@clack/prompts';
+import type { ProjectDetection, ProjectMode } from './detector.js';
 
 /**
  * Template options available for project scaffolding
@@ -12,6 +13,11 @@ export interface ProjectOptions {
   projectName: string;
   template: TemplateType;
   tokenPrefix: string;
+  mode: ProjectMode;
+}
+
+export interface PromptContext {
+  detection: ProjectDetection;
 }
 
 /**
@@ -88,6 +94,30 @@ export async function getProjectNamePrompt(): Promise<string | symbol> {
     message: 'What is your project name?',
     placeholder: 'my-design-system',
     validate: validateProjectName,
+  });
+}
+
+/**
+ * Prompts the user to select standalone or integrate mode
+ */
+export async function getModePrompt(detection: ProjectDetection): Promise<ProjectMode | symbol> {
+  return p.select({
+    message: 'How should Artx be set up?',
+    options: [
+      {
+        value: 'standalone',
+        label: 'Standalone',
+        hint: 'Create a new project folder',
+      },
+      {
+        value: 'integrate',
+        label: 'Integrate',
+        hint: detection.hasPackageJson
+          ? `Add Artx to the existing project (${detection.framework})`
+          : 'Set up in the current project directory',
+      },
+    ],
+    initialValue: detection.suggestedMode,
   });
 }
 

@@ -2,7 +2,8 @@
 
 use anyhow::{Context, Result};
 use artx_core::model::{
-    DimensionValue, FontFamilyValue, ResolvedToken, TokenRegistry, TokenType, TokenValue,
+    DimensionValue, FontFamilyValue, FontWeightValue, ResolvedToken, TokenRegistry, TokenType,
+    TokenValue, TypographyValue,
 };
 use serde_json::Value;
 
@@ -113,6 +114,7 @@ fn convert_token_value(value: &Value, token_type: TokenType) -> Option<TokenValu
         }
         TokenType::Dimension => parse_dimension_value(value).map(TokenValue::Dimension),
         TokenType::FontFamily => parse_font_family_value(value).map(TokenValue::FontFamily),
+        TokenType::Typography => parse_typography_value(value).map(TokenValue::Typography),
         TokenType::Color => {
             // For now, just convert to string (will be expanded)
             value.as_str().map(|s| TokenValue::String(s.to_string()))
@@ -155,6 +157,33 @@ fn parse_font_family_value(value: &Value) -> Option<FontFamilyValue> {
         Value::String(s) => Some(FontFamilyValue::Single(s.to_string())),
         _ => None,
     }
+}
+
+fn parse_typography_value(value: &Value) -> Option<TypographyValue> {
+    let map = value.as_object()?;
+
+    let font_family = map
+        .get("fontFamily")
+        .and_then(parse_font_family_value);
+    let font_size = map.get("fontSize").and_then(parse_dimension_value);
+    let font_weight = map.get("fontWeight").and_then(|value| match value {
+        Value::Number(number) => number
+            .as_u64()
+            .and_then(|weight| u16::try_from(weight).ok())
+            .map(FontWeightValue::Number),
+        Value::String(s) => Some(FontWeightValue::Named(s.clone())),
+        _ => None,
+    });
+    let letter_spacing = map.get("letterSpacing").and_then(parse_dimension_value);
+    let line_height = map.get("lineHeight").and_then(|value| value.as_f64());
+
+    Some(TypographyValue {
+        font_family,
+        font_size,
+        font_weight,
+        letter_spacing,
+        line_height,
+    })
 }
 
 #[cfg(test)]

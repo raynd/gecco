@@ -47,7 +47,7 @@ Two small issues from the Phase 1 review were fixed:
   - do not create token files,
   - include clear onboarding note for user-supplied token sources.
 
-### Phase 3 — Project Modes
+### Phase 3 — Project Modes ✅ DONE
 - Add explicit setup modes:
   - `standalone` (current behavior: create root folder)
   - `integrate` (in-place setup in an existing project)
