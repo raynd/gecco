@@ -65,6 +65,7 @@ ${pc.bold('Examples:')}
   ${pc.dim('# Non-interactive mode with options')}
   $ pnpm dlx @raynd/artx-create --template default --prefix ds
   $ pnpm dlx @raynd/artx-create -t minimal -p acme
+  $ pnpm dlx @raynd/artx-create -t default-json -p ds
 `);
 }
 
@@ -147,7 +148,7 @@ async function runNonInteractive(template: string, prefix: string): Promise<void
 
   const options: ProjectOptions = {
     projectName: '.',
-    template,
+    template: template as TemplateType,
     tokenPrefix: prefix,
   };
 
@@ -194,7 +195,7 @@ async function runInteractive(): Promise<void> {
 
   const options: ProjectOptions = {
     projectName,
-    template,
+    template: template as TemplateType,
     tokenPrefix,
   };
 

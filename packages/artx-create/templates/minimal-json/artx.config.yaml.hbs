@@ -1,0 +1,52 @@
+# Artx Configuration (Minimal)
+# See: https://github.com/raynd/artx
+
+settings:
+  prefix: "{{tokenPrefix}}"
+
+domains:
+  typography:
+    source:
+      type: file
+      config: ./tokens/typography.tokens.json
+    output:
+      directory: ./build
+      filename: tokens
+      formats: [css, json]
+    naming:
+{{#if tokenPrefix}}
+      static: "{prefix}-type-{name}-{property}"
+{{else}}
+      static: "type-{name}-{property}"
+{{/if}}
+    subject: type
+  colors:
+    source:
+      type: file
+      config: ./tokens/colors.json
+    output:
+      directory: ./build
+      filename: colors
+      formats: [css, json]
+    naming:
+{{#if tokenPrefix}}
+      static: "{prefix}-color-{name}-{property}"
+{{else}}
+      static: "color-{name}-{property}"
+{{/if}}
+    subject: color
+  spacing:
+    source:
+      type: file
+      config: ./tokens/spacing.json
+    output:
+      directory: ./build
+      filename: spacing
+      formats: [css, json]
+    naming:
+{{#if tokenPrefix}}
+      static: "{prefix}-space-{name}-{property}"
+{{else}}
+      static: "space-{name}-{property}"
+{{/if}}
+    subject: space

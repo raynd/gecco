@@ -1,0 +1,46 @@
+{
+  "$type": "number",
+  "$description": "Modular scale presets for typography — standard musical/mathematical ratios",
+  "scale": {
+    "minor-second": {
+      "$type": "number",
+      "$value": 1.067,
+      "$description": "Subtle, nearly imperceptible progression"
+    },
+    "major-second": {
+      "$type": "number",
+      "$value": 1.125,
+      "$description": "Gentle progression, good for body-heavy layouts"
+    },
+    "minor-third": {
+      "$type": "number",
+      "$value": 1.2,
+      "$description": "Balanced, versatile for most designs"
+    },
+    "major-third": {
+      "$type": "number",
+      "$value": 1.25,
+      "$description": "Classic typographic ratio"
+    },
+    "perfect-fourth": {
+      "$type": "number",
+      "$value": 1.333,
+      "$description": "Strong contrast, good for editorial"
+    },
+    "augmented-fourth": {
+      "$type": "number",
+      "$value": 1.414,
+      "$description": "Dramatic, mathematical (√2)"
+    },
+    "perfect-fifth": {
+      "$type": "number",
+      "$value": 1.5,
+      "$description": "Bold contrast, expressive headlines"
+    },
+    "golden-ratio": {
+      "$type": "number",
+      "$value": 1.618,
+      "$description": "Classical proportions (φ)"
+    }
+  }
+}

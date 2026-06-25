@@ -1,0 +1,75 @@
+{
+  "$type": "dimension",
+  "$description": "Spacing tokens",
+  "spacing": {
+    "xs": {
+      "$type": "dimension",
+      "$value": "0.25rem",
+      "$description": "Extra small spacing (4px)"
+    },
+    "sm": {
+      "$type": "dimension",
+      "$value": "0.5rem",
+      "$description": "Small spacing (8px)"
+    },
+    "md": {
+      "$type": "dimension",
+      "$value": "1rem",
+      "$description": "Medium spacing (16px)"
+    },
+    "lg": {
+      "$type": "dimension",
+      "$value": "1.5rem",
+      "$description": "Large spacing (24px)"
+    },
+    "xl": {
+      "$type": "dimension",
+      "$value": "2rem",
+      "$description": "Extra large spacing (32px)"
+    },
+    "2xl": {
+      "$type": "dimension",
+      "$value": "3rem",
+      "$description": "2x extra large spacing (48px)"
+    },
+    "3xl": {
+      "$type": "dimension",
+      "$value": "4rem",
+      "$description": "3x extra large spacing (64px)"
+    },
+    "inset": {
+      "sm": {
+        "$type": "dimension",
+        "$value": "{spacing.sm}",
+        "$description": "Small inset"
+      },
+      "md": {
+        "$type": "dimension",
+        "$value": "{spacing.md}",
+        "$description": "Medium inset"
+      },
+      "lg": {
+        "$type": "dimension",
+        "$value": "{spacing.lg}",
+        "$description": "Large inset"
+      }
+    },
+    "gap": {
+      "tight": {
+        "$type": "dimension",
+        "$value": "{spacing.sm}",
+        "$description": "Tight gap"
+      },
+      "normal": {
+        "$type": "dimension",
+        "$value": "{spacing.md}",
+        "$description": "Normal gap"
+      },
+      "loose": {
+        "$type": "dimension",
+        "$value": "{spacing.lg}",
+        "$description": "Loose gap"
+      }
+    }
+  }
+}

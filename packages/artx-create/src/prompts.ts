@@ -3,21 +3,26 @@ import * as p from '@clack/prompts';
 /**
  * Template options available for project scaffolding
  */
-export type TemplateType = 'default' | 'minimal';
+export type TemplateType = 'default' | 'minimal' | 'default-json' | 'minimal-json';
 
 /**
  * Options collected from user prompts
  */
 export interface ProjectOptions {
   projectName: string;
-  template: string;
+  template: TemplateType;
   tokenPrefix: string;
 }
 
 /**
  * Valid template types for project scaffolding
  */
-export const VALID_TEMPLATES: readonly TemplateType[] = ['default', 'minimal'] as const;
+export const VALID_TEMPLATES: readonly TemplateType[] = [
+  'default',
+  'minimal',
+  'default-json',
+  'minimal-json',
+] as const;
 
 /**
  * Validates that a project name follows the required format:
@@ -101,6 +106,16 @@ export async function getTemplatePrompt(): Promise<string | symbol> {
         value: 'minimal',
         label: 'Minimal',
         hint: 'Lightweight starter with basic tokens',
+      },
+      {
+        value: 'default-json',
+        label: 'Default (JSON)',
+        hint: 'Full-featured setup with DTCG JSON token files',
+      },
+      {
+        value: 'minimal-json',
+        label: 'Minimal (JSON)',
+        hint: 'Lightweight JSON starter with basic tokens',
       },
     ],
     initialValue: 'default',

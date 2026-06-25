@@ -115,8 +115,9 @@ fn convert_token_value(value: &Value, token_type: TokenType) -> Option<TokenValu
             value.as_str().map(|s| TokenValue::String(s.to_string()))
         }
         _ => {
-            // For other types, convert to string representation
-            Some(TokenValue::String(value.to_string()))
+            // For other types, use YAML-style serialization so complex values
+            // keep the same shape as the existing YAML parser path.
+            serde_yaml::to_string(value).ok().map(TokenValue::String)
         }
     }
 }
