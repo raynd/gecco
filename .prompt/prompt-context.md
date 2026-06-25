@@ -1,7 +1,7 @@
 # Prompt Context — Artx
 
 > **Purpose:** AI-friendly project reference — architecture, key paths, conventions.
-> **Version:** v0.7.0 | **Tests:** 113 | **Last updated:** 2026-06-25
+> **Version:** v0.8.0 | **Tests:** 113 | **Last updated:** 2026-06-25
 
 ---
 
