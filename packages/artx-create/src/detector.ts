@@ -12,6 +12,39 @@ export interface ProjectDetection {
   suggestedMode: ProjectMode;
 }
 
+export type OutputPaths = Partial<Record<'css' | 'scss' | 'js' | 'json', string>>;
+
+const OUTPUT_PATH_SUGGESTIONS: Record<FrameworkType, OutputPaths> = {
+  nextjs: {
+    css: './src/styles/tokens.css',
+    scss: './src/styles/tokens.scss',
+    js: './src/lib/tokens.mjs',
+    json: './src/tokens/tokens.json',
+  },
+  nuxt: {
+    css: './assets/tokens.css',
+    scss: './assets/tokens.scss',
+    js: './utils/tokens.mjs',
+    json: './assets/tokens.json',
+  },
+  storybook: {
+    css: './src/tokens/tokens.css',
+    json: './src/tokens/tokens.json',
+  },
+  vite: {
+    css: './src/tokens.css',
+    scss: './src/tokens.scss',
+    js: './src/tokens.mjs',
+    json: './src/tokens.json',
+  },
+  generic: {
+    css: './build/tokens.css',
+    scss: './build/tokens.scss',
+    js: './build/tokens.mjs',
+    json: './build/tokens.json',
+  },
+};
+
 async function pathExists(path: string): Promise<boolean> {
   try {
     await stat(path);
@@ -52,5 +85,15 @@ export async function detectProject(cwd: string): Promise<ProjectDetection> {
     packageManager,
     framework,
     suggestedMode: hasPackageJson ? 'integrate' : 'standalone',
+  };
+}
+
+export function suggestOutputPaths(framework: FrameworkType, domainName: string): OutputPaths {
+  const base = OUTPUT_PATH_SUGGESTIONS[framework];
+  return {
+    css: base.css?.replace(/tokens\.css$/, `${domainName}.tokens.css`),
+    scss: base.scss?.replace(/tokens\.scss$/, `${domainName}.tokens.scss`),
+    js: base.js?.replace(/tokens\.mjs$/, `${domainName}.tokens.mjs`),
+    json: base.json?.replace(/tokens\.json$/, `${domainName}.tokens.json`),
   };
 }

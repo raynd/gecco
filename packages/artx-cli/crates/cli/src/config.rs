@@ -8,6 +8,8 @@
 //! # Artx Configuration
 //! # See: https://github.com/raynd/artx
 //!
+//! version: 1
+//!
 //! settings:
 //!   prefix: "ds"
 //!
@@ -22,6 +24,8 @@
 //!       directory: ./build/typography
 //!       filename: tokens
 //!       formats: [css, scss, js, json]
+//!       paths:
+//!         css: ./src/styles/tokens.css
 //!     naming:
 //!       static: "{prefix}-type-{name}-{property}-{viewport}"
 //!       working: "{prefix}-type-{name}-{property}"
@@ -34,10 +38,13 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 const CONFIG_FILENAME: &str = "artx.config.yaml";
+const CURRENT_CONFIG_VERSION: u32 = 1;
 
 /// Raw config as deserialized from YAML (before path resolution).
 #[derive(Debug, Deserialize)]
 struct RawConfig {
+    version: Option<u32>,
+
     #[serde(rename = "$schema")]
     #[allow(dead_code)]
     schema: Option<String>,
@@ -93,6 +100,7 @@ struct RawOutput {
     directory: PathBuf,
     filename: Option<String>,
     formats: Option<Vec<String>>,
+    paths: Option<HashMap<String, PathBuf>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -108,6 +116,10 @@ pub struct Config {
     /// Base directory containing artx.config.yaml
     #[allow(dead_code)]
     pub base_dir: PathBuf,
+
+    /// Config schema version (0 for legacy configs).
+    #[allow(dead_code)]
+    pub version: u32,
 
     /// Global settings
     pub settings: Settings,
@@ -174,6 +186,7 @@ pub struct OutputConfig {
     pub directory: PathBuf,
     pub filename: String,
     pub formats: Vec<String>,
+    pub paths: HashMap<String, PathBuf>,
 }
 
 #[derive(Debug, Clone)]
@@ -187,7 +200,7 @@ pub struct NamingConfig {
 /// Searches from the current directory upward for `artx.config.yaml`.
 pub fn load() -> Result<Config> {
     let (raw, base_dir) = find_and_parse()?;
-    Ok(resolve(raw, &base_dir))
+    resolve(raw, &base_dir)
 }
 
 /// Loads config from a specific path.
@@ -200,7 +213,7 @@ pub fn load_from(path: &Path) -> Result<Config> {
         .with_context(|| format!("Failed to parse config: {}", path.display()))?;
 
     let base_dir = path.parent().unwrap_or(Path::new(".")).to_path_buf();
-    Ok(resolve(raw, &base_dir))
+    resolve(raw, &base_dir)
 }
 
 /// Find and parse config file, walking up directories.
@@ -229,7 +242,16 @@ fn find_and_parse() -> Result<(RawConfig, PathBuf)> {
 }
 
 /// Resolves raw config into fully resolved config with absolute paths.
-fn resolve(raw: RawConfig, base_dir: &Path) -> Config {
+fn resolve(raw: RawConfig, base_dir: &Path) -> Result<Config> {
+    let version = raw.version.unwrap_or(0);
+    if version > CURRENT_CONFIG_VERSION {
+        anyhow::bail!(
+            "Unsupported config version {}. Supported versions: 0..={}",
+            version,
+            CURRENT_CONFIG_VERSION
+        );
+    }
+
     let settings = Settings {
         prefix: raw
             .settings
@@ -252,11 +274,12 @@ fn resolve(raw: RawConfig, base_dir: &Path) -> Config {
         }
     }
 
-    Config {
+    Ok(Config {
         base_dir: base_dir.to_path_buf(),
+        version,
         settings,
         domains,
-    }
+    })
 }
 
 fn resolve_domain(
@@ -297,6 +320,13 @@ fn resolve_domain(
                 .output
                 .formats
                 .unwrap_or_else(|| vec!["css".to_string()]),
+            paths: raw
+                .output
+                .paths
+                .unwrap_or_default()
+                .into_iter()
+                .map(|(format, path)| (format, base_dir.join(path)))
+                .collect(),
         },
         naming: NamingConfig {
             static_pattern: raw.naming.as_ref().and_then(|n| n.static_pattern.clone()),
@@ -316,6 +346,17 @@ fn infer_subject(domain_name: &str) -> String {
     }
 }
 
+impl OutputConfig {
+    /// Resolves the output path for a given format.
+    pub fn output_path_for(&self, format: &str, output_subdir: &str, extension: &str) -> PathBuf {
+        self.paths.get(format).cloned().unwrap_or_else(|| {
+            self.directory
+                .join(output_subdir)
+                .join(format!("{}.{}", self.filename, extension))
+        })
+    }
+}
+
 impl Config {
     /// Gets a domain by name.
     #[allow(dead_code)]
@@ -332,5 +373,67 @@ impl Config {
     #[allow(dead_code)]
     pub fn has_domain(&self, name: &str) -> bool {
         self.domains.contains_key(name)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolves_output_paths_and_version() {
+        let raw: RawConfig = serde_yaml::from_str(
+            r#"
+version: 1
+settings:
+  prefix: ds
+domains:
+  typography:
+    source:
+      type: file
+      config: ./tokens/typography.tokens.yaml
+    output:
+      directory: ./build/typography
+      filename: tokens
+      formats: [css, json]
+      paths:
+        css: ./src/styles/tokens.css
+    subject: type
+"#,
+        )
+        .expect("config should parse");
+
+        let config = resolve(raw, Path::new("/repo")).expect("config should resolve");
+        assert_eq!(config.version, 1);
+
+        let domain = config.domains.get("typography").expect("domain exists");
+        assert_eq!(
+            domain.output.paths.get("css").map(PathBuf::as_path),
+            Some(Path::new("/repo/src/styles/tokens.css"))
+        );
+        assert_eq!(domain.output.paths.get("json").map(PathBuf::as_path), None);
+
+        assert_eq!(
+            domain.output.output_path_for("css", "css", "css"),
+            PathBuf::from("/repo/src/styles/tokens.css")
+        );
+        assert_eq!(
+            domain.output.output_path_for("json", "json", "json"),
+            PathBuf::from("/repo/build/typography/json/tokens.json")
+        );
+    }
+
+    #[test]
+    fn rejects_unsupported_config_versions() {
+        let raw: RawConfig = serde_yaml::from_str(
+            r#"
+version: 2
+domains: {}
+"#,
+        )
+        .expect("config should parse");
+
+        let error = resolve(raw, Path::new("/repo")).expect_err("version 2 should be rejected");
+        assert!(error.to_string().contains("Unsupported config version 2"));
     }
 }

@@ -38,7 +38,9 @@ interface TemplateContext {
   projectName: string;
   tokenPrefix: string;
   template: string;
-  [key: string]: string;
+  outputPaths?: Record<string, Record<string, string>>;
+  hasOutputPaths?: boolean;
+  [key: string]: unknown;
 }
 
 interface PackageJsonData {
@@ -71,16 +73,27 @@ async function ensureWritableFile(filePath: string): Promise<void> {
   }
 }
 
+async function writeFileRespectingForce(
+  filePath: string,
+  content: string,
+  force: boolean,
+): Promise<void> {
+  if (!force) {
+    await ensureWritableFile(filePath);
+  }
+  await writeFileWithDir(filePath, content);
+}
+
 async function writeTemplateFiles(
   targetDir: string,
   templateFiles: Awaited<ReturnType<typeof getTemplateFiles>>,
   context: TemplateContext,
+  force: boolean,
 ): Promise<void> {
   for (const file of templateFiles) {
     const content = processTemplate(file, context);
     const targetPath = join(targetDir, file.outputPath);
-    await ensureWritableFile(targetPath);
-    await writeFileWithDir(targetPath, content);
+    await writeFileRespectingForce(targetPath, content, force);
   }
 }
 
@@ -114,7 +127,7 @@ async function mergePackageJson(targetDir: string, cliVersion: string): Promise<
  * Otherwise, scaffolds in a new subdirectory with the given project name.
  */
 export async function scaffoldProject(options: ProjectOptions): Promise<void> {
-  const { projectName, template, tokenPrefix, mode } = options;
+  const { projectName, template, tokenPrefix, mode, outputPaths, force = false } = options;
   const isIntegrate = mode === 'integrate';
   const isCwd = projectName === '.';
   const targetDir = isIntegrate || isCwd ? process.cwd() : join(process.cwd(), projectName);
@@ -153,6 +166,8 @@ export async function scaffoldProject(options: ProjectOptions): Promise<void> {
     tokenPrefix,
     template,
     cliVersion,
+    outputPaths: outputPaths && Object.keys(outputPaths).length > 0 ? outputPaths : undefined,
+    hasOutputPaths: Boolean(outputPaths && Object.keys(outputPaths).length > 0),
   };
 
   if (isIntegrate) {
@@ -172,8 +187,7 @@ export async function scaffoldProject(options: ProjectOptions): Promise<void> {
       }
       const content = processTemplate(file, context);
       const targetPath = join(targetDir, file.outputPath);
-      await ensureWritableFile(targetPath);
-      await writeFileWithDir(targetPath, content);
+      await writeFileRespectingForce(targetPath, content, force);
     }
 
     const workspacePath = join(targetDir, 'pnpm-workspace.yaml');
@@ -181,10 +195,10 @@ export async function scaffoldProject(options: ProjectOptions): Promise<void> {
       const workspaceYaml = `allowBuilds:
   "@raynd/artx-cli": true
 `;
-      await writeFileWithDir(workspacePath, workspaceYaml);
+      await writeFileRespectingForce(workspacePath, workspaceYaml, force);
     }
   } else {
-    await writeTemplateFiles(targetDir, templateFiles, context);
+    await writeTemplateFiles(targetDir, templateFiles, context, force);
 
     // Copy .npmrc from the parent directory (where the user ran the command) if it exists,
     // otherwise generate a default one with env var token support
@@ -199,12 +213,12 @@ export async function scaffoldProject(options: ProjectOptions): Promise<void> {
 //npm.pkg.github.com/:_authToken=\${GITHUB_TOKEN}
 `;
     }
-    await writeFileWithDir(join(targetDir, '.npmrc'), npmrcContent);
+    await writeFileRespectingForce(join(targetDir, '.npmrc'), npmrcContent, force);
 
     // Create pnpm-workspace.yaml with allowBuilds (pnpm 11+ reads settings here)
     const workspaceYaml = `allowBuilds:
   "@raynd/artx-cli": true
 `;
-    await writeFileWithDir(join(targetDir, 'pnpm-workspace.yaml'), workspaceYaml);
+    await writeFileRespectingForce(join(targetDir, 'pnpm-workspace.yaml'), workspaceYaml, force);
   }
 }

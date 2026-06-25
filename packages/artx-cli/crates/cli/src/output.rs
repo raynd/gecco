@@ -45,6 +45,16 @@ impl OutputFormat {
             _ => bail!("Unknown format '{}' — supported: css, scss, js, json", s),
         }
     }
+
+    /// Returns the canonical config key for this format.
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Css => "css",
+            Self::Scss => "scss",
+            Self::Js => "js",
+            Self::Json => "json",
+        }
+    }
 }
 
 /// Selects a renderer adapter for the given format.

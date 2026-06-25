@@ -1,6 +1,6 @@
 # Post-Refactor Initiative: Integration-First Onboarding
 
-> **When to execute:** After refactoring plan phases are complete (after Phase 8).
+> **Status:** ✅ Complete — All phases delivered.
 >  
 > **Why:** Move `artx-create` from mostly greenfield scaffolding to a robust integration workflow for existing frontend apps.
 
@@ -47,7 +47,7 @@ Two small issues from the Phase 1 review were fixed:
   - do not create token files,
   - include clear onboarding note for user-supplied token sources.
 
-### Phase 3 — Project Modes ✅ DONE
+### Phase 3 — Project Modes — ✅ DONE
 - Add explicit setup modes:
   - `standalone` (current behavior: create root folder)
   - `integrate` (in-place setup in an existing project)
@@ -55,14 +55,23 @@ Two small issues from the Phase 1 review were fixed:
   - detect existing project files (`package.json`, framework config),
   - suggest `integrate` mode by default when applicable.
 
-### Phase 4 — Configurable Output Paths
-- Extend `artx.config.yaml` with per-target output destinations.
-- Example intent:
-  - CSS to `src/styles/tokens.css`
-  - JSON to `src/tokens/tokens.json`
-- Never overwrite existing files silently; require confirmation/flag.
+### Phase 3.1 — Dead Logic Cleanup ✅ DONE
 
-### Phase 5 — Auto-Suggestions for Common Stacks
+In `packages/artx-create/src/index.ts` (around line 176 in `runNonInteractive`), both branches of the ternary return the same value:
+```ts
+projectName: mode === 'integrate' ? '.' : '.',
+```
+Fixed by simplifying the non-interactive fallback to `projectName: '.'` and leaving a `// TODO` for future positional arg support.
+
+**Exit criteria:** Dead ternary removed or replaced with meaningful logic, lint passes.
+
+### Phase 4 — Configurable Output Paths ✅ DONE
+- Extend `artx.config.yaml` with per-target output destinations.
+- Add `version: 1` plus `output.paths` support in the Rust config loader.
+- `build` and `clean` now honor per-format file paths.
+- Existing configs remain backward compatible.
+
+### Phase 5 — Auto-Suggestions for Common Stacks — ✅ DONE
 - Heuristic suggestions for output location in:
   - Next.js
   - Nuxt
@@ -70,14 +79,23 @@ Two small issues from the Phase 1 review were fixed:
   - Generic frontend structures
 - Suggest only; user always retains final control.
 
-### Phase 6 — Config Scalability
-- Add versioned config schema (e.g. `version: 1`).
-- Organize config into stable sections:
-  - `input`
-  - `output`
-  - `targets`
-  - `integration`
-  - `naming`
+### Phase 5.1 — Output Paths Prompt Hardening ✅ DONE
+
+In `packages/artx-create/src/index.ts`, the interactive flow around `getOutputPathsPrompt` uses a type assertion:
+```ts
+((await getOutputPathsPrompt(detection, template as TemplateType)) as ProjectOptions['outputPaths'])
+```
+This works but skips proper cancel handling at the call site. Fix:
+
+Fixed by extracting the result into a variable, checking `p.isCancel()` explicitly, and exiting gracefully on cancel — same pattern used for other prompts in `runInteractive()`.
+
+**Exit criteria:** Cancel from output paths prompt exits cleanly with "Operation cancelled", lint passes.
+
+### Phase 6 — Docs & Polish ✅ DONE
+- `artx-create` now prints its version from `package.json`.
+- Help text includes `--mode`, `--no-template`, and `--force`.
+- README documents standalone, integrate, no-template, and JSON variants.
+- Existing behavior remains intact.
 
 ---
 

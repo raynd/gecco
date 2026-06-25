@@ -1,7 +1,7 @@
 # Prompt Context — Artx
 
 > **Purpose:** AI-friendly project reference — architecture, key paths, conventions.
-> **Version:** v0.7.0 | **Tests:** 111 | **Last updated:** 2026-06-25
+> **Version:** v0.7.0 | **Tests:** 113 | **Last updated:** 2026-06-25
 
 ---
 
@@ -96,15 +96,15 @@ All Rust crates under `packages/artx-cli/crates/`:
 ## Dev commands
 
 ```sh
-pnpm lint          # Biome check (106 files)
-pnpm test:cli      # cargo test --all (111 tests)
+pnpm lint          # Biome check (127 files)
+pnpm test:cli      # cargo test --all (113 tests)
 ```
 
 ---
 
 ## Configuration
 
-- Project config: `artx.config.yaml` (domains, input paths, output formats, naming)
+- Project config: `artx.config.yaml` (version 1, domains, input paths, output formats, per-format paths, naming)
 - Linting: `biome.json` (root)
 - CI: `.github/workflows/ci.yml` (lint + test), `.github/workflows/release.yml`
 
@@ -119,11 +119,16 @@ pnpm test:cli      # cargo test --all (111 tests)
 
 ---
 
-## Next initiative
+## Completed initiatives
 
-See `.prompt/post-refactor-initiative-integration-first-onboarding.md` for the upcoming work:
-- Integration mode for existing projects
-- JSON template support
-- Configurable output paths
-- Framework-aware path suggestions
-- Watch mode, diagnostic command, monorepo support
+- **Architecture refactoring** (Phases 1–8.2) — hexagonal ports/adapters, typed model, expression engine
+- **Integration-first onboarding** (Phases 1–6) — JSON templates, no-template mode, integrate mode, configurable output paths, framework detection
+
+## Future work
+
+See Section 7 of `.prompt/post-refactor-initiative-integration-first-onboarding.md`:
+- Watch mode (`artx watch`)
+- Diagnostic command (`artx doctor`)
+- Config migration path
+- Monorepo support
+- User-level config (`.artxrc`)

@@ -107,6 +107,8 @@ function getInlineTemplates(template: string): TemplateFile[] {
 # Bring your own token source and update the paths below.
 # See: https://github.com/raynd/artx
 
+version: 1
+
 settings:
   prefix: "{{tokenPrefix}}"
 
@@ -232,6 +234,8 @@ npm-debug.log*
         ? `# Artx Configuration
 # See: https://github.com/raynd/artx
 
+version: 1
+
 settings:
   prefix: "{{tokenPrefix}}"
 
@@ -246,6 +250,21 @@ domains:
       directory: ./build/typography
       filename: tokens
       formats: [css, scss, js, json]
+{{#if hasOutputPaths}}
+      paths:
+{{#if outputPaths.typography.css}}
+        css: "{{outputPaths.typography.css}}"
+{{/if}}
+{{#if outputPaths.typography.scss}}
+        scss: "{{outputPaths.typography.scss}}"
+{{/if}}
+{{#if outputPaths.typography.js}}
+        js: "{{outputPaths.typography.js}}"
+{{/if}}
+{{#if outputPaths.typography.json}}
+        json: "{{outputPaths.typography.json}}"
+{{/if}}
+{{/if}}
     naming:
       static: "{prefix}-type-{name}-{property}-{viewport}"
       working: "{prefix}-type-{name}-{property}"
@@ -253,6 +272,8 @@ domains:
 `
         : `# Artx Configuration (Minimal)
 # See: https://github.com/raynd/artx
+
+version: 1
 
 settings:
   prefix: "{{tokenPrefix}}"
@@ -266,6 +287,15 @@ domains:
       directory: ./build
       filename: tokens
       formats: [css]
+{{#if hasOutputPaths}}
+      paths:
+{{#if outputPaths.typography.css}}
+        css: "{{outputPaths.typography.css}}"
+{{/if}}
+{{#if outputPaths.typography.json}}
+        json: "{{outputPaths.typography.json}}"
+{{/if}}
+{{/if}}
     subject: type
 `,
     },

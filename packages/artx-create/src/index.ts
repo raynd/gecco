@@ -1,11 +1,15 @@
 #!/usr/bin/env node
 
+import { readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import * as p from '@clack/prompts';
 import pc from 'picocolors';
-import { detectProject, type ProjectMode } from './detector.js';
+import { detectProject, type ProjectMode, suggestOutputPaths } from './detector.js';
 import {
   getModePrompt,
+  getOutputPathsPrompt,
   getProjectNamePrompt,
   getTemplatePrompt,
   getTokenPrefixPrompt,
@@ -39,6 +43,11 @@ const CLI_OPTIONS = {
     short: 'm',
     description: 'Setup mode (standalone, integrate)',
   },
+  force: {
+    type: 'boolean' as const,
+    short: 'f',
+    description: 'Overwrite existing files',
+  },
   cwd: {
     type: 'boolean' as const,
     description: 'Scaffold in current directory (default: true)',
@@ -66,6 +75,7 @@ ${pc.bold('Options:')}
   -t, --template <type>  Template to use (${VALID_TEMPLATES.join(', ')}) [default: "default"]
   --no-template          Scaffold config/scripts only without token files
   -m, --mode <mode>      Setup mode (standalone, integrate) [default: standalone]
+  -f, --force            Overwrite existing files
   -p, --prefix <prefix>  CSS custom property prefix [default: "ds"]
   --cwd                  Scaffold in current directory [default: true]
   -h, --help             Show this help message
@@ -87,9 +97,11 @@ ${pc.bold('Examples:')}
 /**
  * Display version
  */
-function showVersion(): void {
-  // Version is managed in package.json
-  console.log('0.6.17');
+async function showVersion(): Promise<void> {
+  const pkgPath = join(dirname(fileURLToPath(import.meta.url)), '..', 'package.json');
+  const content = await readFile(pkgPath, 'utf-8');
+  const pkg = JSON.parse(content) as { version?: string };
+  console.log(pkg.version ?? 'unknown');
 }
 
 /**
@@ -123,6 +135,7 @@ interface ParsedArgs {
   template?: string;
   prefix?: string;
   mode: string;
+  force: boolean;
   cwd: boolean;
   noTemplate: boolean;
   help: boolean;
@@ -141,6 +154,7 @@ function parseCliArgs(): ParsedArgs {
       template: values.template,
       prefix: values.prefix,
       mode: values.mode ?? 'standalone',
+      force: values.force ?? false,
       cwd: values.cwd ?? true,
       noTemplate: values['no-template'] ?? false,
       help: values.help ?? false,
@@ -162,6 +176,7 @@ async function runNonInteractive(
   template: TemplateType,
   prefix: string,
   mode: ProjectMode,
+  force: boolean,
 ): Promise<void> {
   // Validate all arguments
   const templateError = validateTemplate(template);
@@ -182,11 +197,23 @@ async function runNonInteractive(
     process.exit(1);
   }
 
+  const detection = mode === 'integrate' ? await detectProject(process.cwd()) : null;
+  const outputPaths = detection
+    ? {
+        typography: suggestOutputPaths(detection.framework, 'typography'),
+        colors: suggestOutputPaths(detection.framework, 'colors'),
+        spacing: suggestOutputPaths(detection.framework, 'spacing'),
+      }
+    : undefined;
+
   const options: ProjectOptions = {
-    projectName: mode === 'integrate' ? '.' : '.',
+    // TODO: Accept a positional project name for standalone non-interactive mode.
+    projectName: '.',
     template,
     tokenPrefix: prefix,
     mode,
+    force,
+    outputPaths,
   };
 
   console.log(pc.cyan('Creating Artx project in current directory...'));
@@ -241,11 +268,23 @@ async function runInteractive(): Promise<void> {
     process.exit(0);
   }
 
+  let outputPaths: ProjectOptions['outputPaths'];
+  if (mode === 'integrate') {
+    const outputPathsResult = await getOutputPathsPrompt(detection, template as TemplateType);
+    if (p.isCancel(outputPathsResult)) {
+      p.cancel('Operation cancelled.');
+      process.exit(0);
+    }
+    outputPaths = outputPathsResult;
+  }
+
   const options: ProjectOptions = {
     projectName,
     template: template as TemplateType,
     tokenPrefix,
     mode: mode as ProjectMode,
+    force: false,
+    outputPaths,
   };
 
   const spinner = p.spinner();
@@ -279,7 +318,7 @@ async function main(): Promise<void> {
   }
 
   if (args.version) {
-    showVersion();
+    await showVersion();
     process.exit(0);
   }
 
@@ -295,7 +334,12 @@ async function main(): Promise<void> {
 
   if (hasAllArgs) {
     // Run in non-interactive mode
-    await runNonInteractive(template as TemplateType, args.prefix!, args.mode as ProjectMode);
+    await runNonInteractive(
+      template as TemplateType,
+      args.prefix!,
+      args.mode as ProjectMode,
+      args.force,
+    );
   } else if (isTTY()) {
     // Fall back to interactive mode if we have a TTY
     await runInteractive();

@@ -161,15 +161,17 @@ fn build_domain(
             }
             println!("{}", output_str);
         } else {
-            let sub_dir = domain.output.directory.join(renderer.output_subdir());
-            fs::create_dir_all(&sub_dir)
-                .with_context(|| format!("Failed to create directory: {}", sub_dir.display()))?;
+            let out_path = domain.output.output_path_for(
+                format.as_str(),
+                renderer.output_subdir(),
+                renderer.extension(),
+            );
 
-            let out_path = sub_dir.join(format!(
-                "{}.{}",
-                domain.output.filename,
-                renderer.extension()
-            ));
+            if let Some(parent) = out_path.parent() {
+                fs::create_dir_all(parent).with_context(|| {
+                    format!("Failed to create directory: {}", parent.display())
+                })?;
+            }
 
             fs::write(&out_path, &output_str)
                 .with_context(|| format!("Failed to write file: {}", out_path.display()))?;

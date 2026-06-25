@@ -1,5 +1,10 @@
 import * as p from '@clack/prompts';
-import type { ProjectDetection, ProjectMode } from './detector.js';
+import {
+  type OutputPaths,
+  type ProjectDetection,
+  type ProjectMode,
+  suggestOutputPaths,
+} from './detector.js';
 
 /**
  * Template options available for project scaffolding
@@ -14,6 +19,8 @@ export interface ProjectOptions {
   template: TemplateType;
   tokenPrefix: string;
   mode: ProjectMode;
+  outputPaths?: Record<string, OutputPaths>;
+  force?: boolean;
 }
 
 export interface PromptContext {
@@ -168,4 +175,77 @@ export async function getTokenPrefixPrompt(): Promise<string | symbol> {
     initialValue: 'ds',
     validate: validateTokenPrefix,
   });
+}
+
+/**
+ * Prompts the user to accept or customize suggested output paths.
+ */
+export async function getOutputPathsPrompt(
+  detection: ProjectDetection,
+  template: TemplateType,
+): Promise<Record<string, OutputPaths> | symbol> {
+  const domainNames = template === 'none' ? [] : ['typography', 'colors', 'spacing'];
+
+  const suggestedByDomain: Record<string, OutputPaths> = {};
+  for (const domainName of domainNames) {
+    suggestedByDomain[domainName] = suggestOutputPaths(detection.framework, domainName);
+  }
+
+  if (domainNames.length === 0) {
+    return {};
+  }
+
+  for (const domainName of domainNames) {
+    const suggested = suggestedByDomain[domainName];
+    const entries = Object.entries(suggested);
+    if (entries.length === 0) {
+      continue;
+    }
+
+    p.note(
+      entries.map(([format, path]) => `${format}: ${path}`).join('\n'),
+      `Suggested output paths for ${domainName} (${detection.framework})`,
+    );
+
+    const useSuggested = await p.confirm({
+      message: `Use these output paths for ${domainName}?`,
+      initialValue: true,
+    });
+    if (p.isCancel(useSuggested)) {
+      return useSuggested;
+    }
+
+    if (useSuggested) {
+      continue;
+    }
+
+    const custom: OutputPaths = {};
+    const formats: Array<keyof OutputPaths> = ['css', 'scss', 'js', 'json'];
+
+    for (const format of formats) {
+      const currentValue = suggested[format];
+      if (!currentValue) {
+        continue;
+      }
+
+      const value = await p.text({
+        message: `${domainName} output path for ${format.toUpperCase()}`,
+        placeholder: currentValue,
+        initialValue: currentValue,
+      });
+
+      if (p.isCancel(value)) {
+        return value;
+      }
+
+      const trimmed = value.trim();
+      if (trimmed.length > 0) {
+        custom[format] = trimmed;
+      }
+    }
+
+    suggestedByDomain[domainName] = custom;
+  }
+
+  return suggestedByDomain;
 }

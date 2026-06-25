@@ -1,6 +1,8 @@
 # Artx Configuration (Minimal)
 # See: https://github.com/raynd/artx
 
+version: 1
+
 settings:
   prefix: "{{tokenPrefix}}"
 
@@ -13,6 +15,15 @@ domains:
       directory: ./build
       filename: tokens
       formats: [css, json]
+{{#if hasOutputPaths}}
+      paths:
+{{#if outputPaths.typography.css}}
+        css: "{{outputPaths.typography.css}}"
+{{/if}}
+{{#if outputPaths.typography.json}}
+        json: "{{outputPaths.typography.json}}"
+{{/if}}
+{{/if}}
     naming:
 {{#if tokenPrefix}}
       static: "{prefix}-type-{name}-{property}"
@@ -28,6 +39,15 @@ domains:
       directory: ./build
       filename: colors
       formats: [css, json]
+{{#if hasOutputPaths}}
+      paths:
+{{#if outputPaths.colors.css}}
+        css: "{{outputPaths.colors.css}}"
+{{/if}}
+{{#if outputPaths.colors.json}}
+        json: "{{outputPaths.colors.json}}"
+{{/if}}
+{{/if}}
     naming:
 {{#if tokenPrefix}}
       static: "{prefix}-color-{name}-{property}"
@@ -43,6 +63,15 @@ domains:
       directory: ./build
       filename: spacing
       formats: [css, json]
+{{#if hasOutputPaths}}
+      paths:
+{{#if outputPaths.spacing.css}}
+        css: "{{outputPaths.spacing.css}}"
+{{/if}}
+{{#if outputPaths.spacing.json}}
+        json: "{{outputPaths.spacing.json}}"
+{{/if}}
+{{/if}}
     naming:
 {{#if tokenPrefix}}
       static: "{prefix}-space-{name}-{property}"
