@@ -32,11 +32,7 @@ Two small issues from the Phase 1 review were fixed:
 
 1. **CLI help description outdated** — In `packages/artx-create/src/index.ts`, line 24, the template option description still reads `'Template to use (default, minimal)'`. Update to `'Template to use (default, minimal, default-json, minimal-json)'`.
 
-2. **`fontFamily` DTCG array format** — In `packages/artx-create/templates/minimal-json/tokens/typography.tokens.json` (line 8) and the matching root `templates/minimal-json/tokens/typography.tokens.json`, the `fontFamily` value is a flat string:
-   ```json
-   "$value": "system ui apple system sans serif"
-   ```
-   Per the W3C DTCG spec, multi-family font stacks should use an array:
+2. **`fontFamily` DTCG array format** — In `packages/artx-create/templates/minimal-json/tokens/typography.tokens.json` (line 8) and the matching root `templates/minimal-json/tokens/typography.tokens.json`, the `fontFamily` value is now the DTCG array form:
    ```json
    "$value": ["system-ui", "-apple-system", "sans-serif"]
    ```

@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use anyhow::{Context, Result, anyhow, bail};
 
 use super::{
-    DimensionValue, MathOp, TokenRegistry, TokenValue, ValueExpression,
+    DimensionValue, MathOp, TokenRegistry, TokenType, TokenValue, ValueExpression,
     parse_value_expression,
 };
 
@@ -72,6 +72,16 @@ fn evaluate_token_value(
     memo: &mut HashMap<String, TokenValue>,
     visiting: &mut HashSet<String>,
 ) -> Result<TokenValue> {
+    match token.token_type {
+        TokenType::Typography
+        | TokenType::Shadow
+        | TokenType::Border
+        | TokenType::Transition
+        | TokenType::Gradient
+        | TokenType::StrokeStyle => return Ok(token.value.clone()),
+        _ => {}
+    }
+
     match &token.value {
         TokenValue::String(raw) if looks_like_expression(raw) => {
             let expr = parse_value_expression(raw)?;

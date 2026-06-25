@@ -1,7 +1,9 @@
 //! YAML parser for DTCG token files.
 
 use anyhow::{Context, Result};
-use artx_core::model::{DimensionValue, ResolvedToken, TokenRegistry, TokenType, TokenValue};
+use artx_core::model::{
+    DimensionValue, FontFamilyValue, ResolvedToken, TokenRegistry, TokenType, TokenValue,
+};
 use serde_yaml::Value;
 
 /// Parse a YAML string into a token batch.
@@ -115,6 +117,7 @@ fn convert_token_value(value: &Value, token_type: TokenType) -> Option<TokenValu
             value.as_f64().map(TokenValue::Number)
         }
         TokenType::Dimension => parse_dimension_value(value).map(TokenValue::Dimension),
+        TokenType::FontFamily => parse_font_family_value(value).map(TokenValue::FontFamily),
         TokenType::Color => {
             value.as_str().map(|s| TokenValue::String(s.to_string()))
         }
@@ -145,6 +148,20 @@ fn parse_dimension_value(value: &Value) -> Option<DimensionValue> {
                 unit: unit.to_string(),
             })
         }
+        _ => None,
+    }
+}
+
+fn parse_font_family_value(value: &Value) -> Option<FontFamilyValue> {
+    match value {
+        Value::Sequence(items) => {
+            let families = items
+                .iter()
+                .map(|item| item.as_str().map(|s| s.to_string()))
+                .collect::<Option<Vec<_>>>()?;
+            Some(FontFamilyValue::Multiple(families))
+        }
+        Value::String(s) => Some(FontFamilyValue::Single(s.to_string())),
         _ => None,
     }
 }

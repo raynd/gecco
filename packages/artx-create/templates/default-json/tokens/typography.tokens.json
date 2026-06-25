@@ -5,7 +5,7 @@
     "family": {
       "sans": {
         "$type": "fontFamily",
-        "$value": "system ui apple system sans serif",
+        "$value": ["system-ui", "-apple-system", "sans-serif"],
         "$description": "Primary sans-serif font stack"
       }
     }
