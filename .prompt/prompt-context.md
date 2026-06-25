@@ -1,67 +1,129 @@
 # Prompt Context — Artx
 
-> **Purpose:** Fast orientation for contributors and automation prompts.
-> **Status:** v0.6.17 — install/release pipeline stable, architecture refactor complete through **Phase 8.2** + post-refactor cleanup (111 tests passing)
-> **Last updated:** 2026-06-24
+> **Purpose:** AI-friendly project reference — architecture, key paths, conventions.
+> **Version:** v0.7.0 | **Tests:** 111 | **Last updated:** 2026-06-25
+
+---
 
 ## What Artx is
 
-Artx is a design-token transformation engine. It parses DTCG token inputs (JSON/YAML), resolves references, evaluates value expressions, applies domain processing, and renders outputs such as CSS/SCSS/JS/JSON.
+A **design-token transformation engine** built in Rust. It reads DTCG-compliant token files (JSON/YAML), resolves references, evaluates math expressions, applies domain-specific processing, and renders outputs (CSS, SCSS, JS, JSON).
 
-The codebase uses a hexagonal (ports/adapters) architecture centered on a typed `TokenRegistry`.
+Distributed as a private npm package (`@raynd/artx-cli`) via GitHub Packages.
 
-## Current Rust crate layout
+---
 
-All Rust crates live in `packages/artx-cli/crates/`:
+## Architecture
+
+Hexagonal (ports & adapters). Core has zero knowledge of file formats.
 
 ```text
-core/              (artx-core)     domain model, resolver, expression parser/evaluator, handlers
-cli/               (artx-cli)      clap command surface and orchestration
-parser/            (parser)        DTCG JSON/YAML inbound adapter
-generator/         (generator)     scale/token generation inbound adapter
-renderer/css/      (renderer-css)  CSS outbound renderer
-renderer/scss/     (renderer-scss) SCSS outbound renderer
-renderer/js/       (renderer-js)   JS outbound renderer
-renderer/json/     (renderer-json) JSON outbound renderer
+ Inbound adapters          Core                    Outbound adapters
+┌─────────────────┐   ┌──────────────────┐   ┌──────────────────────┐
+│ parser (JSON/   │──▶│ TokenRegistry    │──▶│ renderer-css/scss/   │
+│   YAML)         │   │ Resolver         │   │   js/json            │
+│ generator       │   │ Expression eval  │   │ (future: Tailwind,   │
+│ (future: Figma) │   │ Domain handlers  │   │  SwiftUI, sink, …)   │
+└─────────────────┘   └──────────────────┘   └──────────────────────┘
 ```
 
-## Pipeline (current)
+### Pipeline
 
-`parse -> resolve_aliases -> evaluate_expressions -> process -> render`
+```
+parse → resolve_aliases → evaluate_expressions → process → render
+```
 
-Notes:
-- Expression parsing is now canonicalized in core (`core/src/model/expression_parser.rs`).
-- Evaluator and validation paths use the same parser behavior (Phase 8.2).
+### Ports (traits in `core/src/ports/`)
 
-## Core ports and handlers
+| Port | Direction | Purpose |
+|------|-----------|---------|
+| `TokenSource` | inbound | Produce a `TokenRegistry` from external data |
+| `TokenRenderer` | outbound | Render `ProcessedTokens` to a string artifact |
+| `TokenSink` | outbound (stub) | Persist/store processed tokens |
+| `TokenPublish` | outbound (stub) | Sync/publish to remote systems |
+| `TokenReport` | outbound (stub) | Emit report artifacts |
 
-- `TokenSource` (inbound): parse/produce `TokenRegistry`
-- `TokenRenderer` (outbound rendering): render processed tokens
-- Outbound taxonomy stubs: `TokenSink`, `TokenPublish`, `TokenReport`
-- `DomainHandler`: `process(...)` + `validate(...)`
-- `DomainRegistry`: domain-handler registration and lookup
+### Domain handlers (`core/src/domain/`)
+
+- `DomainHandler` trait: `process()` + `validate()`
+- `DomainRegistry`: lookup by domain name
+- Implemented domains: **typography**, **colors**, **spacing**
+
+### Expression engine (`core/src/model/`)
+
+- `expression_parser.rs` — canonical nom-based parser → `ValueExpression` AST
+- `expression_eval.rs` — evaluates references, binary ops, `calc()`, `clamp()`
+- `value_expression.rs` — AST types (`ValueExpression`, `MathOp`)
+
+---
+
+## Crate layout
+
+All Rust crates under `packages/artx-cli/crates/`:
+
+| Crate | Package name | Role |
+|-------|-------------|------|
+| `core/` | artx-core | Domain model, ports, resolver, expression engine, handlers |
+| `cli/` | artx-cli | Clap commands, pipeline orchestration |
+| `parser/` | parser | DTCG JSON/YAML inbound adapter |
+| `generator/` | generator | Typography scale generation adapter |
+| `renderer/css/` | renderer-css | CSS custom properties output |
+| `renderer/scss/` | renderer-scss | SCSS variables output |
+| `renderer/js/` | renderer-js | ES module output |
+| `renderer/json/` | renderer-json | Structured JSON output |
+
+---
 
 ## Workspace packages (TS/web)
 
-```text
-packages/artx-create      scaffolding CLI package
-packages/artx-website     docs site (Astro)
-packages/artx-typography  typography presets/utilities
-```
+| Package | Purpose |
+|---------|---------|
+| `packages/artx-create` | `pnpm dlx @raynd/artx-create` scaffolding CLI |
+| `packages/artx-website` | Astro documentation site |
+| `packages/artx-typography` | Typography scale presets (JS) |
 
-## Release/install notes
+---
 
-- Release flow: `.github/workflows/release.yml` builds binaries, creates GitHub Release assets, and publishes npm package.
-- Runtime wrapper: `bin/artx.js` executes `bin/artx-bin`; postinstall fetches platform binary.
-- Supported targets include Linux x64/arm64, macOS arm64, and Windows x64.
+## Release & install
+
+- Workflow: `.github/workflows/release.yml` — triggers on `v*` tag push
+- Builds cross-platform binaries (linux-x64, linux-arm64, darwin-arm64, windows-x64)
+- Publishes to GitHub Releases + npm (`@raynd` scope)
+- Runtime: `bin/artx.js` wrapper → `bin/artx-bin`; postinstall fetches platform binary
+
+---
 
 ## Dev commands
 
 ```sh
-pnpm lint
-pnpm test:cli
+pnpm lint          # Biome check (106 files)
+pnpm test:cli      # cargo test --all (111 tests)
 ```
 
-## Source of truth for refactor history
+---
 
-See `.prompt/refactoring-plan.md` for phase-by-phase details and rationale.
+## Configuration
+
+- Project config: `artx.config.yaml` (domains, input paths, output formats, naming)
+- Linting: `biome.json` (root)
+- CI: `.github/workflows/ci.yml` (lint + test), `.github/workflows/release.yml`
+
+---
+
+## Conventions
+
+- Commit style: conventional commits (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`)
+- Pre-commit: husky + lint-staged (biome format on staged files)
+- Rust edition: 2021
+- No `#[allow(unused)]` unless intentional stubs
+
+---
+
+## Next initiative
+
+See `.prompt/post-refactor-initiative-integration-first-onboarding.md` for the upcoming work:
+- Integration mode for existing projects
+- JSON template support
+- Configurable output paths
+- Framework-aware path suggestions
+- Watch mode, diagnostic command, monorepo support
