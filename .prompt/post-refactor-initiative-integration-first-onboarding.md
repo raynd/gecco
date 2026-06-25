@@ -17,23 +17,41 @@
 
 ---
 
-## 2. Scope
+## 2. Scope (Phase Execution Order)
 
-### 2.1 Template Expansion
+### Phase 1 — Template Expansion — ✅ DONE
 - Keep existing YAML templates (`minimal`, `default`).
 - Add two JSON templates:
   - `minimal-json` (DTCG-compliant JSON)
   - `default-json` (DTCG-compliant JSON)
 - Ensure output parity and schema validity between YAML and JSON variants.
 
-### 2.2 No-Template Mode
+### Phase 1.1 — Template Expansion Minor Fixes ✅ DONE
+
+Two small issues from the Phase 1 review were fixed:
+
+1. **CLI help description outdated** — In `packages/artx-create/src/index.ts`, line 24, the template option description still reads `'Template to use (default, minimal)'`. Update to `'Template to use (default, minimal, default-json, minimal-json)'`.
+
+2. **`fontFamily` DTCG array format** — In `packages/artx-create/templates/minimal-json/tokens/typography.tokens.json` (line 8) and the matching root `templates/minimal-json/tokens/typography.tokens.json`, the `fontFamily` value is a flat string:
+   ```json
+   "$value": "system ui apple system sans serif"
+   ```
+   Per the W3C DTCG spec, multi-family font stacks should use an array:
+   ```json
+   "$value": ["system-ui", "-apple-system", "sans-serif"]
+   ```
+   Apply the same fix to any other `fontFamily` tokens in the `default-json` template if present.
+
+**Exit criteria:** Both fixes applied, lint passes, tests pass.
+
+### Phase 2 — No-Template Mode ✅ DONE
 - Add `--no-template` option.
 - In this mode:
   - generate config + scripts,
   - do not create token files,
   - include clear onboarding note for user-supplied token sources.
 
-### 2.3 Project Modes
+### Phase 3 — Project Modes
 - Add explicit setup modes:
   - `standalone` (current behavior: create root folder)
   - `integrate` (in-place setup in an existing project)
@@ -41,14 +59,14 @@
   - detect existing project files (`package.json`, framework config),
   - suggest `integrate` mode by default when applicable.
 
-### 2.4 Configurable Output Paths
+### Phase 4 — Configurable Output Paths
 - Extend `artx.config.yaml` with per-target output destinations.
 - Example intent:
   - CSS to `src/styles/tokens.css`
   - JSON to `src/tokens/tokens.json`
 - Never overwrite existing files silently; require confirmation/flag.
 
-### 2.5 Auto-Suggestions for Common Stacks
+### Phase 5 — Auto-Suggestions for Common Stacks
 - Heuristic suggestions for output location in:
   - Next.js
   - Nuxt
@@ -56,7 +74,7 @@
   - Generic frontend structures
 - Suggest only; user always retains final control.
 
-### 2.6 Config Scalability
+### Phase 6 — Config Scalability
 - Add versioned config schema (e.g. `version: 1`).
 - Organize config into stable sections:
   - `input`
@@ -144,4 +162,3 @@ These items were identified during the Phase 1–8.2 review and should be consid
 3. ~~**Remove or archive `handler_template.rs`**~~ — ✅ Done
 4. **Audit `#[allow(dead_code)]`** in domain handlers — deferred (stubs are intentional; handler dead code is acceptable for now).
 5. ~~**Update test count references**~~ — ✅ Done (111 tests)
-

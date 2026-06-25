@@ -76,6 +76,131 @@ async function readDirRecursive(
  */
 function getInlineTemplates(template: string): TemplateFile[] {
   const isDefault = template === 'default';
+  const isNoTemplate = template === 'none';
+
+  if (isNoTemplate) {
+    return [
+      {
+        sourcePath: 'package.json.hbs',
+        outputPath: 'package.json',
+        isHandlebars: true,
+        content: `{
+  "name": "{{projectName}}",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "artx build",
+    "validate": "artx validate",
+    "clean": "artx clean"
+  },
+  "devDependencies": {
+    "@raynd/artx-cli": "^{{cliVersion}}"
+  }
+}
+`,
+      },
+      {
+        sourcePath: 'artx.config.yaml.hbs',
+        outputPath: 'artx.config.yaml',
+        isHandlebars: true,
+        content: `# Artx Configuration
+# Bring your own token source and update the paths below.
+# See: https://github.com/raynd/artx
+
+settings:
+  prefix: "{{tokenPrefix}}"
+
+domains:
+  # typography:
+  #   source:
+  #     type: file
+  #     config: ./tokens/typography.tokens.yaml
+  #   output:
+  #     directory: ./build/typography
+  #     filename: tokens
+  #     formats: [css, scss, js, json]
+  #   subject: type
+`,
+      },
+      {
+        sourcePath: 'README.md.hbs',
+        outputPath: 'README.md',
+        isHandlebars: true,
+        content: `# {{projectName}}
+
+Artx project scaffolded without starter tokens.
+
+## Quick Start
+
+\`\`\`bash
+npm install
+npm run validate
+\`\`\`
+
+## Next Steps
+
+1. Add your own token source files.
+2. Update \`artx.config.yaml\` with the correct input paths.
+3. Run \`npm run build\` when your tokens are ready.
+
+## Token Prefix
+
+Generated CSS custom properties use the \`--{{tokenPrefix}}-\` prefix.
+`,
+      },
+      {
+        sourcePath: '.gitignore',
+        outputPath: '.gitignore',
+        isHandlebars: false,
+        content: `# Build output
+/build/
+
+# Dependencies
+/node_modules/
+
+# GitHub Packages authentication (contains sensitive PAT)
+.npmrc
+
+# Editor
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+`,
+      },
+      {
+        sourcePath: '.npmrc.example',
+        outputPath: '.npmrc.example',
+        isHandlebars: false,
+        content: `# GitHub Packages Configuration
+#
+# If you're using @raynd packages from GitHub Packages, configure your registry here:
+#
+# 1. Generate a Personal Access Token (PAT) at: https://github.com/settings/tokens
+#    - Scopes needed: read:packages
+#
+# 2. Replace <YOUR_GITHUB_TOKEN> below with your PAT
+#
+# 3. Uncomment the lines below (remove the #)
+
+# @raynd:registry=https://npm.pkg.github.com
+# //npm.pkg.github.com/:_authToken=<YOUR_GITHUB_TOKEN>
+
+# Alternative: Set the token as an environment variable
+# export NPM_TOKEN=<YOUR_GITHUB_TOKEN>
+# Then use npm config set //npm.pkg.github.com/:_authToken $NPM_TOKEN
+`,
+      },
+    ];
+  }
 
   const baseTemplates: TemplateFile[] = [
     {

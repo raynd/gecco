@@ -3,7 +3,7 @@ import * as p from '@clack/prompts';
 /**
  * Template options available for project scaffolding
  */
-export type TemplateType = 'default' | 'minimal' | 'default-json' | 'minimal-json';
+export type TemplateType = 'default' | 'minimal' | 'default-json' | 'minimal-json' | 'none';
 
 /**
  * Options collected from user prompts
@@ -22,6 +22,7 @@ export const VALID_TEMPLATES: readonly TemplateType[] = [
   'minimal',
   'default-json',
   'minimal-json',
+  'none',
 ] as const;
 
 /**
@@ -116,6 +117,11 @@ export async function getTemplatePrompt(): Promise<string | symbol> {
         value: 'minimal-json',
         label: 'Minimal (JSON)',
         hint: 'Lightweight JSON starter with basic tokens',
+      },
+      {
+        value: 'none',
+        label: 'No template',
+        hint: 'Bring your own token source and only scaffold config/scripts',
       },
     ],
     initialValue: 'default',

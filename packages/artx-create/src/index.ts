@@ -21,7 +21,11 @@ const CLI_OPTIONS = {
   template: {
     type: 'string' as const,
     short: 't',
-    description: 'Template to use (default, minimal)',
+    description: 'Template to use (default, minimal, default-json, minimal-json, none)',
+  },
+  'no-template': {
+    type: 'boolean' as const,
+    description: 'Scaffold config/scripts only without token files',
   },
   prefix: {
     type: 'string' as const,
@@ -53,6 +57,7 @@ ${pc.bold('Usage:')} artx-create [options]
 
 ${pc.bold('Options:')}
   -t, --template <type>  Template to use (${VALID_TEMPLATES.join(', ')}) [default: "default"]
+  --no-template          Scaffold config/scripts only without token files
   -p, --prefix <prefix>  CSS custom property prefix [default: "ds"]
   --cwd                  Scaffold in current directory [default: true]
   -h, --help             Show this help message
@@ -66,6 +71,7 @@ ${pc.bold('Examples:')}
   $ pnpm dlx @raynd/artx-create --template default --prefix ds
   $ pnpm dlx @raynd/artx-create -t minimal -p acme
   $ pnpm dlx @raynd/artx-create -t default-json -p ds
+  $ pnpm dlx @raynd/artx-create --no-template -p ds
 `);
 }
 
@@ -101,6 +107,7 @@ interface ParsedArgs {
   template?: string;
   prefix?: string;
   cwd: boolean;
+  noTemplate: boolean;
   help: boolean;
   version: boolean;
 }
@@ -117,6 +124,7 @@ function parseCliArgs(): ParsedArgs {
       template: values.template,
       prefix: values.prefix,
       cwd: values.cwd ?? true,
+      noTemplate: values['no-template'] ?? false,
       help: values.help ?? false,
       version: values.version ?? false,
     };
@@ -132,7 +140,7 @@ function parseCliArgs(): ParsedArgs {
 /**
  * Run in non-interactive mode with CLI arguments
  */
-async function runNonInteractive(template: string, prefix: string): Promise<void> {
+async function runNonInteractive(template: TemplateType, prefix: string): Promise<void> {
   // Validate all arguments
   const templateError = validateTemplate(template);
   if (templateError) {
@@ -148,7 +156,7 @@ async function runNonInteractive(template: string, prefix: string): Promise<void
 
   const options: ProjectOptions = {
     projectName: '.',
-    template: template as TemplateType,
+    template,
     tokenPrefix: prefix,
   };
 
@@ -235,11 +243,12 @@ async function main(): Promise<void> {
   }
 
   // Check if all required arguments are provided for non-interactive mode
-  const hasAllArgs = args.template && args.prefix;
+  const template = args.noTemplate ? 'none' : args.template;
+  const hasAllArgs = template && args.prefix;
 
   if (hasAllArgs) {
     // Run in non-interactive mode
-    await runNonInteractive(args.template!, args.prefix!);
+    await runNonInteractive(template as TemplateType, args.prefix!);
   } else if (isTTY()) {
     // Fall back to interactive mode if we have a TTY
     await runInteractive();
