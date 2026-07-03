@@ -1,0 +1,317 @@
+<mxfile host="app.diagrams.net" modified="2026-07-03T18:09:00.000Z" agent="Copilot" version="24.7.17" type="device" pages="1">
+  <diagram name="Artx Hexagonal Architecture" id="artx-hex-arch">
+    <mxGraphModel dx="2200" dy="1500" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2600" pageHeight="1600" background="#f8f9fa" math="0" shadow="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             TITLE + SUBTITLE
+             ═══════════════════════════════════════════════════════════════════ -->
+        <mxCell id="title" value="&lt;font style=&quot;font-size:22px;letter-spacing:1px;&quot;&gt;&lt;b&gt;ARTX SYSTEM ARCHITECTURE&lt;/b&gt;&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Inter,Helvetica,Arial;fontColor=#1a1a2e;" vertex="1" parent="1">
+          <mxGeometry x="600" y="15" width="1400" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Hexagonal Rust Core  •  Ports &amp;amp; Adapters  •  DTCG-compliant Token Pipeline" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Inter,Helvetica,Arial;fontSize=12;fontColor=#5c6370;fontStyle=2;" vertex="1" parent="1">
+          <mxGeometry x="600" y="48" width="1400" height="25" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             COLUMN 1 — EXTERNAL TOKEN SOURCES
+             ═══════════════════════════════════════════════════════════════════ -->
+        <mxCell id="srcGroup" value="&lt;b&gt;EXTERNAL SOURCES&lt;/b&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#fefce8;gradientColor=#fef9c3;gradientDirection=south;strokeColor=#ca8a04;strokeWidth=2;verticalAlign=top;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;fontColor=#854d0e;spacingTop=8;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="95" width="290" height="680" as="geometry" />
+        </mxCell>
+        <mxCell id="srcFigma" value="&lt;b&gt;Figma&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;design plugin export&lt;br&gt;→ .json / .tokens.json&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#fefce8;gradientDirection=south;strokeColor=#d4a843;strokeWidth=1.5;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="150" width="250" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="srcStitch" value="&lt;b&gt;Stitch / Tokens Studio&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;visual editing → sync&lt;br&gt;→ .tokens.json / .yaml&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#fefce8;gradientDirection=south;strokeColor=#d4a843;strokeWidth=1.5;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="235" width="250" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="srcManual" value="&lt;b&gt;Manual Authoring&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;hand-written YAML / JSON&lt;br&gt;DTCG 2025.10 format&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#fefce8;gradientDirection=south;strokeColor=#d4a843;strokeWidth=1.5;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="320" width="250" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="srcCreate" value="&lt;b&gt;artx-create&lt;/b&gt; &lt;font color=&quot;#6b7280&quot;&gt;(Node.js)&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;scaffolder — generates project&lt;br&gt;skeleton + initial token files&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#fefce8;gradientDirection=south;strokeColor=#d4a843;strokeWidth=1.5;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="405" width="250" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="srcFuture" value="&lt;b&gt;Future Sources&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;studio sync / CI import&lt;br&gt;API bridge / plugins&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#fefce8;gradientDirection=south;strokeColor=#d4a843;strokeWidth=1.5;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;shadow=1;dashed=1;dashPattern=8 4;" vertex="1" parent="1">
+          <mxGeometry x="60" y="490" width="250" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="srcNote" value="&lt;font color=&quot;#92400e&quot; style=&quot;font-size:10px;&quot;&gt;▼ All sources produce token files on &lt;b&gt;filesystem&lt;/b&gt;&lt;br&gt;No direct coupling to core&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Inter,Helvetica,Arial;" vertex="1" parent="1">
+          <mxGeometry x="60" y="580" width="250" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             COLUMN 2 — INBOUND ADAPTERS
+             ═══════════════════════════════════════════════════════════════════ -->
+        <mxCell id="inGroup" value="&lt;b&gt;INBOUND ADAPTERS&lt;/b&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#fef2f2;gradientColor=#fecaca;gradientDirection=south;strokeColor=#dc2626;strokeWidth=2;verticalAlign=top;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;fontColor=#991b1b;spacingTop=8;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="390" y="95" width="320" height="680" as="geometry" />
+        </mxCell>
+        <mxCell id="inCli" value="&lt;b&gt;artx-cli&lt;/b&gt;&lt;font color=&quot;#6b7280&quot;&gt; crate: cli&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;clap shell • command orchestrator&lt;br&gt;&lt;code&gt;init | build | validate | clean | convert | generate&lt;/code&gt;&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#fef2f2;gradientDirection=south;strokeColor=#ef4444;strokeWidth=1.5;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="410" y="148" width="280" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="inConfig" value="&lt;b&gt;config.rs&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;artx.config.yaml → &lt;code&gt;Config&lt;/code&gt; struct&lt;br&gt;versioned schema • output paths • viewport_order&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#fef2f2;gradientDirection=south;strokeColor=#ef4444;strokeWidth=1.5;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="410" y="240" width="280" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="inParser" value="&lt;b&gt;artx-parser&lt;/b&gt;&lt;font color=&quot;#6b7280&quot;&gt; crate: parser&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;&lt;code&gt;impl TokenSource for DtcgAdapter&lt;/code&gt;&lt;br&gt;json_parser.rs • yaml_parser.rs&lt;br&gt;→ &lt;code&gt;TokenRegistry&lt;/code&gt;&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#fef2f2;gradientDirection=south;strokeColor=#ef4444;strokeWidth=1.5;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="410" y="330" width="280" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="inGenerator" value="&lt;b&gt;artx-generator&lt;/b&gt;&lt;font color=&quot;#6b7280&quot;&gt; crate: generator&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;&lt;code&gt;impl TokenSource&lt;/code&gt;&lt;br&gt;scale.rs • typography.rs&lt;br&gt;scale presets → &lt;code&gt;TokenRegistry&lt;/code&gt;&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#fef2f2;gradientDirection=south;strokeColor=#ef4444;strokeWidth=1.5;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="410" y="435" width="280" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="inHandlers" value="&lt;b&gt;handlers.rs&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;command dispatch → domain pipeline&lt;br&gt;wires Source → Core → Renderer → Sink&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#fef2f2;gradientDirection=south;strokeColor=#ef4444;strokeWidth=1.5;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="410" y="540" width="280" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="inFuture" value="&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;&lt;b&gt;future:&lt;/b&gt; studio import / API adapter / watch mode&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#fef2f2;gradientDirection=south;strokeColor=#ef4444;strokeWidth=1;align=center;fontSize=10;fontFamily=Inter,Helvetica,Arial;dashed=1;dashPattern=8 4;" vertex="1" parent="1">
+          <mxGeometry x="410" y="628" width="280" height="38" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             COLUMN 3 — HEXAGONAL CORE (artx-core)
+             ═══════════════════════════════════════════════════════════════════ -->
+        <mxCell id="coreGroup" value="&lt;b&gt;ARTX-CORE&lt;/b&gt; — HEXAGONAL DOMAIN" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#ecfdf5;gradientColor=#d1fae5;gradientDirection=south;strokeColor=#059669;strokeWidth=2.5;verticalAlign=top;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;fontColor=#065f46;spacingTop=8;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="770" y="95" width="630" height="680" as="geometry" />
+        </mxCell>
+
+        <!-- Ports sub-area -->
+        <mxCell id="portsArea" value="&lt;font color=&quot;#065f46&quot;&gt;&lt;b&gt;ports/&lt;/b&gt; — hexagonal boundary traits&lt;/font&gt;" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#10b981;strokeWidth=1.5;verticalAlign=top;align=center;fontSize=10;fontFamily=Inter,Helvetica,Arial;dashed=1;dashPattern=6 4;spacingTop=4;" vertex="1" parent="1">
+          <mxGeometry x="790" y="135" width="590" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="portSource" value="&lt;b&gt;TokenSource&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:9px;&quot; color=&quot;#6b7280&quot;&gt;parse(input) → TokenRegistry&lt;/font&gt;" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#ecfdf5;gradientDirection=south;strokeColor=#10b981;strokeWidth=1.5;align=center;fontSize=10;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="800" y="170" width="175" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="portRenderer" value="&lt;b&gt;TokenRenderer&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:9px;&quot; color=&quot;#6b7280&quot;&gt;render(tokens, ctx) → String&lt;/font&gt;" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#ecfdf5;gradientDirection=south;strokeColor=#10b981;strokeWidth=1.5;align=center;fontSize=10;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="995" y="170" width="185" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="portSink" value="&lt;b&gt;TokenSink&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:9px;&quot; color=&quot;#6b7280&quot;&gt;write(path, content)&lt;/font&gt;" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#ecfdf5;gradientDirection=south;strokeColor=#10b981;strokeWidth=1.5;align=center;fontSize=10;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1200" y="170" width="160" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- Model layer -->
+        <mxCell id="coreModel" value="&lt;b&gt;model/&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;TokenRegistry • ResolvedToken • TokenGroup • ValueExpression&lt;br&gt;DimensionValue • ColorValue • AST types • Render projection&lt;/font&gt;" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#d1fae5;gradientDirection=south;strokeColor=#34d399;strokeWidth=1.5;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="790" y="265" width="590" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- Resolver + Expression (side by side) -->
+        <mxCell id="coreResolver" value="&lt;b&gt;domain/resolver.rs&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;resolve_aliases • reference extraction&lt;br&gt;cycle detection • batch resolution&lt;/font&gt;" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#d1fae5;gradientDirection=south;strokeColor=#34d399;strokeWidth=1.5;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="790" y="355" width="280" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="coreExpr" value="&lt;b&gt;domain/format.rs&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;nom parser + evaluator&lt;br&gt;calc() • clamp() • binary ops • unit math&lt;/font&gt;" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#d1fae5;gradientDirection=south;strokeColor=#34d399;strokeWidth=1.5;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="355" width="280" height="68" as="geometry" />
+        </mxCell>
+
+        <!-- Domain handler trait -->
+        <mxCell id="coreDomainHandlers" value="&lt;b&gt;domain/handler.rs&lt;/b&gt;&lt;font color=&quot;#6b7280&quot;&gt; — &lt;code&gt;trait DomainHandler { process() → ProcessedTokens }&lt;/code&gt;&lt;/font&gt;" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#d1fae5;gradientDirection=south;strokeColor=#34d399;strokeWidth=1.5;align=center;fontSize=10;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="790" y="445" width="590" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- Sub-domain handlers -->
+        <mxCell id="domTypo" value="&lt;b&gt;typography/&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:9px;&quot;&gt;responsive type scales&lt;br&gt;viewport-aware&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#d1fae5;gradientDirection=south;strokeColor=#6ee7b7;strokeWidth=1;align=center;fontSize=10;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="790" y="505" width="185" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="domColors" value="&lt;b&gt;colors/&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:9px;&quot;&gt;palette • semantic&lt;br&gt;contrast ratios&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#d1fae5;gradientDirection=south;strokeColor=#6ee7b7;strokeWidth=1;align=center;fontSize=10;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="995" y="505" width="185" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="domSpacing" value="&lt;b&gt;spacing/&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:9px;&quot;&gt;canonical scale + aliases&lt;br&gt;responsive per viewport&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#d1fae5;gradientDirection=south;strokeColor=#6ee7b7;strokeWidth=1;align=center;fontSize=10;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1200" y="505" width="180" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- Supporting modules -->
+        <mxCell id="coreNaming" value="&lt;b&gt;naming.rs&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:9px;&quot;&gt;TokenNaming conventions&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#d1fae5;gradientDirection=south;strokeColor=#6ee7b7;strokeWidth=1;align=center;fontSize=10;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="790" y="580" width="175" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="coreRegistry" value="&lt;b&gt;registry.rs&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:9px;&quot;&gt;domain dispatch + merge&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#d1fae5;gradientDirection=south;strokeColor=#6ee7b7;strokeWidth=1;align=center;fontSize=10;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="990" y="580" width="175" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="coreErrors" value="&lt;b&gt;errors.rs&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:9px;&quot;&gt;typed domain errors&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#d1fae5;gradientDirection=south;strokeColor=#6ee7b7;strokeWidth=1;align=center;fontSize=10;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1190" y="580" width="175" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- Pipeline summary bar -->
+        <mxCell id="corePipeline" value="&lt;b&gt;Pipeline:&lt;/b&gt;  TokenSource.parse() → TokenRegistry → resolve → evaluate → DomainHandler.process() → ProcessedTokens → TokenRenderer.render() → TokenSink.write()" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#065f46;gradientColor=#047857;gradientDirection=east;strokeColor=#059669;strokeWidth=0;align=center;fontSize=9;fontFamily=Inter,Helvetica,Arial;fontColor=#ffffff;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="790" y="645" width="590" height="30" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             COLUMN 4 — OUTBOUND ADAPTERS
+             ═══════════════════════════════════════════════════════════════════ -->
+        <mxCell id="outGroup" value="&lt;b&gt;OUTBOUND ADAPTERS&lt;/b&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#faf5ff;gradientColor=#ede9fe;gradientDirection=south;strokeColor=#7c3aed;strokeWidth=2;verticalAlign=top;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;fontColor=#5b21b6;spacingTop=8;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="1460" y="95" width="290" height="680" as="geometry" />
+        </mxCell>
+        <mxCell id="outCss" value="&lt;b&gt;renderer-css&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;&lt;code&gt;impl TokenRenderer&lt;/code&gt;&lt;br&gt;→ CSS custom properties&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#faf5ff;gradientDirection=south;strokeColor=#8b5cf6;strokeWidth=1.5;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1480" y="148" width="250" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="outScss" value="&lt;b&gt;renderer-scss&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;&lt;code&gt;impl TokenRenderer&lt;/code&gt;&lt;br&gt;→ SCSS $variables + maps&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#faf5ff;gradientDirection=south;strokeColor=#8b5cf6;strokeWidth=1.5;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1480" y="225" width="250" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="outJs" value="&lt;b&gt;renderer-js&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;&lt;code&gt;impl TokenRenderer&lt;/code&gt;&lt;br&gt;→ ES module exports&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#faf5ff;gradientDirection=south;strokeColor=#8b5cf6;strokeWidth=1.5;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1480" y="302" width="250" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="outJson" value="&lt;b&gt;renderer-json&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;&lt;code&gt;impl TokenRenderer&lt;/code&gt;&lt;br&gt;→ structured JSON output&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#faf5ff;gradientDirection=south;strokeColor=#8b5cf6;strokeWidth=1.5;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1480" y="379" width="250" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="outSink" value="&lt;b&gt;output.rs&lt;/b&gt; &lt;font color=&quot;#6b7280&quot;&gt;(TokenSink)&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;&lt;code&gt;impl TokenSink&lt;/code&gt;&lt;br&gt;file write • stdout • path resolution&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#faf5ff;gradientDirection=south;strokeColor=#8b5cf6;strokeWidth=1.5;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1480" y="460" width="250" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="outFuture" value="&lt;b&gt;Future outbound&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;TokenPublish • TokenReport&lt;br&gt;npm publish / CI report / webhook&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#faf5ff;gradientDirection=south;strokeColor=#8b5cf6;strokeWidth=1;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;dashed=1;dashPattern=8 4;" vertex="1" parent="1">
+          <mxGeometry x="1480" y="550" width="250" height="68" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             COLUMN 5 — CONSUMERS / PRODUCTS
+             ═══════════════════════════════════════════════════════════════════ -->
+        <mxCell id="prodGroup" value="&lt;b&gt;CONSUMERS&lt;/b&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#eff6ff;gradientColor=#dbeafe;gradientDirection=south;strokeColor=#2563eb;strokeWidth=2;verticalAlign=top;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;fontColor=#1e40af;spacingTop=8;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="1810" y="95" width="290" height="680" as="geometry" />
+        </mxCell>
+        <mxCell id="prodWeb" value="&lt;b&gt;Web Projects&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;import generated CSS / SCSS / JS&lt;br&gt;into any framework&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#eff6ff;gradientDirection=south;strokeColor=#3b82f6;strokeWidth=1.5;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1830" y="148" width="250" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="prodWebsite" value="&lt;b&gt;artx-website&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;documentation • onboarding • demos&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#eff6ff;gradientDirection=south;strokeColor=#3b82f6;strokeWidth=1.5;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1830" y="228" width="250" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="prodCI" value="&lt;b&gt;CI/CD Pipelines&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;validate + build in automation&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#eff6ff;gradientDirection=south;strokeColor=#3b82f6;strokeWidth=1.5;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1830" y="303" width="250" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="prodStudio" value="&lt;b&gt;future: artx-studio&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;visual token editor + bi-directional sync&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#eff6ff;gradientDirection=south;strokeColor=#3b82f6;strokeWidth=1;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;dashed=1;dashPattern=8 4;" vertex="1" parent="1">
+          <mxGeometry x="1830" y="380" width="250" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="prodBuilder" value="&lt;b&gt;future: artx-builder&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;project orchestration + multi-theme&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#eff6ff;gradientDirection=south;strokeColor=#3b82f6;strokeWidth=1;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;dashed=1;dashPattern=8 4;" vertex="1" parent="1">
+          <mxGeometry x="1830" y="455" width="250" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="prodPlugins" value="&lt;b&gt;future: plugins&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6b7280&quot; style=&quot;font-size:10px;&quot;&gt;IDE extensions / framework integrations&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#eff6ff;gradientDirection=south;strokeColor=#3b82f6;strokeWidth=1;align=center;fontSize=11;fontFamily=Inter,Helvetica,Arial;dashed=1;dashPattern=8 4;" vertex="1" parent="1">
+          <mxGeometry x="1830" y="530" width="250" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             EDGES — Sources → Inbound (file-based input, orange)
+             ═══════════════════════════════════════════════════════════════════ -->
+        <mxCell id="eSrc1" value="&lt;font style=&quot;font-size:9px;&quot;&gt;token files&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;curved=1;endArrow=blockThin;endFill=1;strokeColor=#d97706;strokeWidth=2;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=#d97706;" edge="1" parent="1" source="srcFigma" target="inParser">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eSrc2" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;curved=1;endArrow=blockThin;endFill=1;strokeColor=#d97706;strokeWidth=2;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="srcStitch" target="inParser">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eSrc3" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;curved=1;endArrow=blockThin;endFill=1;strokeColor=#d97706;strokeWidth=2;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.7;entryDx=0;entryDy=0;" edge="1" parent="1" source="srcManual" target="inParser">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eSrc4" value="&lt;font style=&quot;font-size:9px;&quot;&gt;config presets&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;curved=1;endArrow=blockThin;endFill=1;strokeColor=#d97706;strokeWidth=2;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=#d97706;" edge="1" parent="1" source="srcCreate" target="inGenerator">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             EDGES — CLI internal flow (dark gray, thin)
+             ═══════════════════════════════════════════════════════════════════ -->
+        <mxCell id="eIn1" value="&lt;font style=&quot;font-size:8px;&quot; color=&quot;#6b7280&quot;&gt;dispatch&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;endArrow=blockThin;endFill=1;strokeColor=#9ca3af;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;" edge="1" parent="1" source="inCli" target="inConfig">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eIn2" value="&lt;font style=&quot;font-size:8px;&quot; color=&quot;#6b7280&quot;&gt;config&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;endArrow=blockThin;endFill=1;strokeColor=#9ca3af;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;" edge="1" parent="1" source="inConfig" target="inParser">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eIn3" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;endArrow=blockThin;endFill=1;strokeColor=#9ca3af;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="inParser" target="inGenerator">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eIn4" value="&lt;font style=&quot;font-size:8px;&quot; color=&quot;#6b7280&quot;&gt;orchestrate&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;endArrow=blockThin;endFill=1;strokeColor=#9ca3af;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;" edge="1" parent="1" source="inGenerator" target="inHandlers">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             EDGES — Inbound → Core port boundary (green, bold)
+             ═══════════════════════════════════════════════════════════════════ -->
+        <mxCell id="ePort1" value="&lt;font style=&quot;font-size:9px;&quot;&gt;&lt;i&gt;TokenSource.parse()&lt;/i&gt;&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;curved=1;endArrow=blockThin;endFill=1;strokeColor=#059669;strokeWidth=2.5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=#059669;" edge="1" parent="1" source="inParser" target="portSource">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ePort1b" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;curved=1;endArrow=blockThin;endFill=1;strokeColor=#059669;strokeWidth=2.5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.8;entryDx=0;entryDy=0;" edge="1" parent="1" source="inGenerator" target="portSource">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             EDGES — Core internal flow (green, thin dashed)
+             ═══════════════════════════════════════════════════════════════════ -->
+        <mxCell id="eCore1" value="&lt;font style=&quot;font-size:8px;&quot; color=&quot;#059669&quot;&gt;TokenRegistry&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;endArrow=blockThin;endFill=1;strokeColor=#34d399;strokeWidth=1.5;dashed=1;dashPattern=4 3;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;" edge="1" parent="1" source="portSource" target="coreModel">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eCore2" value="&lt;font style=&quot;font-size:8px;&quot; color=&quot;#059669&quot;&gt;resolve&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;endArrow=blockThin;endFill=1;strokeColor=#34d399;strokeWidth=1.5;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;" edge="1" parent="1" source="coreModel" target="coreResolver">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eCore2b" value="&lt;font style=&quot;font-size:8px;&quot; color=&quot;#059669&quot;&gt;evaluate&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;endArrow=blockThin;endFill=1;strokeColor=#34d399;strokeWidth=1.5;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=none;" edge="1" parent="1" source="coreModel" target="coreExpr">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eCore3" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;endArrow=blockThin;endFill=1;strokeColor=#34d399;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="coreResolver" target="coreDomainHandlers">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eCore3b" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;endArrow=blockThin;endFill=1;strokeColor=#34d399;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="coreExpr" target="coreDomainHandlers">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             EDGES — Core → Outbound port boundary (purple, bold)
+             ═══════════════════════════════════════════════════════════════════ -->
+        <mxCell id="eOut1" value="&lt;font style=&quot;font-size:9px;&quot;&gt;&lt;i&gt;TokenRenderer.render()&lt;/i&gt;&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;curved=1;endArrow=blockThin;endFill=1;strokeColor=#7c3aed;strokeWidth=2.5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=#7c3aed;" edge="1" parent="1" source="portRenderer" target="outCss">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eOut1b" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;curved=1;endArrow=blockThin;endFill=1;strokeColor=#7c3aed;strokeWidth=2;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="portRenderer" target="outScss">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eOut1c" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;curved=1;endArrow=blockThin;endFill=1;strokeColor=#7c3aed;strokeWidth=2;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="portRenderer" target="outJs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eOut1d" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;curved=1;endArrow=blockThin;endFill=1;strokeColor=#7c3aed;strokeWidth=2;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="portRenderer" target="outJson">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eOut2" value="&lt;font style=&quot;font-size:9px;&quot;&gt;&lt;i&gt;TokenSink.write()&lt;/i&gt;&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;curved=1;endArrow=blockThin;endFill=1;strokeColor=#7c3aed;strokeWidth=2.5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=#7c3aed;" edge="1" parent="1" source="portSink" target="outSink">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             EDGES — Outbound → Consumers (blue)
+             ═══════════════════════════════════════════════════════════════════ -->
+        <mxCell id="eProd1" value="&lt;font style=&quot;font-size:9px;&quot;&gt;generated files&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;curved=1;endArrow=blockThin;endFill=1;strokeColor=#2563eb;strokeWidth=2;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;labelBackgroundColor=none;fontColor=#2563eb;" edge="1" parent="1" source="outSink" target="prodWeb">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eProd2" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;curved=1;endArrow=blockThin;endFill=1;strokeColor=#2563eb;strokeWidth=2;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="outSink" target="prodWebsite">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eProd3" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;curved=1;endArrow=blockThin;endFill=1;strokeColor=#2563eb;strokeWidth=2;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="outSink" target="prodCI">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eProd4" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;curved=1;endArrow=blockThin;endFill=1;strokeColor=#2563eb;strokeWidth=1.5;dashed=1;dashPattern=6 4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="outFuture" target="prodStudio">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eProd5" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;curved=1;endArrow=blockThin;endFill=1;strokeColor=#2563eb;strokeWidth=1.5;dashed=1;dashPattern=6 4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="outFuture" target="prodBuilder">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eProd6" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=1;curved=1;endArrow=blockThin;endFill=1;strokeColor=#2563eb;strokeWidth=1.5;dashed=1;dashPattern=6 4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="outFuture" target="prodPlugins">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             LEGEND (bottom-left)
+             ═══════════════════════════════════════════════════════════════════ -->
+        <mxCell id="legendBox" value="" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ffffff;gradientColor=#f3f4f6;gradientDirection=south;strokeColor=#d1d5db;strokeWidth=1;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="800" width="320" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="legTitle" value="&lt;b&gt;LEGEND&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;fontSize=11;align=left;fontFamily=Inter,Helvetica,Arial;fontColor=#1f2937;" vertex="1" parent="1">
+          <mxGeometry x="55" y="810" width="80" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="legSolid" value="── solid border = implemented" style="text;html=1;strokeColor=none;fillColor=none;fontSize=10;align=left;fontFamily=Inter,Helvetica,Arial;fontColor=#4b5563;" vertex="1" parent="1">
+          <mxGeometry x="55" y="835" width="220" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="legDashed" value="┈┈ dashed border = planned / future" style="text;html=1;strokeColor=none;fillColor=none;fontSize=10;align=left;fontFamily=Inter,Helvetica,Arial;fontColor=#4b5563;" vertex="1" parent="1">
+          <mxGeometry x="55" y="855" width="220" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="legOrange" value="&lt;font color=&quot;#d97706&quot;&gt;━━&lt;/font&gt; file-based token input" style="text;html=1;strokeColor=none;fillColor=none;fontSize=10;align=left;fontFamily=Inter,Helvetica,Arial;fontColor=#4b5563;" vertex="1" parent="1">
+          <mxGeometry x="55" y="877" width="220" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="legGreen" value="&lt;font color=&quot;#059669&quot;&gt;━━&lt;/font&gt; port boundary crossing" style="text;html=1;strokeColor=none;fillColor=none;fontSize=10;align=left;fontFamily=Inter,Helvetica,Arial;fontColor=#4b5563;" vertex="1" parent="1">
+          <mxGeometry x="55" y="897" width="220" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="legPurple" value="&lt;font color=&quot;#7c3aed&quot;&gt;━━&lt;/font&gt; outbound adapter dispatch" style="text;html=1;strokeColor=none;fillColor=none;fontSize=10;align=left;fontFamily=Inter,Helvetica,Arial;fontColor=#4b5563;" vertex="1" parent="1">
+          <mxGeometry x="55" y="917" width="220" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="legBlue" value="&lt;font color=&quot;#2563eb&quot;&gt;━━&lt;/font&gt; generated output consumed" style="text;html=1;strokeColor=none;fillColor=none;fontSize=10;align=left;fontFamily=Inter,Helvetica,Arial;fontColor=#4b5563;" vertex="1" parent="1">
+          <mxGeometry x="55" y="937" width="220" height="18" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
