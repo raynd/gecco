@@ -3,41 +3,52 @@ import Callout from '@/components/Callout.astro';
 import DocsLayout from '@/layouts/DocsLayout.astro';
 ---
 
-<DocsLayout title="Get Started" description="Set up your first Artx project in under 5 minutes">
+<DocsLayout
+  title="Get Started"
+  description="Set up your first Artx project in under 5 minutes"
+>
   <h1>Get Started</h1>
-  <p class="lead">
-    Get up and running with Artx in under 5 minutes.
-  </p>
+  <p class="lead">Get up and running with Artx in under 5 minutes.</p>
 
   <section id="prerequisites">
     <h2>Prerequisites</h2>
     <p>Artx is distributed via GitHub Packages. You'll need:</p>
     <ul>
-      <li>Node.js 18 or later</li>
+      <li>Node.js 24 or later</li>
       <li>pnpm (recommended) or npm</li>
       <li>A GitHub account with a Personal Access Token</li>
     </ul>
 
     <h3>Configure npm for GitHub Packages</h3>
-    <p>Create a <code>.npmrc</code> file in your home directory (<code>~/.npmrc</code>):</p>
+    <p>
+      Create a <code>.npmrc</code> file in your home directory (<code
+        >~/.npmrc</code
+      >):
+    </p>
     <pre><code>{`@raynd:registry=https://npm.pkg.github.com
 //npm.pkg.github.com/:_authToken=YOUR_GITHUB_TOKEN`}</code></pre>
 
     <Callout type="info" title="Getting a GitHub Token">
-      Create a Personal Access Token at <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">github.com/settings/tokens</a> with the <code>read:packages</code> scope.
+      Create a Personal Access Token at <a
+        href="https://github.com/settings/tokens"
+        target="_blank"
+        rel="noopener">github.com/settings/tokens</a
+      > with the <code>read:packages</code> scope.
     </Callout>
 
-    <Callout type="tip" title="v0.4.1+ Auto-Copy">
-      Starting with v0.4.1, <code>.npmrc</code> is automatically copied into your project when you run <code>artx-create</code>. You only need to configure <code>~/.npmrc</code> once!
+    <Callout type="tip" title="Auto-Copy">
+      <code>.npmrc</code> is automatically copied into your project when you run
+      <code>artx-create</code>. You only need to configure <code>~/.npmrc</code>
+      once.
     </Callout>
   </section>
 
   <section id="quick-start">
     <h2>Quick Start</h2>
-    <p>The fastest way to start is with the scaffolder:</p>
-    <pre><code>{`# Create a new project
-pnpm dlx @raynd/artx-create my-design-system
-cd my-design-system
+    <p>The fastest way to start is with the scaffolder.</p>
+    <pre><code>{`# Create a new standalone design system project
+pnpm dlx @raynd/artx-create
+# choose: mode=standalone, template=default/default-json/minimal/minimal-json/none
 
 # Install dependencies (includes artx CLI)
 pnpm install
@@ -45,32 +56,42 @@ pnpm install
 # Generate tokens
 pnpm build
 
-# Output is in ./build/`}</code></pre>
+# Or integrate into an existing app (Next.js, Nuxt, Storybook, Vite)
+pnpm dlx @raynd/artx-create --mode integrate`}</code></pre>
   </section>
 
   <section id="project-structure">
     <h2>Project Structure</h2>
-    <p>After running the scaffolder, you'll have:</p>
+    <p>After scaffolding, you'll have:</p>
     <pre><code>{`my-design-system/
-├── artx.config.yaml          # Main configuration
+├── artx.config.yaml               # Main configuration (version 1)
 ├── tokens/
-    │   ├── typography.tokens.yaml # Typography tokens
-│   ├── scales.yaml           # Modular scale presets
-│   └── breakpoints.yaml      # Viewport breakpoints
-├── build/                    # Generated output
+│   ├── typography.tokens.yaml     # Typography tokens
+│   ├── scales.yaml                # Modular scale presets
+│   ├── breakpoints.yaml           # Viewports (vpxs..vpxxl)
+│   ├── colors.yaml
+│   └── spacing.yaml
+├── build/                         # Generated output
 │   └── typography/
 │       ├── tokens.css
 │       ├── tokens.scss
 │       ├── tokens.js
 │       └── tokens.json
-└── package.json`}</code></pre>
+├── package.json
+└── .npmrc`}</code></pre>
   </section>
 
   <section id="configuration">
     <h2>Configuration</h2>
-    <p>The <code>artx.config.yaml</code> file defines your token domains. All three domains (typography, colors, spacing) are available in v0.4.1+:</p>
-    <pre><code>{`settings:
+    <p>
+      The <code>artx.config.yaml</code> file defines your token domains and output
+      targets:
+    </p>
+    <pre><code>{`version: 1
+
+settings:
   prefix: "ds"
+  viewport_order: [vpxs, vps, vpm, vpl, vpxl, vpxxl]
 
 domains:
   typography:
@@ -80,29 +101,38 @@ domains:
       scales: ./tokens/scales.yaml
       breakpoints: ./tokens/breakpoints.yaml
     output:
-      directory: ./build
+      directory: ./build/typography
+      filename: tokens
       formats: [css, scss, js, json]
+      paths:
+        css: ./src/styles/typography.tokens.css
     subject: type
 
   colors:
     source:
       type: file
-      config: ./tokens/colors.tokens.yaml
+      config: ./tokens/colors.yaml
     output:
-      directory: ./build
+      directory: ./build/colors
+      filename: tokens
       formats: [css, scss, js, json]
     subject: color
 
   spacing:
     source:
       type: file
-      config: ./tokens/spacing.tokens.yaml
+      config: ./tokens/spacing.yaml
     output:
-      directory: ./build
+      directory: ./build/spacing
+      filename: tokens
       formats: [css, scss, js, json]
-    subject: dimension`}</code></pre>
+    subject: space`}</code></pre>
 
-    <p>You can enable any combination of domains. See the <a href="/foundation">Foundation</a> section for details on each domain.</p>
+    <p>
+      You can enable any combination of domains. See the <a href="/foundation"
+        >Foundation</a
+      > section for details on each domain.
+    </p>
   </section>
 
   <section id="using-tokens">
@@ -147,7 +177,9 @@ const styles = {
 
   <section id="customize">
     <h2>Customizing Tokens</h2>
-    <p>Edit <code>tokens/typography.tokens.yaml</code> to customize your type scale:</p>
+    <p>
+      Edit <code>tokens/typography.tokens.yaml</code> to customize your type scale:
+    </p>
     <pre><code>{`typography:
   $type: typography
   $extensions:
@@ -167,10 +199,10 @@ const styles = {
         group: display
         step: 6               # Large step for hero text
         responsive:
-          sm: 1
-          lg: 1.5             # Scale up on large screens
+          vpxs: 1
+          vpm: 1.5            # Scale up on larger viewports
         lineHeight:
-          sm: 1.1`}</code></pre>
+          vpxs: 1.1`}</code></pre>
 
     <Callout type="tip" title="Rebuild after changes">
       Run <code>pnpm build</code> after modifying token files to regenerate outputs.
@@ -179,7 +211,10 @@ const styles = {
 
   <section id="cli-usage">
     <h2>CLI Commands</h2>
-    <p>The generated <code>package.json</code> includes a build script. You can also run CLI commands directly:</p>
+    <p>
+      The generated <code>package.json</code> includes a build script. You can also
+      run CLI commands directly:
+    </p>
     <pre><code>{`# Build all domains
 pnpm artx build
 
@@ -200,33 +235,53 @@ pnpm artx build --dry-run`}</code></pre>
     <h2>Troubleshooting</h2>
 
     <h3>Error: "artx: command not found"</h3>
-    <p>The precompiled binary failed to download during installation. Try these solutions:</p>
+    <p>
+      The precompiled binary failed to download during installation. Try these
+      solutions:
+    </p>
     <ol>
-      <li>Verify your <code>~/.npmrc</code> has a valid GitHub token with <code>read:packages</code> scope</li>
-      <li>Clear npm cache and reinstall:
+      <li>
+        Verify your <code>~/.npmrc</code> has a valid GitHub token with <code
+          >read:packages</code
+        > scope
+      </li>
+      <li>
+        Clear npm cache and reinstall:
         <pre><code>{`npm cache clean --force
 npm install -g @raynd/artx-cli`}</code></pre>
       </li>
-      <li>If that fails, build from source:
+      <li>
+        If that fails, build from source:
         <pre><code>{`cd node_modules/@raynd/artx-cli
 cargo build --release`}</code></pre>
       </li>
     </ol>
 
     <h3>Error: "npm ERR! 401 Unauthorized"</h3>
-    <p>Your GitHub token is missing, expired, or has insufficient permissions:</p>
+    <p>
+      Your GitHub token is missing, expired, or has insufficient permissions:
+    </p>
     <ol>
-      <li>Generate a new token at <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">github.com/settings/tokens</a></li>
+      <li>
+        Generate a new token at <a
+          href="https://github.com/settings/tokens"
+          target="_blank"
+          rel="noopener">github.com/settings/tokens</a>
+      </li>
       <li>Verify it has the <code>read:packages</code> scope</li>
       <li>Update <code>~/.npmrc</code> with the new token</li>
       <li>Retry installation</li>
     </ol>
 
     <h3>Error: ".npmrc not found"</h3>
-    <p>Starting with v0.4.1, <code>.npmrc</code> is automatically copied into your project. If you see this error:</p>
+    <p>
+      Starting with v0.4.1, <code>.npmrc</code> is automatically copied into your
+      project. If you see this error:
+    </p>
     <ol>
       <li>Ensure <code>~/.npmrc</code> exists with your GitHub token</li>
-      <li>Regenerate your project:
+      <li>
+        Regenerate your project:
         <pre><code>{`pnpm dlx @raynd/artx-create my-design-system`}</code></pre>
       </li>
     </ol>

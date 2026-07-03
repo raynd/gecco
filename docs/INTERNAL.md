@@ -10,7 +10,7 @@ artx/
 │   ├── artx-cli/           # Rust CLI (@raynd/artx-cli)
 │   ├── artx-create/        # Project scaffolder (@raynd/artx-create)
 │   └── artx-website/       # Public marketing website (artx.dev)
-├── templates/              # Starter templates
+├── packages/artx-create/templates/ # Starter templates
 ├── schemas/                # JSON schemas
 ├── examples/               # Example integrations (planned)
 └── docs/                   # Internal docs (you are here)

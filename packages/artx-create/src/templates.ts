@@ -21,14 +21,10 @@ export interface TemplateFile {
 }
 
 /**
- * Finds the templates directory, handling both development and installed scenarios
+ * Finds the package-local templates directory.
  */
 async function findTemplatesDir(): Promise<string> {
-  const possiblePaths = [
-    join(__dirname, '..', '..', '..', 'templates'),
-    join(__dirname, '..', 'templates'),
-    join(__dirname, '..', '..', 'templates'),
-  ];
+  const possiblePaths = [join(__dirname, '..', 'templates')];
 
   for (const templatesPath of possiblePaths) {
     try {

@@ -15,27 +15,27 @@ use anyhow::{bail, Context, Result};
 
 const DEFAULT_TEMPLATE_CONFIG: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../../../templates/default/artx.config.yaml.hbs"
+    "/../../../artx-create/templates/default/artx.config.yaml.hbs"
 ));
 const DEFAULT_TEMPLATE_TYPOGRAPHY: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../../../templates/default/tokens/typography.tokens.yaml"
+    "/../../../artx-create/templates/default/tokens/typography.tokens.yaml"
 ));
 const DEFAULT_TEMPLATE_SCALES: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../../../templates/default/tokens/scales.yaml"
+    "/../../../artx-create/templates/default/tokens/scales.yaml"
 ));
 const DEFAULT_TEMPLATE_BREAKPOINTS: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../../../templates/default/tokens/breakpoints.yaml"
+    "/../../../artx-create/templates/default/tokens/breakpoints.yaml"
 ));
 const MINIMAL_TEMPLATE_CONFIG: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../../../templates/minimal/artx.config.yaml.hbs"
+    "/../../../artx-create/templates/minimal/artx.config.yaml.hbs"
 ));
 const MINIMAL_TEMPLATE_TYPOGRAPHY: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../../../templates/minimal/tokens/typography.tokens.yaml"
+    "/../../../artx-create/templates/minimal/tokens/typography.tokens.yaml"
 ));
 
 /// Init command options.

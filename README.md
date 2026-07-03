@@ -68,9 +68,9 @@ artx/
 ├── packages/
 │   └── create-artx/             # npx create-artx scaffolder
 │
-├── templates/                   # Starter templates
-│   ├── default/                 # Full typography setup
-│   └── minimal/                 # Lightweight starter
+├── packages/artx-create/templates/ # Starter templates
+│   ├── default/                    # Full typography setup
+│   └── minimal/                    # Lightweight starter
 │
 ├── schemas/                     # JSON schemas for validation
 │
@@ -250,7 +250,7 @@ pnpm build:docs
 
 - **`bin/artx/`** — Rust CLI workspace
 - **`packages/create-artx/`** — npm scaffolding package
-- **`templates/`** — Starter templates for new projects
+- **`packages/artx-create/templates/`** — Starter templates for new projects
 - **`schemas/`** — JSON schemas for validation
 - **`examples/artx-foundation/`** — Reference implementation
 - **`docs/`** — Starlight documentation

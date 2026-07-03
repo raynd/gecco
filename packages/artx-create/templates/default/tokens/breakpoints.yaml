@@ -7,37 +7,44 @@ $type: dimension
 $description: "Responsive breakpoint tokens for media queries"
 
 breakpoint:
-  sm:
+  vpxs:
+    $type: dimension
+    $value:
+      value: 480
+      unit: px
+    $description: "Viewport XS — Mobile portrait (≥480px)"
+
+  vps:
     $type: dimension
     $value:
       value: 640
       unit: px
-    $description: "Small — Mobile landscape (≥640px)"
+    $description: "Viewport S — Mobile landscape (≥640px)"
 
-  md:
+  vpm:
     $type: dimension
     $value:
       value: 768
       unit: px
-    $description: "Medium — Tablet portrait (≥768px)"
+    $description: "Viewport M — Tablet portrait (≥768px)"
 
-  lg:
+  vpl:
     $type: dimension
     $value:
       value: 1024
       unit: px
-    $description: "Large — Laptop / small desktops (≥1024px)"
+    $description: "Viewport L — Laptop / small desktops (≥1024px)"
 
-  xl:
+  vpxl:
     $type: dimension
     $value:
       value: 1280
       unit: px
-    $description: "Extra-large — Desktop (≥1280px)"
+    $description: "Viewport XL — Desktop and up (≥1280px)"
 
-  2xl:
+  vpxxl:
     $type: dimension
     $value:
       value: 1536
       unit: px
-    $description: "2X large — Wide screens (≥1536px)"
+    $description: "Viewport XXL — Wide screens (≥1536px)"

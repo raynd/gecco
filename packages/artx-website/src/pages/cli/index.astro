@@ -11,6 +11,7 @@ import DocsLayout from '@/layouts/DocsLayout.astro';
 
   <section id="installation">
     <h2>Installation</h2>
+    <p>Requirements: Node.js 24 or later.</p>
     <p>Artx is distributed via GitHub Packages. First, configure npm in your home directory:</p>
     <pre><code>{`# Add to ~/.npmrc (one-time setup)
 @raynd:registry=https://npm.pkg.github.com
@@ -155,8 +156,11 @@ npx artx build
   <section id="configuration">
     <h2>Configuration</h2>
     <p>Artx looks for <code>artx.config.yaml</code> in the current directory:</p>
-    <pre><code>{`settings:
+    <pre><code>{`version: 1
+
+settings:
   prefix: "ds"                    # Token prefix
+  viewport_order: [vpxs, vps, vpm, vpl, vpxl, vpxxl]
 
 domains:
   typography:
@@ -169,6 +173,8 @@ domains:
       directory: ./build/typography
       filename: tokens
       formats: [css, scss, js, json]
+      paths:
+        css: ./src/styles/typography.tokens.css
     naming:
       static: "{prefix}-type-{name}-{property}-{viewport}"
       working: "{prefix}-type-{name}-{property}"
@@ -183,34 +189,34 @@ domains:
       <div class="output-example">
         <h4>CSS</h4>
         <pre><code>{`:root {
-  --ds-type-body-font-size-sm: 1rem;
-  --ds-type-body-font-size-md: 1.067rem;
+  --ds-type-body-font-size-vpxs: 1rem;
+  --ds-type-body-font-size-vps: 1.067rem;
 }
 
 @media (min-width: 768px) {
   :root {
-    --ds-type-body-font-size: var(--ds-type-body-font-size-md);
+    --ds-type-body-font-size: var(--ds-type-body-font-size-vps);
   }
 }`}</code></pre>
       </div>
 
       <div class="output-example">
         <h4>SCSS</h4>
-        <pre><code>{`$ds-type-body-font-size-sm: 1rem;
-$ds-type-body-font-size-md: 1.067rem;`}</code></pre>
+        <pre><code>{`$ds-type-body-font-size-vpxs: 1rem;
+$ds-type-body-font-size-vps: 1.067rem;`}</code></pre>
       </div>
 
       <div class="output-example">
         <h4>JavaScript</h4>
-        <pre><code>{`export const dsTypeBodyFontSizeSm = '1rem';
-export const dsTypeBodyFontSizeMd = '1.067rem';`}</code></pre>
+        <pre><code>{`export const dsTypeBodyFontSizeVpxs = '1rem';
+export const dsTypeBodyFontSizeVps = '1.067rem';`}</code></pre>
       </div>
 
       <div class="output-example">
         <h4>JSON</h4>
         <pre><code>{`{
-  "ds-type-body-font-size-sm": "1rem",
-  "ds-type-body-font-size-md": "1.067rem"
+  "ds-type-body-font-size-vpxs": "1rem",
+  "ds-type-body-font-size-vps": "1.067rem"
 }`}</code></pre>
       </div>
     </div>
