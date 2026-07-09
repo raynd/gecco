@@ -4,12 +4,13 @@
 //!
 //! # Supported Formats
 //!
-//! | Format | Renderer | Extension |
-//! |--------|----------|-----------|
-//! | css    | CssRenderer | .css |
-//! | scss   | ScssRenderer | .scss |
-//! | js     | JsRenderer | .mjs |
-//! | json   | JsonRenderer | .json |
+//! | Format   | Renderer        | Extension       |
+//! |----------|-----------------|-----------------|
+//! | css      | CssRenderer     | .css            |
+//! | scss     | ScssRenderer    | .scss           |
+//! | js       | JsRenderer      | .mjs            |
+//! | json     | JsonRenderer    | .json           |
+//! | manifest | ManifestRenderer| .manifest.json  |
 
 use anyhow::{bail, Result};
 
@@ -17,6 +18,7 @@ use artx_core::ports::renderer::TokenRenderer;
 use renderer_css::CssRenderer;
 use renderer_js::JsRenderer;
 use renderer_json::JsonRenderer;
+use renderer_manifest::ManifestRenderer;
 use renderer_scss::ScssRenderer;
 
 /// Supported output formats.
@@ -26,6 +28,7 @@ pub enum OutputFormat {
     Scss,
     Js,
     Json,
+    Manifest,
 }
 
 impl OutputFormat {
@@ -36,13 +39,18 @@ impl OutputFormat {
     /// - scss, sass
     /// - js, javascript, mjs, esm
     /// - json
+    /// - manifest
     pub fn from_str(s: &str) -> Result<Self> {
         match s.to_lowercase().as_str() {
             "css" => Ok(Self::Css),
             "scss" | "sass" => Ok(Self::Scss),
             "js" | "javascript" | "mjs" | "esm" => Ok(Self::Js),
             "json" => Ok(Self::Json),
-            _ => bail!("Unknown format '{}' — supported: css, scss, js, json", s),
+            "manifest" => Ok(Self::Manifest),
+            _ => bail!(
+                "Unknown format '{}' — supported: css, scss, js, json, manifest",
+                s
+            ),
         }
     }
 
@@ -53,6 +61,7 @@ impl OutputFormat {
             Self::Scss => "scss",
             Self::Js => "js",
             Self::Json => "json",
+            Self::Manifest => "manifest",
         }
     }
 }
@@ -64,5 +73,6 @@ pub fn select_renderer(format: &OutputFormat) -> Box<dyn TokenRenderer> {
         OutputFormat::Scss => Box::new(ScssRenderer),
         OutputFormat::Js => Box::new(JsRenderer),
         OutputFormat::Json => Box::new(JsonRenderer),
+        OutputFormat::Manifest => Box::new(ManifestRenderer),
     }
 }

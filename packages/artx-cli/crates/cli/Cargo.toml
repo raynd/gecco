@@ -14,6 +14,7 @@ renderer-css = { path = "../renderer/css" }
 renderer-scss = { path = "../renderer/scss" }
 renderer-js = { path = "../renderer/js" }
 renderer-json = { path = "../renderer/json" }
+renderer-manifest = { path = "../renderer/manifest" }
 parser = { path = "../parser" }
 generator = { path = "../generator" }
 clap = { version = "4", features = ["derive"] }
