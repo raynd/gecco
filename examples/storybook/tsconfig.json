@@ -21,7 +21,7 @@
 		"noFallthroughCasesInSwitch": true,
 
 		/* Types */
-		"types": ["@modyfi/vite-plugin-yaml/modules"],
+		"types": [],
 
 		/* Plugins */
 		"plugins": [
@@ -44,7 +44,8 @@
 		"paths": {
 			"@/*": ["./packages/components/*"],
 			"@packages/*": ["./packages/*"],
-			"@root/*": ["./*"]
+			"@root/*": ["./*"],
+			"@build/*": ["./build/*"]
 		}
 	},
 

@@ -1,0 +1,151 @@
+import { Meta } from '@storybook/blocks';
+
+<Meta title="Foundation/Pipeline" />
+
+<div style={{ padding: '2rem 0 1rem' }}>
+  <h1 style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--ds-color-ink-950)', margin: '0 0 0.5rem' }}>
+    How artx works
+  </h1>
+  <p style={{ color: 'var(--ds-color-neutral-500)', fontSize: '1rem', margin: 0 }}>
+    From design decisions to CSS custom properties in one command.
+  </p>
+</div>
+
+## The pipeline
+
+```
+tokens/colors.json          artx.config.yaml
+tokens/spacing.json    ───► artx build  ───► build/typography/css/typography.css
+tokens/breakpoints.json                 ───► build/colors/css/colors.css
+                                        ───► build/spacing/css/spacing.css
+[golden-ratio preset]                   ───► build/typography/manifest/typography.manifest.json
+                                        ───► build/colors/manifest/colors.manifest.json
+                                        ───► build/spacing/manifest/spacing.manifest.json
+```
+
+**Inbound adapters** transform any source (DTCG files, presets, future Figma API) into
+a `TokenRegistry`. **Outbound adapters** render `ProcessedTokens` into any output format.
+Neither side knows about the other — this is the hexagonal boundary.
+
+## Step 1 — Define tokens
+
+Token files are DTCG-compliant JSON. Here's an excerpt from `tokens/colors.json`:
+
+```json
+{
+  "colors": {
+    "ink": {
+      "700": {
+        "$type": "color",
+        "$value": "#25408F",
+        "$description": "Ink 700 — brand primary"
+      }
+    }
+  }
+}
+```
+
+Typography comes from a **generator preset** — no JSON file needed:
+
+```yaml
+# artx.config.yaml
+typography:
+  generate:
+    strategy: modular-scale
+    scale: golden-ratio      # φ = 1.618
+    base: { value: 1.0, unit: rem }
+    steps:
+      caption: -1
+      body: 0
+      h3: 2
+      h2: 3
+      h1: 4
+```
+
+## Step 2 — Run the build
+
+```bash
+artx build
+```
+
+artx reads `artx.config.yaml`, processes all domains, and writes output to `build/`.
+
+## Step 3 — What comes out
+
+**CSS custom properties** — applied globally to Storybook:
+
+```css
+:root {
+  --ds-type-h1-font-size-vps:  5.826rem;
+  --ds-type-h1-font-size-vpm:  6.854rem;
+  --ds-type-h1-font-size-vpxl: 8.225rem;
+  --ds-color-ink-700: #25408f;
+  --ds-space-4: 1rem;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --ds-type-h1-font-size: var(--ds-type-h1-font-size-vpm);
+  }
+}
+```
+
+**Manifest JSON** — imported by Storybook stories as structured data:
+
+```json
+{
+  "$schema": "https://artx.dev/schemas/manifest/v1.json",
+  "domain": "typography",
+  "groups": [{
+    "name": "h1",
+    "tokens": [{
+      "cssVar": "--ds-type-h1-font-size",
+      "properties": {
+        "font-size": {
+          "values": {
+            "vps": { "value": "5.826rem", "px": "93.22px" },
+            "vpm": { "value": "6.854rem", "px": "109.66px" }
+          }
+        }
+      }
+    }]
+  }]
+}
+```
+
+## Step 4 — Stories read from manifest
+
+Stories import the manifest JSON and pass it to generic display components.
+**No token value is hardcoded in any story.**
+
+```ts
+import typographyManifest from '../../build/typography/manifest/typography.manifest.json';
+import { TypeSpecimen } from '../DesignTokens/TypeSpecimen';
+
+export const GoldenRatioScale = {
+  args: { manifest: typographyManifest },
+};
+```
+
+Change `golden-ratio` to `major-third` in `artx.config.yaml`, run `artx build` — every story
+updates automatically. The stories never need to change.
+
+## Source agnosticism
+
+The manifest is produced from `ProcessedTokens` — it has no memory of the original source.
+Whether tokens came from DTCG JSON, a golden-ratio preset, or a future Figma adapter,
+the manifest structure is identical. Stories are fully decoupled from token sources.
+
+```
+DTCG JSON file  ──┐
+Generator preset ─┤── TokenRegistry ──► artx-core ──► manifest.json ──► Storybook
+Future Figma API ─┘         (same output regardless of source)
+```
+
+## Future: artx generates the stories
+
+The next evolution: `artx build --format storybook` generates `.stories.tsx` files
+from `ProcessedTokens`. Users write no story code — artx creates everything from
+the token definitions and artx.config.yaml alone.
+
+This is the `renderer-storybook` crate — a future outbound adapter in the artx ecosystem.

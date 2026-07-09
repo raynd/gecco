@@ -8,6 +8,7 @@ export default defineConfig({
 			'@': path.resolve(__dirname, './packages/components'),
 			'@packages': path.resolve(__dirname, './packages'),
 			'@root': path.resolve(__dirname, './'),
+			'@build': path.resolve(__dirname, './build'),
 		},
 	},
 	plugins: [react()],

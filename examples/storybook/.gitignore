@@ -11,7 +11,7 @@ lerna-debug.log*
 node_modules
 
 #build
-build/
+build/.generated/
 dist
 dist-ssr
 storybook-static
