@@ -7,26 +7,26 @@
   font-family: var(--ds-type-font-family-sans);
   font-weight: 600;
   letter-spacing: 0.02em;
-  border-width: 1.5px;
+  border-width: var(--app-border-width-strong);
   }
 
   /* ── Sizes ── */
   .sm {
   font-size: 0.75rem;
   padding: var(--ds-space-2-value) var(--ds-space-3-value);
-  height: 32px;
+  height: var(--app-size-button-sm);
   }
 
   .md {
   font-size: 0.875rem;
   padding: var(--ds-space-2-value) var(--ds-space-5-value);
-  height: 40px;
+  height: var(--app-size-button-md);
   }
 
   .lg {
   font-size: 1rem;
   padding: var(--ds-space-3-value) var(--ds-space-6-value);
-  height: 48px;
+  height: var(--app-size-button-lg);
   }
 
   /* ── Block ── */
@@ -38,7 +38,7 @@
   .primary {
   background: var(--ds-color-ink-700);
   border-color: var(--ds-color-ink-700);
-  color: #fff;
+  color: var(--app-color-on-strong);
 
   &:hover:not(:disabled) {
     background: var(--ds-color-ink-800);
@@ -87,7 +87,7 @@
   .destructive {
   background: var(--ds-color-semantic-error);
   border-color: var(--ds-color-semantic-error);
-  color: #fff;
+  color: var(--app-color-on-strong);
 
   &:hover:not(:disabled) {
     filter: brightness(1.12);

@@ -38,7 +38,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
 	render: args => (
-		<Card {...args} style={{ maxWidth: '360px' }}>
+		<Card {...args} style={{ maxWidth: 'var(--app-story-max-sm)' }}>
 			<p style={{ fontSize: '0.875rem', color: 'var(--ds-color-neutral-700)', margin: 0 }}>
 				A basic card surface. Padding and border come from artx spacing and colour tokens.
 			</p>
@@ -78,7 +78,7 @@ export const WithHeaderFooter: Story = {
 	render: () => (
 		<Card
 			variant="elevated"
-			style={{ maxWidth: '400px' }}
+			style={{ maxWidth: 'var(--app-story-max-md)' }}
 			header={
 				<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
 					<span>Token Summary</span>
@@ -114,7 +114,7 @@ export const TokenDriven: Story = {
 		},
 	},
 	render: () => (
-		<Card variant="elevated" style={{ maxWidth: '480px' }}>
+		<Card variant="elevated" style={{ maxWidth: 'var(--app-story-max-lg)' }}>
 			<div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ds-space-4-value)' }}>
 				<div>
 					<div
@@ -147,7 +147,7 @@ export const TokenDriven: Story = {
 						display: 'flex',
 						gap: 'var(--ds-space-2-value)',
 						paddingTop: 'var(--ds-space-3-value)',
-						borderTop: '1px solid var(--ds-color-neutral-100)',
+						borderTop: 'var(--app-border-width-1) solid var(--ds-color-neutral-100)',
 					}}
 				>
 					<Button variant="primary" size="sm">Get started</Button>

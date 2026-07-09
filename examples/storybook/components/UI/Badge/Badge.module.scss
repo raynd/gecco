@@ -12,16 +12,16 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   line-height: 1;
-  padding: 3px var(--ds-space-2-value);
-  border-radius: 999px;
-  border: 1px solid transparent;
+  padding: var(--app-space-3px) var(--ds-space-2-value);
+  border-radius: var(--app-radius-pill);
+  border: var(--app-border-width-1) solid transparent;
   white-space: nowrap;
   }
 
   /* ── Dot mode ── */
   .dot {
-  width: 8px;
-  height: 8px;
+  width: var(--app-size-badge-dot);
+  height: var(--app-size-badge-dot);
   padding: 0;
   border-radius: 50%;
   }
@@ -46,26 +46,26 @@
   }
 
   .success {
-  background: #f0fdf4;
+  background: var(--app-color-success-soft);
   color: var(--ds-color-semantic-success);
-  border-color: #bbf7d0;
+  border-color: var(--app-color-success-soft-border);
   }
 
   .error {
-  background: #fef2f2;
+  background: var(--app-color-error-soft);
   color: var(--ds-color-semantic-error);
-  border-color: #fecaca;
+  border-color: var(--app-color-error-soft-border);
   }
 
   .warning {
-  background: #fffbeb;
+  background: var(--app-color-warning-soft);
   color: var(--ds-color-semantic-warning);
-  border-color: #fde68a;
+  border-color: var(--app-color-warning-soft-border);
   }
 
   .info {
-  background: #eff6ff;
+  background: var(--app-color-info-soft);
   color: var(--ds-color-semantic-info);
-  border-color: #bfdbfe;
+  border-color: var(--app-color-info-soft-border);
   }
 }

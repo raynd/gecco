@@ -97,15 +97,15 @@ export const TokenSource: Story = {
 					color: 'var(--ds-color-neutral-600)',
 					lineHeight: 1.8,
 					background: 'var(--ds-color-neutral-50)',
-					border: '1px solid var(--ds-color-neutral-200)',
-					borderRadius: '6px',
+					border: 'var(--app-border-width-1) solid var(--ds-color-neutral-200)',
+					borderRadius: 'var(--app-radius-button)',
 					padding: '1rem',
 				}}
 			>
 				{[
 					'background:    var(--ds-color-ink-700)',
 					'border-color:  var(--ds-color-ink-700)',
-					'color:         #fff',
+					'color:         var(--app-color-on-strong)',
 					'padding:       var(--ds-space-2-value) var(--ds-space-5-value)',
 					'font-family:   var(--ds-type-font-family-sans)',
 					'font-weight:   600',

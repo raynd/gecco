@@ -4,8 +4,8 @@
 
 @layer components.ui {
   .ui {
-  border-radius: 10px;
-  background: #fff;
+  border-radius: var(--app-radius-card);
+  background: var(--app-color-surface-0);
   font-family: var(--ds-type-font-family-sans);
   color: var(--ds-color-neutral-900);
   transition: box-shadow 0.2s;
@@ -17,7 +17,7 @@
 
   .header {
   padding: var(--ds-space-4-value) var(--ds-space-6-value);
-  border-bottom: 1px solid var(--ds-color-neutral-200);
+  border-bottom: var(--app-border-width-1) solid var(--ds-color-neutral-200);
   font-weight: 600;
   font-size: 0.875rem;
   color: var(--ds-color-neutral-900);
@@ -25,7 +25,7 @@
 
   .footer {
   padding: var(--ds-space-4-value) var(--ds-space-6-value);
-  border-top: 1px solid var(--ds-color-neutral-100);
+  border-top: var(--app-border-width-1) solid var(--ds-color-neutral-100);
   background: var(--ds-color-neutral-50);
   font-size: 0.8rem;
   color: var(--ds-color-neutral-500);
@@ -43,29 +43,25 @@
 
   /* ── Variants ── */
   .default {
-  border: 1px solid var(--ds-color-neutral-200);
+  border: var(--app-border-width-1) solid var(--ds-color-neutral-200);
   }
 
   .elevated {
-  border: 1px solid var(--ds-color-neutral-100);
-  box-shadow:
-    0 1px 3px rgba(10, 10, 20, 0.08),
-    0 4px 16px rgba(10, 10, 20, 0.06);
+  border: var(--app-border-width-1) solid var(--ds-color-neutral-100);
+  box-shadow: var(--app-shadow-card-elevated);
 
   &:hover {
-    box-shadow:
-      0 4px 12px rgba(10, 10, 20, 0.1),
-      0 12px 32px rgba(10, 10, 20, 0.08);
+    box-shadow: var(--app-shadow-card-elevated-hover);
   }
   }
 
   .outlined {
-  border: 1.5px solid var(--ds-color-ink-700);
+  border: var(--app-border-width-strong) solid var(--ds-color-ink-700);
   background: transparent;
   }
 
   .tinted {
-  border: 1px solid var(--ds-color-ink-100);
+  border: var(--app-border-width-1) solid var(--ds-color-ink-100);
   background: var(--ds-color-ink-50);
   }
 }

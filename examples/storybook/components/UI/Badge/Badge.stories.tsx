@@ -72,7 +72,7 @@ export const DotIndicators: Story = {
 export const InContext: Story = {
 	name: 'In context',
 	render: () => (
-		<div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxWidth: '360px' }}>
+		<div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxWidth: 'var(--app-story-max-sm)' }}>
 			{[
 				{ label: 'artx v0.9.1', badge: 'brand', text: 'Brand' },
 				{ label: 'Golden Ratio preset', badge: 'accent', text: 'New' },
@@ -86,9 +86,9 @@ export const InContext: Story = {
 						justifyContent: 'space-between',
 						alignItems: 'center',
 						padding: 'var(--ds-space-3-value) var(--ds-space-4-value)',
-						borderRadius: '8px',
-						border: '1px solid var(--ds-color-neutral-200)',
-						background: '#fff',
+						borderRadius: 'var(--app-radius-md)',
+						border: 'var(--app-border-width-1) solid var(--ds-color-neutral-200)',
+						background: 'var(--app-color-surface-0)',
 						fontSize: '0.875rem',
 						color: 'var(--ds-color-neutral-800)',
 					}}

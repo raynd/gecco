@@ -154,7 +154,7 @@ body {
   font-size: var(--ds-type-body-font-size);
   line-height: var(--ds-type-body-line-height);
   color: var(--ds-color-ink-950);
-  background-color: #ffffff;
+  background-color: var(--app-color-surface-0);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

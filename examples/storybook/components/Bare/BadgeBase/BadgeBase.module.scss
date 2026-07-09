@@ -3,8 +3,7 @@
     display: inline-flex;
     align-items: center;
     line-height: 1;
-    border: 1px solid transparent;
+    border: var(--app-border-width-1) solid transparent;
     white-space: nowrap;
   }
 }
-
