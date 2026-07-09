@@ -1,101 +1,372 @@
 # Plan — Artx Storybook Example
 
-> **Status:** Planning
-> **Goal:** Replace Stylite with artx as the token source, upgrade all dependencies, make the stories
-> more sophisticated, and define how artx automatically produces the data Storybook needs.
+> **Status:** Planning — v2 (revised 2026-07-09)
+> **Goal:** Build a professional, solid-foundation example that demonstrates the full artx ecosystem
+> for generating design system tokens. Not a quick demo — a reference implementation.
 
 ---
 
-## 1. Context and current state
+## 1. Framing
 
-The storybook example at `examples/storybook/` is a real reference project from a previous engagement.
-It already has working stories for Typography, Colors, and Spacing — all driven by YAML files under
-`.stylite/`. Those YAML files describe raw token values (sizes per viewport, color scales, spacing
-steps) in a proprietary format.
+This storybook is **not** a finished product. It is a **living reference implementation**:
+- Shows artx generating the design system foundation in seconds from presets
+- Demonstrates the pipeline from DTCG tokens → CSS → Storybook
+- Is agnostic to the final "frontend component environment" (Storybook is one consumer, not the target)
+- Is the foundation for the future automated Figma → code workflow
 
-**What Stylite currently does:**
-- `.stylite/*.yaml` → imported directly via `@modyfi/vite-plugin-yaml`
-- SCSS imports `.stylite/*.yaml` via `node-sass-yaml-importer`
-- React components receive the YAML data as props and render specs/visualizations
-
-**What artx must replace:**
-- Token source becomes artx DTCG YAML/JSON presets
-- Build step (`artx build`) generates CSS custom properties + a JSON manifest
-- SCSS is replaced by (or extended with) the generated CSS tokens
-- React story components import from the artx build output, not from `.stylite/`
+The work is split into two parallel tracks:
+- **Track A — artx-core**: new `renderer-manifest` Rust crate (part of the artx ecosystem)
+- **Track B — Storybook example**: upgraded, refactored, consumes Track A output
 
 ---
 
-## 2. Goals
+## 2. Confirmed decisions
 
-| # | Goal | Priority |
+| Decision | Choice |
+|---|---|
+| Token source format | JSON (DTCG) — `artx convert` already handles YAML→JSON |
+| Story data source | Rich JSON manifest produced by a new artx Rust renderer crate |
+| Manifest producer | `crates/renderer/manifest` — new `TokenRenderer` impl in artx-core |
+| Manifest format | Versioned, domain-agnostic, Storybook-independent |
+| Storybook version | 8.x latest |
+| React version | 19.x |
+| Node engine | >=24.0.0 |
+| Typography preset | Golden ratio (φ = 1.618) |
+| Color preset | Modern luxury (see §5.3) |
+| Font | Inter (variable font) — remove all Colliers/brand-specific assets |
+| Framework agnosticism | Manifest format must work for Storybook, Docusaurus, custom UIs, etc. |
+| "How it works" story | Yes — pipeline visualization story included |
+| Runtime theme switch | Out of scope for this epic; architecture should not block it |
+
+---
+
+## 3. Architecture overview
+
+```
+DTCG token sources (JSON)
+        │
+        ▼
+┌─────────────────────┐
+│  artx build         │  (artx-cli orchestrator)
+│  artx-parser        │  parses DTCG JSON → TokenRegistry
+│  artx-generator     │  scale presets → TokenRegistry
+│  artx-core          │  resolve → evaluate → domain handlers
+└──────────┬──────────┘
+           │  ProcessedTokens + RenderContext
+     ┌─────┴──────┐
+     │            │
+     ▼            ▼
+renderer-css   renderer-manifest  (new Rust crate — Track A)
+tokens.css     tokens.manifest.json
+     │            │
+     └─────┬──────┘
+           ▼
+    Storybook (examples/storybook/)
+    stories import manifest.json + tokens.css
+```
+
+The manifest JSON is the **only data contract** between artx and Storybook.
+Storybook does not read `.artx.config.yaml`, DTCG source files, or CSS.
+
+---
+
+## 4. Track A — `renderer-manifest` Rust crate
+
+### 4.1 What it is
+
+A new crate at `packages/artx-cli/crates/renderer/manifest/` that implements
+`TokenRenderer` (the existing outbound port in `artx-core`) and produces a rich,
+versioned JSON manifest file.
+
+**Key principle:** The manifest is **not** Storybook-specific. It is a general-purpose
+structured representation of processed tokens suitable for any documentation, visual testing,
+or component library environment.
+
+### 4.2 Manifest schema (versioned)
+
+```json
+{
+  "$schema": "https://artx.dev/schemas/manifest/v1.json",
+  "version": "1",
+  "generatedAt": "2026-07-09T16:00:00Z",
+  "artxVersion": "0.9.0",
+  "domain": "typography",
+  "prefix": "ds",
+  "subject": "type",
+  "scale": {
+    "name": "golden-ratio",
+    "ratio": 1.618,
+    "base": "1rem",
+    "baseUnit": "rem"
+  },
+  "viewports": [
+    { "name": "vpxs", "minWidth": "0px" },
+    { "name": "vps",  "minWidth": "320px" },
+    { "name": "vpm",  "minWidth": "670px" },
+    { "name": "vpl",  "minWidth": "1020px" },
+    { "name": "vpxl", "minWidth": "1280px" },
+    { "name": "vpxxl","minWidth": "1680px" }
+  ],
+  "groups": [
+    {
+      "name": "heading",
+      "tokens": [
+        {
+          "name": "h1",
+          "description": "Primary heading",
+          "step": 5,
+          "cssVar": "--ds-type-h1",
+          "properties": {
+            "font-size": {
+              "cssVar": "--ds-type-h1-font-size",
+              "values": {
+                "vpxs": { "value": "3.236rem", "px": "51.78px" },
+                "vpm":  { "value": "4.236rem", "px": "67.78px" }
+              }
+            },
+            "line-height": {
+              "cssVar": "--ds-type-h1-line-height",
+              "values": {
+                "vpxs": { "value": "1.2", "px": null }
+              }
+            },
+            "font-family": {
+              "cssVar": null,
+              "values": {
+                "vpxs": { "value": "Inter, sans-serif", "px": null }
+              }
+            },
+            "font-weight": {
+              "cssVar": null,
+              "values": {
+                "vpxs": { "value": "300", "px": null }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
+```
+
+**Schema notes:**
+- `version` field enables forward-compatible consumers
+- `scale` is optional (not all domains have a scale)
+- `groups` enables logical grouping within a domain (headings, body, ui)
+- `properties` is a map — any CSS property can be a key
+- `values` per viewport — missing viewports inherit from the previous (mobile-first cascade)
+- `px` is a pre-computed convenience value (null for unitless values)
+- `cssVar` is null if no CSS variable is generated for that property
+
+### 4.3 Crate implementation plan
+
+**File:** `packages/artx-cli/crates/renderer/manifest/src/lib.rs`
+
+```rust
+pub struct ManifestRenderer;
+
+impl TokenRenderer for ManifestRenderer {
+    fn render(
+        &self,
+        tokens: &ProcessedTokens,
+        naming: &TokenNaming,
+        context: &RenderContext,
+    ) -> Result<String> {
+        let manifest = build_manifest(tokens, naming, context)?;
+        serde_json::to_string_pretty(&manifest)
+            .context("Failed to serialize manifest")
+    }
+
+    fn extension(&self) -> &str { "manifest.json" }
+    fn output_subdir(&self) -> &str { "manifest" }
+}
+```
+
+**Key structs (in `manifest/src/schema.rs`):**
+- `Manifest` — top-level versioned envelope
+- `ManifestScale` — scale metadata (ratio, base, name)
+- `ManifestViewport` — name + min-width
+- `ManifestGroup` — named group of tokens
+- `ManifestToken` — individual token with all property values
+- `ManifestProperty` — per-property viewport value map
+- `ManifestValue` — `{ value: String, px: Option<String> }`
+
+All structs derive `Serialize` (output only — manifest is not a source format).
+
+### 4.4 Data sources inside the renderer
+
+The renderer has access to:
+- `ProcessedTokens.registry` — all `ResolvedToken`s (path, value, scope, description)
+- `ProcessedTokens.metadata` — scale_ratio, viewports, font_families, etc.
+- `RenderContext.viewports` — ordered viewport names
+- `RenderContext.breakpoints` — viewport → min-width map
+- `RenderContext.prefix / subject`
+- `TokenNaming` — naming convention for CSS var names
+
+**Group extraction strategy:** Group tokens by the first path segment (e.g., `heading.h1.vpm.font-size`
+→ group `heading`, token `h1`). This matches the DTCG hierarchy.
+
+### 4.5 Workspace integration
+
+Add to `packages/artx-cli/Cargo.toml`:
+```toml
+members = [
+    ...
+    "crates/renderer/manifest",
+]
+```
+
+Add to `packages/artx-cli/crates/cli/Cargo.toml`:
+```toml
+[dependencies]
+renderer-manifest = { path = "../renderer/manifest" }
+```
+
+Wire into `handlers.rs` so `format: "manifest"` triggers `ManifestRenderer`.
+
+### 4.6 CLI output config
+
+In `artx.config.yaml`:
+```yaml
+output:
+  paths:
+    css:      ./build/typography/tokens.css
+    manifest: ./build/typography/tokens.manifest.json
+```
+
+---
+
+## 5. Track B — Storybook example refactor
+
+### 5.1 Dependency upgrade
+
+| Package | Current | Target |
 |---|---|---|
-| G1 | Upgrade all dependencies (Storybook 8, Vite 6, React 19, Node 24) | High |
-| G2 | Remove Stylite, wire artx as the token source | High |
-| G3 | Define a **story manifest** JSON spec produced by artx | High |
-| G4 | Refactor Typography, Colors, Spacing stories to be more sophisticated | High |
-| G5 | Show scale generation story (golden-ratio, color preset, spacing preset) | High |
-| G6 | Auto-generate foundation stories from the artx JSON manifest | Medium |
-| G7 | Document the full pipeline end-to-end | Medium |
-| G8 | CI: `artx build` runs before Storybook build | Low |
+| storybook + all @storybook/* | 7.3.2 | 8.x latest |
+| vite | 4.4.5 | 6.x |
+| @vitejs/plugin-react-swc | 3.3.2 | 4.x |
+| react / react-dom | 18.2.0 | 19.x |
+| @types/react / @types/react-dom | 18.x | 19.x |
+| typescript | 5.0.2 | 5.7+ |
+| sass | 1.64.1 | 1.80+ |
+| eslint | 8.x | 9.x flat config |
+| @modyfi/vite-plugin-yaml | 1.0.4 | keep (for dev data imports) |
+| node-sass-yaml-importer | 7.0.0 | **remove** |
+| @storybook/testing-library | 0.2.0 | **remove** → `@storybook/test` built-in |
+| @storybook/addon-mdx-gfm | 7.3.2 | **remove** (built-in SB8) |
+| engines.node | >=18.16.0 | >=24.0.0 |
+| package manager | npm | pnpm (align with monorepo) |
 
----
-
-## 3. Dependency upgrades (Phase 1)
-
-### Changes needed
-
-| Package | Current | Target | Notes |
-|---|---|---|---|
-| storybook | 7.3.2 | 8.x latest | major API changes, see §3.1 |
-| @storybook/react | 7.3.2 | 8.x | |
-| @storybook/react-vite | 7.3.2 | 8.x | |
-| @storybook/addon-essentials | 7.3.2 | 8.x | |
-| @storybook/addon-interactions | 7.3.2 | 8.x | |
-| @storybook/addon-links | 7.3.2 | 8.x | |
-| @storybook/testing-library | 0.2.0 | removed → `@storybook/test` | merged into storybook 8 |
-| @storybook/addon-mdx-gfm | 7.3.2 | removed | built-in in SB8 |
-| vite | 4.4.5 | 6.x | |
-| @vitejs/plugin-react-swc | 3.3.2 | 4.x | |
-| react / react-dom | 18.2.0 | 19.x | |
-| @types/react | 18.x | 19.x | |
-| sass | 1.64.1 | latest (1.80+) | |
-| typescript | 5.0.2 | 5.7+ | |
-| eslint | 8.x | 9.x flat config | |
-| node-sass-yaml-importer | 7.0.0 | **remove** | replaced by artx + CSS import |
-| @modyfi/vite-plugin-yaml | 1.0.4 | keep for dev YAML imports | still useful for Storybook data |
-| engines.node | >=18.16.0 | >=24.0.0 | align with monorepo |
-| engines.npm | >=9.6.7 | remove | use pnpm like the rest of the repo |
-
-### Storybook 8 API differences
-
-- `storybook` CLI replaces `@storybook/cli`
-- `@storybook/blocks` included in essentials, no extra install
-- Meta `satisfies Meta<...>` pattern stays the same
-- `autodocs: 'tag'` → `autodocs: true` (tag deprecated)
+Storybook 8 API changes:
 - `actions.argTypesRegex` removed → use `fn()` from `@storybook/test`
-- `.storybook/manager.js` → `.storybook/manager.ts` preferred
+- `autodocs: 'tag'` → `autodocs: true`
+- `@storybook/addon-mdx-gfm` included by default
 
----
+### 5.2 Remove Stylite — complete removal checklist
 
-## 4. Remove Stylite, add artx (Phase 2)
+- [ ] Delete `.stylite/` directory
+- [ ] Remove `node-sass-yaml-importer` from package.json
+- [ ] Remove all `@forward '.stylite/...'` from SCSS
+- [ ] Remove all `@use '.stylite/...'` from SCSS
+- [ ] Remove YAML data props from story files
+- [ ] Delete any remaining Colliers-specific: logos, brand colors, fonts
+- [ ] Remove `@merkle-open/prettier-config` (external brand dependency)
 
-### 4.1 What gets removed
+### 5.3 Token files (DTCG JSON)
 
-- `.stylite/` directory (breakpoints.yaml, colors.yaml, spacings.yaml, typography.yaml)
-- SCSS settings that `@forward '.stylite/...'` and use `node-sass-yaml-importer`
-- Direct YAML prop passing in stories (currently: `data: data.typography`)
-- The `node-sass-yaml-importer` devDependency
+Located at `examples/storybook/tokens/` — JSON format only.
 
-### 4.2 What replaces it
+**breakpoints.json:**
+```json
+{
+  "breakpoint": {
+    "vpxs": { "$type": "dimension", "$value": { "value": 0,    "unit": "px" } },
+    "vps":  { "$type": "dimension", "$value": { "value": 320,  "unit": "px" } },
+    "vpm":  { "$type": "dimension", "$value": { "value": 670,  "unit": "px" } },
+    "vpl":  { "$type": "dimension", "$value": { "value": 1020, "unit": "px" } },
+    "vpxl": { "$type": "dimension", "$value": { "value": 1280, "unit": "px" } },
+    "vpxxl":{ "$type": "dimension", "$value": { "value": 1680, "unit": "px" } }
+  }
+}
+```
 
-artx becomes the token source. The storybook project will:
-1. Have its own `artx.config.yaml` defining typography, colors, and spacing domains
-2. Run `artx build` as a pre-build step → produces `build/` with CSS + manifest JSON
-3. Stories import from `build/tokens.manifest.json` (structured data)
-4. CSS custom properties are imported globally in Storybook preview
+**typography.scales.json** (golden ratio):
+```json
+{
+  "scale": {
+    "golden-ratio": {
+      "$type": "number",
+      "$value": 1.618,
+      "$description": "Golden ratio — classical harmonic proportion"
+    }
+  },
+  "base": {
+    "font-size": { "$type": "dimension", "$value": { "value": 1, "unit": "rem" } }
+  }
+}
+```
 
-### 4.3 artx.config.yaml for the example
+**typography.tokens.json** (step-based, responsive):
+Defines tokens for: `heading.h1` through `heading.h4`, `body.lead`, `body.default`,
+`body.small`, `body.label`, `ui.button`, `ui.caption`, `ui.overline`.
+
+**colors.tokens.json** — modern luxury palette:
+
+Primary palette: deep indigo / midnight navy
+```json
+{
+  "color": {
+    "ink": {
+      "950": { "$type": "color", "$value": "#0a0a14" },
+      "900": { "$type": "color", "$value": "#12122a" },
+      "800": { "$type": "color", "$value": "#1a1a40" },
+      "700": { "$type": "color", "$value": "#252560" },
+      "600": { "$type": "color", "$value": "#3333a0" },
+      "500": { "$type": "color", "$value": "#4444cc" },
+      "400": { "$type": "color", "$value": "#6666d9" },
+      "300": { "$type": "color", "$value": "#8888e6" },
+      "200": { "$type": "color", "$value": "#aaaaee" },
+      "100": { "$type": "color", "$value": "#d4d4f7" },
+      "50":  { "$type": "color", "$value": "#f0f0fc" }
+    },
+    "gold": {
+      "700": { "$type": "color", "$value": "#5c4800" },
+      "600": { "$type": "color", "$value": "#8a6b00" },
+      "500": { "$type": "color", "$value": "#c4970a" },
+      "400": { "$type": "color", "$value": "#d4a820" },
+      "300": { "$type": "color", "$value": "#e2bc4a" },
+      "200": { "$type": "color", "$value": "#efd07a" },
+      "100": { "$type": "color", "$value": "#f9eecc" }
+    },
+    "neutral": {
+      "950": { "$type": "color", "$value": "#0d0d0f" },
+      "900": { "$type": "color", "$value": "#1a1a1e" },
+      "800": { "$type": "color", "$value": "#2a2a30" },
+      "700": { "$type": "color", "$value": "#3f3f48" },
+      "600": { "$type": "color", "$value": "#5a5a66" },
+      "500": { "$type": "color", "$value": "#7a7a88" },
+      "400": { "$type": "color", "$value": "#9e9eac" },
+      "300": { "$type": "color", "$value": "#c2c2cc" },
+      "200": { "$type": "color", "$value": "#dddde4" },
+      "100": { "$type": "color", "$value": "#f0f0f4" },
+      "50":  { "$type": "color", "$value": "#fafafc" }
+    },
+    "semantic": {
+      "error":   { "$type": "color", "$value": "{color.error-red.500}" },
+      "warning": { "$type": "color", "$value": "{color.amber.500}" },
+      "success": { "$type": "color", "$value": "{color.green.500}" },
+      "info":    { "$type": "color", "$value": "{color.ink.500}" }
+    }
+  }
+}
+```
+
+**spacing.tokens.json** — golden ratio scale with semantic aliases:
+Steps: 2xs(2px) xs(4px) sm(8px) md(12px) lg(16px) xl(24px) 2xl(40px) 3xl(64px) 4xl(104px) ...
+Responsive from lg upwards.
+
+### 5.4 artx.config.yaml
 
 ```yaml
 version: 1
@@ -107,15 +378,14 @@ domains:
   typography:
     source:
       type: file
-      config: ./tokens/typography.tokens.yaml
-      scales: ./tokens/typography.scales.yaml
-      breakpoints: ./tokens/breakpoints.yaml
+      config:      ./tokens/typography.tokens.json
+      scales:      ./tokens/typography.scales.json
+      breakpoints: ./tokens/breakpoints.json
     output:
       paths:
-        css: ./build/typography/tokens.css
-        scss: ./build/typography/tokens.scss
-        js:  ./build/typography/tokens.js
-        json: ./build/typography/tokens.json
+        css:      ./build/typography/tokens.css
+        json:     ./build/typography/tokens.json
+        manifest: ./build/typography/tokens.manifest.json
     naming:
       static:  "{prefix}-type-{name}-{property}-{viewport}"
       working: "{prefix}-type-{name}-{property}"
@@ -124,440 +394,345 @@ domains:
   colors:
     source:
       type: file
-      config: ./tokens/colors.tokens.yaml
+      config: ./tokens/colors.tokens.json
     output:
       paths:
-        css:  ./build/colors/tokens.css
-        json: ./build/colors/tokens.json
+        css:      ./build/colors/tokens.css
+        manifest: ./build/colors/tokens.manifest.json
     naming:
-      static:  "{prefix}-color-{name}"
-      working: "{prefix}-color-{name}"
+      static:  "{prefix}-color-{name}-{shade}"
+      working: "{prefix}-color-{name}-{shade}"
     subject: color
 
   spacing:
     source:
       type: file
-      config: ./tokens/spacing.tokens.yaml
-      breakpoints: ./tokens/breakpoints.yaml
+      config:      ./tokens/spacing.tokens.json
+      breakpoints: ./tokens/breakpoints.json
     output:
       paths:
-        css:  ./build/spacing/tokens.css
-        json: ./build/spacing/tokens.json
+        css:      ./build/spacing/tokens.css
+        manifest: ./build/spacing/tokens.manifest.json
     naming:
       static:  "{prefix}-space-{name}-{viewport}"
       working: "{prefix}-space-{name}"
     subject: space
 ```
 
-### 4.4 Token files to create
+### 5.5 CSS loading in Storybook
 
-Under `examples/storybook/tokens/`:
-- `breakpoints.yaml` (vpxs → vpxxl, matching artx convention)
-- `typography.tokens.yaml` (DTCG format, based on golden-ratio preset)
-- `typography.scales.yaml` (scale ratio, base, steps)
-- `colors.tokens.yaml` (semantic + palette groups)
-- `spacing.tokens.yaml` (canonical scale + aliases)
-
----
-
-## 5. Story manifest spec (Phase 3)
-
-This is the key architectural decision: **how do stories get their structured data from artx?**
-
-### 5.1 The problem
-
-CSS custom properties are perfect for runtime styling but terrible for documentation — you can't
-easily introspect `--ds-type-body-font-size-sm: 1rem` to know it belongs to the `body` typeface,
-has a line-height, or what scale step it occupies.
-
-Stories need **structured, semantic data**:
-- Which tokens belong to which group
-- What the token's description is
-- What values it has per viewport
-- What the parent scale/ratio is
-- What CSS variable name to reference
-
-### 5.2 Solution: artx JSON output as story manifest
-
-The existing `renderer-json` produces structured output. We will define that the JSON output
-follows a **story-compatible schema** — rich enough for stories to render without any post-processing.
-
-#### Proposed JSON manifest schema
-
-```json
-{
-  "meta": {
-    "artxVersion": "0.9.0",
-    "generatedAt": "2026-07-09T16:00:00Z",
-    "domain": "typography",
-    "prefix": "ds",
-    "scale": { "name": "golden-ratio", "ratio": 1.618, "base": "1rem" },
-    "viewports": ["vpxs", "vps", "vpm", "vpl", "vpxl", "vpxxl"]
-  },
-  "tokens": [
-    {
-      "name": "body",
-      "group": "body",
-      "cssVar": "--ds-type-body-font-size",
-      "description": "Base body text",
-      "step": 0,
-      "properties": {
-        "font-size": {
-          "values": {
-            "vpxs": { "value": "1rem", "px": "16px" },
-            "vps":  { "value": "1rem", "px": "16px" },
-            "vpm":  { "value": "1.067rem", "px": "17.07px" },
-            "vpl":  { "value": "1.133rem", "px": "18.13px" }
-          },
-          "cssVar": "--ds-type-body-font-size"
-        },
-        "line-height": {
-          "values": {
-            "vpxs": { "value": "1.6rem", "px": "25.6px" }
-          },
-          "cssVar": "--ds-type-body-line-height"
-        }
-      },
-      "fontFamily": "Inter, sans-serif",
-      "fontWeight": 400
-    }
-  ]
-}
+In `.storybook/preview.ts`:
+```ts
+// Generated by artx build — do not edit
+import '../build/typography/tokens.css';
+import '../build/colors/tokens.css';
+import '../build/spacing/tokens.css';
 ```
 
-### 5.3 Implementation options
+No more `@packages/styles/index.scss` loading YAML via SCSS importer.
 
-**Option A — Extend the existing JSON renderer in artx-core**
+### 5.6 Story data pattern
 
-The `renderer-json` crate produces output. Extend `ProcessedTokens` and the JSON renderer to emit
-the full manifest schema above. This keeps the manifest as a first-class artx output format.
-
-**Option B — Separate `renderer-stories` crate (recommended for future)**
-
-A dedicated `crates/renderer/stories/src/lib.rs` that implements `TokenRenderer` and emits the
-story manifest format. Clean separation, does not pollute the JSON renderer.
-
-**Option C — Post-processor TypeScript script**
-
-A `scripts/gen-manifest.ts` in the storybook example that reads the artx JSON output and
-reshapes it to the story schema. Fast to implement now, replaceable later.
-
-**Phased approach:**
-- **Now (Phase 3a):** Option C — a thin TypeScript transformer in `examples/storybook/`
-- **Later (Phase 3b):** Move logic to Option B (dedicated artx renderer crate)
-
-### 5.4 Build pipeline
-
-```
-artx build → build/{domain}/tokens.css
-           → build/{domain}/tokens.json (artx JSON output)
-           → scripts/gen-manifest.ts → build/stories.manifest.json
-Storybook: import from 'build/stories.manifest.json' + CSS loaded globally
+All foundation stories import from the manifest:
+```ts
+import typographyManifest from '../../build/typography/tokens.manifest.json';
+import colorsManifest from '../../build/colors/tokens.manifest.json';
+import spacingManifest from '../../build/spacing/tokens.manifest.json';
 ```
 
-package.json script:
-```json
-{
-  "storybook:build": "artx build && node scripts/gen-manifest.js && storybook build",
-  "storybook":       "artx build && node scripts/gen-manifest.js && storybook dev -p 6006"
-}
-```
+Stories do **not** read CSS custom properties at runtime. All token data comes from the manifest.
 
 ---
 
 ## 6. Sophisticated story UI (Phase 4)
 
-### 6.1 Typography story — improvements
+### 6.1 Typography — TypeSpecimen component
 
-**Keep from current:**
-- Text specimen with full alphabet + numbers + symbols
-- Spec table with rem + px per viewport
-- Toggle "Show/Hide Specifications" button
+**Viewport selector tab bar** — switch between vpxs → vpxxl live.
 
-**Add:**
-- **Metrics visualization**: a visual overlay showing cap-height, x-height, baseline, ascender,
-  descender lines on the specimen text — similar to type specimen cards from type foundries
-- **Scale context**: show where this style sits in the modular scale (e.g., step 0, step 2, etc.)
-  with a small scale ladder visualization
-- **Responsive preview**: a viewport selector tab (vpxs → vpxxl) that resizes the text specimen
-  live to show how it looks at each breakpoint
-- **CSS variable reference**: show `--ds-type-body-font-size` alongside the value
-- **Line length guide**: a subtle measure line showing the comfortable reading width (45–75 chars)
-- **Pair specimens**: show two related typefaces side by side (heading + body)
-- **Meta section**: font family stack, weight, letter-spacing if set
-
-**Component redesign sketch:**
+**Metrics visualization overlay** on the specimen text:
 ```
-┌─────────────────────────────────────────────────┐
-│  headline-t1 · step 3 · golden-ratio            │
-│  font: Inter · weight: 300                      │
-├─────────────────────────────────────────────────┤
-│  [vpxs] [vps] [vpm] [vpl] [vpxl]  ← selector  │
-│                                                  │
-│  ╌╌╌╌╌╌ ascender                                │
-│  ABCDEFGHIJKLMNO                                 │
-│  ▀▀▀▀▀▀ cap-height                              │
-│  abcdefghijklmno                                 │
-│  ────── baseline                                 │
-│  ╌╌╌╌╌╌ descender                               │
-│                                                  │
-│  size: 3.2rem / 51.2px    line-height: 1.3       │
-│  CSS: --ds-type-headline-t1-font-size            │
-├─────────────────────────────────────────────────┤
-│  [▼ Specification table]                         │
-│  name  │ vpxs │ vps │ vpm │ vpl │ vpxl          │
-│  size  │  … │  … │  … │  … │  …                │
-│  line-h│  … │  … │  … │  … │  …                │
-└─────────────────────────────────────────────────┘
+  ╌╌╌╌ ascender line         (10% above cap)
+  ████ cap-height line        (computed from font-size × 0.72 approx)
+  The Quick Brown Fox         (actual text at computed size)
+  ════ baseline               (zero reference)
+  ╌╌╌╌ descender line        (-20% below baseline)
+```
+Implemented with absolute-positioned SVG lines overlaid on the text element.
+Cap-height, x-height, and descender proportions are standard per font and can be
+stored as constants in the Inter font config (Inter: cap ~0.72, x-height ~0.53).
+
+**Scale ladder** — a small contextual strip below the specimen showing where this
+token sits in the full scale:
+```
+  2xs  xs  sm [body] lg  xl  2xl  3xl  ← current highlighted
 ```
 
-### 6.2 Colors story — improvements
+**Specification table** — rem + px per viewport, CSS var name, font-family, weight, letter-spacing.
 
-**Keep:** color scales grouped by name, hex values, swatch grid
-
-**Add:**
-- **Contrast ratio badges**: WCAG AA / AAA for white and black text on each swatch
-- **Color roles section**: semantic meaning (primary, secondary, neutral, etc.)
-- **CSS variable reference** per swatch: `--ds-color-db-100`
-- **Dark/light mode toggle**: show swatches on dark and light canvas
-- **Copyable values**: click to copy hex / hsl / CSS var
-- **Color harmony**: show complementary/analogous colors from the generated palette
-
-**Component redesign sketch:**
+**Component structure:**
 ```
-┌──────────────────────────────────────────────────┐
-│  Color / Deep Blue (db)  ← group header          │
-├────┬──────────┬───────────────┬───────────────────┤
-│    │  #25408F │ hsl(224,57,35)│  --ds-color-db-100│
-│ ██ │  db-100  │ Aa contrast   │  AA ✓  AAA ✓ (blk)│
-│    │          │               │  AA ✓  AAA ✗ (wht)│
-└────┴──────────┴───────────────┴───────────────────┘
+TypeSpecimen
+├── ViewportSelector        ← tab row
+├── SpecimenText            ← text with SVG metric overlay
+├── ScaleLadder             ← position in modular scale
+└── SpecificationTable      ← collapsible
 ```
 
-### 6.3 Spacing story — improvements
+### 6.2 Colors — ColorPalette component
 
-**Keep:** visual block per value, spec table
+**Swatch card** per color:
+- Large swatch block with gradient (95% swatch, 5% lighter tint preview)
+- Hex value, HSL, RGB on hover/expand
+- **WCAG contrast ratio badge** — pre-computed against #000 and #fff:
+  `AA ✓ / AAA ✗` — color-coded
+- CSS variable name: `--ds-color-ink-500`
+- Click-to-copy behavior (hex / CSS var)
 
-**Add:**
-- **Ruler overlay**: a calibrated ruler next to each block showing px value
-- **Viewport comparison**: stack the same space name across all viewports in one row
-  to make responsive changes immediately obvious
-- **Usage examples**: a small "padding", "gap", "margin" usage example for each scale step
-- **Semantic aliases**: show alias name alongside token name (e.g., `pica` → `s_5`)
-- **CSS variable reference**: `--ds-space-s-5` → `24px`
-- **Proportional grid**: show all spacing values on a single proportional axis so you
-  can see the full scale at once
+**Palette group** — one section per group (ink, gold, neutral, semantic):
+- Header with group name and description
+- Swatches in scale order (50 → 950)
+- A horizontal contrast curve sparkline showing contrast ratio across the scale
+
+**Dark canvas toggle** — flip the story background to show swatches on dark.
+
+### 6.3 Spacing — SpacingScale component
+
+**Scale overview** — all steps proportionally:
+```
+2xs ▏ 2px
+xs  ██ 4px
+sm  ████ 8px
+md  ██████ 12px
+lg  ████████ 16px    ← responsive below
+xl  ████████████ 24px / 28px / 32px
+```
+A horizontal bar chart where bar width = actual pixel value.
+
+**Responsive comparison row** — for responsive steps, show all viewport
+values in a single row with colored bars side by side.
+
+**Usage annotation** — for each step, a small inline preview:
+- padding: box with the spacing as inner padding
+- gap: two boxes separated by the spacing value
+- margin: two stacked boxes separated by the spacing value
+
+**Token info** — name, canonical scale step, semantic alias, CSS var, values.
+
+### 6.4 "How it works" story — Pipeline
+
+**Title:** Foundation / Pipeline
+
+A static visualization story (MDX or React) showing the artx pipeline:
+
+```
+Input (DTCG JSON tokens)
+   │
+   ▼
+artx-parser
+   │  TokenRegistry
+   ▼
+artx-generator (scale presets)
+   │
+   ▼
+artx-core resolver + expression engine
+   │
+   ▼
+domain handlers (typography / colors / spacing)
+   │  ProcessedTokens
+   ├─▶ renderer-css     → tokens.css
+   ├─▶ renderer-json    → tokens.json
+   └─▶ renderer-manifest → tokens.manifest.json
+                                │
+                                ▼
+                     Storybook / Documentation / IDE
+```
+
+Each box is a clickable node linking to the relevant artx docs page.
+Show a "before" (raw DTCG token) and "after" (CSS custom property) comparison.
+Show the generation time from the manifest's `generatedAt` field.
 
 ---
 
-## 7. Scale generation story (Phase 5)
+## 7. Existing component stories (non-foundation)
 
-A new story category: **Foundation > Token Generation**
+The BadgeKeyFacts, Buttons, Icon, Tooltip components are from the old Colliers project.
 
-Shows the artx pipeline in action:
+**Decision:** Replace with simple, clean, brand-neutral component examples that use artx tokens:
+- `Button` — primary/secondary/ghost, uses `--ds-type-ui-button`, `--ds-space-lg`, `--ds-color-ink-*`
+- `Card` — simple content card, demonstrates spacing + typography tokens together
+- `Badge` — small UI element, demonstrates color + spacing
 
-### 7.1 Story: Typography Scale
-
-```
-Golden Ratio Scale (φ = 1.618)
-Base: 1rem · Steps: -2 to +7
-
-Step  │ Name         │ vpxs   │ vps    │ vpm    │ vpl
-──────┼──────────────┼────────┼────────┼────────┼────────
- -2   │ label        │ 0.38rem│ 0.38rem│ 0.38rem│ 0.38rem
- -1   │ small        │ 0.62rem│ 0.62rem│ 0.62rem│ 0.62rem
-  0   │ body         │ 1rem   │ 1rem   │ 1.07rem│ 1.13rem
-  1   │ large        │ 1.62rem│ 1.62rem│ 1.72rem│ 1.83rem
-  2   │ lead         │ 2.62rem│ 2.62rem│ 2.80rem│ 2.96rem
-  3   │ h4           │ 4.24rem│ …      │ …      │ …
-```
-
-Shows the mathematical beauty of the scale — the exponential growth is visible.
-
-### 7.2 Story: Spacing Scale
-
-Same concept: show the canonical spacing scale (2xs → 7xl) as a proportional ladder.
-
-### 7.3 Story: Color Palette
-
-Show how a base color is used to derive a full scale (100 → 10 shades), with contrast
-ratios plotted on each step.
+These are minimal components — their purpose is to show tokens being consumed, not complex
+component logic.
 
 ---
 
-## 8. Story auto-generation approach (Phase 6)
+## 8. YAML → JSON: existing converter capability
 
-The long-term goal is: change tokens → rebuild → stories update automatically.
-
-### 8.1 How auto-generation works
-
-1. `artx build` runs → `build/stories.manifest.json` is updated
-2. Stories are **not pre-generated as files**; they are **dynamic**: a single story file
-   reads the manifest and generates one story per token group
-3. Storybook's `stories` config already supports this pattern via dynamic story generation
-
-### 8.2 Dynamic story pattern
-
-```tsx
-// packages/components/Typography/Typography.stories.tsx
-import manifest from '@artx/build/typography/tokens.json';
-import type { Meta, StoryObj } from '@storybook/react';
-import { TypeSpecimen } from './src/TypeSpecimen';
-
-// Generate one story per typeface group from the manifest
-export const stories = manifest.tokens.map((token) => ({
-  name: token.name,
-  render: () => <TypeSpecimen token={token} />,
-}));
+The `artx convert` command already handles YAML ↔ JSON conversion:
+```sh
+artx convert tokens.yaml tokens.json    # YAML → JSON
+artx convert tokens.json tokens.yaml    # JSON → YAML
 ```
 
-Storybook supports this via the `storiesOf` API and CSF3 dynamic exports.
+**Important:** there is no separate converter crate. The conversion lives in
+`crates/cli/src/commands/convert.rs` and uses `serde_yaml` + `serde_json` directly
+via the `TokenRegistry` (which implements `Serialize`/`Deserialize`).
 
-### 8.3 What the manifest enables
-
-| Capability | Manual today | With manifest |
-|---|---|---|
-| New typeface added to YAML | hand-write story | auto-appears |
-| Color scale changes | hand-update story | auto-reflects |
-| Spacing step renamed | hand-rename | auto-renames |
-| New domain added | new story file required | new story group appears |
-| WCAG contrast ratios | computed in React | pre-computed in manifest |
+For the storybook example, all token files are authored directly in JSON (DTCG format).
+YAML conversion is available as a developer convenience but is not part of the build pipeline.
 
 ---
 
-## 9. File structure for the refactored example
+## 9. File structure (final state)
 
 ```
+packages/artx-cli/
+└── crates/
+    └── renderer/
+        ├── css/         (existing)
+        ├── scss/        (existing)
+        ├── js/          (existing)
+        ├── json/        (existing)
+        └── manifest/    ← NEW (Track A)
+            ├── Cargo.toml
+            └── src/
+                ├── lib.rs       ← ManifestRenderer (impl TokenRenderer)
+                └── schema.rs    ← Manifest, ManifestGroup, ManifestToken, ...
+
 examples/storybook/
-├── artx.config.yaml                   ← new: artx project config
-├── tokens/                            ← new: DTCG source tokens
-│   ├── breakpoints.yaml
-│   ├── typography.tokens.yaml
-│   ├── typography.scales.yaml
-│   ├── colors.tokens.yaml
-│   └── spacing.tokens.yaml
-├── build/                             ← gitignored: artx output
+├── artx.config.yaml               ← new
+├── tokens/                        ← new (DTCG JSON)
+│   ├── breakpoints.json
+│   ├── typography.tokens.json
+│   ├── typography.scales.json
+│   ├── colors.tokens.json
+│   └── spacing.tokens.json
+├── build/                         ← gitignored; artx output
 │   ├── typography/
 │   │   ├── tokens.css
-│   │   ├── tokens.scss
-│   │   ├── tokens.js
-│   │   └── tokens.json
+│   │   ├── tokens.json
+│   │   └── tokens.manifest.json
 │   ├── colors/
 │   │   ├── tokens.css
-│   │   └── tokens.json
+│   │   └── tokens.manifest.json
 │   └── spacing/
 │       ├── tokens.css
-│       └── tokens.json
-├── scripts/
-│   └── gen-manifest.ts               ← new: transforms artx JSON → stories manifest
-├── package.json                       ← upgraded deps, new scripts
+│       └── tokens.manifest.json
+├── package.json                   ← upgraded; pnpm; no Colliers deps
+├── .storybook/
+│   ├── main.ts                    ← SB8
+│   ├── preview.ts                 ← imports build/ CSS; SB8 API
+│   └── theme.ts                   ← neutral artx theme (no brand)
 ├── packages/
 │   ├── styles/
-│   │   └── index.scss                ← imports build/ CSS vars instead of .stylite/
+│   │   └── index.scss             ← minimal reset only; no YAML SCSS imports
 │   └── components/
-│       ├── Typography/
-│       │   ├── Typography.stories.tsx ← reads from build manifest
-│       │   └── src/                   ← refactored sophisticated components
-│       ├── Colors/
+│       ├── Foundation/
+│       │   ├── Typography.stories.tsx    ← reads manifest
 │       │   ├── Colors.stories.tsx
-│       │   └── src/
-│       └── Spacing/
-│           ├── SpacingOverview.stories.tsx
-│           └── src/
+│       │   ├── Spacing.stories.tsx
+│       │   └── Pipeline.stories.mdx     ← "how it works"
+│       └── Components/
+│           ├── Button.stories.tsx
+│           ├── Card.stories.tsx
+│           └── Badge.stories.tsx
+└── README.md                      ← explains full pipeline
 ```
 
 ---
 
-## 10. Technical decisions and open questions
+## 10. Open technical questions (for future discussion)
 
-### 10.1 Decisions made
+1. **Manifest schema publication**: Should `tokens.manifest.json` schema be published at
+   `https://artx.dev/schemas/manifest/v1.json`? Yes — but that's a website task, not this epic.
 
-| Decision | Choice | Reason |
-|---|---|---|
-| Token source | artx DTCG YAML → CSS + JSON | replaces Stylite, aligns with artx system |
-| Story data | JSON manifest from artx build output | enables auto-generation |
-| Manifest producer | TypeScript transformer (now), artx renderer crate (future) | faster to ship now |
-| Storybook version | 8.x | latest stable, better Vite integration |
-| React version | 19.x | latest stable |
-| Styling | CSS custom properties from artx build | no more YAML-in-SCSS hack |
-| Node version | >=24.0.0 | aligns with monorepo |
+2. **Multiple manifests vs merged manifest**: Should artx produce one manifest per domain
+   (current plan) or a single `build/tokens.manifest.json` merging all domains? Multiple files
+   keeps domains independent; a merge script or CLI flag can combine later.
 
-### 10.2 Open questions for you
+3. **Cap-height / x-height constants**: The metrics overlay needs font-specific constants
+   (Inter: cap 0.73, x-height 0.53). These should be stored in the token config, not hardcoded
+   in the story component. Out of scope for now — use Inter constants.
 
-1. **Font choice for the example**: The existing stories use Open Sans / Merriweather.
-   Should the artx example use a different (more neutral/modern) font like Inter, or keep
-   Open Sans to stay close to the original?
+4. **WCAG contrast pre-computation**: Should contrast ratios be computed in the Rust
+   `renderer-manifest` crate, or in the React story at render time? Pre-computing in Rust is
+   more correct (single source of truth). Add to manifest schema as `"contrastOnWhite": 4.52`.
+   Decision: **compute in Rust manifest renderer** for colors domain.
 
-2. **Color preset**: Should the example ship with the existing Colliers color scale,
-   or define a neutral color set specifically for artx demos?
-
-3. **Typography preset**: Should we use golden-ratio (φ = 1.618) as the default demo
-   preset, or major-third (1.25) which is more conservative?
-
-4. **Stories manifest in artx-core**: The plan proposes a TypeScript transformer now
-   and a Rust renderer later. Should the Rust renderer be part of this work, or is the
-   TypeScript transformer good enough for the demo phase?
-
-5. **Storybook story for the pipeline itself**: Would you want a special "How it works"
-   story that shows the artx pipeline visually (like the draw.io diagram but interactive)?
+5. **Runtime theme switch**: The user mentioned planning a runtime theme switch. The manifest
+   schema supports this — multiple manifests (one per theme) can be loaded and swapped. No
+   structural changes needed; keep as future work.
 
 ---
 
 ## 11. Delivery phases
 
-### Phase 1 — Upgrade dependencies
-**Scope:** `package.json` only. No logic changes.
-- Bump Storybook 8, Vite 6, React 19, TypeScript 5.7, ESLint 9
-- Update `.storybook/main.ts` and `.storybook/preview.ts` for SB8 API
-- Fix any breaking changes
-- Verify storybook starts
+### Phase 1 — artx: `renderer-manifest` crate
+**Owner:** artx-cli Rust workspace
+**Deliverables:**
+- `crates/renderer/manifest/` with schema structs + `ManifestRenderer`
+- Wired into `handlers.rs` for `format: "manifest"`
+- `artx.config.yaml` `output.paths.manifest` supported
+- Tests: golden file test for each domain (typography, colors, spacing)
+- Docs: `lib.rs` doccomments + `docs/renderer-manifest.md`
 
-### Phase 2 — artx integration + token files
-**Scope:** Add artx config, DTCG token files, wire build step.
-- Create `artx.config.yaml`
-- Create `tokens/*.yaml` for typography, colors, spacing, breakpoints
-- Run `artx build` to verify CSS + JSON output
-- Import CSS vars in `.storybook/preview.ts`
-- Remove `.stylite/` and SCSS YAML imports
+### Phase 2 — Storybook: dependency upgrade + Stylite removal
+**Deliverables:**
+- `package.json` at latest stable versions, pnpm
+- SB8 config updated
+- `.stylite/` deleted
+- Old Colliers brand assets removed
+- Storybook starts with zero errors
 
-### Phase 3 — Story manifest transformer
-**Scope:** `scripts/gen-manifest.ts` — TypeScript script.
-- Reads artx JSON output per domain
-- Merges into `build/stories.manifest.json`
-- Validates schema
-- Add to `prebuild` script
+### Phase 3 — Token files + artx wiring
+**Deliverables:**
+- `tokens/*.json` (DTCG format) for all three domains
+- `artx.config.yaml` for the example
+- `artx build` produces CSS + manifest in `build/`
+- CSS vars imported in Storybook preview
+- Storybook stories import from manifest JSON
 
-### Phase 4 — Refactor foundation stories
-**Scope:** `packages/components/Typography`, `Colors`, `Spacing`
-- Typography: add metrics visualization, viewport selector, CSS var display
-- Colors: add WCAG contrast badges, copyable values, dark/light toggle
-- Spacing: add ruler, viewport comparison, semantic alias display
-- All: read from JSON manifest instead of `.stylite/` YAML
+### Phase 4 — Sophisticated foundation stories
+**Deliverables:**
+- Typography: TypeSpecimen with metrics overlay + viewport selector + scale ladder
+- Colors: ColorPalette with WCAG badges + copyable values
+- Spacing: SpacingScale with proportional bars + responsive comparison
+- Pipeline: "How it works" MDX story
 
-### Phase 5 — Scale generation story
-**Scope:** new story `packages/components/Foundation/`
-- Typography scale visualization (scale ladder)
-- Spacing scale ladder
-- Color palette derivation story
+### Phase 5 — Neutral component stories
+**Deliverables:**
+- Button, Card, Badge components using artx CSS tokens
+- Simple, brand-neutral demos
 
-### Phase 6 — Documentation
-**Scope:** Update `examples/storybook/README.md`, add `docs/storybook-integration.md`
-- How to run
-- How tokens flow from DTCG → CSS → stories
-- How to add a new token domain
-- How to customize the preset
+### Phase 6 — Documentation + CI
+**Deliverables:**
+- `examples/storybook/README.md` — full pipeline walkthrough
+- CI step: `artx build` before storybook build
+- `docs/storybook-integration.md` in the monorepo
 
 ---
 
 ## 12. Acceptance criteria
 
-- [ ] `pnpm storybook` starts without errors
-- [ ] `artx build` generates CSS tokens consumed by Storybook
-- [ ] Typography story shows metrics visualization with viewport selector
-- [ ] Colors story shows WCAG contrast badges and copyable CSS vars
-- [ ] Spacing story shows ruler, viewport comparison, and semantic aliases
-- [ ] Foundation > Generation story shows scale ladder
-- [ ] No Stylite references remain in the codebase
-- [ ] `node --version` matches `>=24.0.0`
-- [ ] All deps at latest stable versions
-- [ ] README explains the full pipeline
+### Track A
+- [ ] `artx build --format manifest` produces valid `tokens.manifest.json`
+- [ ] Schema is versioned and documented
+- [ ] Typography manifest includes scale, group, step, viewport values, CSS vars
+- [ ] Colors manifest includes WCAG contrast ratios (black + white)
+- [ ] Spacing manifest includes px + rem per viewport
+- [ ] All existing renderer tests still pass
+- [ ] Manifest format is stable across artx patch versions
+
+### Track B
+- [ ] `pnpm storybook` starts with no errors on Node 24
+- [ ] `artx build` runs before storybook and populates `build/`
+- [ ] No Stylite references in any file
+- [ ] No Colliers brand references in any file
+- [ ] Typography story shows metrics overlay, viewport selector, scale ladder
+- [ ] Colors story shows WCAG badges and copyable CSS vars
+- [ ] Spacing story shows proportional scale bars and responsive comparison
+- [ ] Pipeline story explains the artx flow end-to-end
+- [ ] All token values in stories come from the artx manifest (no hardcoded values)
+- [ ] README explains: clone → `artx build` → `pnpm storybook`
