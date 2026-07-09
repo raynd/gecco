@@ -1,0 +1,104 @@
+# artx Storybook Example — Configuration
+# Demonstrates the artx design token pipeline.
+#
+# Run: artx build
+# Output: build/ directory with CSS, JSON, and manifest files.
+#
+# Token flow:
+#   DTCG JSON/YAML tokens → artx pipeline → CSS vars + manifest.json
+#   ↓
+#   Storybook reads CSS vars globally and manifest.json from stories.
+
+settings:
+  prefix: "ds"
+  output: ./build
+
+domains:
+  # ─────────────────────────────────────────────────────────────────
+  # Typography — Golden Ratio modular scale (1.618)
+  # Base: 1rem at vps, scaled up per viewport
+  # ─────────────────────────────────────────────────────────────────
+  typography:
+    generate:
+      strategy: modular-scale
+      scale: golden-ratio
+      base:
+        value: 1.0
+        unit: rem
+      steps:
+        caption: -1
+        body: 0
+        subheading: 1
+        h3: 2
+        h2: 3
+        h1: 4
+      font_family:
+        - "Inter"
+        - "system-ui"
+        - "-apple-system"
+        - "sans-serif"
+      viewports:
+        - vps
+        - vpxs
+        - vpm
+        - vpl
+        - vpxl
+        - vpxxl
+      responsive:
+        vps: 0.85
+        vpxs: 0.9
+        vpm: 1.0
+        vpl: 1.1
+        vpxl: 1.2
+        vpxxl: 1.3
+      breakpoints:
+        vps: "0px"
+        vpxs: "375px"
+        vpm: "768px"
+        vpl: "1024px"
+        vpxl: "1280px"
+        vpxxl: "1600px"
+    source:
+      type: generate
+      config: ./build/.generated/typography.tokens.yaml
+      breakpoints: ./tokens/breakpoints.yaml
+    output:
+      directory: ./build/typography
+      filename: typography
+      formats: [css, manifest]
+    naming:
+      static: "{prefix}-type-{name}-{property}-{viewport}"
+      working: "{prefix}-type-{name}-{property}"
+    subject: type
+
+  # ─────────────────────────────────────────────────────────────────
+  # Colors — Luxury ink/gold/neutral palette
+  # ─────────────────────────────────────────────────────────────────
+  colors:
+    source:
+      type: file
+      config: ./tokens/colors.yaml
+    output:
+      directory: ./build/colors
+      filename: colors
+      formats: [css, manifest]
+    naming:
+      static: "{prefix}-color-{name}-{property}"
+      working: "{prefix}-color-{name}-{property}"
+    subject: color
+
+  # ─────────────────────────────────────────────────────────────────
+  # Spacing — 4px base linear scale
+  # ─────────────────────────────────────────────────────────────────
+  spacing:
+    source:
+      type: file
+      config: ./tokens/spacing.yaml
+    output:
+      directory: ./build/spacing
+      filename: spacing
+      formats: [css, manifest]
+    naming:
+      static: "{prefix}-space-{name}-{property}"
+      working: "{prefix}-space-{name}-{property}"
+    subject: space

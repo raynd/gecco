@@ -1,0 +1,30 @@
+# Responsive Breakpoints — artx Storybook Example
+# DTCG-compliant: https://www.designtokens.org/
+
+$type: dimension
+
+breakpoint:
+  vps:
+    $type: dimension
+    $value: { value: 0, unit: px }
+    $description: "Extra small — all mobile (0px+)"
+  vpxs:
+    $type: dimension
+    $value: { value: 375, unit: px }
+    $description: "Small mobile (375px+)"
+  vpm:
+    $type: dimension
+    $value: { value: 768, unit: px }
+    $description: "Medium — tablet portrait (768px+)"
+  vpl:
+    $type: dimension
+    $value: { value: 1024, unit: px }
+    $description: "Large — tablet landscape (1024px+)"
+  vpxl:
+    $type: dimension
+    $value: { value: 1280, unit: px }
+    $description: "Extra large — desktop (1280px+)"
+  vpxxl:
+    $type: dimension
+    $value: { value: 1600, unit: px }
+    $description: "2x extra large — wide desktop (1600px+)"
