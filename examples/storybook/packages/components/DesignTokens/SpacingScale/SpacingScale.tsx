@@ -5,91 +5,156 @@ interface SpacingScaleProps {
 	manifest: Manifest;
 }
 
-/** Extract the first static property from a spacing token regardless of property name. */
-function getStaticValue(token: ManifestToken): { rem: string; px: string; pxNum: number } | null {
+const VP_ORDER = ['vps', 'vpxs', 'vpm', 'vpl', 'vpxl', 'vpxxl'];
+const REF_VP = 'vpm';
+
+/**
+ * Get all viewport values for the first property of a token, ordered by VP_ORDER.
+ * Returns `[{ vp, value, px }]` — or a single "static" entry if non-responsive.
+ */
+function getValues(
+	token: ManifestToken,
+): Array<{ vp: string; value: string; px?: string; isStatic: boolean }> {
 	for (const prop of Object.values(token.properties)) {
-		const val = prop.values['static'];
-		if (val) {
-			return {
-				rem: val.value,
-				px: val.px ?? '—',
-				pxNum: val.px ? parseFloat(val.px) : 0,
-			};
+		const keys = Object.keys(prop.values);
+		if (keys.length === 1 && keys[0] === 'static') {
+			const s = prop.values['static'];
+			return [{ vp: 'static', value: s.value, px: s.px, isStatic: true }];
 		}
+		// Responsive — return in VP_ORDER, filling any defined viewports
+		const ordered = VP_ORDER.filter(vp => prop.values[vp]).map(vp => ({
+			vp,
+			value: prop.values[vp].value,
+			px: prop.values[vp].px,
+			isStatic: false,
+		}));
+		if (ordered.length > 0) return ordered;
+		// Unknown keys — return all in definition order
+		return keys.map(vp => ({
+			vp,
+			value: prop.values[vp].value,
+			px: prop.values[vp].px,
+			isStatic: false,
+		}));
 	}
-	return null;
+	return [];
 }
 
-/** Sort tokens by their px value — works for any naming scheme (numeric, named, mixed). */
+/** Reference px value for sorting — prefer vpm, fallback to first available. */
+function refPx(token: ManifestToken): number {
+	for (const prop of Object.values(token.properties)) {
+		const ref = prop.values[REF_VP] ?? prop.values['static'] ?? Object.values(prop.values)[0];
+		if (ref?.px) return parseFloat(ref.px);
+	}
+	return 0;
+}
+
 function sortByPx(tokens: ManifestToken[]): ManifestToken[] {
-	return [...tokens].sort((a, b) => {
-		const va = getStaticValue(a)?.pxNum ?? 0;
-		const vb = getStaticValue(b)?.pxNum ?? 0;
-		return va - vb;
-	});
+	return [...tokens].sort((a, b) => refPx(a) - refPx(b));
 }
 
 export function SpacingScale({ manifest }: SpacingScaleProps) {
-	// Collect all tokens from all groups (spacing manifests may use any group name)
-	const allTokens: ManifestToken[] = manifest.groups.flatMap(g => g.tokens);
-	const tokens = sortByPx(allTokens);
+	const allTokens = sortByPx(manifest.groups.flatMap(g => g.tokens));
 
-	const maxPx = tokens.reduce((max, t) => Math.max(max, getStaticValue(t)?.pxNum ?? 0), 0);
+	const hasResponsive = allTokens.some(t => {
+		const vals = getValues(t);
+		return vals.length > 0 && !vals[0].isStatic;
+	});
+
+	const maxPx = allTokens.reduce((max, t) => Math.max(max, refPx(t)), 0);
 
 	return (
 		<div className={styles.root}>
-			{/* Header */}
 			<div className={styles.header}>
 				<h1 className={styles.title}>Spacing Scale</h1>
 				<div className={styles.meta}>
-					<span className={styles.badge}>{tokens.length} steps</span>
+					{hasResponsive && <span className={styles.badge}>responsive</span>}
+					<span className={styles.badge}>{allTokens.length} steps</span>
 					<span className={styles.badge}>artx {manifest.artxVersion}</span>
 				</div>
 			</div>
 
-			{/* Table */}
-			<div className={styles.table}>
-				<div className={styles.tableHead}>
-					<span className={styles.colStep}>step</span>
-					<span className={styles.colRem}>rem</span>
-					<span className={styles.colPx}>px</span>
-					<span className={styles.colVar}>css variable</span>
-					<span className={styles.colBar}>visual</span>
+			{hasResponsive ? (
+				/* ── Responsive layout ── */
+				<div className={styles.responsiveList}>
+					{allTokens.map(token => {
+						const vals = getValues(token);
+						const ref = vals.find(v => v.vp === REF_VP) ?? vals[0];
+						const barWidth = maxPx > 0 ? (refPx(token) / maxPx) * 100 : 0;
+
+						return (
+							<div key={token.name} className={styles.responsiveRow}>
+								<div className={styles.responsiveMeta}>
+									<code className={styles.stepNum}>{token.name}</code>
+									<code className={styles.varName}>{token.cssVar}</code>
+								</div>
+
+								<div className={styles.vpGrid}>
+									{vals.map(({ vp, value, px }) => (
+										<div
+											key={vp}
+											className={`${styles.vpCell} ${vp === REF_VP ? styles.vpCellRef : ''}`}
+										>
+											<span className={styles.vpName}>{vp}</span>
+											<span className={styles.vpValue}>{value}</span>
+											{px && <span className={styles.vpPx}>{px}</span>}
+										</div>
+									))}
+								</div>
+
+								<div className={styles.barWrap}>
+									<span
+										className={styles.bar}
+										style={{ width: `${barWidth}%` }}
+										title={`ref: ${ref?.value} · ${ref?.px}`}
+									/>
+								</div>
+							</div>
+						);
+					})}
 				</div>
+			) : (
+				/* ── Static layout ── */
+				<div className={styles.table}>
+					<div className={styles.tableHead}>
+						<span className={styles.colStep}>step</span>
+						<span className={styles.colRem}>rem</span>
+						<span className={styles.colPx}>px</span>
+						<span className={styles.colVar}>css variable</span>
+						<span className={styles.colBar}>visual</span>
+					</div>
 
-				{tokens.map(token => {
-					const sv = getStaticValue(token);
-					const remVal = sv?.rem ?? '—';
-					const pxVal = sv?.px ?? '—';
-					const barWidth = maxPx > 0 ? ((sv?.pxNum ?? 0) / maxPx) * 100 : 0;
-					// Use cssVar directly from the manifest (e.g. --ds-space-1-value)
-					const cssVar = token.cssVar;
+					{allTokens.map(token => {
+						const vals = getValues(token);
+						const sv = vals[0];
+						const barWidth = maxPx > 0 ? (refPx(token) / maxPx) * 100 : 0;
 
-					return (
-						<div key={token.name} className={styles.row}>
-							<span className={styles.colStep}>
-								<code className={styles.stepNum}>{token.name}</code>
-							</span>
-							<span className={styles.colRem}>
-								<code>{remVal}</code>
-							</span>
-							<span className={styles.colPx}>
-								<code className={styles.pxValue}>{pxVal}</code>
-							</span>
-							<span className={styles.colVar}>
-								<code className={styles.varName}>{cssVar}</code>
-							</span>
-							<span className={styles.colBar}>
-								<span
-									className={styles.bar}
-									style={{ width: `${barWidth}%` }}
-									title={`${pxVal} · ${remVal}`}
-								/>
-							</span>
-						</div>
-					);
-				})}
-			</div>
+						return (
+							<div key={token.name} className={styles.row}>
+								<span className={styles.colStep}>
+									<code className={styles.stepNum}>{token.name}</code>
+								</span>
+								<span className={styles.colRem}>
+									<code>{sv?.value ?? '—'}</code>
+								</span>
+								<span className={styles.colPx}>
+									<code className={styles.pxValue}>{sv?.px ?? '—'}</code>
+								</span>
+								<span className={styles.colVar}>
+									<code className={styles.varName}>{token.cssVar}</code>
+								</span>
+								<span className={styles.colBar}>
+									<span
+										className={styles.bar}
+										style={{ width: `${barWidth}%` }}
+										title={`${sv?.px} · ${sv?.value}`}
+									/>
+								</span>
+							</div>
+						);
+					})}
+				</div>
+			)}
 
 			<div className={styles.footer}>
 				<span className={styles.footerNote}>
