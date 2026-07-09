@@ -42,13 +42,12 @@
 
 		/* Aliases */
 		"paths": {
-			"@/*": ["./packages/components/*"],
-			"@packages/*": ["./packages/*"],
-			"@root/*": ["./*"],
+			"@/*": ["./*"],
+			"@components/*": ["./components/*"],
 			"@build/*": ["./build/*"]
 		}
 	},
 
-	"include": ["packages"],
+	"include": ["components", "docs", "styles", "types", "utils", ".storybook", "vite-env.d.ts", "custom.d.ts"],
 	"references": [{ "path": "./tsconfig.node.json" }]
 }

@@ -1,6 +1,6 @@
 import type { Preview } from '@storybook/react';
 
-import '@packages/styles/global.css';
+import '@/styles/global.css';
 import '@build/typography/css/typography.css';
 import '@build/colors/css/colors.css';
 import '@build/spacing/css/spacing.css';

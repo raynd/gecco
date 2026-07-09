@@ -5,9 +5,8 @@ import path from 'path';
 export default defineConfig({
 	resolve: {
 		alias: {
-			'@': path.resolve(__dirname, './packages/components'),
-			'@packages': path.resolve(__dirname, './packages'),
-			'@root': path.resolve(__dirname, './'),
+			'@': path.resolve(__dirname, './'),
+			'@components': path.resolve(__dirname, './components'),
 			'@build': path.resolve(__dirname, './build'),
 		},
 	},

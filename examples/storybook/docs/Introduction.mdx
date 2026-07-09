@@ -97,10 +97,10 @@ Table of Contents
 
 ### Folders and Component Tree
 
-_Components_ and the _Storyies_ are locatated in _packages/components_. A _Component_ can have _SubComponents_ which are located in the same directory as the _Component_ itself. Similar or related Components are grouped together in one main directory (e.g. Buttons). See the file/folder structure for Button Components:
+_Components_ and the _Storyies_ are located in _components/_. A _Component_ can have _SubComponents_ which are located in the same directory as the _Component_ itself. Similar or related Components are grouped together in one main directory (e.g. Buttons). See the file/folder structure for Button Components:
 
 ```bash
-# packages/components/Buttons
+# components/UI/Button
 
 ├── Button
     ├── src
@@ -136,9 +136,7 @@ The main Component should always have a default export, other Components or Type
 ```jsx
 // e.g. Button and ButtonWithForwardRef
 
-import Button, {
-  ButtonWithForwardRef,
-} from '@/Buttons/Button';
+import { Button } from '@/components/UI/Button';
 ```
 
 <br />

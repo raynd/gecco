@@ -120,17 +120,19 @@ examples/storybook/
 │   ├── typography/manifest/   # manifest JSON
 │   ├── colors/…
 │   └── spacing/…
-├── packages/
-│   ├── components/
-│   │   ├── DesignTokens/      # Foundation stories (TypeSpecimen, ColorPalette, SpacingScale)
-│   │   ├── UI/                # Component stories (Button, Badge, Card)
-│   │   ├── Typography/        # Typography story (uses TypeSpecimen)
-│   │   ├── Colors/            # Colors story (uses ColorPalette)
-│   │   └── Spacing/           # Spacing story (uses SpacingScale)
-│   ├── docs/                  # MDX narrative pages (Introduction, Pipeline)
-│   ├── styles/                # Global CSS (Inter font, base reset)
-│   ├── types/manifest.ts      # TypeScript interfaces for manifest schema
-│   └── utils/wcag.ts          # WCAG 2.1 contrast utilities
+├── components/
+│   ├── DesignTokens/          # Foundation stories (TypeSpecimen, ColorPalette, SpacingScale)
+│   ├── UI/                    # Component stories (Button, Badge, Card)
+│   ├── Typography/            # Typography story (uses TypeSpecimen)
+│   ├── Colors/                # Colors story (uses ColorPalette)
+│   └── Spacing/               # Spacing story (uses SpacingScale)
+├── docs/                      # MDX narrative pages (Introduction, Pipeline)
+├── styles/                    # Global CSS (Inter font, base reset)
+├── types/manifest.ts          # TypeScript interfaces for manifest schema
+├── utils/wcag.ts              # WCAG 2.1 contrast utilities
+├── custom.d.ts                # CSS module declarations
+├── vite-env.d.ts              # Vite type references
+├── roadmap.md                 # Packaging roadmap (storybook as integration shell)
 └── .storybook/
     ├── main.ts                # Storybook 8 configuration
     ├── preview.ts             # Imports generated CSS; no global JS token values

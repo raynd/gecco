@@ -9,7 +9,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 
 import typographyManifest from '@build/typography/manifest/typography.manifest.json';
 import { TypeSpecimen } from '../DesignTokens/TypeSpecimen';
-import type { Manifest } from '@packages/types/manifest';
+import type { Manifest } from '@/types/manifest';
 
 const manifest = typographyManifest as unknown as Manifest;
 

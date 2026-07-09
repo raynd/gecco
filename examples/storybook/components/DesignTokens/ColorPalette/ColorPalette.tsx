@@ -1,5 +1,5 @@
-import { computeWcag, textOnBackground } from '@packages/utils/wcag';
-import type { Manifest, ManifestToken } from '@packages/types/manifest';
+import { computeWcag, textOnBackground } from '@/utils/wcag';
+import type { Manifest, ManifestToken } from '@/types/manifest';
 import styles from './ColorPalette.module.scss';
 
 interface ColorPaletteProps {

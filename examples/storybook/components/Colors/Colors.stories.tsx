@@ -9,7 +9,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 
 import colorsManifest from '@build/colors/manifest/colors.manifest.json';
 import { ColorPalette } from '../DesignTokens/ColorPalette';
-import type { Manifest } from '@packages/types/manifest';
+import type { Manifest } from '@/types/manifest';
 
 const manifest = colorsManifest as unknown as Manifest;
 

@@ -9,7 +9,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 
 import spacingManifest from '@build/spacing/manifest/spacing.manifest.json';
 import { SpacingScale } from '../DesignTokens/SpacingScale';
-import type { Manifest } from '@packages/types/manifest';
+import type { Manifest } from '@/types/manifest';
 
 const manifest = spacingManifest as unknown as Manifest;
 

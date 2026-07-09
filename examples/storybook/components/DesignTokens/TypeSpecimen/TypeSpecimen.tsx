@@ -1,4 +1,4 @@
-import type { Manifest, ManifestToken } from '@packages/types/manifest';
+import type { Manifest, ManifestToken } from '@/types/manifest';
 import styles from './TypeSpecimen.module.scss';
 
 interface TypeSpecimenProps {
