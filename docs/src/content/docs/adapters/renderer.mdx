@@ -1,6 +1,6 @@
 ---
 title: Renderer Adapters
-description: The TokenRenderer output contract used by CSS, SCSS, JS, and JSON renderers.
+description: The TokenRenderer output contract used by CSS, SCSS, JS, JSON, Manifest, and Storybook renderers.
 ---
 
 Renderer adapters are Artx's outbound adapters. They receive a renderer `TokenBatch` plus naming/context information and return formatted output as a string.
@@ -42,6 +42,8 @@ pub struct RenderContext {
 | [SCSS](/adapters/scss-renderer/) | `scss` | `scss` |
 | [JavaScript](/adapters/js-renderer/) | `mjs` | `js` |
 | [JSON](/adapters/json-renderer/) | `json` | `json` |
+| [Manifest](/adapters/manifest-renderer/) | `manifest.json` | `manifest` |
+| [Storybook](/adapters/storybook-renderer/) | `stories.tsx` | `storybook` |
 
 ## Data flow
 

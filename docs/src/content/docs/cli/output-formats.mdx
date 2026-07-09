@@ -1,6 +1,6 @@
 ---
 title: Output Formats
-description: Detailed examples of all Artx output formats including CSS, SCSS, JavaScript, and JSON.
+description: Detailed examples of Artx output formats including CSS, SCSS, JavaScript, JSON, Manifest, and Storybook.
 ---
 
 import { Tabs, TabItem, Aside, Card, CardGrid } from '@astrojs/starlight/components';
@@ -21,6 +21,12 @@ Artx generates design tokens in multiple formats, each optimized for different u
   </Card>
   <Card title="JSON" icon="seti:json">
     Raw data format for tooling, documentation, and cross-platform integration.
+  </Card>
+  <Card title="Manifest" icon="seti:json">
+    Versioned schema output with token metadata, viewport values, and WCAG fields.
+  </Card>
+  <Card title="Storybook" icon="seti:javascript">
+    Auto-generated manifest-driven `.stories.tsx` files for component documentation.
   </Card>
 </CardGrid>
 
@@ -599,6 +605,51 @@ JSON provides raw token data for tooling, documentation, and cross-platform use.
 | **Linting** | Validate token usage in stylesheets and components |
 | **Cross-Platform** | Generate platform-specific code (iOS, Android) from JSON |
 | **Analytics** | Track token coverage and usage across the codebase |
+
+---
+
+## Manifest Output
+
+Manifest output is a versioned, source-agnostic schema designed for downstream tools.
+
+```bash
+artx build --format manifest
+```
+
+Output:
+
+```text
+build/{domain}/manifest/{domain}.manifest.json
+```
+
+See [Manifest Renderer](/adapters/manifest-renderer) for the full schema.
+
+---
+
+## Storybook Output
+
+Storybook output generates `.stories.tsx` files that consume the manifest output.
+
+```bash
+artx build --format storybook
+```
+
+Output:
+
+```text
+build/{domain}/storybook/{domain}.stories.tsx
+```
+
+Generated stories:
+
+1. Import `../manifest/{domain}.manifest.json`
+2. Render token rows from `groups -> tokens -> properties -> values`
+3. Register a domain-specific Storybook title (for example `Foundation/Typography`)
+
+<Aside type="note">
+`storybook` is intended to run alongside `manifest` output:
+`formats: [css, manifest, storybook]`.
+</Aside>
 
 ---
 

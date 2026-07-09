@@ -81,6 +81,7 @@ dependencies = [
  "renderer-json",
  "renderer-manifest",
  "renderer-scss",
+ "renderer-storybook",
  "serde",
  "serde_json",
  "serde_yaml",
@@ -430,6 +431,14 @@ dependencies = [
  "anyhow",
  "artx-core",
  "serde_json",
+]
+
+[[package]]
+name = "renderer-storybook"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "artx-core",
 ]
 
 [[package]]

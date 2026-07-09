@@ -78,7 +78,7 @@ enum Command {
         domain: Option<String>,
 
         /// Override output format
-        #[arg(short, long, value_parser = ["css", "scss", "js", "json"])]
+        #[arg(short, long, value_parser = ["css", "scss", "js", "json", "manifest", "storybook"])]
         format: Option<String>,
 
         /// Print output instead of writing files

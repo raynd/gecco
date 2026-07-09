@@ -302,21 +302,34 @@ always freshly generated from the committed token sources.
 
 ---
 
-## Future: renderer-storybook
+## Storybook renderer (`renderer-storybook`)
 
-The current storybook example manually writes story files that import the manifest.
-A future `renderer-storybook` outbound adapter will generate `.stories.tsx` files
-automatically as part of `artx build`:
+`renderer-storybook` now generates `.stories.tsx` files automatically as part of `artx build`:
 
 ```bash
-artx build --format storybook   # generates *.stories.tsx (future)
+artx build --format storybook
 ```
 
-This is tracked as **Phase 8** in the storybook epic plan and is a separate Rust crate:
+This renderer lives in:
 `packages/artx-cli/crates/renderer/storybook/`.
 
-The manual stories written in this example are the reference implementation for what
-the generator will produce.
+Output shape:
+
+```text
+build/{domain}/storybook/{domain}.stories.tsx
+```
+
+Generated stories are manifest-driven and import:
+
+```text
+../manifest/{domain}.manifest.json
+```
+
+Use `storybook` together with `manifest` in `output.formats`:
+
+```yaml
+formats: [css, manifest, storybook]
+```
 
 ---
 

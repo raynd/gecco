@@ -36,7 +36,7 @@ domains:
     output:
       directory: ./build/typography
       filename: tokens
-      formats: [css, scss, js, json]
+      formats: [css, scss, js, json, manifest, storybook]
     naming:
       static: "{prefix}-type-{name}-{property}-{viewport}"
       working: "{prefix}-type-{name}-{property}"
@@ -80,7 +80,7 @@ When present, generation runs before parse/resolve/build.
 |---|---|---|
 | `directory` | Yes | Output directory |
 | `filename` | No | Base file name (default `tokens`) |
-| `formats` | Yes | Any of `css`, `scss`, `js`, `json` |
+| `formats` | Yes | Any of `css`, `scss`, `js`, `json`, `manifest`, `storybook` |
 
 ## Naming fields
 

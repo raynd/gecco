@@ -10,4 +10,5 @@ members = [
     "crates/renderer/js",
     "crates/renderer/json",
     "crates/renderer/manifest",
+    "crates/renderer/storybook",
 ]

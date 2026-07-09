@@ -51,6 +51,7 @@ export default defineConfig({
             { label: 'JS Renderer', slug: 'adapters/js-renderer' },
             { label: 'JSON Renderer', slug: 'adapters/json-renderer' },
             { label: 'Manifest Renderer', slug: 'adapters/manifest-renderer' },
+            { label: 'Storybook Renderer', slug: 'adapters/storybook-renderer' },
           ],
         },
         {

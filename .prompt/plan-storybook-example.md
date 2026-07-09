@@ -324,13 +324,13 @@ Button, Card, Badge using artx CSS vars. Shows components consuming the token sy
 ### Phase 6 — Documentation + CI ✅ COMPLETE
 README walkthrough, CI step running `artx build` before storybook build.
 
-### Phase 7 — Docs app update ← CURRENT
+### Phase 7 — Docs app update ✅ COMPLETE
 Update artx-website docs with manifest format, CLI manifest flag, storybook integration.
 
-### Phase 8 (future epic) — renderer-storybook
+### Phase 8 — renderer-storybook ✅ COMPLETE
 - `crates/renderer/storybook/` — generates `.stories.tsx` from ProcessedTokens
-- `@artx/storybook-ui` npm package — generic display components
 - `artx build --format storybook` end-to-end
+- `@artx/storybook-ui` npm package remains a follow-up enhancement (not required for renderer MVP)
 
 ---
 
@@ -358,4 +358,3 @@ Update artx-website docs with manifest format, CLI manifest flag, storybook inte
 
 
 ---
-
