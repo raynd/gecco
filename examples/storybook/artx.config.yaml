@@ -61,7 +61,7 @@ domains:
     source:
       type: generate
       config: ./build/.generated/typography.tokens.yaml
-      breakpoints: ./tokens/breakpoints.yaml
+      breakpoints: ./tokens/breakpoints.json
     output:
       directory: ./build/typography
       filename: typography
@@ -77,7 +77,7 @@ domains:
   colors:
     source:
       type: file
-      config: ./tokens/colors.yaml
+      config: ./tokens/colors.json
     output:
       directory: ./build/colors
       filename: colors
@@ -93,7 +93,7 @@ domains:
   spacing:
     source:
       type: file
-      config: ./tokens/spacing.yaml
+      config: ./tokens/spacing.json
     output:
       directory: ./build/spacing
       filename: spacing
