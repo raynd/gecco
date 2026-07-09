@@ -15,6 +15,19 @@ Out of scope for the first pass:
 - new features
 - refactoring for docs-only prose
 
+### 1.1 Storybook epic integration (required baseline)
+
+The Storybook epic (`.prompt/plan-storybook-example.md`) is now part of the
+documentation baseline and must be reflected consistently across all docs layers.
+
+Document as implemented (not as future work):
+- `renderer-manifest` crate (stable manifest contract)
+- `renderer-storybook` crate (`--format storybook`, generated `*.stories.tsx`)
+- Storybook example pipeline (`examples/storybook/`) with manifest-driven stories
+- CI wiring (`artx build` before Storybook build)
+
+When a page references Storybook generation, treat it as **available in current state**.
+
 ## 2. Writing standards
 
 Every doc page should follow the same structure:
@@ -128,6 +141,11 @@ Docs should explain:
 | `renderer/scss/src/lib.rs` | SCSS variable output |
 | `renderer/js/src/lib.rs` | JS module output |
 | `renderer/json/src/lib.rs` | JSON output |
+| `renderer/manifest/src/lib.rs` | versioned manifest generation and schema contract |
+| `renderer/manifest/src/builder.rs` | grouping logic, px conversion, WCAG enrichment |
+| `renderer/manifest/src/schema.rs` | manifest data model |
+| `renderer/manifest/src/wcag.rs` | WCAG contrast computation internals |
+| `renderer/storybook/src/lib.rs` | generated Storybook story output (`.stories.tsx`) |
 
 ### 4.2 TypeScript scaffolder — `packages/artx-create/`
 
@@ -152,7 +170,19 @@ Docs should explain:
 | `foundation/typography.astro` | typography system documentation |
 | `foundation/spacing.astro` | spacing system documentation |
 
-### 4.4 Internal docs
+### 4.4 Docs app (Astro/Starlight) — `docs/src/content/docs/`
+
+| File | Docs focus |
+|---|---|
+| `adapters/manifest-renderer.mdx` | manifest format, schema details, consumer contract |
+| `adapters/storybook-renderer.mdx` | story generation output, usage, constraints |
+| `adapters/renderer.mdx` | complete renderer matrix including manifest + storybook |
+| `cli/output-formats.mdx` | canonical format list (`css/scss/js/json/manifest/storybook`) |
+| `cli/commands.mdx` | `build --format` support including manifest/storybook |
+| `cli/configuration.mdx` | config examples for manifest/storybook output formats |
+| `examples/storybook.mdx` | end-to-end Storybook integration workflow |
+
+### 4.5 Internal docs
 
 | File | Docs focus |
 |---|---|
@@ -201,6 +231,16 @@ The website should explain:
 - schema format
 - responsive viewport naming
 - responsive spacing
+- manifest contract and storybook generation
+
+### 5.4 Storybook epic cross-link policy
+
+Whenever docs touch rendering output, include explicit links to:
+- `.prompt/plan-storybook-example.md` (epic decisions + phase history)
+- `docs/src/content/docs/adapters/manifest-renderer.mdx`
+- `docs/src/content/docs/adapters/storybook-renderer.mdx`
+
+This keeps architecture, CLI docs, and example docs aligned.
 
 ## 6. File-by-file explanation template
 
@@ -254,6 +294,8 @@ Provide examples for:
 - evaluating expressions
 - generating typography tokens
 - rendering CSS output
+- generating manifest output
+- generating Storybook stories (`--format storybook`)
 - running `artx build`
 - creating a new scaffold project
 - detecting project type in `artx-create`
@@ -292,8 +334,9 @@ Provide examples for:
 3. CLI command docs
 4. Parser/generator/renderer crate docs
 5. `artx-create` docs
-6. Website pages update
-7. Internal docs cleanup
+6. Storybook epic docs sync (manifest + storybook renderer + examples)
+7. Website/docs app pages update
+8. Internal docs cleanup
 
 ## 11. Acceptance criteria
 
@@ -303,4 +346,4 @@ Provide examples for:
 - every doc links to at least one official reference where appropriate
 - docs explain the hexagonal architecture clearly and consistently
 - docs are readable for someone new to Rust and design tokens
-
+- docs do not describe `renderer-storybook` as future work (it is implemented)

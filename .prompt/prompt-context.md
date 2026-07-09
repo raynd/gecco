@@ -1,65 +1,145 @@
 # Prompt Context — Artx
 
-> **Purpose:** Minimal project context for fast LLM onboarding.
-> **Version:** v0.9.0  
-> **Last updated:** 2026-07-03
+> **Purpose:** Deep project onboarding context for coding agents.
+> **Version:** v1.0.0  
+> **Last updated:** 2026-07-09
 
 ## 1) Project in one sentence
 
-Artx is a Rust-based design-token engine (DTCG JSON/YAML in, CSS/SCSS/JS/JSON out) plus a TypeScript scaffolder (`artx-create`) for project setup.
+Artx is a Rust-first, hexagonal design-token engine (`artx-cli`) that transforms
+DTCG sources and generated presets into multi-target outputs, plus a TypeScript
+scaffolder (`artx-create`) and docs surfaces for usage and architecture.
 
-## 2) Repo layout (only what matters)
+## 2) Current state (important)
 
-- `packages/artx-cli/` — Rust workspace (engine + adapters)
-  - `crates/core` — model, resolver, expression parser/evaluator, domain handlers, ports
-  - `crates/cli` — command orchestration (`build`, `validate`, `clean`, `convert`)
-  - `crates/parser` — JSON/YAML inbound adapter
-  - `crates/generator` — scale generation adapter
-  - `crates/renderer/{css,scss,js,json}` — outbound renderers
-- `packages/artx-create/` — scaffolding CLI (`standalone`, `integrate`, `no-template`)
-- `packages/artx-create/templates/` — scaffold templates (YAML + JSON variants)
-- `.github/workflows/` — CI/release
+Implemented output formats in CLI build pipeline:
+- `css`
+- `scss`
+- `js`
+- `json`
+- `manifest` (versioned contract)
+- `storybook` (auto-generated `*.stories.tsx`, manifest-driven)
 
-## 3) Core architecture
+Storybook epic status:
+- `renderer-manifest` ✅ implemented
+- `renderer-storybook` ✅ implemented
+- example Storybook pipeline ✅ implemented
+- docs app coverage for manifest/storybook ✅ implemented
 
-Hexagonal style (ports/adapters). Core is format-agnostic.
+## 3) Repo map (high-value only)
 
-Pipeline:
+- `packages/artx-cli/` (Rust workspace)
+  - `crates/core` — domain model, resolver, expression parser/eval, handlers, ports
+  - `crates/cli` — command orchestration (`build`, `validate`, `clean`, `convert`, `generate`, `init`)
+  - `crates/parser` — JSON/YAML inbound adapter (`TokenSource`)
+  - `crates/generator` — preset/scale generation
+  - `crates/renderer/css`
+  - `crates/renderer/scss`
+  - `crates/renderer/js`
+  - `crates/renderer/json`
+  - `crates/renderer/manifest`
+  - `crates/renderer/storybook`
+- `examples/storybook/` — reference consumer app for generated CSS + manifest (+ storybook format)
+- `docs/` — Astro/Starlight docs app
+- `packages/artx-create/` — scaffolder CLI + templates
+- `.prompt/` — active planning context for epics
 
-`parse -> resolve_aliases -> evaluate_expressions -> process -> render`
+## 4) Architecture model (must preserve)
 
-Important ports in `core/src/ports/`:
+Hexagonal architecture:
+- inbound adapters produce token registries (`TokenSource`)
+- core processes source-agnostically
+- outbound adapters render (`TokenRenderer`)
+
+Canonical pipeline:
+
+`parse -> resolve_aliases -> evaluate_expressions -> process -> render -> file sink`
+
+Ports in `core/src/ports/`:
 - `TokenSource` (inbound)
 - `TokenRenderer` (outbound)
-- `TokenSink` / `TokenPublish` / `TokenReport` (stubs)
+- `TokenSink` / `TokenPublish` / `TokenReport` (stubs/future)
 
-## 4) Config model
+## 5) Build config mental model
 
-Project config is `artx.config.yaml` with `version: 1`.
+Config file: `artx.config.yaml` (`version: 1`)
 
-Key points:
-- domain-oriented config (`domains.<name>`)
-- custom viewport naming supported via `settings.viewport_order` (default templates use `vpxs..vpxxl`)
-- per-format outputs supported via `output.paths` (e.g. css/scss/js/json)
-- backward compatibility for legacy configs is maintained in loader logic
+Key invariants:
+- domain-centric config (`domains.<name>`)
+- each domain has `source`, `output`, optional `generate`, optional `naming`
+- `output.formats` now supports `manifest` and `storybook`
+- `output.paths` can override file locations per format
+- breakpoints/viewports flow through render context
 
-## 5) Commands you’ll use first
+## 6) Storybook epic contracts (now baseline)
+
+### Manifest contract
+- generated at `build/{domain}/manifest/{domain}.manifest.json`
+- includes groups/tokens/properties/values
+- values keyed by viewport name (or `static`)
+- includes px conversion and WCAG data where relevant
+
+### Storybook renderer contract
+- generated at `build/{domain}/storybook/{domain}.stories.tsx`
+- generated stories import `../manifest/{domain}.manifest.json`
+- domain-aware Storybook title mapping:
+  - typography -> `Foundation/Typography`
+  - colors -> `Foundation/Colors`
+  - spacing -> `Foundation/Spacing`
+
+### Consumer pattern
+- visual runtime styles come from generated CSS files
+- structured docs tables/cards come from manifest JSON
+- no hardcoded token values in final story implementations
+
+## 7) Best first files when diving in
+
+Rust CLI/rendering:
+- `packages/artx-cli/crates/cli/src/output.rs`
+- `packages/artx-cli/crates/cli/src/main.rs`
+- `packages/artx-cli/crates/cli/src/commands/build.rs`
+- `packages/artx-cli/crates/renderer/manifest/src/{lib.rs,builder.rs,schema.rs,wcag.rs}`
+- `packages/artx-cli/crates/renderer/storybook/src/lib.rs`
+- `packages/artx-cli/crates/core/src/ports/renderer.rs`
+
+Docs app:
+- `docs/src/content/docs/adapters/{renderer,manifest-renderer,storybook-renderer}.mdx`
+- `docs/src/content/docs/cli/{commands,configuration,output-formats}.mdx`
+- `docs/src/content/docs/examples/storybook.mdx`
+- `docs/astro.config.mjs` (sidebar navigation)
+
+Planning context:
+- `.prompt/plan-storybook-example.md`
+- `.prompt/plan-documentation.md`
+
+## 8) Validation commands (fast path)
 
 ```sh
-pnpm lint
-pnpm test:cli
-pnpm cli -- --help
+# Rust
+cd packages/artx-cli
+cargo test -p artx-cli -p renderer-storybook
+
+# docs app
+cd docs
+npm run build
+
+# Storybook format generation smoke test
+cd examples/storybook
+../../packages/artx-cli/target/debug/artx build --format storybook --quiet
 ```
 
-## 6) High-value edit entry points
+## 9) Known pitfalls / gotchas
 
-- CLI flow: `packages/artx-cli/crates/cli/src/commands/`
-- Config loading: `packages/artx-cli/crates/cli/src/config.rs`
-- Rendering path/output behavior: `packages/artx-cli/crates/cli/src/output.rs`
-- Parser behavior: `packages/artx-cli/crates/parser/src/{json_parser.rs,yaml_parser.rs}`
-- Scaffolder prompts/modes: `packages/artx-create/src/{index.ts,prompts.ts,scaffold.ts,detector.ts}`
+- If CLI accepts a new format in `output.rs`, keep clap parser in `main.rs` in sync.
+- Storybook generated output assumes manifest exists; include both formats in config:
+  - `formats: [css, manifest, storybook]`
+- Keep docs aligned with implementation status; do not describe `renderer-storybook`
+  as “future” anymore.
+- CI node cache setup can fail if lockfiles are intentionally untracked; avoid
+  cache-dependency assumptions that require absent files.
 
-## 7) Release model
+## 10) Release and CI
 
-- Root package version is in `package.json`.
-- Pushing tag `v*` triggers `.github/workflows/release.yml` for binary build + publish to GitHub Packages (via `npm publish` to `npm.pkg.github.com`).
+- Main CI: `.github/workflows/ci.yml`
+- Release workflow: `.github/workflows/release.yml`
+- Tagging `v*` triggers release build/publish flow.
