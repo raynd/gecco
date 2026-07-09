@@ -61,3 +61,53 @@ jobs:
 
       - name: Lint
         run: pnpm lint
+
+  build-storybook:
+    name: Build Storybook example
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            packages/artx-cli/target/
+          key: ${{ runner.os }}-cargo-storybook-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Build artx CLI
+        working-directory: packages/artx-cli
+        run: cargo build --release
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: examples/storybook/package-lock.json
+
+      - name: Install storybook dependencies
+        working-directory: examples/storybook
+        run: npm ci
+
+      - name: Run artx build
+        working-directory: examples/storybook
+        run: ../../packages/artx-cli/target/release/artx build
+
+      - name: Build Storybook
+        working-directory: examples/storybook
+        run: npm run build-storybook
+
+      - name: Upload storybook artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: storybook-static
+          path: examples/storybook/storybook-static/
+          retention-days: 7

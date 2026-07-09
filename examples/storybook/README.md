@@ -1,126 +1,213 @@
-# Colliers Storybook
+# artx storybook example
 
+A Storybook 8 showcase for the **artx** design token ecosystem.
 
-Welcome to the Colliers Portal Storybook - a component library intended for use in Colliers Portal and other React, Next.JS applications.
+Demonstrates the full pipeline: DTCG JSON tokens → `artx build` → CSS custom
+properties + manifest JSON → Storybook stories. All token values in every story
+are read from the generated manifest — nothing is hardcoded.
 
-- [Colliers Storybook](#colliers-storybook)
-    - [Development](#development)
-    - [Guidelines](#guidelines)
-    - [Repository](#repository)
-    - [Design](#design)
-    - [Stylite](#stylite)
-    - [Setup](#setup)
-    - [Configuration](#configuration)
-    - [Docs and Notes](#docs-and-notes)
+---
 
-### Development
+## Prerequisites
 
-### Guidelines
+| Tool | Version |
+|------|---------|
+| [artx CLI](../../packages/artx-cli) | built from workspace |
+| Node.js | ≥ 20 |
+| npm | ≥ 10 |
 
-- [Code Guidelines](.docs/code-guidelines.md) _(not setup yet)_
+Build the artx CLI from the workspace root first:
 
-
-- Stories and Components Folder Structure
-
-    _Components_ and the _Storyies_ are locatated in _packages/components_. A _Component_ can have _SubComponents_ which are located in the same directory as the _Component_ itself. Similar or related Components are grouped together in one main directory (e.g. Buttons). See the file/folder structure for Button Components:
-
-    ```bash
-    # packages/components/Buttons
-
-    ├── Button
-        ├── src
-          ├── Button.tsx
-          └── index.ts
-        └── index.ts
-    ├── ButtonIcon
-        ├── src
-          ├── ButtonIcon.tsx
-          └── index.ts
-        └── index.ts
-    ├── ButtonWithIcon
-        ├── src
-          ├── ButtonWithIcon.tsx
-          └── index.ts
-        └── index.ts
-    ├── Styles
-        └── button.module.scss
-    ├── SubComponents
-        ├── HTMLButtonElement.tsx
-        └── index.ts
-    ├── Button.stories.tsx
-    ├── ButtonIcon.stories.tsx
-    ├── ButtonWithIcon.stories.tsx
-    ├── Buttons.docs.mdx
-    └── stories.config.ts
-
-
-### Repository
-
-- [git@ssh.dev.azure.com:v3/ColliersDeutschland/Customer%20Portal/Customer%20Portal%20-%20Storybook](git@ssh.dev.azure.com:v3/ColliersDeutschland/Customer%20Portal/Customer%20Portal%20-%20Storybook)
-
-
-### Design
-
-- [Figma Designs](https://www.figma.com/file/fHIyDCVXSm6ehfPGIsOk4N/Design?type=design&node-id=100%3A5988&mode=design&t=IFWu3rkPVtWmstWI-1)
-
-### Stylite
-.stylite folder contains `*.yaml` files with `Variables` from Figma Design Files. Those files are the source for auto generated css rules by some scss mixins. Further on some stories, e.g. Colors or Typography are genereated by those yaml files. Generic `.stylite` scss mixins are located in `packages/styles/tools/mixins`
-
-### Setup
-
-- [Setup Info](.docs/setup.md)
-
-### Configuration
-
-The storybook is currently set up with the storybook preset for ViteJs. I made the decision because this bundler is more modern and faster than Webpack and this storybook should not only be used for the Collier Portal, but should also be used for other projects - i.e. a general Colliers Design System.
-
- 
-
-However, it is currently not possible to implement NextJs-specific things, e.g. a navigation for NextJs which requires NextJs Link Components. Additional packages would have to be installed for this. Unfortunately, it doesn't work out of the box, since NextJs works with Webpack.
-
-The assumption is, that the implementation with NextJS Components will just require the specific dependencies, e.g. NextRouter, NextLink, NextImage. If this will not work in combination with ViteJS it's no problem to renew the Storybook installation/configuration again with the preset for NextJs. 
-
-All components developed so far work in both cases and there would be no unwanted side effects on an implementation with Storybook Preset for NextJs.
-
-In half a year the world will look different again, hopefully there is a ViteJs plugin for NextJs projects, or the Storybook developers have a new feature for this. At NextJs, Turbopack will come as a bundler, which will be the first choice cause it's even more performant than ViteJs.
-
-__Important for configuration__ is the `node-sass-yaml-importer` and `ViteYaml` Plugin to read yaml files either in scss files and tsx files. This has to be transposed for webpack configuration or other implementations.
-
-```javascript
-import ViteYaml from '@modyfi/vite-plugin-yaml';
-import react from '@vitejs/plugin-react-swc';
-import yamlImporter from 'node-sass-yaml-importer';
-import { defineConfig } from 'vite';
-import path from 'path';
-
-// https://vitejs.dev/config/
-export default defineConfig({
-	resolve: {
-		alias: {
-			'@': path.resolve(__dirname, './packages/components'),
-			'@packages': path.resolve(__dirname, './packages'),
-			'@root': path.resolve(__dirname, './'),
-		},
-	},
-	plugins: [react(), ViteYaml()],
-	css: {
-		preprocessorOptions: {
-			scss: {
-				importer: yamlImporter,
-				includePaths: [path.join(__dirname, '.stylite/'), path.join(__dirname, 'packages/styles/')],
-			},
-		},
-		modules: {
-			localsConvention: 'camelCase',
-		},
-	},
-});
+```bash
+cd ../../packages/artx-cli
+cargo build --release
+# binary: target/release/artx
 ```
 
-### Docs and Notes
+Add `target/release` to your `$PATH`, or use the full path when running `artx`.
 
-- [How to generate an Iconsprite](.docs/icons.md)
-_step by step instructions how to generate the icon sprite_
+---
 
-- [Todo - common todo list](.docs/todo.md)
-  _things that have lasted and still have to be done_
+## Quickstart
+
+```bash
+# 1. Install JS dependencies
+npm install
+
+# 2. Generate CSS + manifests from the token files
+artx build
+
+# 3. Start Storybook
+npm run storybook
+```
+
+---
+
+## How it works
+
+```
+tokens/colors.json          ┐
+tokens/spacing.json         ├─► artx build ─► build/typography/css/typography.css
+tokens/breakpoints.json     │               ─► build/colors/css/colors.css
+                            │               ─► build/spacing/css/spacing.css
+artx.config.yaml ───────────┘               ─► build/typography/manifest/typography.manifest.json
+                                            ─► build/colors/manifest/colors.manifest.json
+                                            ─► build/spacing/manifest/spacing.manifest.json
+                                                        │
+                                                        ▼
+                                            Storybook stories import manifest JSON
+                                            preview.ts imports generated CSS
+```
+
+**Inbound adapters** (configured in `artx.config.yaml`):
+- File source — `tokens/*.json` DTCG-compliant token files
+- Generator preset — golden-ratio modular scale for typography (no source file needed)
+
+**Outbound adapters**:
+- `css` — CSS custom properties with responsive media queries
+- `manifest` — structured JSON consumed by Storybook stories
+
+---
+
+## artx.config.yaml
+
+All build behaviour is driven by `artx.config.yaml` at the root of this example:
+
+```yaml
+typography:
+  generate:
+    strategy: modular-scale
+    scale: golden-ratio        # φ = 1.618
+    base: { value: 1.0, unit: rem }
+    steps:
+      caption: -1
+      body:     0
+      subheading: 1
+      h3: 2
+      h2: 3
+      h1: 4
+    responsive:
+      vps:  0.85
+      vpxs: 0.90
+      vpm:  1.00               # reference
+      vpl:  1.10
+      vpxl: 1.20
+      vpxxl: 1.30
+
+colors:
+  source: tokens/colors.json   # DTCG file — ink, gold, neutral, semantic palettes
+
+spacing:
+  source: tokens/spacing.json  # DTCG file — 4px base, 13 steps
+```
+
+Change the scale, add a step, or swap a palette — run `artx build` — every story
+updates automatically.
+
+---
+
+## Project structure
+
+```
+examples/storybook/
+├── artx.config.yaml           # artx build configuration
+├── tokens/                    # DTCG JSON token sources
+│   ├── colors.json
+│   ├── spacing.json
+│   └── breakpoints.json
+├── build/                     # generated by artx build (committed for out-of-box usage)
+│   ├── typography/css/        # CSS custom properties
+│   ├── typography/manifest/   # manifest JSON
+│   ├── colors/…
+│   └── spacing/…
+├── packages/
+│   ├── components/
+│   │   ├── DesignTokens/      # Foundation stories (TypeSpecimen, ColorPalette, SpacingScale)
+│   │   ├── UI/                # Component stories (Button, Badge, Card)
+│   │   ├── Typography/        # Typography story (uses TypeSpecimen)
+│   │   ├── Colors/            # Colors story (uses ColorPalette)
+│   │   └── Spacing/           # Spacing story (uses SpacingScale)
+│   ├── docs/                  # MDX narrative pages (Introduction, Pipeline)
+│   ├── styles/                # Global CSS (Inter font, base reset)
+│   ├── types/manifest.ts      # TypeScript interfaces for manifest schema
+│   └── utils/wcag.ts          # WCAG 2.1 contrast utilities
+└── .storybook/
+    ├── main.ts                # Storybook 8 configuration
+    ├── preview.ts             # Imports generated CSS; no global JS token values
+    └── manager.js             # artx theme (ink/gold palette)
+```
+
+---
+
+## Stories
+
+| Path | What it shows |
+|------|---------------|
+| `Foundation/Typography` | Golden-ratio type scale — responsive font-size per step + viewport grid |
+| `Foundation/Colors` | Ink/gold/neutral/semantic palettes with per-shade WCAG contrast badges |
+| `Foundation/Spacing` | 4px base spacing scale — proportional bars, CSS var names from manifest |
+| `Foundation/Pipeline` | How artx works — source → build → manifest → story |
+| `Components/Button` | Variants, sizes, disabled states — all CSS vars |
+| `Components/Badge` | Status/label indicators — brand, semantic, accent variants |
+| `Components/Card` | Surface container — default, elevated, outlined, tinted + composition |
+
+---
+
+## Token sources
+
+### Typography — generator preset
+No source file. artx computes the golden-ratio scale from `artx.config.yaml`:
+
+```
+caption  →  step -1  →  0.618rem  (base ÷ φ)
+body     →  step  0  →  1.000rem  (base)
+h3       →  step  2  →  2.618rem  (base × φ²)
+h1       →  step  4  →  6.854rem  (base × φ⁴)  @ vpm
+```
+
+### Colors — DTCG JSON (`tokens/colors.json`)
+Four palettes: `ink` (brand navy/indigo), `gold` (luxury accent), `neutral`, `semantic`.
+
+### Spacing — DTCG JSON (`tokens/spacing.json`)
+13 steps on a 4px base: `0.25rem` → `8rem`.
+
+---
+
+## Manifest schema
+
+Each `artx build` domain produces a `*.manifest.json`:
+
+```json
+{
+  "$schema": "https://artx.dev/schemas/manifest/v1.json",
+  "domain": "typography",
+  "groups": [{
+    "name": "h1",
+    "tokens": [{
+      "cssVar": "--ds-type-h1-font-size",
+      "properties": {
+        "font-size": {
+          "values": {
+            "vps":  { "value": "5.826rem", "px": "93.22px" },
+            "vpm":  { "value": "6.854rem", "px": "109.66px" },
+            "vpxxl":{ "value": "8.91rem",  "px": "142.56px" }
+          }
+        }
+      }
+    }]
+  }]
+}
+```
+
+Stories import the JSON and pass it to display components. The components are
+manifest-agnostic — they render whatever tokens artx produces.
+
+---
+
+## Useful commands
+
+```bash
+artx build                   # regenerate CSS + manifests
+npm run storybook             # dev server at http://localhost:6006
+npm run build-storybook       # static build → storybook-static/
+```
