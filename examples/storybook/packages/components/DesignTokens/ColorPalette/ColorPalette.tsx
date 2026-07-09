@@ -50,14 +50,16 @@ function ColorSwatch({ hex, shade, cssVar }: { hex: string; shade: string; cssVa
 
 function extractShades(token: ManifestToken): Array<{ shade: string; hex: string; cssVar: string }> {
 	return Object.entries(token.properties)
-		.map(([shade, prop]) => ({
-			shade,
-			hex: prop.values['static']?.value ?? '',
-			cssVar: prop.cssVar ?? '',
-		}))
+		.map(([shade, prop]) => {
+			// Colors are currently static; fall through to first value for future extensibility
+			const val =
+				prop.values['static'] ??
+				prop.values['light'] ??
+				Object.values(prop.values)[0];
+			return { shade, hex: val?.value ?? '', cssVar: prop.cssVar ?? '' };
+		})
 		.filter(s => s.hex.startsWith('#'))
 		.sort((a, b) => {
-			// Sort numerically if both are numbers, else alphabetically
 			const na = Number(a.shade);
 			const nb = Number(b.shade);
 			if (!isNaN(na) && !isNaN(nb)) return na - nb;
