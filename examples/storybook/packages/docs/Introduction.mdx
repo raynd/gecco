@@ -1,0 +1,165 @@
+import { Meta } from '@storybook/blocks';
+
+<Meta title="Introduction" />
+
+<div style={{ padding: '3rem 0 2rem' }}>
+  <h1 style={{ fontSize: '2rem', fontWeight: 700, margin: '0 0 0.5rem', color: '#0a0a14' }}>
+    artx Design System
+  </h1>
+  <p style={{ fontSize: '1rem', color: '#6b6b7a', margin: 0 }}>
+    Token-driven design at scale — powered by Rust.
+  </p>
+</div>
+
+## What is artx?
+
+**artx** is a hexagonal-architecture CLI that transforms design tokens into production-ready
+CSS, SCSS, JS, and a rich JSON manifest — all from a single `artx build` command.
+
+Tokens flow from any source (DTCG files, generator presets, future Figma adapter) through
+the artx pipeline and out to any consumer (this Storybook, component libraries, IDEs).
+
+## How this Storybook works
+
+```
+DTCG JSON tokens
+  └─ artx build ──► CSS custom properties  ──► applied globally
+                ──► manifest.json          ──► read by stories
+```
+
+Stories read **design decisions directly from the manifest** — not hardcoded values.
+Change a token file and rebuild; every story updates automatically.
+
+## Token domains
+
+| Domain     | Source                    | Output |
+|------------|---------------------------|--------|
+| Typography | Golden Ratio scale preset | CSS vars + manifest |
+| Colors     | Luxury ink/gold palette   | CSS vars + manifest + WCAG |
+| Spacing    | Linear 4px base scale     | CSS vars + manifest |
+
+## Run the build
+
+```bash
+# from the artx workspace root
+artx build
+```
+
+Then start Storybook:
+
+```bash
+npm run storybook
+```
+
+## Links
+
+- [artx on GitHub](https://github.com/raynd/artx)
+- [DTCG Token Format Spec](https://www.designtokens.org/)
+- [WCAG 2.1 Contrast Requirements](https://www.w3.org/TR/WCAG21/#contrast-minimum)
+
+
+<div
+  style={{
+    display: 'flex',
+    alignItems: 'center',
+    margin: '6rem 0 3rem',
+  }}
+>
+  <img
+    src={ColliersLogo}
+    allt="Colliers Logo"
+    width="96px"
+    height="auto"
+  />
+  <h1 style={{ margin: '0 0 0 2rem' }}>
+    Colliers - Design System Storybook
+  </h1>
+</div>
+
+# Introduction
+
+<img src="https://img.shields.io/badge/last%20modified-2023--09--01-eee?style=social" />
+
+<br />
+<br />
+
+#### Welcome to Colliers Design System Storybook. This Storybook provides a Component Library intended for use in React or Next.JS applications or websites.
+
+<br />
+
+Table of Contents
+
+- [Structure](#structure-of-components-and-stories)
+- [Developer Documentation](#developer-documentation)
+- [Useful Links](#links)
+
+## Structure of Components and Stories
+
+### Folders and Component Tree
+
+_Components_ and the _Storyies_ are locatated in _packages/components_. A _Component_ can have _SubComponents_ which are located in the same directory as the _Component_ itself. Similar or related Components are grouped together in one main directory (e.g. Buttons). See the file/folder structure for Button Components:
+
+```bash
+# packages/components/Buttons
+
+├── Button
+    ├── src
+       ├── Button.tsx
+       └── index.ts
+    └── index.ts
+├── ButtonIcon
+    ├── src
+       ├── ButtonIcon.tsx
+       └── index.ts
+    └── index.ts
+├── ButtonWithIcon
+    ├── src
+       ├── ButtonWithIcon.tsx
+       └── index.ts
+    └── index.ts
+├── Styles
+    └── button.module.scss
+├── SubComponents
+    ├── HTMLButtonElement.tsx
+    └── index.ts
+├── Button.stories.tsx
+├── ButtonIcon.stories.tsx
+├── ButtonWithIcon.stories.tsx
+├── Buttons.docs.mdx
+└── stories.config.ts
+```
+
+All those Buttons make usage of the _SubComonent_ `HTMLButtonElement`, so this component is shared to all Buttons. It is not intended to use in other components as Buttons.
+
+The main Component should always have a default export, other Components or Types have named exports. The `Button` Component has an default export `Button` and an named export `ButtonWithForwardRef`.
+
+```jsx
+// e.g. Button and ButtonWithForwardRef
+
+import Button, {
+  ButtonWithForwardRef,
+} from '@/Buttons/Button';
+```
+
+<br />
+<br />
+<br />
+
+## Developer Documentation
+
+Find technical insights in the projects README.md file `/README.md`.
+Some other relevant information are linked inside this file and can be found in `/.readme` directory.
+
+- `setup.md` _how this storybook was installed and configured_
+- `code-guidelines.md` _info about coding conventions and code quality assurance_
+- `icons.md` _instructions how to generate an icon sprite_
+- `todo.md` _a list of open tasks_
+
+<br />
+<br />
+<br />
+
+## Links
+
+- [Figma Designs](https://www.figma.com/file/fHIyDCVXSm6ehfPGIsOk4N/Design?type=design&node-id=100%3A5988&mode=design&t=IFWu3rkPVtWmstWI-1)
+- [Storybook Docs](https://storybook.js.org/docs/react/writing-stories/introduction)

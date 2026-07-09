@@ -1,0 +1,16 @@
+@use 'storybook-only/typography' as sb;
+
+.color-scale {
+	margin-bottom: 4rem;
+}
+
+.color-scale-name {
+	@include sb.typeface-storybook-large();
+	@include sb.two-colored-title();
+	margin-top: 0;
+}
+
+.color-gradations {
+	display: flex;
+	column-gap: 1px;
+}

@@ -1,0 +1,53 @@
+{
+	"compilerOptions": {
+		"target": "ES2020",
+		"useDefineForClassFields": true,
+		"lib": ["ES2020", "DOM", "DOM.Iterable"],
+		"module": "ESNext",
+		"skipLibCheck": true,
+
+		/* Bundler mode */
+		"moduleResolution": "bundler",
+		"allowImportingTsExtensions": true,
+		"resolveJsonModule": true,
+		"isolatedModules": true,
+		"noEmit": true,
+		"jsx": "react-jsx",
+
+		/* Linting */
+		"strict": true,
+		"noUnusedLocals": true,
+		"noUnusedParameters": true,
+		"noFallthroughCasesInSwitch": true,
+
+		/* Types */
+		"types": ["@modyfi/vite-plugin-yaml/modules"],
+
+		/* Plugins */
+		"plugins": [
+			{
+				"name": "typescript-plugin-css-modules",
+				"options": {
+					"classnameTransform": "dashes",
+					"customMatcher": "\\.module\\.scss$"
+					//"dotenvOptions": {},
+					//"postcssOptions": {},
+					//"rendererOptions": {}
+				}
+			}
+		],
+
+		/* Base Url */
+		"baseUrl": ".",
+
+		/* Aliases */
+		"paths": {
+			"@/*": ["./packages/components/*"],
+			"@packages/*": ["./packages/*"],
+			"@root/*": ["./*"]
+		}
+	},
+
+	"include": ["packages"],
+	"references": [{ "path": "./tsconfig.node.json" }]
+}

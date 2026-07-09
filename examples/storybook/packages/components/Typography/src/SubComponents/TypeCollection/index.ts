@@ -1,0 +1,1 @@
+export { TypeCollection } from './TypeCollection';

@@ -1,0 +1,42 @@
+@use 'tools/mixins/typeface' as *;
+@use 'tools/mixins/flex' as flex;
+@use 'storybook-only/typography' as sb-typo;
+@use 'storybook-only/properties-table' as sb-prps-table;
+
+$width: 480px;
+
+.container {
+	display: flex;
+	flex-direction: column;
+	padding: 2rem;
+
+	> div {
+		margin-bottom: 8rem;
+	}
+}
+
+.spacing-name {
+	@include typeface('fact');
+	@include sb-typo.two-colored-title();
+	margin-top: 0;
+}
+
+.grid {
+	@include flex.flex-center;
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	display: grid;
+	width: $width;
+}
+
+.tile {
+	align-items: center;
+	display: flex;
+	justify-content: center;
+	height: 100%;
+}
+.properties-table {
+	@include sb-prps-table.properties-table();
+	margin-top: 1rem;
+	width: $width;
+}

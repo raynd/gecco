@@ -1,0 +1,70 @@
+@use 'tools/mixins/typeface' as *;
+@use 'tools/mixins/spacing' as *;
+@use 'tools/mixins/flex' as flex;
+@use 'storybook-only/typography' as sb-typo;
+@use 'storybook-only/properties-table' as sb-prps-table;
+
+.container {
+	display: flex;
+	flex-direction: row;
+
+	> div {
+		margin-bottom: 8rem;
+	}
+}
+
+.row {
+	display: flex;
+	flex-direction: row;
+	justify-content: flex-start;
+	align-items: flex-start;
+	color: white;
+	background: repeating-linear-gradient(
+		45deg,
+		rgba(248, 98, 210, 0.3),
+		rgba(248, 98, 210, 0.3) 1px,
+		#ffffff 2px,
+		#ffffff 8px
+	);
+}
+
+.m_s_10 {
+	@include responsive-margin(s_10, s_10, s_10, s_10);
+}
+
+.m_s_7 {
+	@include responsive-margin(s_7, s_7, s_7, s_7);
+}
+
+.m_s_4_9 {
+	@include responsive-margin(s_4, s_9, s_4, s_9);
+}
+
+.m_s_8_r254 {
+	@include responsive-margin(s_8, 254px);
+}
+
+.m_l_s_5 {
+	@include responsive-margin(null, null, null, s_5);
+}
+
+.p_s_7 {
+	@include responsive-padding(s_7, s_7, s_7, s_7);
+}
+
+.p_special {
+	@include responsive-padding(s_7, s_2, s_7, s_10);
+}
+
+.custom {
+	@include get-responsive-space(height, s_10);
+	@include get-responsive-space(width, s_10);
+	@include get-responsive-space(margin-left, s_7);
+	@include get-responsive-space(margin-right, s_4);
+	@include responsive-padding(null, s_4, null, s_7);
+	margin-bottom: 20px;
+	margin-top: 20px;
+
+	padding-bottom: 20px;
+	padding-top: 12px;
+}
