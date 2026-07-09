@@ -1,1 +1,0 @@
-export { TypeCollection } from './TypeCollection';

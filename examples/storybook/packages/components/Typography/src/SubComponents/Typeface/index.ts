@@ -1,1 +1,0 @@
-export { Typeface } from './Typeface';

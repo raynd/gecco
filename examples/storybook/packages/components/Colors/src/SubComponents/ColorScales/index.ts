@@ -1,1 +1,0 @@
-export { ColorScales } from './ColorScales';

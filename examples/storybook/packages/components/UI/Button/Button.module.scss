@@ -1,0 +1,118 @@
+/* ─────────────────────────────────────────────
+   Button — all values from artx CSS custom props
+   ───────────────────────────────────────────── */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-2-value);
+  border: 1.5px solid transparent;
+  border-radius: 6px;
+  font-family: var(--ds-type-font-family-sans);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+  text-decoration: none;
+  line-height: 1;
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ds-color-ink-500);
+    outline-offset: 3px;
+  }
+}
+
+/* ── Sizes ── */
+.sm {
+  font-size: 0.75rem;
+  padding: var(--ds-space-2-value) var(--ds-space-3-value);
+  height: 32px;
+}
+
+.md {
+  font-size: 0.875rem;
+  padding: var(--ds-space-2-value) var(--ds-space-5-value);
+  height: 40px;
+}
+
+.lg {
+  font-size: 1rem;
+  padding: var(--ds-space-3-value) var(--ds-space-6-value);
+  height: 48px;
+}
+
+/* ── Block ── */
+.block {
+  width: 100%;
+}
+
+/* ── Primary ── */
+.primary {
+  background: var(--ds-color-ink-700);
+  border-color: var(--ds-color-ink-700);
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: var(--ds-color-ink-800);
+    border-color: var(--ds-color-ink-800);
+  }
+
+  &:active:not(:disabled) {
+    background: var(--ds-color-ink-900);
+  }
+}
+
+/* ── Secondary ── */
+.secondary {
+  background: transparent;
+  border-color: var(--ds-color-ink-700);
+  color: var(--ds-color-ink-700);
+
+  &:hover:not(:disabled) {
+    background: var(--ds-color-ink-50);
+    border-color: var(--ds-color-ink-800);
+    color: var(--ds-color-ink-800);
+  }
+
+  &:active:not(:disabled) {
+    background: var(--ds-color-ink-100);
+  }
+}
+
+/* ── Ghost ── */
+.ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ds-color-ink-700);
+
+  &:hover:not(:disabled) {
+    background: var(--ds-color-ink-50);
+    border-color: var(--ds-color-ink-100);
+  }
+
+  &:active:not(:disabled) {
+    background: var(--ds-color-ink-100);
+  }
+}
+
+/* ── Destructive ── */
+.destructive {
+  background: var(--ds-color-semantic-error);
+  border-color: var(--ds-color-semantic-error);
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    filter: brightness(1.12);
+  }
+
+  &:active:not(:disabled) {
+    filter: brightness(0.9);
+  }
+}
