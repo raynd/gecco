@@ -90,12 +90,10 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: "24"
-          cache: "npm"
-          cache-dependency-path: examples/storybook/package-lock.json
 
       - name: Install storybook dependencies
         working-directory: examples/storybook
-        run: npm ci
+        run: npm install
 
       - name: Run artx build
         working-directory: examples/storybook
