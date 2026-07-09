@@ -1,6 +1,6 @@
 # Plan — Artx Storybook Example
 
-> **Status:** Planning — v2 (revised 2026-07-09)
+> **Status:** Planning — v3 (revised 2026-07-09)
 > **Goal:** Build a professional, solid-foundation example that demonstrates the full artx ecosystem
 > for generating design system tokens. Not a quick demo — a reference implementation.
 
@@ -10,9 +10,19 @@
 
 This storybook is **not** a finished product. It is a **living reference implementation**:
 - Shows artx generating the design system foundation in seconds from presets
-- Demonstrates the pipeline from DTCG tokens → CSS → Storybook
+- Demonstrates that the same pipeline works regardless of the token source
 - Is agnostic to the final "frontend component environment" (Storybook is one consumer, not the target)
 - Is the foundation for the future automated Figma → code workflow
+
+**Critical architectural boundary:**
+The manifest is the **output** of the artx pipeline. It is produced from `ProcessedTokens`,
+which is already source-agnostic. It does not matter whether the `TokenRegistry` was produced
+by `artx-parser` reading a DTCG JSON file, by `artx-generator` computing a scale preset, or by
+a future Figma inbound adapter, API bridge, or any other `TokenSource` implementation.
+The manifest renderer never sees the original source format.
+
+The inbound adapter question — DTCG transformer vs Figma-specific adapter vs generic schema
+transformer — is a **separate epic** and does not affect the manifest schema or this work.
 
 The work is split into two parallel tracks:
 - **Track A — artx-core**: new `renderer-manifest` Rust crate (part of the artx ecosystem)
@@ -24,7 +34,7 @@ The work is split into two parallel tracks:
 
 | Decision | Choice |
 |---|---|
-| Token source format | JSON (DTCG) — `artx convert` already handles YAML→JSON |
+| Token source in example | JSON (DTCG) — one valid inbound adapter; YAML→JSON via `artx convert` |
 | Story data source | Rich JSON manifest produced by a new artx Rust renderer crate |
 | Manifest producer | `crates/renderer/manifest` — new `TokenRenderer` impl in artx-core |
 | Manifest format | Versioned, domain-agnostic, Storybook-independent |
@@ -43,30 +53,40 @@ The work is split into two parallel tracks:
 ## 3. Architecture overview
 
 ```
-DTCG token sources (JSON)
+ANY inbound adapter (implements TokenSource port)
         │
-        ▼
+        │  examples of today / future:
+        │  ├── artx-parser    DTCG JSON/YAML files  ← used in this example
+        │  ├── artx-generator scale/typography presets
+        │  ├── (future) figma-adapter   Figma API tokens
+        │  └── (future) api-adapter     remote token registry
+        │
+        ▼  TokenRegistry (source-agnostic from here on)
 ┌─────────────────────┐
-│  artx build         │  (artx-cli orchestrator)
-│  artx-parser        │  parses DTCG JSON → TokenRegistry
-│  artx-generator     │  scale presets → TokenRegistry
-│  artx-core          │  resolve → evaluate → domain handlers
+│  artx-core          │
+│  resolve → evaluate │
+│  domain handlers    │
 └──────────┬──────────┘
            │  ProcessedTokens + RenderContext
-     ┌─────┴──────┐
-     │            │
-     ▼            ▼
-renderer-css   renderer-manifest  (new Rust crate — Track A)
-tokens.css     tokens.manifest.json
-     │            │
-     └─────┬──────┘
-           ▼
-    Storybook (examples/storybook/)
-    stories import manifest.json + tokens.css
+           │  (no knowledge of original source format)
+     ┌─────┼──────┬────────┐
+     ▼     ▼      ▼        ▼
+  css    scss    js    manifest   ← renderer-manifest (new — Track A)
+     │                    │
+     │          tokens.manifest.json
+     │                    │
+     └─────────┬──────────┘
+               ▼
+       ANY consumer (agnostic)
+       ├── Storybook (this example)
+       ├── (future) Docusaurus
+       ├── (future) custom design system portal
+       └── (future) IDE plugin
 ```
 
-The manifest JSON is the **only data contract** between artx and Storybook.
-Storybook does not read `.artx.config.yaml`, DTCG source files, or CSS.
+The manifest JSON is the **only data contract** between artx and any downstream consumer.
+Consumers (Storybook, documentation sites, IDEs) never read source token files, config, or CSS.
+The manifest is the stable, versioned boundary.
 
 ---
 
@@ -78,9 +98,15 @@ A new crate at `packages/artx-cli/crates/renderer/manifest/` that implements
 `TokenRenderer` (the existing outbound port in `artx-core`) and produces a rich,
 versioned JSON manifest file.
 
-**Key principle:** The manifest is **not** Storybook-specific. It is a general-purpose
-structured representation of processed tokens suitable for any documentation, visual testing,
-or component library environment.
+**Key principle:** The manifest is **not** Storybook-specific and is **not** DTCG-specific.
+It is the outbound representation of `ProcessedTokens` — a general-purpose, versioned,
+structured format suitable for any documentation, visual testing, component library, or
+tooling environment that needs structured token data.
+
+The renderer receives `ProcessedTokens` — it has no awareness of how those tokens were
+originally sourced. The same manifest is produced whether tokens came from a DTCG file,
+a scale generator preset, a Figma API adapter, or any other `TokenSource` implementation.
+This is the hexagonal boundary: inbound adapters are fully decoupled from outbound renderers.
 
 ### 4.2 Manifest schema (versioned)
 
@@ -442,6 +468,11 @@ import spacingManifest from '../../build/spacing/tokens.manifest.json';
 
 Stories do **not** read CSS custom properties at runtime. All token data comes from the manifest.
 
+**Important:** stories import `tokens.manifest.json` — they are not aware of whether that
+manifest was produced from DTCG files, a generator preset, or any other source. If in the
+future a Figma adapter or different inbound source produces the `TokenRegistry`, the manifest
+output (and therefore the stories) stay completely unchanged.
+
 ---
 
 ## 6. Sophisticated story UI (Phase 4)
@@ -664,6 +695,13 @@ examples/storybook/
 5. **Runtime theme switch**: The user mentioned planning a runtime theme switch. The manifest
    schema supports this — multiple manifests (one per theme) can be loaded and swapped. No
    structural changes needed; keep as future work.
+
+6. **Figma inbound adapter (future epic)**: When a Figma adapter is built, it will implement
+   `TokenSource` and produce a `TokenRegistry`. The `renderer-manifest` will produce the same
+   manifest format from that registry. No changes to the manifest schema, no changes to
+   Storybook stories. The inbound adapter choice is fully decoupled from the manifest and all
+   downstream consumers. The open question — Figma-specific adapter vs generic DTCG transformer
+   for Figma output — is deferred to that epic.
 
 ---
 
