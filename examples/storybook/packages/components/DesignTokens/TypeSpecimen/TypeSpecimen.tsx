@@ -16,32 +16,36 @@ const SAMPLE_TEXTS: Record<string, string> = {
 
 const STEP_ORDER = ['h1', 'h2', 'h3', 'subheading', 'body', 'caption'];
 
-function getTokenValue(token: ManifestToken, property: string, viewport: string): string {
-	const prop = token.properties[property];
-	if (!prop) return '—';
-	const val = prop.values[viewport] ?? prop.values['vpm'] ?? Object.values(prop.values)[0];
-	return val?.value ?? '—';
+// Viewport display order: mobile → desktop
+const VP_ORDER = ['vps', 'vpxs', 'vpm', 'vpl', 'vpxl', 'vpxxl'];
+
+function getFontSizeValues(token: ManifestToken): Array<{ vp: string; value: string; px?: string }> {
+	const prop = token.properties['font-size'];
+	if (!prop) return [];
+	return VP_ORDER
+		.filter(vp => prop.values[vp])
+		.map(vp => ({
+			vp,
+			value: prop.values[vp].value,
+			px: prop.values[vp].px,
+		}));
 }
 
-function getTokenPx(token: ManifestToken, property: string, viewport: string): string {
-	const prop = token.properties[property];
-	if (!prop) return '';
-	const val = prop.values[viewport] ?? Object.values(prop.values)[0];
-	return val?.px ?? '';
+function getLineHeight(token: ManifestToken): string {
+	const prop = token.properties['line-height'];
+	if (!prop) return '—';
+	// Line-height is static across viewports — just grab the first value
+	const first = Object.values(prop.values)[0];
+	return first?.value ?? '—';
 }
 
 export function TypeSpecimen({ manifest }: TypeSpecimenProps) {
-	const viewports = manifest.viewports.length > 0
-		? manifest.viewports.map(v => v.name)
-		: ['vps', 'vpm', 'vpxl'];
-
-	// Flatten all tokens from all groups, sort by defined scale order
+	// Flatten tokens sorted by defined scale order
 	const allTokens: ManifestToken[] = [];
 	for (const name of STEP_ORDER) {
 		const group = manifest.groups.find(g => g.name === name);
 		if (group) allTokens.push(...group.tokens);
 	}
-	// Append any remaining groups not in STEP_ORDER
 	for (const group of manifest.groups) {
 		if (!STEP_ORDER.includes(group.name)) {
 			allTokens.push(...group.tokens);
@@ -59,85 +63,63 @@ export function TypeSpecimen({ manifest }: TypeSpecimenProps) {
 							{manifest.scale.name} · φ = {manifest.scale.ratio}
 						</span>
 					)}
-					<span className={styles.badge}>
-						{allTokens.length} steps
-					</span>
-					<span className={styles.badge}>
-						{viewports.length} viewports
-					</span>
-					<span className={styles.badge}>
-						artx {manifest.artxVersion}
-					</span>
+					<span className={styles.badge}>{allTokens.length} steps</span>
+					<span className={styles.badge}>{manifest.viewports.length} viewports</span>
+					<span className={styles.badge}>artx {manifest.artxVersion}</span>
 				</div>
 			</div>
 
 			{/* Token rows */}
 			{allTokens.map(token => {
-				const fsAtVpm = getTokenValue(token, 'font-size', 'vpm');
-				const pxAtVpm = getTokenPx(token, 'font-size', 'vpm');
-				const lhAtVpm = getTokenValue(token, 'line-height', 'vpm');
+				const fsSizes = getFontSizeValues(token);
+				const lineHeight = getLineHeight(token);
+				const cssVar = token.properties['font-size']?.cssVar ?? `--ds-type-${token.name}-font-size`;
 				const sampleText = SAMPLE_TEXTS[token.name] ?? 'The quick brown fox jumps over the lazy dog';
-				const cssVar = token.properties['font-size']?.cssVar ?? '';
+				// vpm is the reference value shown in the summary
+				const refSize = fsSizes.find(v => v.vp === 'vpm') ?? fsSizes[0];
 
 				return (
 					<div key={token.name} className={styles.row}>
-						{/* Specimen */}
+						{/* Left: specimen text (uses the responsive CSS var directly) */}
 						<div className={styles.specimen}>
-							<div className={styles.specimenLabel}>
+							<div className={styles.specimenMeta}>
 								<span className={styles.stepName}>{token.name}</span>
-								<span className={styles.stepVars}>
-									<code>{cssVar}</code>
-								</span>
+								<code className={styles.stepVar}>{cssVar}</code>
+								<span className={styles.stepLineHeight}>line-height {lineHeight}</span>
 							</div>
 							<div
 								className={styles.specimenText}
-								style={{ fontSize: `var(--ds-type-${token.name}-font-size)`, lineHeight: `var(--ds-type-${token.name}-line-height)` }}
+								style={{
+									fontSize: `var(${cssVar})`,
+									lineHeight: `var(--ds-type-${token.name}-line-height)`,
+								}}
 							>
 								{sampleText}
 							</div>
 						</div>
 
-						{/* Values table */}
-						<div className={styles.values}>
-							{/* Summary at vpm */}
-							<div className={styles.summary}>
-								<div className={styles.summaryItem}>
-									<span className={styles.summaryLabel}>font-size</span>
-									<span className={styles.summaryValue}>{fsAtVpm}</span>
-									{pxAtVpm && <span className={styles.summaryPx}>{pxAtVpm}</span>}
-								</div>
-								<div className={styles.summaryItem}>
-									<span className={styles.summaryLabel}>line-height</span>
-									<span className={styles.summaryValue}>{lhAtVpm}</span>
-								</div>
+						{/* Right: responsive font-size values per viewport */}
+						<div className={styles.responsive}>
+							<div className={styles.responsiveLabel}>
+								font-size across viewports
 							</div>
-
-							{/* Responsive table */}
-							<details className={styles.responsive}>
-								<summary className={styles.responsiveTrigger}>
-									All viewports
-								</summary>
-								<table className={styles.table}>
-									<thead>
-										<tr>
-											<th>viewport</th>
-											<th>font-size</th>
-											<th>px</th>
-											<th>line-height</th>
-										</tr>
-									</thead>
-									<tbody>
-										{viewports.map(vp => (
-											<tr key={vp}>
-												<td><code>{vp}</code></td>
-												<td>{getTokenValue(token, 'font-size', vp)}</td>
-												<td className={styles.px}>{getTokenPx(token, 'font-size', vp)}</td>
-												<td>{getTokenValue(token, 'line-height', vp)}</td>
-											</tr>
-										))}
-									</tbody>
-								</table>
-							</details>
+							<div className={styles.vpGrid}>
+								{fsSizes.map(({ vp, value, px }) => (
+									<div
+										key={vp}
+										className={`${styles.vpCell} ${vp === 'vpm' ? styles.vpCellRef : ''}`}
+									>
+										<span className={styles.vpName}>{vp}</span>
+										<span className={styles.vpValue}>{value}</span>
+										{px && <span className={styles.vpPx}>{px}</span>}
+									</div>
+								))}
+							</div>
+							{refSize && (
+								<div className={styles.refNote}>
+									↳ <code>{cssVar}</code> is responsive — {refSize.value} at vpm
+								</div>
+							)}
 						</div>
 					</div>
 				);
