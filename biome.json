@@ -1,6 +1,12 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.5.0/schema.json",
-  "assist": { "actions": { "source": { "organizeImports": "on" } } },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
   "linter": {
     "enabled": true,
     "rules": {
@@ -59,7 +65,8 @@
       "!**/target",
       "!**/pnpm-lock.yaml",
       "!**/*.min.js",
-      "!**/*.min.css"
+      "!**/*.min.css",
+      "!examples"
     ]
   },
   "vcs": {
