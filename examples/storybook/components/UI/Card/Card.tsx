@@ -1,4 +1,5 @@
 import type { HTMLAttributes } from 'react';
+import { CardBase } from '@/components/Bare';
 import styles from './Card.module.scss';
 
 export type CardVariant = 'default' | 'elevated' | 'outlined' | 'tinted';
@@ -22,15 +23,21 @@ export function Card({
 	children,
 	...rest
 }: CardProps) {
-	const cls = [styles.card, styles[variant], compact ? styles.compact : '', className]
+	const cls = [styles.ui, styles[variant], compact ? styles.compact : '', className]
 		.filter(Boolean)
 		.join(' ');
 
 	return (
-		<div className={cls} {...rest}>
-			{header && <div className={styles.header}>{header}</div>}
-			<div className={styles.body}>{children}</div>
-			{footer && <div className={styles.footer}>{footer}</div>}
-		</div>
+		<CardBase
+			className={cls}
+			header={header}
+			footer={footer}
+			headerClassName={styles.header}
+			bodyClassName={styles.body}
+			footerClassName={styles.footer}
+			{...rest}
+		>
+			{children}
+		</CardBase>
 	);
 }

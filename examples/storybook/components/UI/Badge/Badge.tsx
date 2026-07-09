@@ -1,4 +1,5 @@
 import type { HTMLAttributes } from 'react';
+import { BadgeBase } from '@/components/Bare';
 import styles from './Badge.module.scss';
 
 export type BadgeVariant =
@@ -17,13 +18,13 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 export function Badge({ variant = 'default', dot = false, className = '', children, ...rest }: BadgeProps) {
-	const cls = [styles.badge, styles[variant], dot ? styles.dot : '', className]
+	const cls = [styles.ui, styles[variant], dot ? styles.dot : '', className]
 		.filter(Boolean)
 		.join(' ');
 
 	return (
-		<span className={cls} {...rest}>
+		<BadgeBase className={cls} {...rest}>
 			{!dot && children}
-		</span>
+		</BadgeBase>
 	);
 }

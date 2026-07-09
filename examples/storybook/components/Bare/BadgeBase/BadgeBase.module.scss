@@ -1,0 +1,10 @@
+@layer components.base {
+  .root {
+    display: inline-flex;
+    align-items: center;
+    line-height: 1;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+}
+

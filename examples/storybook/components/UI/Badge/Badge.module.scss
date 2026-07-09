@@ -2,7 +2,8 @@
    Badge — all values from artx CSS custom props
    ───────────────────────────────────────────── */
 
-.badge {
+@layer components.ui {
+  .ui {
   display: inline-flex;
   align-items: center;
   gap: var(--ds-space-1-value);
@@ -15,55 +16,56 @@
   border-radius: 999px;
   border: 1px solid transparent;
   white-space: nowrap;
-}
+  }
 
-/* ── Dot mode ── */
-.dot {
+  /* ── Dot mode ── */
+  .dot {
   width: 8px;
   height: 8px;
   padding: 0;
   border-radius: 50%;
-}
+  }
 
-/* ── Variants ── */
-.default {
+  /* ── Variants ── */
+  .default {
   background: var(--ds-color-neutral-100);
   color: var(--ds-color-neutral-700);
   border-color: var(--ds-color-neutral-200);
-}
+  }
 
-.brand {
+  .brand {
   background: var(--ds-color-ink-50);
   color: var(--ds-color-ink-700);
   border-color: var(--ds-color-ink-200);
-}
+  }
 
-.accent {
+  .accent {
   background: var(--ds-color-gold-100);
   color: var(--ds-color-gold-700);
   border-color: var(--ds-color-gold-200);
-}
+  }
 
-.success {
+  .success {
   background: #f0fdf4;
   color: var(--ds-color-semantic-success);
   border-color: #bbf7d0;
-}
+  }
 
-.error {
+  .error {
   background: #fef2f2;
   color: var(--ds-color-semantic-error);
   border-color: #fecaca;
-}
+  }
 
-.warning {
+  .warning {
   background: #fffbeb;
   color: var(--ds-color-semantic-warning);
   border-color: #fde68a;
-}
+  }
 
-.info {
+  .info {
   background: #eff6ff;
   color: var(--ds-color-semantic-info);
   border-color: #bfdbfe;
+  }
 }

@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes } from 'react';
+import { ButtonBase } from '@/components/Bare';
 import styles from './Button.module.scss';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive';
@@ -20,7 +21,7 @@ export function Button({
 	...rest
 }: ButtonProps) {
 	const cls = [
-		styles.button,
+		styles.ui,
 		styles[variant],
 		styles[size],
 		block ? styles.block : '',
@@ -30,8 +31,8 @@ export function Button({
 		.join(' ');
 
 	return (
-		<button className={cls} {...rest}>
+		<ButtonBase className={cls} {...rest}>
 			{children}
-		</button>
+		</ButtonBase>
 	);
 }

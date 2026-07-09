@@ -1,102 +1,146 @@
-# Artx UI Packaging Roadmap
+# Artx UI Roadmap (No-Package Architecture)
 
 ## Goal
 
-Storybook is **not** the package.  
-Storybook is the showcase/development environment for **real packages**.
+No package split.  
+Storybook remains a **single flat project** with clear domain folders.
 
-The end state is a package-based design system ecosystem where consumers compose
-their own product stack for:
+The end state is a token-driven UI system usable for:
 - e-commerce websites
 - corporate websites
 - CMS projects (headful or headless)
 - dashboards / internal tools
 
+## Governing skill (source of truth)
+
+This roadmap follows:  
+`~/.agents/skills/ui-components/SKILL.md`
+
+Execution rule:
+- For all roadmap phases and related implementation tasks, always apply the
+  `ui-components` skill constraints as mandatory architecture rules.
+
+Non-negotiable constraints from the skill:
+- token-driven architecture
+- composition over configuration
+- small focused reusable components
+- strict separation of structure, styling, and behavior
+- SOLID + KISS
+- no property/API bloat
+
 ## Core architecture decision
 
-1. `examples/storybook` remains an integration shell (demo + docs + visual QA)
-2. UI capabilities are delivered as independent packages
-3. Packages consume artx token outputs (CSS + manifest)
-4. Storybook imports packages to demonstrate real consumer usage
+1. `examples/storybook` is the source of truth for UI implementation
+2. Components are organized by domain folders, not by package boundaries
+3. All components consume artx token outputs (CSS + manifest)
+4. Storybook is both dev environment and documentation surface
 
-## Target package taxonomy
+> **Roadmap note (future):** each component is expected to become a package.
+> Packaging topology (grouped packages like `foundation`, `ui-base`, `content`,
+> or single package per component) will be defined in a later roadmap phase.
 
-### 1. Foundation package
+## Target structure (flat, domain-first)
 
-`@artx/foundation`
+### Bare vs UI hierarchy (mandatory)
+
+Every component domain must use two layers:
+
+1. **Bare Components** (`*Base`)
+   - minimal semantic markup
+   - minimal framework-agnostic styling
+   - essential behavior only
+   - small stable API
+   - no brand/product styling
+
+2. **UI Components**
+   - compose Bare components (never duplicate primitives)
+   - apply design tokens
+   - adapt visuals for concrete use cases
+
+### 1. Foundation domain
+
+`components/DesignTokens/`
 - typography primitives/specimens
-- color primitives/palettes
-- spacing primitives/scales
-- token helpers and contracts
+- color palettes and contrast info
+- spacing scales and responsive spacing views
 
-This is the baseline dependency for all higher-level packages.
+### 2. UI component domains
 
-### 2. Component packages (atomic + composite)
+`components/UI/`
+- Button
+- Dropdown
+- Modal / Context Modal
+- Filter
+- Slider
+- Card
+- additional UI primitives/composites
 
-Examples:
-- `@artx/button`
-- `@artx/dropdown`
-- `@artx/modal`
-- `@artx/context-menu`
-- `@artx/filter`
-- `@artx/slider`
-- `@artx/card`
+### 3. Feature/page domains
 
-Each package:
-- owns its API and styling
-- depends on foundation tokens/contracts
-- ships independently (versionable + releasable)
+`components/Features/` (or equivalent)
+- PDP-oriented building blocks
+- PLP/POP-oriented building blocks
+- corporate page sections
+- dashboard widgets/panels
 
-### 3. Feature/page packages (domain composites)
-
-Examples:
-- `@artx/pdp` (product detail page building blocks)
-- `@artx/plp` (product listing page building blocks)
-- `@artx/pop` (promo/offer page patterns; naming can be finalized later)
-
-These compose lower-level component packages into ready-to-use patterns.
-
-## Storybook role after packaging split
+## Storybook role
 
 Storybook should:
-- import published/local workspace packages
-- show integration examples per package
-- document token consumption patterns
-- run visual regression and UX review
+- host all stories in the same flat project
+- demonstrate token-driven implementation end-to-end
+- document usage and architecture
+- support visual QA and iteration
 
-Storybook should **not** be the source of truth for component ownership.
+## Roadmap phases
 
-## Roadmap phases (new epic)
+### Phase A — Folder/domain foundation
+- define final flat folder conventions
+- define naming conventions for domains and subcomponents
+- ensure TypeScript + HTML default types are mandatory in all bare components
 
-### Phase A — Workspace/package foundation
-- define package boundaries and naming rules
-- create package scaffolding conventions
-- define versioning/release strategy per package
+### Phase B — Bare component baseline
+- define and implement bare components with minimal agnostic behavior
+- introduce explicit base primitives (e.g. `ButtonBase`, `InputBase`, `CheckboxBase`)
+- enforce separation of concerns (no prop overload / no “property hell”)
+- keep HTML + CSS layers clean and separated
 
-### Phase B — Extract foundation
-- move typography/colors/spacing display + contracts to `@artx/foundation`
-- keep Storybook stories as package consumers
-
-### Phase C — Extract current UI primitives
-- extract Button, Badge, Card into standalone packages
-- align APIs and token usage contracts
+### Phase C — Token-driven adaptation layer
+- adapt bare components into token-driven UI components
+- use local scope custom properties
+- use `@layer` and `@scope` consistently
+- enforce semantic HTML and accessible defaults in all UI wrappers
 
 ### Phase D — Expand component catalog
-- add dropdown, modal, context menu, filter, slider, advanced cards
-- ensure accessibility and theming contracts
+- add dropdown, context modal, filter, slider, card variants, etc.
+- align all with SOLID + KISS principles and accessibility constraints
+- prefer explicit specialized components/wrappers over boolean-flag mega components
 
-### Phase E — Domain/page packages
-- introduce e-commerce and CMS-oriented composites (PDP/PLP/POP etc.)
-- document composition guides for different consumer types
+### Phase E — Feature/page compositions
+- compose UI into PDP/PLP/POP and other domain sections
+- create reference compositions for e-commerce, corporate, CMS, dashboards
 
-### Phase F — Consumer blueprints
-- reference setups for e-commerce, corporate, CMS, dashboard apps
-- show minimal install sets (foundation-only vs full stack)
+### Phase F — Packaging model (future roadmap feature)
+- migrate from flat implementation to package boundaries
+- decide package collection strategy, for example:
+  - grouped packages (`foundation`, `ui-base`, `content`, etc.)
+  - per-component packages (`button`, `card`, `dropdown`, etc.)
+- define how packages are configured, collected, and consumed
+- keep Storybook as integration/docs shell over packaged components
 
-## Non-goals for this roadmap item
+## Non-goals (for this roadmap item)
 
-- No package extraction implementation yet
-- No API freeze yet
-- No release pipeline changes yet
+- No package extraction
+- No monorepo packaging strategy
+- No publish/version strategy definition
 
-This file defines direction for the next packaging epic.
+## Anti-patterns to reject during implementation
+
+- property hell / boolean-flag APIs
+- monolithic components
+- duplicated CSS
+- hard-coded spacing/colors
+- coupling HTML structure to visual styling
+- mixing business logic into UI primitives
+
+This roadmap defines the next epic in a **flat-first model**, with packaging
+explicitly planned as a future feature.

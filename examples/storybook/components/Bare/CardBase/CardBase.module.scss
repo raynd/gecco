@@ -1,0 +1,12 @@
+@layer components.base {
+  .root {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .body {
+    flex: 1;
+  }
+}
+
