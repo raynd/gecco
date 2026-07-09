@@ -57,6 +57,19 @@ Every component domain must use two layers:
    - apply design tokens
    - adapt visuals for concrete use cases
 
+### Shared subcomponents pattern (inspired by storybook-colliers)
+
+Use sharable **SubComponents** as an internal composition layer where it improves reuse:
+
+- colocate by domain/component (for example `components/UI/Button/SubComponents/`)
+- keep SubComponents focused and single-purpose
+- allow multiple UI wrappers to reuse the same semantic primitive
+- avoid creating mega-components with flag-heavy APIs
+
+Rule:
+- If a UI component starts duplicating structure/behavior across variants, extract a
+  SubComponent before adding more props.
+
 ### 1. Foundation domain
 
 `components/DesignTokens/`
@@ -114,6 +127,8 @@ Storybook should:
 - add dropdown, context modal, filter, slider, card variants, etc.
 - align all with SOLID + KISS principles and accessibility constraints
 - prefer explicit specialized components/wrappers over boolean-flag mega components
+- extract reusable SubComponents whenever two or more UI components share the same
+  structural or behavioral primitive
 
 ### Phase E — Feature/page compositions
 - compose UI into PDP/PLP/POP and other domain sections
