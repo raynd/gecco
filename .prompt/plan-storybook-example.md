@@ -318,13 +318,13 @@ Deliverables:
 - `Pipeline.mdx` story
 - `.storybook/preview.ts` imports generated CSS files
 
-### Phase 5 — Neutral component stories
+### Phase 5 — Neutral component stories ✅ COMPLETE
 Button, Card, Badge using artx CSS vars. Shows components consuming the token system.
 
-### Phase 6 — Documentation + CI
+### Phase 6 — Documentation + CI ✅ COMPLETE
 README walkthrough, CI step running `artx build` before storybook build.
 
-### Phase 7 — Docs app update
+### Phase 7 — Docs app update ← CURRENT
 Update artx-website docs with manifest format, CLI manifest flag, storybook integration.
 
 ### Phase 8 (future epic) — renderer-storybook

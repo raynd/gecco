@@ -50,6 +50,7 @@ export default defineConfig({
             { label: 'SCSS Renderer', slug: 'adapters/scss-renderer' },
             { label: 'JS Renderer', slug: 'adapters/js-renderer' },
             { label: 'JSON Renderer', slug: 'adapters/json-renderer' },
+            { label: 'Manifest Renderer', slug: 'adapters/manifest-renderer' },
           ],
         },
         {
@@ -69,6 +70,10 @@ export default defineConfig({
             { label: 'Scales', slug: 'tokens/scales' },
             { label: 'Breakpoints', slug: 'tokens/breakpoints' },
           ],
+        },
+        {
+          label: 'Examples',
+          items: [{ label: 'Storybook Integration', slug: 'examples/storybook' }],
         },
         {
           label: 'Contributing',
