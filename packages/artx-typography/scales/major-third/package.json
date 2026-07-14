@@ -10,17 +10,15 @@
       "types": "./index.d.ts",
       "import": "./index.js"
     },
-    "./tokens.json": "./tokens.json",
-    "./tokens.yaml": "./tokens.yaml",
-    "./responsive/typography.resolver.json": "./responsive/typography.resolver.json",
-    "./responsive/*": "./responsive/*"
+    "./scale.json": "./scale.json",
+    "./tokens/typography.resolver.json": "./tokens/typography.resolver.json",
+    "./tokens/*": "./tokens/*"
   },
   "files": [
     "index.js",
     "index.d.ts",
-    "tokens.json",
-    "tokens.yaml",
-    "responsive"
+    "scale.json",
+    "tokens"
   ],
   "keywords": [
     "design-tokens",

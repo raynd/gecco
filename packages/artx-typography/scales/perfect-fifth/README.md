@@ -31,14 +31,14 @@ console.log(description);
 console.log(scale);
 ```
 
-## DTCG JSON Import
+## Scale Ratio (DTCG JSON)
 
 ```js
-import tokens from '@artx/typography-scale-perfect-fifth/tokens.json' with {
+import scaleTokens from '@artx/typography-scale-perfect-fifth/scale.json' with {
   type: 'json',
 };
 
-console.log(tokens.scale['perfect-fifth'].$value); // 1.5
+console.log(scaleTokens.scale['perfect-fifth'].$value); // 1.5
 ```
 
 ## Artx Config Reference
@@ -53,7 +53,7 @@ domains:
     source:
       type: yaml
       config: ./tokens/typography.yaml
-      scales: ./node_modules/@artx/typography-scale-perfect-fifth/tokens.yaml
+      scales: ./node_modules/@artx/typography-scale-perfect-fifth/scale.json
       breakpoints: ./tokens/breakpoints.yaml
     output:
       directory: typography
@@ -67,14 +67,14 @@ domains:
 
 ## Responsive Typography (DTCG resolver)
 
-This preset also ships a **DTCG 2025.10 resolver** set under `responsive/` — the
+This preset also ships a **DTCG 2025.10 resolver** set under `tokens/` — the
 standards-based, file/mode approach to responsive typography (the DTCG-recommended
 alternative to embedding responsive logic in a token value or an `$extensions`
 block). It provides a mobile-first base plus one font-size override file per
 viewport (`vps` → `vpxxl`), all pre-scaled from the Perfect Fifth ratio.
 
 ```
-responsive/
+tokens/
 ├── typography.resolver.json      # DTCG resolver document (sets + viewport modifier)
 ├── typography.vp-0-base.json     # vps  — base (font-size + line-height)
 ├── typography.vp-1-xs.json       # vpxs — font-size override
@@ -93,7 +93,7 @@ domains:
   typography:
     source:
       type: file
-      resolver: ./node_modules/@artx/typography-scale-perfect-fifth/responsive/typography.resolver.json
+      resolver: ./node_modules/@artx/typography-scale-perfect-fifth/tokens/typography.resolver.json
       viewport_modifier: viewport
       breakpoints: ./tokens/breakpoints.json
     output:
