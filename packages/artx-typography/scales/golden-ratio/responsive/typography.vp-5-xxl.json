@@ -1,0 +1,68 @@
+{
+  "$schema": "https://www.designtokens.org/dtcg/schema.json",
+  "$description": "Responsive typography (Golden Ratio 1.618) — override — vpxxl (font-size only). DTCG file/mode responsive via resolver.",
+  "h1": {
+    "h1": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "14.416rem"
+      }
+    }
+  },
+  "h2": {
+    "h2": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "8.91rem"
+      }
+    }
+  },
+  "h3": {
+    "h3": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "5.507rem"
+      }
+    }
+  },
+  "subheading": {
+    "subheading": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "3.403rem"
+      }
+    }
+  },
+  "lead": {
+    "lead": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "2.103rem"
+      }
+    }
+  },
+  "body": {
+    "body": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "1.3rem"
+      }
+    }
+  },
+  "caption": {
+    "caption": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "0.803rem"
+      }
+    }
+  },
+  "overline": {
+    "overline": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "0.497rem"
+      }
+    }
+  }
+}

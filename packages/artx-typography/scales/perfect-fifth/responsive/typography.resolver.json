@@ -1,0 +1,58 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
+  "name": "Artx Perfect Fifth — Responsive Typography",
+  "version": "2025.10",
+  "description": "DTCG file/mode responsive typography for the Perfect Fifth (1.5) modular scale. Base = vps (0px); each viewport context layers a font-size override. Produces per-viewport tokens.",
+  "sets": {
+    "base": {
+      "description": "Mobile-first base typography",
+      "sources": [
+        {
+          "$ref": "typography.vp-0-base.json"
+        }
+      ]
+    }
+  },
+  "modifiers": {
+    "viewport": {
+      "description": "Responsive viewport axis (context keys match your breakpoints)",
+      "default": "vps",
+      "contexts": {
+        "vps": [],
+        "vpxs": [
+          {
+            "$ref": "typography.vp-1-xs.json"
+          }
+        ],
+        "vpm": [
+          {
+            "$ref": "typography.vp-2-md.json"
+          }
+        ],
+        "vpl": [
+          {
+            "$ref": "typography.vp-3-l.json"
+          }
+        ],
+        "vpxl": [
+          {
+            "$ref": "typography.vp-4-xl.json"
+          }
+        ],
+        "vpxxl": [
+          {
+            "$ref": "typography.vp-5-xxl.json"
+          }
+        ]
+      }
+    }
+  },
+  "resolutionOrder": [
+    {
+      "$ref": "#/sets/base"
+    },
+    {
+      "$ref": "#/modifiers/viewport"
+    }
+  ]
+}

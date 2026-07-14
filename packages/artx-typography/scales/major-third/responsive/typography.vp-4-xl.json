@@ -1,0 +1,68 @@
+{
+  "$schema": "https://www.designtokens.org/dtcg/schema.json",
+  "$description": "Responsive typography (Major Third 1.25) — override — vpxl (font-size only). DTCG file/mode responsive via resolver.",
+  "h1": {
+    "h1": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "3.662rem"
+      }
+    }
+  },
+  "h2": {
+    "h2": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "2.93rem"
+      }
+    }
+  },
+  "h3": {
+    "h3": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "2.344rem"
+      }
+    }
+  },
+  "subheading": {
+    "subheading": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "1.875rem"
+      }
+    }
+  },
+  "lead": {
+    "lead": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "1.5rem"
+      }
+    }
+  },
+  "body": {
+    "body": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "1.2rem"
+      }
+    }
+  },
+  "caption": {
+    "caption": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "0.96rem"
+      }
+    }
+  },
+  "overline": {
+    "overline": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "0.768rem"
+      }
+    }
+  }
+}

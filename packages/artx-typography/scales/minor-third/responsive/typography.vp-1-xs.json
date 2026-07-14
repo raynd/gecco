@@ -1,0 +1,68 @@
+{
+  "$schema": "https://www.designtokens.org/dtcg/schema.json",
+  "$description": "Responsive typography (Minor Third 1.2) — override — vpxs (font-size only). DTCG file/mode responsive via resolver.",
+  "h1": {
+    "h1": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "2.239rem"
+      }
+    }
+  },
+  "h2": {
+    "h2": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "1.866rem"
+      }
+    }
+  },
+  "h3": {
+    "h3": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "1.555rem"
+      }
+    }
+  },
+  "subheading": {
+    "subheading": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "1.296rem"
+      }
+    }
+  },
+  "lead": {
+    "lead": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "1.08rem"
+      }
+    }
+  },
+  "body": {
+    "body": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "0.9rem"
+      }
+    }
+  },
+  "caption": {
+    "caption": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "0.75rem"
+      }
+    }
+  },
+  "overline": {
+    "overline": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "0.625rem"
+      }
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "$schema": "https://www.designtokens.org/dtcg/schema.json",
+  "$description": "Responsive typography (Augmented Fourth 1.414) — override — vpxxl (font-size only). DTCG file/mode responsive via resolver.",
+  "h1": {
+    "h1": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "7.348rem"
+      }
+    }
+  },
+  "h2": {
+    "h2": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "5.197rem"
+      }
+    }
+  },
+  "h3": {
+    "h3": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "3.675rem"
+      }
+    }
+  },
+  "subheading": {
+    "subheading": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "2.599rem"
+      }
+    }
+  },
+  "lead": {
+    "lead": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "1.838rem"
+      }
+    }
+  },
+  "body": {
+    "body": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "1.3rem"
+      }
+    }
+  },
+  "caption": {
+    "caption": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "0.919rem"
+      }
+    }
+  },
+  "overline": {
+    "overline": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "0.65rem"
+      }
+    }
+  }
+}

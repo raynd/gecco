@@ -11,13 +11,16 @@
       "import": "./index.js"
     },
     "./tokens.json": "./tokens.json",
-    "./tokens.yaml": "./tokens.yaml"
+    "./tokens.yaml": "./tokens.yaml",
+    "./responsive/typography.resolver.json": "./responsive/typography.resolver.json",
+    "./responsive/*": "./responsive/*"
   },
   "files": [
     "index.js",
     "index.d.ts",
     "tokens.json",
-    "tokens.yaml"
+    "tokens.yaml",
+    "responsive"
   ],
   "keywords": [
     "design-tokens",
