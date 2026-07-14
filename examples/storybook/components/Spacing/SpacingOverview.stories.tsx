@@ -8,17 +8,18 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
 import spacingManifest from '@build/spacing/manifest/spacing.manifest.json';
+import { spacingControlsConfig } from './controls.config';
 import { SpacingScale } from '../DesignTokens/SpacingScale';
-import type { Manifest } from '@/types/manifest';
+import type { SpacingScaleManifest } from '../DesignTokens/SpacingScale';
 
-const manifest = spacingManifest as unknown as Manifest;
+const manifest = spacingManifest as unknown as SpacingScaleManifest;
 
 const meta = {
 	title: 'Foundation/Spacing',
 	component: SpacingScale,
+	...spacingControlsConfig,
 	parameters: {
-		layout: 'padded',
-		options: { showPanel: false },
+		...spacingControlsConfig.parameters,
 		docs: {
 			description: {
 				component: `

@@ -51,10 +51,7 @@ impl TokenRenderer for CssRenderer {
         Ok(render_css(
             &projected,
             naming,
-            &context.subject,
-            &context.prefix,
-            &context.viewports,
-            &context.breakpoints,
+            context,
         ))
     }
 
@@ -75,10 +72,7 @@ impl TokenRenderer for CssRenderer {
 fn render_css(
     tokens: &[RenderToken],
     naming: &TokenNaming,
-    subject: &str,
-    prefix: &str,
-    viewports: &[String],
-    breakpoints: &HashMap<String, String>,
+    context: &RenderContext,
 ) -> String {
     let mut output =
         String::from("/**\n * Do not edit directly, this file was auto-generated.\n */\n\n");
@@ -97,12 +91,12 @@ fn render_css(
         let name_tokens = &by_name[name];
         for token in name_tokens {
             let ctx = NamingContext {
-                prefix,
-                subject,
+                prefix: &context.prefix,
+                subject: &context.subject,
                 group: &token.group,
                 name: &token.name,
                 property: &token.property,
-                viewport: token_viewport(token),
+                viewport: token_viewport(token, context),
             };
             let var_name = if matches!(token.scope, RenderScope::Responsive { .. }) {
                 naming.format_static(&ctx)
@@ -142,7 +136,8 @@ fn render_css(
     }
 
     if !responsive_names_ordered.is_empty() {
-        if let Some(first_vp) = viewports.first() {
+        if let Some(first_vp) = context.viewports.first() {
+            let first_vp_out = context.output_viewport(first_vp);
             output.push_str(":root {\n");
             for name in &responsive_names_ordered {
                 let name_tokens = &responsive_by_name[name];
@@ -150,20 +145,20 @@ fn render_css(
 
                 for property in &properties_by_name[name] {
                     let static_ctx = NamingContext {
-                        prefix,
-                        subject,
+                        prefix: &context.prefix,
+                        subject: &context.subject,
                         group,
                         name,
                         property,
-                        viewport: first_vp,
+                        viewport: first_vp_out,
                     };
                     let working_ctx = NamingContext {
-                        prefix,
-                        subject,
+                        prefix: &context.prefix,
+                        subject: &context.subject,
                         group,
                         name,
                         property,
-                        viewport: first_vp,
+                        viewport: first_vp_out,
                     };
                     let static_name = naming.format_static(&static_ctx);
                     let working_name = naming.format_working(&working_ctx);
@@ -173,8 +168,9 @@ fn render_css(
             output.push_str("}\n");
         }
 
-        for vp in viewports.iter().skip(1) {
-            if let Some(min_width) = breakpoints.get(vp) {
+        for vp in context.viewports.iter().skip(1) {
+            if let Some(min_width) = context.breakpoints.get(vp) {
+                let vp_out = context.output_viewport(vp);
                 output.push_str(&format!("\n@media (min-width: {}) {{\n", min_width));
                 output.push_str("  :root {\n");
                 for name in &responsive_names_ordered {
@@ -183,20 +179,20 @@ fn render_css(
 
                     for property in &properties_by_name[name] {
                         let static_ctx = NamingContext {
-                            prefix,
-                            subject,
+                            prefix: &context.prefix,
+                            subject: &context.subject,
                             group,
                             name,
                             property,
-                            viewport: vp,
+                            viewport: vp_out,
                         };
                         let working_ctx = NamingContext {
-                            prefix,
-                            subject,
+                            prefix: &context.prefix,
+                            subject: &context.subject,
                             group,
                             name,
                             property,
-                            viewport: vp,
+                            viewport: vp_out,
                         };
                         let static_name = naming.format_static(&static_ctx);
                         let working_name = naming.format_working(&working_ctx);
@@ -216,9 +212,42 @@ fn render_css(
     output.trim_end().to_string()
 }
 
-fn token_viewport(token: &RenderToken) -> &str {
+fn token_viewport<'a>(token: &'a RenderToken, context: &'a RenderContext) -> &'a str {
     match &token.scope {
         RenderScope::Static => "",
-        RenderScope::Responsive { viewport } => viewport,
+        RenderScope::Responsive { viewport } => context.output_viewport(viewport),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    #[test]
+    fn uses_viewport_alias_for_static_variable_suffixes() {
+        let tokens = vec![RenderToken {
+            name: "body".to_string(),
+            group: "type".to_string(),
+            property: "font-size".to_string(),
+            value: "1rem".to_string(),
+            scope: RenderScope::Responsive {
+                viewport: "sm".to_string(),
+            },
+        }];
+        let mut viewport_aliases = HashMap::new();
+        viewport_aliases.insert("sm".to_string(), "bp-sm".to_string());
+        let context = RenderContext {
+            prefix: "ds".to_string(),
+            subject: "type".to_string(),
+            viewports: vec!["sm".to_string()],
+            breakpoints: HashMap::new(),
+            viewport_aliases,
+        };
+        let naming = TokenNaming::default();
+
+        let output = render_css(&tokens, &naming, &context);
+        assert!(output.contains("--ds-type-body-font-size-bp-sm: 1rem;"));
+        assert!(output.contains("--ds-type-body-font-size: var(--ds-type-body-font-size-bp-sm);"));
     }
 }

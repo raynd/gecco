@@ -14,17 +14,9 @@ are read from the generated manifest — nothing is hardcoded.
 |------|---------|
 | [artx CLI](../../packages/artx-cli) | built from workspace |
 | Node.js | ≥ 20 |
-| npm | ≥ 10 |
+| pnpm | ≥ 10 |
 
-Build the artx CLI from the workspace root first:
-
-```bash
-cd ../../packages/artx-cli
-cargo build --release
-# binary: target/release/artx
-```
-
-Add `target/release` to your `$PATH`, or use the full path when running `artx`.
+`pnpm artx:build*` scripts compile the workspace CLI and then run the generated binary.
 
 ---
 
@@ -32,13 +24,13 @@ Add `target/release` to your `$PATH`, or use the full path when running `artx`.
 
 ```bash
 # 1. Install JS dependencies
-npm install
+pnpm install
 
 # 2. Generate CSS + manifests from the token files
-artx build
+pnpm artx:build
 
 # 3. Start Storybook
-npm run storybook
+pnpm storybook
 ```
 
 ---
@@ -126,9 +118,9 @@ examples/storybook/
 │   ├── Typography/            # Typography story (uses TypeSpecimen)
 │   ├── Colors/                # Colors story (uses ColorPalette)
 │   └── Spacing/               # Spacing story (uses SpacingScale)
-├── docs/                      # MDX narrative pages (Introduction, Pipeline)
+├── docs/                      # MDX narrative pages (Introduction)
 ├── styles/                    # Global CSS (Inter font, base reset)
-├── types/manifest.ts          # TypeScript interfaces for manifest schema
+├── components/DesignTokens/*/types.ts  # Component-local manifest typings
 ├── utils/wcag.ts              # WCAG 2.1 contrast utilities
 ├── custom.d.ts                # CSS module declarations
 ├── vite-env.d.ts              # Vite type references
@@ -148,7 +140,6 @@ examples/storybook/
 | `Foundation/Typography` | Golden-ratio type scale — responsive font-size per step + viewport grid |
 | `Foundation/Colors` | Ink/gold/neutral/semantic palettes with per-shade WCAG contrast badges |
 | `Foundation/Spacing` | 4px base spacing scale — proportional bars, CSS var names from manifest |
-| `Foundation/Pipeline` | How artx works — source → build → manifest → story |
 | `Components/Button` | Variants, sizes, disabled states — all CSS vars |
 | `Components/Badge` | Status/label indicators — brand, semantic, accent variants |
 | `Components/Card` | Surface container — default, elevated, outlined, tinted + composition |
@@ -209,7 +200,10 @@ manifest-agnostic — they render whatever tokens artx produces.
 ## Useful commands
 
 ```bash
-artx build                   # regenerate CSS + manifests
-npm run storybook             # dev server at http://localhost:6006
-npm run build-storybook       # static build → storybook-static/
+pnpm artx:build             # regenerate CSS + manifests
+pnpm artx:build:typography  # regenerate one domain
+pnpm artx:build:colors      # regenerate one domain
+pnpm artx:build:spacing     # regenerate one domain
+pnpm storybook               # dev server at http://localhost:6006
+pnpm build-storybook         # static build → storybook-static/
 ```

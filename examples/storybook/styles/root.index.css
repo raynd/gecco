@@ -23,9 +23,19 @@
   --app-space-3px: 3px;
 
   --app-size-badge-dot: 8px;
-  --app-size-button-sm: 32px;
-  --app-size-button-md: 40px;
-  --app-size-button-lg: 48px;
+  --app-type-button-sm: 0.75rem;
+  --app-type-button-md: 0.875rem;
+  --app-type-button-lg: 1rem;
+  --app-type-button-weight: 600;
+  --app-type-button-letter-spacing: 0.02em;
+  --app-type-line-height-tight: 1;
+  --app-type-line-height-relaxed: 1.8;
+  --app-size-icon-sm: 0.875rem;
+  --app-size-icon-md: 1rem;
+  --app-size-icon-lg: 1.125rem;
+  --app-motion-duration-fast: 0.15s;
+  --app-filter-interactive-hover-brightness: 1.12;
+  --app-filter-interactive-active-brightness: 0.9;
 
   --app-shadow-card-elevated:
     0 1px 3px rgba(10, 10, 20, 0.08),

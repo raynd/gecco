@@ -1,0 +1,23 @@
+@layer components.ui {
+  .icon {
+    display: inline-block;
+    flex: 0 0 auto;
+    fill: currentColor;
+  }
+
+  .sm {
+    inline-size: var(--app-size-icon-sm);
+    block-size: var(--app-size-icon-sm);
+  }
+
+  .md {
+    inline-size: var(--app-size-icon-md);
+    block-size: var(--app-size-icon-md);
+  }
+
+  .lg {
+    inline-size: var(--app-size-icon-lg);
+    block-size: var(--app-size-icon-lg);
+  }
+}
+

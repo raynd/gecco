@@ -15,6 +15,14 @@ export default defineConfig({
       },
       sidebar: [
         {
+          label: 'About Artx',
+          items: [
+            { label: 'Vision', slug: 'platform/vision' },
+            { label: 'Roadmap', slug: 'platform/roadmap' },
+            { label: 'Documentation Taxonomy', slug: 'documentation/taxonomy' },
+          ],
+        },
+        {
           label: 'Getting Started',
           items: [
             { label: 'Introduction', slug: 'getting-started/introduction' },
@@ -23,25 +31,25 @@ export default defineConfig({
           ],
         },
         {
-          label: 'Architecture',
+          label: 'Build & Operate',
           items: [
-            { label: 'Overview', slug: 'architecture/overview' },
-            { label: 'Hexagonal Architecture', slug: 'architecture/hexagonal' },
-            { label: 'Crate Structure', slug: 'architecture/crates' },
+            { label: 'Commands', slug: 'cli/commands' },
+            { label: 'Configuration', slug: 'cli/configuration' },
+            { label: 'Output Formats', slug: 'cli/output-formats' },
+            { label: 'CLI Internals', slug: 'cli/internals' },
           ],
         },
         {
-          label: 'Core API',
+          label: 'Token Authoring',
           items: [
-            { label: 'DTCG Domain Model', slug: 'api/domain-models' },
-            { label: 'Scale Computation', slug: 'api/typography-computation' },
-            { label: 'Token Naming', slug: 'api/token-naming' },
-            { label: 'Domain Errors', slug: 'api/domain-errors' },
-            { label: 'Renderer Port', slug: 'api/ports' },
+            { label: 'DTCG Specification', slug: 'tokens/dtcg' },
+            { label: 'Typography Tokens', slug: 'tokens/typography' },
+            { label: 'Scales', slug: 'tokens/scales' },
+            { label: 'Breakpoints', slug: 'tokens/breakpoints' },
           ],
         },
         {
-          label: 'Adapters',
+          label: 'Renderer & Consumer Integrations',
           items: [
             { label: 'Parser (Input)', slug: 'adapters/parser' },
             { label: 'Scale Generator', slug: 'adapters/scale-generator' },
@@ -55,26 +63,22 @@ export default defineConfig({
           ],
         },
         {
-          label: 'CLI',
-          items: [
-            { label: 'Commands', slug: 'cli/commands' },
-            { label: 'Configuration', slug: 'cli/configuration' },
-            { label: 'Output Formats', slug: 'cli/output-formats' },
-            { label: 'CLI Internals', slug: 'cli/internals' },
-          ],
-        },
-        {
-          label: 'Token Format',
-          items: [
-            { label: 'DTCG Specification', slug: 'tokens/dtcg' },
-            { label: 'Typography Tokens', slug: 'tokens/typography' },
-            { label: 'Scales', slug: 'tokens/scales' },
-            { label: 'Breakpoints', slug: 'tokens/breakpoints' },
-          ],
-        },
-        {
           label: 'Examples',
           items: [{ label: 'Storybook Integration', slug: 'examples/storybook' }],
+        },
+        {
+          label: 'Architecture & Runtime',
+          items: [
+            { label: 'Overview', slug: 'architecture/overview' },
+            { label: 'Hexagonal Architecture', slug: 'architecture/hexagonal' },
+            { label: 'Viewport Model', slug: 'architecture/viewport-model' },
+            { label: 'Crate Structure', slug: 'architecture/crates' },
+            { label: 'DTCG Domain Model', slug: 'api/domain-models' },
+            { label: 'Scale Computation', slug: 'api/typography-computation' },
+            { label: 'Token Naming', slug: 'api/token-naming' },
+            { label: 'Domain Errors', slug: 'api/domain-errors' },
+            { label: 'Renderer Port', slug: 'api/ports' },
+          ],
         },
         {
           label: 'Contributing',

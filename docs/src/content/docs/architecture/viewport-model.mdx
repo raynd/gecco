@@ -1,0 +1,44 @@
+---
+title: Viewport Model
+description: How Artx separates internal viewport ordering from outbound viewport labels.
+---
+
+> **Status:** Stable Spec  
+> **Last verified:** 2026-07-10  
+> **Owner:** Core maintainers
+
+Artx treats viewport handling as two different concerns:
+
+1. **Internal order** — the sequence used for cascade, generation, and renderer traversal.
+2. **Outbound labels** — the names emitted into outputs and manifests.
+
+## Internal order
+
+The runtime resolves ordered viewports from:
+
+- `generate.viewports`
+- `settings.viewport_order`
+- discovered viewport keys from token data
+- breakpoint ordering when explicit order is absent
+
+That order is stable for a build and is used to drive mobile-first output generation.
+
+## Outbound labels
+
+`settings.viewport_aliases` maps internal keys to emitted labels:
+
+```yaml
+settings:
+  viewport_order: [xs, sm, md, lg, xl]
+  viewport_aliases:
+    xs: bp-xs
+    sm: bp-sm
+```
+
+If no alias exists, the internal key is emitted unchanged.
+
+## Why this split matters
+
+- ordering can change without breaking consumer labels
+- labels can change without rewriting token source files
+- renderers stay deterministic while config stays consumer-friendly

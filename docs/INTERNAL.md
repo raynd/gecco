@@ -116,6 +116,7 @@ artx clean --quiet            # Suppress success messages
 ```yaml
 settings:
   prefix: "ds"                    # Token prefix
+  output: ./build                    # Token prefix
 
 domains:
   typography:
@@ -125,7 +126,7 @@ domains:
       scales: ./tokens/scales.yaml
       breakpoints: ./tokens/breakpoints.yaml
     output:
-      directory: ./build/typography
+      directory: typography
       filename: tokens
       formats: [css, scss, js, json]
     naming:

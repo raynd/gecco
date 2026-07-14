@@ -1,19 +1,17 @@
-import type { Manifest, ManifestToken } from '@/types/manifest';
+import type { SpacingScaleManifest, SpacingScaleManifestToken } from './types';
 import styles from './SpacingScale.module.scss';
 
 interface SpacingScaleProps {
-	manifest: Manifest;
+	manifest: SpacingScaleManifest;
 }
 
-const VP_ORDER = ['vps', 'vpxs', 'vpm', 'vpl', 'vpxl', 'vpxxl'];
-const REF_VP = 'vpm';
-
 /**
- * Get all viewport values for the first property of a token, ordered by VP_ORDER.
+ * Get all viewport values for the first property of a token in configured order.
  * Returns `[{ vp, value, px }]` — or a single "static" entry if non-responsive.
  */
 function getValues(
-	token: ManifestToken,
+	token: SpacingScaleManifestToken,
+	orderedViewports: string[],
 ): Array<{ vp: string; value: string; px?: string; isStatic: boolean }> {
 	for (const prop of Object.values(token.properties)) {
 		const keys = Object.keys(prop.values);
@@ -21,8 +19,8 @@ function getValues(
 			const s = prop.values['static'];
 			return [{ vp: 'static', value: s.value, px: s.px, isStatic: true }];
 		}
-		// Responsive — return in VP_ORDER, filling any defined viewports
-		const ordered = VP_ORDER.filter(vp => prop.values[vp]).map(vp => ({
+		// Responsive — return in configured viewport order
+		const ordered = orderedViewports.filter(vp => prop.values[vp]).map(vp => ({
 			vp,
 			value: prop.values[vp].value,
 			px: prop.values[vp].px,
@@ -41,27 +39,40 @@ function getValues(
 }
 
 /** Reference px value for sorting — prefer vpm, fallback to first available. */
-function refPx(token: ManifestToken): number {
+function refPx(token: SpacingScaleManifestToken, referenceViewport?: string): number {
 	for (const prop of Object.values(token.properties)) {
-		const ref = prop.values[REF_VP] ?? prop.values['static'] ?? Object.values(prop.values)[0];
+		const ref = (referenceViewport ? prop.values[referenceViewport] : undefined)
+			?? prop.values['static']
+			?? Object.values(prop.values)[0];
 		if (ref?.px) return parseFloat(ref.px);
 	}
 	return 0;
 }
 
-function sortByPx(tokens: ManifestToken[]): ManifestToken[] {
-	return [...tokens].sort((a, b) => refPx(a) - refPx(b));
+function sortByPx(
+	tokens: SpacingScaleManifestToken[],
+	referenceViewport?: string,
+): SpacingScaleManifestToken[] {
+	return [...tokens].sort((a, b) => refPx(a, referenceViewport) - refPx(b, referenceViewport));
 }
 
 export function SpacingScale({ manifest }: SpacingScaleProps) {
-	const allTokens = sortByPx(manifest.groups.flatMap(g => g.tokens));
+	const manifestViewportOrder = manifest.viewports?.map(v => v.name) ?? manifest.groups
+		.flatMap(g => g.tokens)
+		.flatMap(t => Object.values(t.properties))
+		.flatMap(p => Object.keys(p.values))
+		.filter((vp, idx, arr) => vp !== 'static' && arr.indexOf(vp) === idx);
+	const referenceViewport = manifestViewportOrder.includes('vpm')
+		? 'vpm'
+		: manifestViewportOrder[0];
+	const allTokens = sortByPx(manifest.groups.flatMap(g => g.tokens), referenceViewport);
 
 	const hasResponsive = allTokens.some(t => {
-		const vals = getValues(t);
+		const vals = getValues(t, manifestViewportOrder);
 		return vals.length > 0 && !vals[0].isStatic;
 	});
 
-	const maxPx = allTokens.reduce((max, t) => Math.max(max, refPx(t)), 0);
+	const maxPx = allTokens.reduce((max, t) => Math.max(max, refPx(t, referenceViewport)), 0);
 
 	return (
 		<div className={styles.root}>
@@ -78,9 +89,11 @@ export function SpacingScale({ manifest }: SpacingScaleProps) {
 				/* ── Responsive layout ── */
 				<div className={styles.responsiveList}>
 					{allTokens.map(token => {
-						const vals = getValues(token);
-						const ref = vals.find(v => v.vp === REF_VP) ?? vals[0];
-						const barWidth = maxPx > 0 ? (refPx(token) / maxPx) * 100 : 0;
+						const vals = getValues(token, manifestViewportOrder);
+						const ref = referenceViewport
+							? vals.find(v => v.vp === referenceViewport) ?? vals[0]
+							: vals[0];
+						const barWidth = maxPx > 0 ? (refPx(token, referenceViewport) / maxPx) * 100 : 0;
 
 						return (
 							<div key={token.name} className={styles.responsiveRow}>
@@ -93,7 +106,7 @@ export function SpacingScale({ manifest }: SpacingScaleProps) {
 									{vals.map(({ vp, value, px }) => (
 										<div
 											key={vp}
-											className={`${styles.vpCell} ${vp === REF_VP ? styles.vpCellRef : ''}`}
+											className={`${styles.vpCell} ${vp === referenceViewport ? styles.vpCellRef : ''}`}
 										>
 											<span className={styles.vpName}>{vp}</span>
 											<span className={styles.vpValue}>{value}</span>
@@ -125,9 +138,9 @@ export function SpacingScale({ manifest }: SpacingScaleProps) {
 					</div>
 
 					{allTokens.map(token => {
-						const vals = getValues(token);
+						const vals = getValues(token, manifestViewportOrder);
 						const sv = vals[0];
-						const barWidth = maxPx > 0 ? (refPx(token) / maxPx) * 100 : 0;
+						const barWidth = maxPx > 0 ? (refPx(token, referenceViewport) / maxPx) * 100 : 0;
 
 						return (
 							<div key={token.name} className={styles.row}>

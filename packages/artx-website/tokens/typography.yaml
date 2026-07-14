@@ -1,7 +1,14 @@
-# DTCG-compliant typography tokens
+# DTCG-compliant typography tokens (base / mobile mode)
 # https://www.designtokens.org/
-
-$type: typography
+#
+# Responsiveness follows the DTCG-recommended file/mode override model:
+# this base file holds the mobile values; larger viewports are expressed
+# in sibling override files (e.g. typography.md.yaml, typography.lg.yaml)
+# and merged in order by the compiler. No responsive $extensions are used.
+#
+# NOTE: no root-level $type — the "font" group carries fontFamily tokens and
+# the "typography" group carries typography tokens, so each group sets its own
+# $type to avoid invalid type inheritance.
 
 font:
   family:
@@ -9,7 +16,6 @@ font:
       $type: fontFamily
       $value: ["Inter", "system-ui", "-apple-system", "sans-serif"]
       $description: "Primary sans-serif font"
-
     mono:
       $type: fontFamily
       $value: ["JetBrains Mono", "ui-monospace", "monospace"]
@@ -17,214 +23,42 @@ font:
 
 typography:
   $type: typography
-  $extensions:
-    artx:
-      scale: major-third
-      base:
-        fontSize: 1rem
-
-  # Display sizes (hero, large headings)
-  display-xl:
-    $type: typography
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 700
-      letterSpacing:
-        value: -0.03
-        unit: em
-    $extensions:
-      artx:
-        group: display
-        step: 5
-        responsive:
-          sm: 1
-          md: 1.2
-          lg: 1.4
-        lineHeight:
-          sm: 1.1
-          md: 1.1
-
-  display-lg:
-    $type: typography
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 700
-      letterSpacing:
-        value: -0.02
-        unit: em
-    $extensions:
-      artx:
-        group: display
-        step: 4
-        responsive:
-          sm: 1
-          md: 1.15
-          lg: 1.3
-        lineHeight:
-          sm: 1.15
-          md: 1.15
-
-  # Heading sizes
-  heading-xl:
-    $type: typography
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 600
-      letterSpacing:
-        value: -0.02
-        unit: em
-    $extensions:
-      artx:
-        group: heading
-        step: 3
-        responsive:
-          sm: 1
-          md: 1.1
-          lg: 1.15
-        lineHeight:
-          sm: 1.2
-          md: 1.2
 
   heading-lg:
     $type: typography
     $value:
       fontFamily: "{font.family.sans}"
+      fontSize: "2rem"
       fontWeight: 600
-      letterSpacing:
-        value: -0.01
-        unit: em
+      letterSpacing: "-0.01em"
+      lineHeight: 1.25
     $extensions:
       artx:
         group: heading
         step: 2
-        responsive:
-          sm: 1
-          md: 1.05
-          lg: 1.1
-        lineHeight:
-          sm: 1.25
-          md: 1.25
-
-  heading-md:
-    $type: typography
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 600
-    $extensions:
-      artx:
-        group: heading
-        step: 1
-        responsive:
-          sm: 1
-          md: 1
-          lg: 1.05
-        lineHeight:
-          sm: 1.3
-          md: 1.3
-
-  heading-sm:
-    $type: typography
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 600
-    $extensions:
-      artx:
-        group: heading
-        step: 0
-        responsive:
-          sm: 1
-        lineHeight:
-          sm: 1.4
-
-  # Body sizes
-  body-lg:
-    $type: typography
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 400
-    $extensions:
-      artx:
-        group: body
-        step: 1
-        responsive:
-          sm: 1
-          md: 1.05
-        lineHeight:
-          sm: 1.6
-          md: 1.6
 
   body-md:
     $type: typography
     $value:
       fontFamily: "{font.family.sans}"
+      fontSize: "1rem"
       fontWeight: 400
+      letterSpacing: "0em"
+      lineHeight: 1.6
     $extensions:
       artx:
         group: body
         step: 0
-        responsive:
-          sm: 1
-        lineHeight:
-          sm: 1.6
 
-  body-sm:
-    $type: typography
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 400
-    $extensions:
-      artx:
-        group: body
-        step: -1
-        responsive:
-          sm: 1
-        lineHeight:
-          sm: 1.5
-
-  # Small/utility sizes
-  caption:
-    $type: typography
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 400
-    $extensions:
-      artx:
-        group: small
-        step: -2
-        responsive:
-          sm: 1
-        lineHeight:
-          sm: 1.4
-
-  overline:
-    $type: typography
-    $value:
-      fontFamily: "{font.family.sans}"
-      fontWeight: 500
-      letterSpacing:
-        value: 0.05
-        unit: em
-      textTransform: uppercase
-    $extensions:
-      artx:
-        group: small
-        step: -3
-        responsive:
-          sm: 1
-        lineHeight:
-          sm: 1.4
-
-  # Code
   code:
     $type: typography
     $value:
       fontFamily: "{font.family.mono}"
+      fontSize: "0.875rem"
       fontWeight: 400
+      letterSpacing: "0em"
+      lineHeight: 1.5
     $extensions:
       artx:
         group: code
         step: -1
-        responsive:
-          sm: 1
-        lineHeight:
-          sm: 1.5

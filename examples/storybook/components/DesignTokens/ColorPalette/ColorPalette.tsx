@@ -1,9 +1,9 @@
 import { computeWcag, textOnBackground } from '@/utils/wcag';
-import type { Manifest, ManifestToken } from '@/types/manifest';
+import type { ColorPaletteManifest, ColorPaletteManifestToken } from './types';
 import styles from './ColorPalette.module.scss';
 
 interface ColorPaletteProps {
-	manifest: Manifest;
+	manifest: ColorPaletteManifest;
 }
 
 const PALETTE_ORDER = ['ink', 'gold', 'neutral', 'semantic'];
@@ -48,7 +48,7 @@ function ColorSwatch({ hex, shade, cssVar }: { hex: string; shade: string; cssVa
 	);
 }
 
-function extractShades(token: ManifestToken): Array<{ shade: string; hex: string; cssVar: string }> {
+function extractShades(token: ColorPaletteManifestToken): Array<{ shade: string; hex: string; cssVar: string }> {
 	return Object.entries(token.properties)
 		.map(([shade, prop]) => {
 			// Colors are currently static; fall through to first value for future extensibility

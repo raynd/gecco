@@ -46,6 +46,7 @@ console.log(tokens.scale['major-third'].$value); // 1.25
 ```yaml
 settings:
   prefix: ds
+  output: ./build
 
 domains:
   typography:
@@ -55,7 +56,7 @@ domains:
       scales: ./node_modules/@artx/typography-scale-major-third/tokens.yaml
       breakpoints: ./tokens/breakpoints.yaml
     output:
-      directory: ./build/typography
+      directory: typography
       filename: tokens
       formats: [css, scss, js, json]
     naming:

@@ -3,6 +3,10 @@ title: Breakpoints
 description: Define viewport breakpoints for responsive token output.
 ---
 
+> **Status:** Stable Spec  
+> **Last verified:** 2026-07-10  
+> **Owner:** Core maintainers
+
 Breakpoints are used in responsive rendering and generation workflows.
 
 ## Example
@@ -30,6 +34,13 @@ Generated output uses `min-width` media queries in ascending order:
 ```text
 base -> sm -> md -> lg -> xl
 ```
+
+## Breakpoint vs viewport key
+
+- **Viewport key**: the label used in config, token extensions, and outputs (`xs`, `sm`, `bp-sm`, etc.)
+- **Breakpoint value**: the CSS length used for the media query (`640px`, `768px`, ...)
+
+Artx keeps the key and the value separate so consumer naming can change without changing the responsive rule itself.
 
 ## Usage with typography tokens
 

@@ -3,71 +3,30 @@ title: CLI Internals
 description: How the current CLI orchestrates generation, parsing, resolution, and rendering.
 ---
 
+> **Status:** Current State  
+> **Last verified:** 2026-07-10  
+> **Owner:** Core maintainers
+
 The CLI is implemented in `packages/artx-cli/crates/artx-cli/src/`.
 
-## Entry and dispatch
+## Current flow
 
-`main.rs` uses `clap` to parse subcommands:
+`config -> optional generate -> parse -> resolve -> bridge -> render -> write`
 
-- `init`
-- `build`
-- `convert`
-- `generate`
-- `validate`
-- `clean`
+## Current modules
 
-## Build pipeline (current)
+- `config.rs` loads and resolves `artx.config.yaml`
+- `commands/build.rs` orchestrates generation, parsing, rendering, and output
+- `commands/convert.rs` handles format conversion
+- `commands/generate.rs` produces scale-based token files
+- `output.rs` selects renderer adapters
 
-`commands/build.rs` runs this flow:
+## Stability note
 
-```text
-config
-  -> optional run_generation() from domain.generate
-  -> parse_file(source.config)
-  -> resolve_batch()
-  -> to_legacy_batch()
-  -> select_renderer(format)
-  -> renderer.render(...)
-  -> write output
-```
+The bridge between DTCG-native data and renderer-facing data exists so the runtime can evolve without forcing every renderer to change at once.
 
-## Key modules
+See also:
 
-### `config.rs`
-
-- Loads `artx.config.yaml` by walking up directories.
-- Resolves all source/output paths to absolute paths.
-- Supports `source.type: file` (JSON/YAML auto-detection) and reserved `figma`.
-- Exposes optional `generate` config via `GenerateConfig`.
-
-### `commands/build.rs`
-
-- Builds one or all domains.
-- Supports dry-run output and format override.
-- Uses parser + resolver pipeline, then renderer adapters.
-
-### `commands/convert.rs`
-
-- Parses and resolves an input token file.
-- Serializes to target format (`json` or `yaml`).
-
-### `commands/generate.rs`
-
-- Builds `ScaleConfig`.
-- Uses `ScaleGenerator` from `artx-generate`.
-- Writes `tokens/typography.tokens.{yaml|json}` or prints to stdout.
-
-### `output.rs`
-
-- Parses format strings into `OutputFormat`.
-- Returns `Box<dyn TokenRenderer>` for css/scss/js/json.
-
-## Why the bridge exists
-
-`to_legacy_batch()` keeps renderers stable while parser/resolver/generator run on DTCG-native types.
-
-```text
-ResolvedTokenBatch (DTCG) -> TokenBatch (renderer contract)
-```
-
-This allows migration progress without rewriting all renderers at once.
+- [Architecture Overview](/architecture/overview/)
+- [Hexagonal Architecture](/architecture/hexagonal/)
+- [Viewport Model](/architecture/viewport-model/)

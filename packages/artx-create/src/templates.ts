@@ -107,6 +107,7 @@ version: 1
 
 settings:
   prefix: "{{tokenPrefix}}"
+  output: ./build
 
 domains:
   # typography:
@@ -114,7 +115,7 @@ domains:
   #     type: file
   #     config: ./tokens/typography.tokens.yaml
   #   output:
-  #     directory: ./build/typography
+  #     directory: typography
   #     filename: tokens
   #     formats: [css, scss, js, json]
   #   subject: type
@@ -243,7 +244,7 @@ domains:
       scales: ./tokens/scales.yaml
       breakpoints: ./tokens/breakpoints.yaml
     output:
-      directory: ./build/typography
+      directory: typography
       filename: tokens
       formats: [css, scss, js, json]
 {{#if hasOutputPaths}}
@@ -273,6 +274,7 @@ version: 1
 
 settings:
   prefix: "{{tokenPrefix}}"
+  output: ./build
 
 domains:
   typography:
@@ -280,7 +282,7 @@ domains:
       type: file
       config: ./tokens/typography.tokens.yaml
     output:
-      directory: ./build
+      directory: typography
       filename: tokens
       formats: [css]
 {{#if hasOutputPaths}}

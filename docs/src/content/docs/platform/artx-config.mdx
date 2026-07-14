@@ -1,0 +1,32 @@
+---
+title: Artx Config
+description: How artx.config.yaml controls domains, sources, outputs, naming, and viewports.
+---
+
+> **Status:** Stable Spec  
+> **Last verified:** 2026-07-10  
+> **Owner:** Core maintainers
+
+# Artx Config
+
+`artx.config.yaml` is the contract between a consumer project and the Artx compiler.
+
+## What it controls
+
+- domain definitions (`domains.<name>`)
+- source type and source files
+- generated-token strategy (optional)
+- output targets/formats and path overrides
+- naming patterns for static/working variables
+- viewport/breakpoint-responsive behavior
+
+## Viewports and breakpoints
+
+Viewport naming is consumer-defined and should not rely on fixed keys.
+
+Examples:
+- `xs, sm, md, lg, xl`
+- `vpxs, vps, vpm, vpl, vpxl, vpxxl`
+- any custom naming used by the team
+
+See [CLI Configuration](/cli/configuration/) for full field reference.

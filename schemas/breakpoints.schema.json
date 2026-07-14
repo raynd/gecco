@@ -64,22 +64,9 @@
           "description": "Token type (must be 'dimension' for breakpoints)"
         },
         "$value": {
-          "type": "object",
-          "description": "DTCG-compliant dimension value with numeric value and unit",
-          "required": ["value", "unit"],
-          "properties": {
-            "value": {
-              "type": "number",
-              "minimum": 0,
-              "description": "Numeric value of the breakpoint"
-            },
-            "unit": {
-              "type": "string",
-              "enum": ["px", "em", "rem"],
-              "description": "Unit of measurement"
-            }
-          },
-          "additionalProperties": false
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)?(px|em|rem)$",
+          "description": "DTCG-compliant dimension scalar string, e.g. 640px, 40rem"
         },
         "$description": {
           "type": "string",
@@ -100,27 +87,27 @@
       "breakpoint": {
         "sm": {
           "$type": "dimension",
-          "$value": { "value": 640, "unit": "px" },
+          "$value": "640px",
           "$description": "Mobile"
         },
         "md": {
           "$type": "dimension",
-          "$value": { "value": 768, "unit": "px" },
+          "$value": "768px",
           "$description": "Tablet"
         },
         "lg": {
           "$type": "dimension",
-          "$value": { "value": 1024, "unit": "px" },
+          "$value": "1024px",
           "$description": "Laptop"
         },
         "xl": {
           "$type": "dimension",
-          "$value": { "value": 1280, "unit": "px" },
+          "$value": "1280px",
           "$description": "Desktop"
         },
         "2xl": {
           "$type": "dimension",
-          "$value": { "value": 1536, "unit": "px" },
+          "$value": "1536px",
           "$description": "Large desktop"
         }
       }

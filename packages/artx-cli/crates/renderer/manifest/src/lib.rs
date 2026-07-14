@@ -153,6 +153,7 @@ mod tests {
             subject: "type".to_string(),
             viewports: viewports.iter().map(|s| s.to_string()).collect(),
             breakpoints,
+            viewport_aliases: HashMap::new(),
         }
     }
 
@@ -215,6 +216,26 @@ mod tests {
 
         let px = &v["groups"][0]["tokens"][0]["properties"]["font-size"]["values"]["vps"]["px"];
         assert_eq!(px, "25.89px");
+    }
+
+    #[test]
+    fn manifest_uses_viewport_aliases_in_output_keys() {
+        let mut registry = TokenRegistry::new();
+        registry.add(make_token("heading.h1.sm.font-size", "1rem", Some("sm")));
+
+        let processed = ProcessedTokens::new("typography", registry);
+        let mut context = make_context(&["sm"]);
+        context
+            .viewport_aliases
+            .insert("sm".to_string(), "bp-sm".to_string());
+        let naming = TokenNaming::default();
+        let renderer = ManifestRenderer;
+
+        let json = renderer.render(&processed, &naming, &context).unwrap();
+        let v: serde_json::Value = serde_json::from_str(&json).unwrap();
+
+        assert_eq!(v["viewports"][0]["name"], "bp-sm");
+        assert!(v["groups"][0]["tokens"][0]["properties"]["font-size"]["values"]["bp-sm"].is_object());
     }
 
     #[test]

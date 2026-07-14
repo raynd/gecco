@@ -3,46 +3,14 @@ title: CSS Renderer
 description: Generates responsive CSS custom properties from TokenBatch.
 ---
 
-`artx-render-css` implements `TokenRenderer` and outputs CSS custom properties with a two-layer pattern:
+> **Status:** Current State  
+> **Last verified:** 2026-07-10  
+> **Owner:** Core maintainers
 
-1. static viewport-specific variables
-2. working responsive variables that switch via media queries
+`artx-render-css` emits CSS custom properties with the current two-layer token model.
+Viewport labels come from the runtime alias map, not hardcoded names.
 
-## Signature
+See also:
 
-```rust
-pub struct CssRenderer;
-
-impl TokenRenderer for CssRenderer {
-    fn render(&self, batch: &TokenBatch, naming: &TokenNaming, context: &RenderContext)
-        -> Result<String>;
-    fn extension(&self) -> &str { "css" }
-    fn output_subdir(&self) -> &str { "css" }
-}
-```
-
-## Output shape
-
-```css
-:root {
-  --ds-type-body-font-size-vps: 1rem;
-  --ds-type-body-line-height-vps: 1.5;
-}
-
-:root {
-  --ds-type-body-font-size: var(--ds-type-body-font-size-vps);
-  --ds-type-body-line-height: var(--ds-type-body-line-height-vps);
-}
-
-@media (min-width: 768px) {
-  :root {
-    --ds-type-body-font-size: var(--ds-type-body-font-size-vpm);
-  }
-}
-```
-
-## Usage
-
-```bash
-artx build typography --format css
-```
+- [Viewport Model](/architecture/viewport-model/)
+- [Manifest Renderer](/adapters/manifest-renderer/)

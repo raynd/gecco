@@ -3,42 +3,9 @@ title: JSON Renderer
 description: Generates nested JSON grouped by token name and viewport.
 ---
 
-`artx-render-json` implements `TokenRenderer` and emits structured JSON keyed by `{prefix}-{subject}-{name}` and then by viewport.
+> **Status:** Current State  
+> **Last verified:** 2026-07-10  
+> **Owner:** Core maintainers
 
-## Signature
-
-```rust
-pub struct JsonRenderer;
-
-impl TokenRenderer for JsonRenderer {
-    fn render(&self, batch: &TokenBatch, naming: &TokenNaming, context: &RenderContext)
-        -> Result<String>;
-    fn extension(&self) -> &str { "json" }
-    fn output_subdir(&self) -> &str { "json" }
-}
-```
-
-## Output shape
-
-```json
-{
-  "ds-type-body": {
-    "static": {
-      "font-size": "1rem",
-      "line-height": "1.5"
-    },
-    "vpm": {
-      "font-size": "1.067rem",
-      "line-height": "1.5"
-    }
-  }
-}
-```
-
-Responsive values use their viewport key; non-responsive values use `static`.
-
-## Usage
-
-```bash
-artx build typography --format json
-```
+`artx-render-json` emits structured JSON for tooling and downstream consumers.
+Responsive keys follow the runtime alias map; non-responsive values keep the `static` key.

@@ -6,13 +6,13 @@ $type: dimension
 breakpoint:
   sm:
     $type: dimension
-    $value: { value: 640, unit: px }
+    $value: "640px"
     $description: "Small devices (mobile)"
   md:
     $type: dimension
-    $value: { value: 1024, unit: px }
+    $value: "1024px"
     $description: "Medium devices (tablet)"
   lg:
     $type: dimension
-    $value: { value: 1280, unit: px }
+    $value: "1280px"
     $description: "Large devices (desktop)"

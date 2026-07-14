@@ -5,27 +5,21 @@ order-01:
       sm:
         font-size:
           "$type": dimension
-          "$value":
-            value: 0.8
-            unit: rem
+          "$value": "0.8rem"
         line-height:
           "$type": number
           "$value": 1.5
       md:
         font-size:
           "$type": dimension
-          "$value":
-            value: 0.8
-            unit: rem
+          "$value": "0.8rem"
         line-height:
           "$type": number
           "$value": 1.5
       lg:
         font-size:
           "$type": dimension
-          "$value":
-            value: 0.8
-            unit: rem
+          "$value": "0.8rem"
         line-height:
           "$type": number
           "$value": 1.5
@@ -35,27 +29,21 @@ order-02:
       sm:
         font-size:
           "$type": dimension
-          "$value":
-            value: 1.0
-            unit: rem
+          "$value": "1.0rem"
         line-height:
           "$type": number
           "$value": 1.5
       md:
         font-size:
           "$type": dimension
-          "$value":
-            value: 1.0
-            unit: rem
+          "$value": "1.0rem"
         line-height:
           "$type": number
           "$value": 1.5
       lg:
         font-size:
           "$type": dimension
-          "$value":
-            value: 1.0
-            unit: rem
+          "$value": "1.0rem"
         line-height:
           "$type": number
           "$value": 1.5
@@ -65,27 +53,21 @@ order-03:
       sm:
         font-size:
           "$type": dimension
-          "$value":
-            value: 1.25
-            unit: rem
+          "$value": "1.25rem"
         line-height:
           "$type": number
           "$value": 1.5
       md:
         font-size:
           "$type": dimension
-          "$value":
-            value: 1.25
-            unit: rem
+          "$value": "1.25rem"
         line-height:
           "$type": number
           "$value": 1.5
       lg:
         font-size:
           "$type": dimension
-          "$value":
-            value: 1.25
-            unit: rem
+          "$value": "1.25rem"
         line-height:
           "$type": number
           "$value": 1.5
@@ -95,27 +77,21 @@ order-04:
       sm:
         font-size:
           "$type": dimension
-          "$value":
-            value: 1.563
-            unit: rem
+          "$value": "1.563rem"
         line-height:
           "$type": number
           "$value": 1.5
       md:
         font-size:
           "$type": dimension
-          "$value":
-            value: 1.563
-            unit: rem
+          "$value": "1.563rem"
         line-height:
           "$type": number
           "$value": 1.5
       lg:
         font-size:
           "$type": dimension
-          "$value":
-            value: 1.563
-            unit: rem
+          "$value": "1.563rem"
         line-height:
           "$type": number
           "$value": 1.5

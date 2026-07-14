@@ -5,6 +5,10 @@ description: Generates a versioned JSON manifest from ProcessedTokens — the da
 
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
+> **Status:** Stable Spec  
+> **Last verified:** 2026-07-10  
+> **Owner:** Core maintainers
+
 `renderer-manifest` implements `TokenRenderer` and emits a structured, versioned JSON manifest
 describing every token in a domain — its CSS variable name, values per viewport, pixel equivalents,
 and (for colour tokens) WCAG 2.1 contrast ratios.
@@ -110,6 +114,18 @@ Output path: `build/{domain}/manifest/{domain}.manifest.json`
 
 ## Key design decisions
 
+### Viewport contract
+
+The manifest records viewport names as emitted labels from `RenderContext`.
+That means the manifest follows the configured alias map, not the raw source keys.
+
+Consumers should treat:
+
+- `viewports[].name`
+- `properties.*.values.*`
+
+as the output contract for a build.
+
 ### Viewport keys vs. "static"
 Responsive tokens (typography, responsive spacing) use viewport names as keys (`vps`, `vpm`, …).
 Non-responsive tokens (colours, static spacing) use `"static"` as the key:
@@ -128,6 +144,10 @@ and deterministic across builds.
 ### px pre-computation
 The builder pre-computes pixel equivalents for every rem value (base: 1 rem = 16 px).
 Consumers can render both `rem` (CSS) and `px` (design tooling) without additional maths.
+
+### Missing breakpoints
+If a viewport has no configured breakpoint, the builder falls back to `0px` for the first
+viewport or preserves the last known ordering data from `RenderContext`.
 
 ### WCAG per colour token
 For colour domain tokens the builder runs WCAG 2.1 contrast computation (`wcag.rs`)

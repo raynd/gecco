@@ -10,8 +10,12 @@
     cursor: pointer;
     white-space: nowrap;
     text-decoration: none;
-    line-height: 1;
-    transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+    line-height: var(--app-type-line-height-tight);
+    transition:
+      background var(--app-motion-duration-fast),
+      border-color var(--app-motion-duration-fast),
+      color var(--app-motion-duration-fast),
+      box-shadow var(--app-motion-duration-fast);
 
     &:disabled {
       opacity: 0.4;

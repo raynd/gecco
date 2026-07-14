@@ -21,7 +21,7 @@
 //!       scales: ./tokens/scales.yaml
 //!       breakpoints: ./tokens/breakpoints.yaml
 //!     output:
-//!       directory: ./build/typography
+//!       directory: typography
 //!       filename: tokens
 //!       formats: [css, scss, js, json]
 //!       paths:
@@ -57,6 +57,8 @@ struct RawConfig {
 struct RawSettings {
     prefix: Option<String>,
     output: Option<PathBuf>,
+    viewport_order: Option<Vec<String>>,
+    viewport_aliases: Option<HashMap<String, String>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -93,6 +95,7 @@ struct RawSource {
     config: PathBuf,
     scales: Option<PathBuf>,
     breakpoints: Option<PathBuf>,
+    overrides: Option<Vec<PathBuf>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -133,6 +136,8 @@ pub struct Settings {
     pub prefix: String,
     #[allow(dead_code)]
     pub output: Option<PathBuf>,
+    pub viewport_order: Vec<String>,
+    pub viewport_aliases: HashMap<String, String>,
 }
 
 #[derive(Debug, Clone)]
@@ -173,6 +178,7 @@ pub struct SourceConfig {
     pub config: PathBuf,
     pub scales: Option<PathBuf>,
     pub breakpoints: Option<PathBuf>,
+    pub overrides: Vec<PathBuf>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -262,6 +268,16 @@ fn resolve(raw: RawConfig, base_dir: &Path) -> Result<Config> {
             .settings
             .as_ref()
             .and_then(|s| s.output.as_ref().map(|p| base_dir.join(p))),
+        viewport_order: raw
+            .settings
+            .as_ref()
+            .and_then(|s| s.viewport_order.clone())
+            .unwrap_or_default(),
+        viewport_aliases: raw
+            .settings
+            .as_ref()
+            .and_then(|s| s.viewport_aliases.clone())
+            .unwrap_or_default(),
     };
 
     let mut domains = HashMap::new();
@@ -286,7 +302,7 @@ fn resolve_domain(
     name: &str,
     raw: RawDomain,
     base_dir: &Path,
-    _settings: &Settings,
+    settings: &Settings,
 ) -> DomainConfig {
     let source_type = match raw.source.source_type.as_str() {
         "figma" => SourceType::Figma,
@@ -307,14 +323,32 @@ fn resolve_domain(
 
     DomainConfig {
         generate,
+        // Domain output directories are resolved relative to the shared output root
+        // when one is configured; otherwise they fall back to the config file's base.
         source: SourceConfig {
             source_type,
             config: base_dir.join(&raw.source.config),
             scales: raw.source.scales.map(|p| base_dir.join(p)),
             breakpoints: raw.source.breakpoints.map(|p| base_dir.join(p)),
+            overrides: raw
+                .source
+                .overrides
+                .unwrap_or_default()
+                .into_iter()
+                .map(|p| base_dir.join(p))
+                .collect(),
         },
         output: OutputConfig {
-            directory: base_dir.join(&raw.output.directory),
+            directory: if raw.output.directory.is_absolute() {
+                raw.output.directory
+            } else {
+                let output_root = settings
+                    .output
+                    .as_ref()
+                    .cloned()
+                    .unwrap_or_else(|| base_dir.to_path_buf());
+                output_root.join(raw.output.directory)
+            },
             filename: raw.output.filename.unwrap_or_else(|| "tokens".to_string()),
             formats: raw
                 .output
@@ -387,13 +421,21 @@ mod tests {
 version: 1
 settings:
   prefix: ds
+  output: ./build
+  viewport_order: [xs, sm, md]
+  viewport_aliases:
+    xs: bp-xs
+    sm: bp-sm
 domains:
   typography:
     source:
       type: file
       config: ./tokens/typography.tokens.yaml
+      overrides:
+        - ./tokens/typography.desktop.tokens.yaml
+        - ./tokens/typography.wide.tokens.yaml
     output:
-      directory: ./build/typography
+      directory: typography
       filename: tokens
       formats: [css, json]
       paths:
@@ -405,6 +447,11 @@ domains:
 
         let config = resolve(raw, Path::new("/repo")).expect("config should resolve");
         assert_eq!(config.version, 1);
+        assert_eq!(config.settings.viewport_order, vec!["xs", "sm", "md"]);
+        assert_eq!(
+            config.settings.viewport_aliases.get("xs").map(String::as_str),
+            Some("bp-xs")
+        );
 
         let domain = config.domains.get("typography").expect("domain exists");
         assert_eq!(
@@ -420,6 +467,17 @@ domains:
         assert_eq!(
             domain.output.output_path_for("json", "json", "json"),
             PathBuf::from("/repo/build/typography/json/tokens.json")
+        );
+        assert_eq!(
+            domain.output.directory,
+            PathBuf::from("/repo/build/typography")
+        );
+        assert_eq!(
+            domain.source.overrides,
+            vec![
+                PathBuf::from("/repo/tokens/typography.desktop.tokens.yaml"),
+                PathBuf::from("/repo/tokens/typography.wide.tokens.yaml"),
+            ]
         );
     }
 

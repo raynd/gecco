@@ -3,6 +3,7 @@
 
 settings:
   prefix: "artx"
+  output: ./src/styles/tokens
 
 domains:
   typography:
@@ -12,7 +13,7 @@ domains:
       scales: ./tokens/scales.yaml
       breakpoints: ./tokens/breakpoints.yaml
     output:
-      directory: ./src/styles/tokens
+      directory: .
       filename: typography
       formats: [css, json]
     naming:
@@ -24,7 +25,7 @@ domains:
       type: file
       config: ./tokens/colors.yaml
     output:
-      directory: ./src/styles/tokens
+      directory: .
       filename: colors
       formats: [css, json]
     naming:
@@ -36,7 +37,7 @@ domains:
       type: file
       config: ./tokens/spacing.yaml
     output:
-      directory: ./src/styles/tokens
+      directory: .
       filename: spacing
       formats: [css, json]
     naming:

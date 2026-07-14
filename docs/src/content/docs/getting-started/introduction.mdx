@@ -3,65 +3,35 @@ title: Introduction
 description: Learn about Artx, a Rust-based design token compiler aligned with DTCG 2025.10.
 ---
 
-import { Card, CardGrid, LinkCard, Aside } from '@astrojs/starlight/components';
+import { CardGrid, LinkCard, Aside } from '@astrojs/starlight/components';
+
+> **Status:** Current State  
+> **Last verified:** 2026-07-10  
+> **Owner:** Docs maintainers
 
 ## What is Artx?
 
-Artx is a design token compiler that transforms DTCG tokens from **JSON / YAML / Figma** sources into CSS, SCSS, JavaScript, and JSON output.
+Artx is a DTCG-first token compiler. The stable architecture details live in:
 
-```text
-┌──────────────────────┐     ┌──────────────────────────────┐     ┌──────────────────┐
-│ JSON / YAML / Figma  │────▶│ Parser -> Resolver -> Bridge │────▶│ CSS / SCSS /     │
-│ (sources)            │     │ (pure domain orchestration)  │     │ JS / JSON        │
-└──────────────────────┘     └──────────────────────────────┘     └──────────────────┘
-```
+- [Artx CLI](/platform/artx-cli/)
+- [Artx Config](/platform/artx-config/)
+- [Architecture Overview](/architecture/overview/)
+- [Viewport Model](/architecture/viewport-model/)
 
-## Key Features
+## Current surface
 
-<CardGrid>
-  <Card title="DTCG Compliant" icon="approve-check">
-    Tokens align with the W3C DTCG 2025.10 format.
-  </Card>
-  <Card title="Multiple Outputs" icon="document">
-    Generate CSS custom properties, SCSS variables, JavaScript modules, and JSON.
-  </Card>
-  <Card title="Responsive Typography" icon="setting">
-    Built-in support for modular scales, responsive multipliers, and breakpoints.
-  </Card>
-  <Card title="Fast & Reliable" icon="rocket">
-    Rust-based implementation with deterministic pipeline behavior.
-  </Card>
-</CardGrid>
-
-## How It Works
-
-1. **Parser** reads token files (`.json`, `.yaml`, `.yml`).
-2. **Resolver** resolves aliases and detects cycles.
-3. **Bridge** converts resolved DTCG tokens to renderer `TokenBatch`.
-4. **Renderers** output CSS / SCSS / JS / JSON.
-
-## DTCG Specification
-
-Artx follows the [W3C DTCG specification (2025.10)](https://www.designtokens.org/tr/2025.10/format/).
-
-```yaml
-body:
-  $type: typography
-  $description: "Standard body text"
-  $value:
-    fontFamily: ["system-ui", "sans-serif"]
-    fontSize: "1rem"
-    fontWeight: 400
-    lineHeight: 1.5
-```
-
-## Next Steps
+- DTCG JSON/YAML input
+- CLI build/generate/convert commands
+- CSS, SCSS, JS, JSON, and manifest outputs
+- Storybook integration is implemented, but the docs for that path remain intentionally brief until it stabilizes
 
 <CardGrid>
-  <LinkCard title="Installation" description="Set up GitHub Packages auth and install Artx" href="/getting-started/installation/" />
-  <LinkCard title="Quick Start" description="Build your first tokens in minutes" href="/getting-started/quick-start/" />
+  <LinkCard title="Installation" href="/getting-started/installation/" />
+  <LinkCard title="Quick Start" href="/getting-started/quick-start/" />
+  <LinkCard title="Configuration" href="/cli/configuration/" />
+  <LinkCard title="Output Formats" href="/cli/output-formats/" />
 </CardGrid>
 
 <Aside type="tip">
-  **Starting with v0.4.1:** Once you set up authentication in `~/.npmrc`, the scaffolder automatically copies it into your projects. No need to manually configure `.npmrc` for each new design system!
+  This page is a launch point, not a specification. Use the stable-spec pages for behavior details.
 </Aside>

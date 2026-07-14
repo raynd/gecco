@@ -46,6 +46,7 @@ console.log(tokens.scale['perfect-fifth'].$value); // 1.5
 ```yaml
 settings:
   prefix: ds
+  output: ./build
 
 domains:
   typography:
@@ -55,7 +56,7 @@ domains:
       scales: ./node_modules/@artx/typography-scale-perfect-fifth/tokens.yaml
       breakpoints: ./tokens/breakpoints.yaml
     output:
-      directory: ./build/typography
+      directory: typography
       filename: tokens
       formats: [css, scss, js, json]
     naming:

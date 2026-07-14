@@ -1,129 +1,20 @@
 ---
 title: Development Setup
-description: How to set up your local environment for contributing to Artx.
+description: Current local setup guidance for Artx contributors.
 ---
 
-import { Tabs, TabItem, Aside, Steps, FileTree } from '@astrojs/starlight/components';
+> **Status:** Current State  
+> **Last verified:** 2026-07-10  
+> **Owner:** Docs maintainers
 
-This guide covers setting up your local development environment to contribute to Artx.
+This page is intentionally short while the docs structure is still evolving.
 
-## Prerequisites
+Common setup:
 
-Before you begin, ensure you have the following installed:
+```bash
+pnpm install
+pnpm test:cli
+```
 
-| Requirement | Version | Installation |
-|-------------|---------|--------------|
-| **Rust** | Stable | [rustup.rs](https://rustup.rs/) |
-| **Node.js** | 18+ | [nodejs.org](https://nodejs.org/) |
-| **pnpm** | 9+ | `npm install -g pnpm` |
-
-<Aside type="tip">
-  We recommend using [rustup](https://rustup.rs/) to manage your Rust installation. It makes it easy to stay on the stable channel and manage toolchains.
-</Aside>
-
-## Getting Started
-
-<Steps>
-
-1. **Clone the repository**
-
-   ```bash
-   git clone https://github.com/raynd/artx.git
-   cd artx
-   ```
-
-2. **Install dependencies**
-
-   ```bash
-   pnpm install
-   ```
-
-   This installs all Node.js dependencies and sets up husky pre-commit hooks.
-
-3. **Verify your setup**
-
-   Run the test suite to ensure everything is working:
-
-   ```bash
-   pnpm test:cli
-   ```
-
-4. **Try the CLI**
-
-   ```bash
-   pnpm cli --help
-   ```
-
-5. **Start the documentation site** (optional)
-
-   ```bash
-   pnpm dev:website
-   ```
-
-   The documentation site will be available at [localhost:4321](http://localhost:4321).
-
-</Steps>
-
-## Project Structure
-
-Artx is organized as a pnpm monorepo with the following structure:
-
-<FileTree>
-
-- .github/ GitHub Actions workflows
-- .husky/ Git hooks configuration
-- docs/ Documentation website (Astro/Starlight)
-- examples/ Example projects and configurations
-- packages/
-  - artx-cli/ Rust CLI package
-    - crates/
-      - artx-cli/ CLI binary crate
-      - artx-core/ Domain core (pure logic)
-      - artx-parser/ JSON/YAML parser adapter
-      - artx-generate/ Scale generator
-      - artx-render-css/ CSS output adapter
-      - artx-render-js/ JavaScript output adapter
-      - artx-render-json/ JSON output adapter
-      - artx-render-scss/ SCSS output adapter
-  - artx-create/ Project scaffolder (TypeScript)
-  - artx-website/ Marketing website
-- schemas/ JSON schemas for configuration
-- templates/ Project templates for scaffolder
-- biome.json Biome linter configuration
-- commitlint.config.js Commit message linting
-- package.json Root workspace configuration
-- pnpm-workspace.yaml pnpm workspace definition
-
-</FileTree>
-
-## Common Commands
-
-| Command | Description |
-|---------|-------------|
-| `pnpm test:cli` | Run all Rust tests |
-| `pnpm cli --help` | Run the CLI via cargo |
-| `pnpm cli build` | Run a build command |
-| `pnpm dev:website` | Start docs site at localhost:4321 |
-| `pnpm lint` | Run Biome linter |
-| `pnpm lint:fix` | Fix lint issues automatically |
-| `pnpm format` | Format code with Biome |
-| `pnpm build` | Build all packages |
-
-## IDE Setup
-
-### VS Code
-
-We recommend the following extensions:
-
-- [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer) — Rust language support
-- [Biome](https://marketplace.visualstudio.com/items?itemName=biomejs.biome) — TypeScript/JavaScript linting
-- [Astro](https://marketplace.visualstudio.com/items?itemName=astro-build.astro-vscode) — Documentation site support
-
-### Zed
-
-Zed has built-in support for Rust and TypeScript. The project's `.editorconfig` will be automatically respected.
-
-## Next Steps
-
-- Read the [Code Conventions](/contributing/conventions/) to understand our style guidelines
-- Check the [Testing Guide](/contributing/testing/) to learn how to write and run tests
+Use the repository root for package scripts, `docs/` for the site, and
+`packages/artx-cli/` or `packages/artx-create/` for code changes.

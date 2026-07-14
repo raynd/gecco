@@ -2,16 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "typography.schema.json",
   "title": "Artx Typography Tokens",
-  "description": "Typography tokens aligned with DTCG 2025.10 plus Artx extensions.",
+  "description": "Typography tokens aligned with DTCG 2025.10.",
   "type": "object",
   "properties": {
     "$schema": {
       "type": "string",
       "description": "Reference to the DTCG schema"
-    },
-    "$type": {
-      "type": "string",
-      "const": "typography"
     },
     "$description": {
       "type": "string"
@@ -31,13 +27,9 @@
       "description": "DTCG token reference, e.g. {font.family.sans}"
     },
     "dimensionValue": {
-      "type": "object",
-      "required": ["value", "unit"],
-      "properties": {
-        "value": { "type": "number" },
-        "unit": { "type": "string" }
-      },
-      "additionalProperties": false
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?(px|rem|em|%|vh|vw|ch|ex|lh|rlh|vmin|vmax)$",
+      "description": "DTCG dimension scalar, e.g. 1rem, 16px, 50vw."
     },
     "fontFamilyCanonical": {
       "oneOf": [
@@ -160,7 +152,7 @@
           "additionalProperties": true
         }
       },
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "typographyTokenExtensions": {
       "type": "object",
@@ -174,27 +166,13 @@
       "type": "object",
       "properties": {
         "group": { "type": "string" },
-        "step": { "type": "integer", "minimum": -20, "maximum": 20 },
-        "responsive": { "$ref": "#/definitions/viewportNumberMap" },
-        "lineHeight": { "$ref": "#/definitions/viewportNumberMap" }
+        "step": { "type": "integer", "minimum": -20, "maximum": 20 }
       },
-      "additionalProperties": true
-    },
-    "viewportNumberMap": {
-      "type": "object",
-      "propertyNames": {
-        "enum": ["default", "sm", "md", "lg", "xl", "2xl", "vps", "vpm", "vpl", "vpxl", "vpxxl"]
-      },
-      "minProperties": 1,
-      "additionalProperties": {
-        "type": "number",
-        "minimum": 0
-      }
+      "additionalProperties": false
     }
   },
   "examples": [
     {
-      "$type": "typography",
       "font": {
         "family": {
           "sans": {
@@ -217,22 +195,15 @@
           "$type": "typography",
           "$value": {
             "fontFamily": "{font.family.sans}",
-            "fontSize": { "value": 1, "unit": "rem" },
+            "fontSize": "1rem",
             "fontWeight": 400,
-            "letterSpacing": { "value": 0, "unit": "em" },
+            "letterSpacing": "0em",
             "lineHeight": 1.5
           },
           "$extensions": {
             "artx": {
               "group": "body",
-              "step": 0,
-              "responsive": {
-                "sm": 1,
-                "md": 1.067
-              },
-              "lineHeight": {
-                "sm": 1.5
-              }
+              "step": 0
             }
           }
         }

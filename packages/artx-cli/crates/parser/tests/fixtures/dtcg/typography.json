@@ -2,10 +2,7 @@
   "typography": {
     "base-size": {
       "$type": "dimension",
-      "$value": {
-        "value": 1.0,
-        "unit": "rem"
-      }
+      "$value": "1rem"
     },
     "scale-ratio": {
       "$type": "number",

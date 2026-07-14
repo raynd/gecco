@@ -5,6 +5,10 @@ description: How Artx applies ports-and-adapters with parser and renderer bounda
 
 import { Aside } from '@astrojs/starlight/components';
 
+> **Status:** Stable Spec  
+> **Last verified:** 2026-07-10  
+> **Owner:** Core maintainers
+
 Artx follows ports-and-adapters by keeping domain logic in `artx-core` and moving format-specific concerns into adapter crates.
 
 ## Current boundaries
@@ -42,6 +46,7 @@ pub trait TokenRenderer {
 - `subject`
 - `viewports`
 - `breakpoints`
+- `viewport_aliases`
 
 ## Pipeline mapping
 
@@ -60,6 +65,7 @@ generate config -> artx-generate -> token file -> parser -> ...
 1. Parser and renderer concerns evolve independently.
 2. New token domains are mostly config + token-file work.
 3. Renderer implementations stay stable behind one trait.
+4. Viewport naming is a runtime concern, not a token-source concern.
 
 <Aside type="tip">
 The architecture currently keeps a bridge (`to_legacy_batch`) between DTCG resolved tokens and renderer-facing `TokenBatch`, enabling incremental evolution without breaking renderer adapters.

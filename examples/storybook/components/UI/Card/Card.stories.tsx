@@ -5,12 +5,13 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { Badge } from '../Badge';
 import { Button } from '../Button';
 import { Card } from './Card';
+import { cardControlsConfig } from './controls.config';
 
 const meta = {
 	title: 'Components/Card',
 	component: Card,
+	...cardControlsConfig,
 	parameters: {
-		layout: 'padded',
 		docs: {
 			description: {
 				component: `
@@ -20,16 +21,6 @@ use artx CSS custom properties — \`--ds-space-*\`, \`--ds-color-neutral-*\`,
 				`,
 			},
 		},
-	},
-	argTypes: {
-		variant: {
-			control: 'select',
-			options: ['default', 'elevated', 'outlined', 'tinted'],
-		},
-		compact: { control: 'boolean' },
-	},
-	args: {
-		variant: 'default',
 	},
 } satisfies Meta<typeof Card>;
 

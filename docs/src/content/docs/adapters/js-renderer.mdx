@@ -3,31 +3,9 @@ title: JavaScript Renderer
 description: Generates ES module constants from TokenBatch.
 ---
 
-`artx-render-js` implements `TokenRenderer` and outputs ES module constants. Names are converted to PascalCase and include the property suffix.
+> **Status:** Current State  
+> **Last verified:** 2026-07-10  
+> **Owner:** Core maintainers
 
-## Signature
-
-```rust
-pub struct JsRenderer;
-
-impl TokenRenderer for JsRenderer {
-    fn render(&self, batch: &TokenBatch, naming: &TokenNaming, context: &RenderContext)
-        -> Result<String>;
-    fn extension(&self) -> &str { "mjs" }
-    fn output_subdir(&self) -> &str { "js" }
-}
-```
-
-## Output shape
-
-```javascript
-export const DsTypeBodyVpsFontSize = "1rem";
-export const DsTypeBodyVpsLineHeight = "1.5";
-export const DsTypeBodyVpmFontSize = "1.067rem";
-```
-
-## Usage
-
-```bash
-artx build typography --format js
-```
+`artx-render-js` emits ES module constants for tooling and application integration.
+It follows the same runtime naming/viewport alias rules as the other renderers.

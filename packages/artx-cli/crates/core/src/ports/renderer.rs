@@ -32,6 +32,19 @@ pub struct RenderContext {
 
     /// Breakpoint values by viewport name
     pub breakpoints: HashMap<String, String>,
+
+    /// Optional outbound viewport label mapping (internal -> output).
+    pub viewport_aliases: HashMap<String, String>,
+}
+
+impl RenderContext {
+    /// Returns the output label for a viewport, falling back to the internal name.
+    pub fn output_viewport<'a>(&'a self, viewport: &'a str) -> &'a str {
+        self.viewport_aliases
+            .get(viewport)
+            .map(String::as_str)
+            .unwrap_or(viewport)
+    }
 }
 
 /// Outbound port for rendering computed tokens.

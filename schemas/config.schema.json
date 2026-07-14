@@ -2,93 +2,248 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "config.schema.json",
   "title": "Artx Configuration",
-  "description": "Configuration file for the Artx design system CLI",
+  "description": "Configuration file for the Artx design system CLI.",
   "type": "object",
   "required": ["domains"],
   "properties": {
-    "$schema": { "type": "string" },
+    "$schema": {
+      "type": "string",
+      "format": "uri-reference",
+      "description": "Optional schema URI for editor tooling."
+    },
+    "name": {
+      "type": "string",
+      "description": "Optional human-readable configuration name."
+    },
+    "description": {
+      "type": "string",
+      "description": "Optional human-readable configuration description."
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Config format version. Current runtime supports v1."
+    },
     "settings": {
-      "type": "object",
-      "description": "Global settings",
-      "properties": {
-        "prefix": {
-          "type": "string",
-          "default": "ds",
-          "description": "Token prefix used in generated output"
-        },
-        "output": {
-          "type": "string",
-          "default": "./build",
-          "description": "Default output directory"
-        }
-      }
+      "$ref": "#/definitions/settings"
     },
     "domains": {
       "type": "object",
-      "description": "Token domains to generate",
+      "description": "Token domains to build (e.g. typography, colors, spacing).",
+      "minProperties": 1,
       "additionalProperties": {
         "$ref": "#/definitions/domain"
       }
     }
   },
+  "additionalProperties": false,
   "definitions": {
+    "settings": {
+      "type": "object",
+      "description": "Global settings.",
+      "properties": {
+        "prefix": {
+          "type": "string",
+          "default": "ds",
+          "description": "Token prefix used in generated output."
+        },
+        "output": {
+          "type": "string",
+          "description": "Optional shared output root. Domain directories are resolved relative to this root."
+        },
+        "viewport_order": {
+          "type": "array",
+          "description": "Preferred viewport order for responsive output naming/cascade.",
+          "items": {
+            "$ref": "#/definitions/viewportName"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "viewport_aliases": {
+          "type": "object",
+          "description": "Optional outbound viewport labels (internal -> output), e.g. `xs: bp-xs`.",
+          "additionalProperties": {
+            "$ref": "#/definitions/viewportName"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "domain": {
       "type": "object",
       "required": ["source", "output"],
       "properties": {
+        "generate": {
+          "$ref": "#/definitions/generate"
+        },
         "source": {
-          "type": "object",
-          "required": ["type"],
-          "properties": {
-            "type": {
-              "enum": ["file", "figma"],
-              "description": "Source type"
-            },
-            "config": {
-              "type": "string",
-              "description": "Path to main configuration file"
-            },
-            "scales": {
-              "type": "string",
-              "description": "Path to scales definition file"
-            },
-            "breakpoints": {
-              "type": "string",
-              "description": "Path to breakpoints definition file"
-            }
-          }
+          "$ref": "#/definitions/source"
         },
         "output": {
-          "type": "object",
-          "required": ["directory"],
-          "properties": {
-            "directory": { "type": "string" },
-            "filename": { "type": "string", "default": "tokens" },
-            "formats": {
-              "type": "array",
-              "items": { "enum": ["css", "scss", "js", "json"] },
-              "default": ["css"]
-            }
-          }
+          "$ref": "#/definitions/output"
         },
         "naming": {
-          "type": "object",
-          "properties": {
-            "static": {
-              "type": "string",
-              "description": "Pattern for static (viewport-specific) token names"
-            },
-            "working": {
-              "type": "string",
-              "description": "Pattern for working (responsive) token names"
-            }
-          }
+          "$ref": "#/definitions/naming"
         },
         "subject": {
           "type": "string",
-          "description": "Subject identifier used in naming patterns"
+          "description": "Subject identifier used in naming patterns."
         }
-      }
+      },
+      "additionalProperties": false
+    },
+    "generate": {
+      "type": "object",
+      "required": ["strategy", "scale", "base", "steps"],
+      "properties": {
+        "strategy": {
+          "type": "string",
+          "description": "Generation strategy (currently scale-based generation)."
+        },
+        "scale": {
+          "type": "string",
+          "description": "Scale preset name or numeric ratio string."
+        },
+        "base": {
+          "type": "object",
+          "required": ["value", "unit"],
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "steps": {
+          "type": "object",
+          "description": "Named scale steps (`name -> step`).",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "font_family": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "viewports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/viewportName"
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Ordered viewport list for responsive generation."
+        },
+        "responsive": {
+          "type": "object",
+          "description": "Responsive multipliers by viewport.",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "breakpoints": {
+          "type": "object",
+          "description": "Breakpoint values by viewport key (e.g. `md: 768px`).",
+          "additionalProperties": {
+            "$ref": "#/definitions/lengthString"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "required": ["type", "config"],
+      "properties": {
+        "type": {
+          "enum": ["file", "figma"],
+          "description": "Source type."
+        },
+        "config": {
+          "type": "string",
+          "description": "Path to source token file or source config."
+        },
+        "scales": {
+          "type": "string",
+          "description": "Optional path to scales definition file."
+        },
+        "breakpoints": {
+          "type": "string",
+          "description": "Optional path to breakpoints definition file."
+        },
+        "overrides": {
+          "type": "array",
+          "description": "Optional ordered token override files (mode-based responsive inputs). Later entries override earlier ones.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "required": ["directory"],
+      "properties": {
+        "directory": {
+          "type": "string",
+          "description": "Domain output directory. Relative paths are resolved against `settings.output` when present, otherwise the config file base."
+        },
+        "filename": {
+          "type": "string",
+          "default": "tokens"
+        },
+        "formats": {
+          "type": "array",
+          "items": {
+            "enum": ["css", "scss", "js", "json", "manifest", "storybook"]
+          },
+          "default": ["css"],
+          "uniqueItems": true
+        },
+        "paths": {
+          "type": "object",
+          "description": "Per-format explicit output paths resolved from the config file base.",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "naming": {
+      "type": "object",
+      "properties": {
+        "static": {
+          "type": "string",
+          "description": "Pattern for static (viewport-specific) token names."
+        },
+        "working": {
+          "type": "string",
+          "description": "Pattern for working (responsive) token names."
+        }
+      },
+      "additionalProperties": false
+    },
+    "viewportName": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$",
+      "description": "Consumer-defined viewport key (e.g. xs, md, vpm, bp-xl)."
+    },
+    "lengthString": {
+      "type": "string",
+      "pattern": "^[0-9]+(\\.[0-9]+)?(px|rem|em)$",
+      "description": "Length string such as 768px, 48rem, 60em."
     }
   }
 }

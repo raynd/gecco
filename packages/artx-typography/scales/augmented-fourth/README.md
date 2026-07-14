@@ -46,6 +46,7 @@ console.log(tokens.scale['augmented-fourth'].$value); // 1.414
 ```yaml
 settings:
   prefix: ds
+  output: ./build
 
 domains:
   typography:
@@ -55,7 +56,7 @@ domains:
       scales: ./node_modules/@artx/typography-scale-augmented-fourth/tokens.yaml
       breakpoints: ./tokens/breakpoints.yaml
     output:
-      directory: ./build/typography
+      directory: typography
       filename: tokens
       formats: [css, scss, js, json]
     naming:

@@ -12,17 +12,11 @@
   "spacing": {
     "base": {
       "$type": "dimension",
-      "$value": {
-        "value": 1.0,
-        "unit": "rem"
-      }
+      "$value": "1rem"
     },
     "lg": {
       "$type": "dimension",
-      "$value": {
-        "value": 1.5,
-        "unit": "rem"
-      }
+      "$value": "1.5rem"
     }
   }
 }

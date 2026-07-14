@@ -1,6 +1,6 @@
 //! YAML parser for DTCG token files.
 
-use anyhow::{Context, Result};
+use anyhow::{bail, Context, Result};
 use artx_core::model::{
     DimensionValue, FontFamilyValue, FontWeightValue, ResolvedToken, TokenRegistry, TokenType,
     TokenValue, TypographyValue,
@@ -16,21 +16,21 @@ pub fn parse(content: &str) -> Result<TokenRegistry> {
     let mut tokens = Vec::new();
 
     // Flatten the token hierarchy
-    flatten_tokens(&yaml, "", &mut tokens);
+    flatten_tokens(&yaml, "", &mut tokens)?;
 
     batch.tokens = tokens;
     Ok(batch)
 }
 
 /// Recursively flatten token hierarchy into a flat list.
-fn flatten_tokens(value: &Value, path: &str, tokens: &mut Vec<ResolvedToken>) {
+fn flatten_tokens(value: &Value, path: &str, tokens: &mut Vec<ResolvedToken>) -> Result<()> {
     match value {
         Value::Mapping(map) => {
             // If this object has $value, it's a token
             if map.contains_key(Value::String("$value".to_string())) {
-                if let Some(token) = parse_token(path, value) {
+                if let Some(token) = parse_token(path, value)? {
                     tokens.push(token);
-                    return;  // Don't recurse into children of a complete token
+                    return Ok(());  // Don't recurse into children of a complete token
                 }
             }
 
@@ -43,7 +43,7 @@ fn flatten_tokens(value: &Value, path: &str, tokens: &mut Vec<ResolvedToken>) {
                         } else {
                             format!("{}.{}", path, key_str)
                         };
-                        flatten_tokens(val, &child_path, tokens);
+                        flatten_tokens(val, &child_path, tokens)?;
                     }
                 }
             }
@@ -55,24 +55,56 @@ fn flatten_tokens(value: &Value, path: &str, tokens: &mut Vec<ResolvedToken>) {
             // Scalars are not tokens at top level
         }
     }
+    Ok(())
 }
 
 /// Parse a single token object.
-fn parse_token(path: &str, value: &Value) -> Option<ResolvedToken> {
-    let map = value.as_mapping()?;
+///
+/// Returns `Ok(None)` when the node is not a recognizable token (so the caller
+/// recurses into children). Returns `Err` when the node is a recognized strict
+/// token type but its `$value` is malformed (e.g. a DTCG dimension given in the
+/// non-compliant object `{value, unit}` form).
+fn parse_token(path: &str, value: &Value) -> Result<Option<ResolvedToken>> {
+    let map = match value.as_mapping() {
+        Some(map) => map,
+        None => return Ok(None),
+    };
 
-    let token_type_str = map
+    let token_type = match map
         .get(Value::String("$type".to_string()))
-        .and_then(|v| v.as_str())?;
-
-    let token_type = parse_token_type(token_type_str)?;
+        .and_then(|v| v.as_str())
+        .and_then(parse_token_type)
+    {
+        Some(t) => t,
+        None => return Ok(None),
+    };
 
     let token_value = map
         .get(Value::String("$value".to_string()))
         .cloned()
         .unwrap_or(Value::Null);
 
-    let value = convert_token_value(&token_value, token_type)?;
+    let value = match convert_token_value(&token_value, token_type) {
+        Some(v) => v,
+        None => {
+            // DTCG aliases ("{group.token}") are resolved later; keep them as
+            // strings so the resolver can substitute the referenced value.
+            if let Some(reference) = token_value.as_str().filter(|s| is_reference(s)) {
+                TokenValue::String(reference.to_string())
+            } else if matches!(token_type, TokenType::Dimension | TokenType::Number) {
+                // Strict scalar types must fail loudly rather than silently drop.
+                bail!(
+                    "Invalid $value for token '{}': {:?} tokens require a DTCG scalar \
+                     (dimensions must be strings like \"1rem\"; the object {{value, unit}} \
+                     form is not DTCG-compliant)",
+                    path,
+                    token_type
+                );
+            } else {
+                return Ok(None);
+            }
+        }
+    };
 
     let description = map
         .get(Value::String("$description".to_string()))
@@ -81,14 +113,19 @@ fn parse_token(path: &str, value: &Value) -> Option<ResolvedToken> {
 
     let name = path.split('.').next_back().unwrap_or("").to_string();
 
-    Some(ResolvedToken {
+    Ok(Some(ResolvedToken {
         path: path.to_string(),
         name,
         token_type,
         value,
         scope: None,
         description,
-    })
+    }))
+}
+
+/// Returns true when a string is a DTCG alias reference, e.g. `{font.family.sans}`.
+fn is_reference(s: &str) -> bool {
+    s.starts_with('{') && s.ends_with('}') && s.len() > 2
 }
 
 /// Parse token type from string.
@@ -133,25 +170,20 @@ fn convert_token_value(value: &Value, token_type: TokenType) -> Option<TokenValu
 }
 
 fn parse_dimension_value(value: &Value) -> Option<DimensionValue> {
-    match value {
-        Value::Mapping(map) => {
-            let number = map.get(Value::String("value".to_string()))?.as_f64()?;
-            let unit = map
-                .get(Value::String("unit".to_string()))?
-                .as_str()?
-                .to_string();
-            Some(DimensionValue { value: number, unit })
-        }
-        Value::String(s) => {
-            let split_idx = s.find(|c: char| c.is_alphabetic())?;
-            let (number, unit) = s.split_at(split_idx);
-            Some(DimensionValue {
-                value: number.parse().ok()?,
-                unit: unit.to_string(),
-            })
-        }
-        _ => None,
+    let s = value.as_str()?;
+    parse_dimension_string(s)
+}
+
+fn parse_dimension_string(s: &str) -> Option<DimensionValue> {
+    let split_idx = s.find(|c: char| c.is_alphabetic() || c == '%')?;
+    let (number, unit) = s.split_at(split_idx);
+    if unit.is_empty() {
+        return None;
     }
+    Some(DimensionValue {
+        value: number.parse().ok()?,
+        unit: unit.to_string(),
+    })
 }
 
 fn parse_font_family_value(value: &Value) -> Option<FontFamilyValue> {
@@ -229,5 +261,34 @@ mod tests {
         assert_eq!(batch.tokens.len(), 2);
         assert!(batch.tokens.iter().any(|t| t.path == "primary"));
         assert!(batch.tokens.iter().any(|t| t.path == "secondary"));
+    }
+
+    #[test]
+    fn test_dimension_object_is_rejected_yaml() {
+        let yaml = "spacing:\n  sm:\n    $type: dimension\n    $value:\n      value: 1\n      unit: rem";
+
+        let result = parse(yaml);
+        assert!(
+            result.is_err(),
+            "object-form dimension must fail loudly, not drop silently"
+        );
+        let msg = result.unwrap_err().to_string();
+        assert!(
+            msg.contains("spacing.sm") && msg.contains("DTCG"),
+            "error should name the token and reference DTCG: {}",
+            msg
+        );
+    }
+
+    #[test]
+    fn test_dimension_reference_is_kept_for_resolver_yaml() {
+        let yaml = "spacing:\n  sm:\n    $type: dimension\n    $value: \"1rem\"\n  gap:\n    $type: dimension\n    $value: \"{spacing.sm}\"";
+
+        let batch = parse(yaml).unwrap();
+        let gap = batch.tokens.iter().find(|t| t.path == "spacing.gap").unwrap();
+        match &gap.value {
+            TokenValue::String(s) => assert_eq!(s, "{spacing.sm}"),
+            other => panic!("alias dimension should stay a reference string, got {:?}", other),
+        }
     }
 }

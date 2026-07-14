@@ -3,13 +3,30 @@ title: Configuration
 description: Reference for the current artx.config.yaml format.
 ---
 
+> **Status:** Stable Spec  
+> **Last verified:** 2026-07-10  
+> **Owner:** Core maintainers
+
 Artx reads `artx.config.yaml` and builds one or more domains.
 
 ## Full example
 
 ```yaml
+$schema: ./schemas/config.schema.json
+name: Artx token build
+description: Example multi-domain build configuration.
+version: 1
+
 settings:
   prefix: "ds"
+  output: ./build
+  viewport_order: [xs, sm, md, lg, xl]
+  viewport_aliases:
+    xs: bp-xs
+    sm: bp-sm
+    md: bp-md
+    lg: bp-lg
+    xl: bp-xl
 
 domains:
   typography:
@@ -34,9 +51,12 @@ domains:
       type: file
       config: ./tokens/typography.tokens.yaml
     output:
-      directory: ./build/typography
+      directory: typography
       filename: tokens
       formats: [css, scss, js, json, manifest, storybook]
+      paths:
+        css: ./src/styles/tokens.css
+        manifest: ./src/data/typography.manifest.json
     naming:
       static: "{prefix}-type-{name}-{property}-{viewport}"
       working: "{prefix}-type-{name}-{property}"
@@ -47,8 +67,35 @@ domains:
 
 | Field | Required | Description |
 |---|---|---|
+| `$schema` | No | Optional schema URI for editor tooling |
+| `name` | No | Optional human-readable config name |
+| `description` | No | Optional human-readable config description |
+| `version` | No | Config format version (`1` for current runtime) |
 | `settings` | No | Global options (for example prefix) |
 | `domains` | Yes | Domain map keyed by domain name |
+
+## Settings fields
+
+| Field | Required | Description |
+|---|---|---|
+| `prefix` | No | Global token prefix (default `ds`) |
+| `output` | No | Shared output root used by domain directories |
+| `viewport_order` | No | Preferred viewport order for responsive cascade |
+| `viewport_aliases` | No | Internal-to-output viewport labels (for example `xs -> bp-xs`) |
+
+## Evaluation order
+
+When Artx loads a config file it:
+
+1. resolves `settings` defaults
+2. validates the config version
+3. resolves source paths relative to the config file
+4. resolves domain output directories relative to `settings.output` when present
+5. keeps `output.paths` as explicit file overrides relative to the config file
+6. applies per-domain generation settings when present
+7. passes viewport order + aliases into the render context
+
+This keeps the config file declarative while the runtime owns ordering and label resolution.
 
 ## Source fields
 
@@ -69,18 +116,19 @@ When present, generation runs before parse/resolve/build.
 | `scale` | Yes | Preset name or ratio string |
 | `base.value` / `base.unit` | Yes | Base size |
 | `steps` | Yes | Named step map (`name -> step`) |
-| `viewports` | No | Ordered viewport list |
-| `responsive` | No | Viewport multipliers |
-| `breakpoints` | No | Viewport breakpoint map |
+| `viewports` | No | Ordered viewport list (consumer-defined names) |
+| `responsive` | No | Viewport multipliers keyed by viewport name |
+| `breakpoints` | No | Viewport breakpoint map keyed by viewport name |
 | `font_family` | No | Optional generated font families |
 
 ## Output fields
 
 | Field | Required | Description |
 |---|---|---|
-| `directory` | Yes | Output directory |
+| `directory` | Yes | Domain output directory relative to `settings.output` |
 | `filename` | No | Base file name (default `tokens`) |
 | `formats` | Yes | Any of `css`, `scss`, `js`, `json`, `manifest`, `storybook` |
+| `paths` | No | Per-format explicit file overrides (for example `css`, `manifest`, `storybook`) |
 
 ## Naming fields
 
@@ -90,3 +138,29 @@ When present, generation runs before parse/resolve/build.
 | `working` | No | Pattern for responsive/working token names |
 
 Available placeholders: `{prefix}`, `{subject}`, `{name}`, `{property}`, `{viewport}`.
+
+## Viewport naming convention
+
+Viewport keys are intentionally consumer-defined. You can use:
+
+- `xs, sm, md, lg, xl`
+- `vpxs, vps, vpm, vpl, vpxl, vpxxl`
+- or any consistent custom naming.
+
+The compiler resolves order from configured viewports/breakpoints and applies that
+order to responsive rendering. Avoid hardcoding specific viewport keys in consumer code.
+
+If you need different consumer-facing labels, configure `settings.viewport_aliases`.
+Example: internal `xs`/`sm` can be emitted as `bp-xs`/`bp-sm` in generated outputs.
+
+See also: [Viewport Model](/architecture/viewport-model/).
+
+## Schema
+
+The config schema is available at:
+
+- `schemas/config.schema.json`
+
+The schema follows the same general shape as DTCG's resolver/format documents:
+document metadata up top, strict section objects, and explicit overrides where
+the implementation needs escape hatches.

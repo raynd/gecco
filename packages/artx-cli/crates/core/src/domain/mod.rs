@@ -16,6 +16,7 @@ pub mod errors;
 pub mod format;
 pub mod handler;
 pub mod naming;
+pub mod overrides;
 pub mod registry;
 pub mod resolver;
 pub mod typography;

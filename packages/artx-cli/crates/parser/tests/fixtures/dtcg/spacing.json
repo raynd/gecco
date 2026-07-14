@@ -2,17 +2,11 @@
   "spacing": {
     "sm": {
       "$type": "dimension",
-      "$value": {
-        "value": 0.5,
-        "unit": "rem"
-      }
+      "$value": "0.5rem"
     },
     "md": {
       "$type": "dimension",
-      "$value": {
-        "value": 1.0,
-        "unit": "rem"
-      }
+      "$value": "1rem"
     }
   }
 }

@@ -9,6 +9,7 @@
 //! artx build --dry-run          # Preview without writing
 //! ```
 
+use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
@@ -27,6 +28,8 @@ use parser::{parse_file_with_source, DtcgAdapter};
 use crate::config::{Config, DomainConfig, GenerateConfig, SourceType};
 use crate::handlers;
 use crate::output::{self, OutputFormat};
+
+const MIN_TYPOGRAPHY_STEPS: usize = 8;
 
 /// Build command options.
 pub struct BuildOptions {
@@ -90,8 +93,7 @@ fn build_domain(
     }
 
     let source = DtcgAdapter;
-    let mut resolved = parse_file_with_source(&source, &domain.source.config)
-        .with_context(|| format!("Failed to parse: {}", domain.source.config.display()))?;
+    let mut resolved = parse_domain_source(&source, domain)?;
     resolved
         .resolve_aliases()
         .context("Failed to resolve token references")?;
@@ -111,6 +113,7 @@ fn build_domain(
         subject: domain.subject.clone(),
         viewports: Vec::new(),
         breakpoints: breakpoints.clone(),
+        viewport_aliases: HashMap::new(),
     };
 
     let formats: Vec<String> = if let Some(ref fmt) = options.format {
@@ -123,15 +126,17 @@ fn build_domain(
 
     // Run domain handlers when available for validation/metadata.
     let handler_registry = handlers::initialize_handlers();
+    let mut render_tokens = ProcessedTokens::new(name, resolved.clone());
 
     if let Some(handler) = handler_registry.get(name) {
         match handler.process(resolved.clone(), &naming) {
-            Ok(processed) => {
-                if let Err(e) = handler.validate(&processed) {
+            Ok(processed_tokens) => {
+                if let Err(e) = handler.validate(&processed_tokens) {
                     if !options.quiet {
                         eprintln!("⚠ Domain validation warning for '{}': {}", name, e);
                     }
                 }
+                render_tokens = processed_tokens;
             }
             Err(e) => {
                 if !options.quiet {
@@ -147,8 +152,21 @@ fn build_domain(
     }
 
     let mut context = context;
-    context.viewports = collect_viewports(&projected);
-    let render_tokens = ProcessedTokens::new(name, resolved.clone());
+    context.viewports = resolve_viewport_order(&config.settings, domain, &projected, &breakpoints);
+    context.viewport_aliases =
+        resolve_viewport_aliases(&config.settings.viewport_aliases, &context.viewports);
+    if name == "typography" {
+        if let Some(gen_config) = &domain.generate {
+            let ratio = resolve_scale_ratio(&gen_config.scale)?;
+            render_tokens = render_tokens
+                .with_metadata("scale_name", gen_config.scale.clone())
+                .with_metadata("scale_ratio", ratio.to_string())
+                .with_metadata(
+                    "scale_base",
+                    format!("{}{}", gen_config.base_value, gen_config.base_unit),
+                );
+        }
+    }
 
     for format_str in formats {
         let format = OutputFormat::from_str(&format_str)?;
@@ -186,8 +204,10 @@ fn build_domain(
 }
 
 fn run_generation(gen_config: &GenerateConfig, output_path: &Path) -> Result<()> {
-    let ratio = TypographyGenerator::preset_ratio(&gen_config.scale)
-        .unwrap_or_else(|_| gen_config.scale.parse::<f64>().unwrap_or(1.25));
+    ensure_supported_generation_strategy(&gen_config.strategy)?;
+    ensure_minimum_typography_steps(gen_config)?;
+    let ratio = resolve_scale_ratio(&gen_config.scale)
+        .with_context(|| format!("Invalid typography scale '{}'", gen_config.scale))?;
 
     let config = ScaleConfig {
         ratio,
@@ -220,6 +240,45 @@ fn run_generation(gen_config: &GenerateConfig, output_path: &Path) -> Result<()>
     fs::write(output_path, yaml)
         .with_context(|| format!("Failed to write generated tokens: {}", output_path.display()))?;
 
+    Ok(())
+}
+
+fn parse_domain_source(source: &DtcgAdapter, domain: &DomainConfig) -> Result<TokenRegistry> {
+    let mut merged = parse_file_with_source(source, &domain.source.config)
+        .with_context(|| format!("Failed to parse: {}", domain.source.config.display()))?;
+
+    for override_path in &domain.source.overrides {
+        let override_registry = parse_file_with_source(source, override_path)
+            .with_context(|| format!("Failed to parse override: {}", override_path.display()))?;
+        merged = artx_core::domain::overrides::merge_override(merged, override_registry);
+    }
+
+    Ok(merged)
+}
+
+fn resolve_scale_ratio(scale: &str) -> Result<f64> {
+    TypographyGenerator::preset_ratio(scale).or_else(|_| {
+        scale
+            .parse::<f64>()
+            .context("Scale must be a valid preset name or numeric ratio")
+    })
+}
+
+fn ensure_supported_generation_strategy(strategy: &str) -> Result<()> {
+    if !matches!(strategy, "scale" | "modular-scale") {
+        anyhow::bail!("Unsupported generation strategy: {}", strategy);
+    }
+    Ok(())
+}
+
+fn ensure_minimum_typography_steps(gen_config: &GenerateConfig) -> Result<()> {
+    if gen_config.steps.len() < MIN_TYPOGRAPHY_STEPS {
+        anyhow::bail!(
+            "Typography generation requires at least {} steps; found {}",
+            MIN_TYPOGRAPHY_STEPS,
+            gen_config.steps.len()
+        );
+    }
     Ok(())
 }
 
@@ -281,16 +340,7 @@ fn insert_generated_token(
 fn token_value_to_yaml(value: &TokenValue) -> serde_yaml::Value {
     match value {
         TokenValue::Dimension(dimension) => {
-            let mut value_map = serde_yaml::Mapping::new();
-            value_map.insert(
-                serde_yaml::Value::String("value".to_string()),
-                serde_yaml::to_value(dimension.value).unwrap_or(serde_yaml::Value::Null),
-            );
-            value_map.insert(
-                serde_yaml::Value::String("unit".to_string()),
-                serde_yaml::Value::String(dimension.unit.clone()),
-            );
-            serde_yaml::Value::Mapping(value_map)
+            serde_yaml::Value::String(format!("{}{}", dimension.value, dimension.unit))
         }
         TokenValue::Number(number) => serde_yaml::to_value(number).unwrap_or(serde_yaml::Value::Null),
         TokenValue::String(string) => serde_yaml::Value::String(string.clone()),
@@ -333,4 +383,66 @@ fn load_breakpoints(domain: &DomainConfig) -> Result<std::collections::HashMap<S
             Some((name.to_string(), value))
         })
         .collect())
+}
+
+fn resolve_viewport_order(
+    settings: &crate::config::Settings,
+    domain: &DomainConfig,
+    projected: &[artx_core::model::RenderToken],
+    breakpoints: &std::collections::HashMap<String, String>,
+) -> Vec<String> {
+    let mut ordered = Vec::new();
+
+    if let Some(gen) = &domain.generate {
+        if let Some(vps) = &gen.viewports {
+            ordered.extend(vps.clone());
+        }
+    }
+
+    for vp in &settings.viewport_order {
+        if !ordered.contains(vp) {
+            ordered.push(vp.clone());
+        }
+    }
+
+    if ordered.is_empty() && !breakpoints.is_empty() {
+        let mut pairs: Vec<(String, f64)> = breakpoints
+            .iter()
+            .map(|(name, value)| (name.clone(), parse_length_value(value)))
+            .collect();
+        pairs.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
+        ordered.extend(pairs.into_iter().map(|(name, _)| name));
+    }
+
+    for vp in collect_viewports(projected) {
+        if !ordered.contains(&vp) {
+            ordered.push(vp);
+        }
+    }
+
+    ordered
+}
+
+fn resolve_viewport_aliases(
+    configured: &HashMap<String, String>,
+    ordered: &[String],
+) -> HashMap<String, String> {
+    ordered
+        .iter()
+        .filter_map(|vp| configured.get(vp).map(|alias| (vp.clone(), alias.clone())))
+        .collect()
+}
+
+fn parse_length_value(value: &str) -> f64 {
+    let trimmed = value.trim();
+    if let Some(px) = trimmed.strip_suffix("px") {
+        return px.trim().parse::<f64>().unwrap_or(f64::MAX);
+    }
+    if let Some(rem) = trimmed.strip_suffix("rem") {
+        return rem.trim().parse::<f64>().map(|v| v * 16.0).unwrap_or(f64::MAX);
+    }
+    if let Some(em) = trimmed.strip_suffix("em") {
+        return em.trim().parse::<f64>().map(|v| v * 16.0).unwrap_or(f64::MAX);
+    }
+    trimmed.parse::<f64>().unwrap_or(f64::MAX)
 }

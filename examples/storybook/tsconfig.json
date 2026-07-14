@@ -48,6 +48,6 @@
 		}
 	},
 
-	"include": ["components", "docs", "styles", "types", "utils", ".storybook", "vite-env.d.ts", "custom.d.ts"],
+	"include": ["components", "docs", "styles", "utils", ".storybook", "vite-env.d.ts", "custom.d.ts"],
 	"references": [{ "path": "./tsconfig.node.json" }]
 }

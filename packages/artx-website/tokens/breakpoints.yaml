@@ -6,35 +6,25 @@ $type: dimension
 breakpoint:
   sm:
     $type: dimension
-    $value:
-      value: 640
-      unit: px
+    $value: "640px"
     $description: "Small viewport (mobile landscape)"
 
   md:
     $type: dimension
-    $value:
-      value: 768
-      unit: px
+    $value: "768px"
     $description: "Medium viewport (tablet)"
 
   lg:
     $type: dimension
-    $value:
-      value: 1024
-      unit: px
+    $value: "1024px"
     $description: "Large viewport (desktop)"
 
   xl:
     $type: dimension
-    $value:
-      value: 1280
-      unit: px
+    $value: "1280px"
     $description: "Extra large viewport"
 
   2xl:
     $type: dimension
-    $value:
-      value: 1536
-      unit: px
+    $value: "1536px"
     $description: "2x large viewport"

@@ -8,9 +8,14 @@
 //! ```
 
 use anyhow::{bail, Context, Result};
+use artx_core::model::TokenRegistry;
+use generator::TypographyGenerator;
 use parser::{parse_file_with_source, DtcgAdapter};
+use std::path::Path;
 
-use crate::config::{Config, DomainConfig};
+use crate::config::{Config, DomainConfig, GenerateConfig};
+
+const MIN_TYPOGRAPHY_STEPS: usize = 8;
 
 /// Validate command options.
 pub struct ValidateOptions {
@@ -70,13 +75,7 @@ pub fn execute(config: &Config, options: ValidateOptions) -> Result<()> {
 /// Validates a single domain.
 fn validate_domain(name: &str, domain: &DomainConfig) -> Result<()> {
     if let Some(ref generate) = domain.generate {
-        if generate.strategy != "scale" {
-            bail!(
-                "Unsupported generation strategy for '{}': {}",
-                name,
-                generate.strategy
-            );
-        }
+        validate_generate_config(name, generate)?;
     }
 
     if domain.generate.is_none() && !domain.source.config.exists() {
@@ -87,9 +86,26 @@ fn validate_domain(name: &str, domain: &DomainConfig) -> Result<()> {
         );
     }
 
+    for override_path in &domain.source.overrides {
+        if !override_path.exists() {
+            bail!(
+                "Override file not found for '{}': {}",
+                name,
+                override_path.display()
+            );
+        }
+    }
+
     if domain.source.config.exists() {
+        if name == "typography" {
+            validate_typography_root_type_safety(&domain.source.config)?;
+            for override_path in &domain.source.overrides {
+                validate_typography_root_type_safety(override_path)?;
+            }
+        }
+
         let source = DtcgAdapter;
-        let mut parsed = parse_file_with_source(&source, &domain.source.config)
+        let mut parsed = parse_and_merge_sources(&source, domain)
             .with_context(|| format!("Failed to parse {}", domain.source.config.display()))?;
         parsed
             .resolve_aliases()
@@ -115,6 +131,100 @@ fn validate_domain(name: &str, domain: &DomainConfig) -> Result<()> {
         if !scales.exists() {
             bail!("Scales file not found for '{}': {}", name, scales.display());
         }
+    }
+
+    Ok(())
+}
+
+fn parse_and_merge_sources(source: &DtcgAdapter, domain: &DomainConfig) -> Result<TokenRegistry> {
+    let mut merged = parse_file_with_source(source, &domain.source.config)
+        .with_context(|| format!("Failed to parse {}", domain.source.config.display()))?;
+
+    for override_path in &domain.source.overrides {
+        let override_registry = parse_file_with_source(source, override_path)
+            .with_context(|| format!("Failed to parse {}", override_path.display()))?;
+        merged = artx_core::domain::overrides::merge_override(merged, override_registry);
+    }
+
+    Ok(merged)
+}
+
+fn validate_typography_root_type_safety(path: &Path) -> Result<()> {
+    let content = std::fs::read_to_string(path)
+        .with_context(|| format!("Failed to read {}", path.display()))?;
+
+    if let Ok(root) = serde_json::from_str::<serde_json::Value>(&content) {
+        if has_typography_root_type_with_font_group_json(&root) {
+            bail!(
+                "Invalid root '$type: typography' in '{}': mixed files must not set root typography type when containing 'font' tokens",
+                path.display()
+            );
+        }
+        return Ok(());
+    }
+
+    let root: serde_yaml::Value = serde_yaml::from_str(&content)
+        .with_context(|| format!("Failed to parse {}", path.display()))?;
+    if has_typography_root_type_with_font_group_yaml(&root) {
+        bail!(
+            "Invalid root '$type: typography' in '{}': mixed files must not set root typography type when containing 'font' tokens",
+            path.display()
+        );
+    }
+
+    Ok(())
+}
+
+fn has_typography_root_type_with_font_group_json(root: &serde_json::Value) -> bool {
+    let Some(obj) = root.as_object() else {
+        return false;
+    };
+    let root_is_typography = obj
+        .get("$type")
+        .and_then(|value| value.as_str())
+        .map(|value| value == "typography")
+        .unwrap_or(false);
+    root_is_typography && obj.contains_key("font")
+}
+
+fn has_typography_root_type_with_font_group_yaml(root: &serde_yaml::Value) -> bool {
+    let Some(map) = root.as_mapping() else {
+        return false;
+    };
+    let root_is_typography = map
+        .get(serde_yaml::Value::String("$type".to_string()))
+        .and_then(|value| value.as_str())
+        .map(|value| value == "typography")
+        .unwrap_or(false);
+    let has_font_group = map.contains_key(serde_yaml::Value::String("font".to_string()));
+    root_is_typography && has_font_group
+}
+
+fn validate_generate_config(domain_name: &str, generate: &GenerateConfig) -> Result<()> {
+    if !matches!(generate.strategy.as_str(), "scale" | "modular-scale") {
+        bail!(
+            "Unsupported generation strategy for '{}': {}",
+            domain_name,
+            generate.strategy
+        );
+    }
+
+    if generate.steps.len() < MIN_TYPOGRAPHY_STEPS {
+        bail!(
+            "Typography generation requires at least {} steps; found {}",
+            MIN_TYPOGRAPHY_STEPS,
+            generate.steps.len()
+        );
+    }
+
+    let ratio = TypographyGenerator::preset_ratio(&generate.scale).or_else(|_| {
+        generate
+            .scale
+            .parse::<f64>()
+            .context("Scale must be a valid preset name or numeric ratio")
+    })?;
+    if ratio <= 0.0 {
+        bail!("Scale ratio must be greater than 0; found {}", ratio);
     }
 
     Ok(())

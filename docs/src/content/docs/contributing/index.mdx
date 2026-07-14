@@ -5,120 +5,17 @@ description: Contribute to Artx development, releases, and documentation.
 
 import { Steps, Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 
-## Welcome
+> **Status:** Current State  
+> **Last verified:** 2026-07-10  
+> **Owner:** Docs maintainers
 
-Artx is an open-source project. We welcome contributions of all kinds — code, documentation, bug reports, and feature requests.
+This section is intentionally brief while the docs structure settles.
+Use the more specific pages for setup, testing, and conventions:
 
-## Development Setup
-
-See the [Development Guide](./development/) for detailed instructions on setting up your local environment.
-
-## Workflow
-
-Artx uses **GitHub Flow** with **conventional commits**:
-
-### Branch Strategy
-
-- **`main`** — Always deployable, all development happens here (protected)
-- **`feature/*`** — Short-lived branches for new features
-- **`fix/*`** — Bug fixes
-
-### Commit Format
-
-Follow [Conventional Commits](https://www.conventionalcommits.org/):
-
-```
-feat: add color token support
-fix: resolve css parsing error
-docs: update installation guide
-chore: upgrade dependencies
-```
-
-**Types:** `feat`, `fix`, `chore`, `docs`, `style`, `refactor`, `perf`, `test`, `ci`
-
-### Process
-
-<Steps>
-
-1. **Create a feature branch** from `main`:
-   ```bash
-   git checkout main
-   git pull origin main
-   git checkout -b feature/my-feature
-   git push origin feature/my-feature
-   ```
-
-2. **Make changes and commit** with conventional format:
-   ```bash
-   git commit -m "feat: add new functionality"
-   ```
-
-3. **Create a Pull Request** targeting `main`
-
-4. **Review and merge** once approved
-
-5. **Delete the feature branch** after merging
-
-6. **Automatic testing** runs on your branch via GitHub Actions
-
-</Steps>
-
-## Creating a Release
-
-Releases are created by tagging `main` when ready.
-
-### Release Process
-
-<Steps>
-
-1. **Ensure main is stable**
-
-   All features for this release should be merged and tested.
-
-2. **Run the release script**
-
-   ```bash
-   git checkout main
-   git pull origin main
-   pnpm release
-   ```
-
-   This script will:
-   - Format your code with `pnpm format`
-   - Lint with `pnpm lint`
-   - Run tests with `pnpm test`
-   - Prompt for version (patch/minor/major)
-   - Update all `package.json` files
-   - Create a git commit and annotated tag
-   - Push to remote
-
-3. **GitHub Actions automatically**
-
-   When the tag is pushed, GitHub Actions will:
-   - Build binaries for macOS, Linux, and Windows
-   - Create a GitHub Release with binaries attached
-   - Publish packages to GitHub Packages
-
-</Steps>
-
-### Release Script Options
-
-```bash
-# Interactive release (recommended)
-pnpm release
-
-# Release specific version
-pnpm release 0.5.0
-
-# Auto-bump patch version (0.4.1 → 0.4.2)
-pnpm release --patch
-
-# Auto-bump minor version (0.4.1 → 0.5.0)
-pnpm release --minor
-
-# Auto-bump major version (0.4.1 → 1.0.0)
-pnpm release --major
-```
+- [Development Setup](./development/)
+- [Testing](./testing/)
+- [Code Conventions](./conventions/)
+- [Rust Guide](./rust-guide/)
 
 ## Binary Distribution
 

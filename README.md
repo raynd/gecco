@@ -44,7 +44,7 @@ domains:
       type: yaml
       config: ./tokens/typography.yaml
     output:
-      directory: ./build/typography
+      directory: typography
       formats: [css, scss, js, json]
     subject: type
 EOF
@@ -115,6 +115,7 @@ artx init
 
 settings:
   prefix: "ds"                    # Token prefix
+  output: ./build
 
 domains:
   typography:
@@ -125,7 +126,7 @@ domains:
       breakpoints: ./tokens/breakpoints.yaml
     
     output:
-      directory: ./build/typography
+      directory: typography
       filename: tokens
       formats: [css, scss, js, json]
     

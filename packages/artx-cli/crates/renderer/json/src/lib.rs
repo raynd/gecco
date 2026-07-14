@@ -39,7 +39,12 @@ impl TokenRenderer for JsonRenderer {
         context: &RenderContext,
     ) -> Result<String> {
         let projected = project_registry_tokens(&tokens.registry);
-        Ok(render_json(&projected, &context.prefix, &context.subject))
+        Ok(render_json(
+            &projected,
+            &context.prefix,
+            &context.subject,
+            context,
+        ))
     }
 
     fn extension(&self) -> &str {
@@ -51,7 +56,7 @@ impl TokenRenderer for JsonRenderer {
     }
 }
 
-fn render_json(tokens: &[RenderToken], prefix: &str, subject: &str) -> String {
+fn render_json(tokens: &[RenderToken], prefix: &str, subject: &str, context: &RenderContext) -> String {
     let mut names_ordered: Vec<&str> = Vec::new();
     let mut by_name: HashMap<&str, Vec<&RenderToken>> = HashMap::new();
     for token in tokens {
@@ -71,7 +76,7 @@ fn render_json(tokens: &[RenderToken], prefix: &str, subject: &str) -> String {
         let mut viewports_ordered: Vec<&str> = Vec::new();
         let mut by_viewport: HashMap<&str, Vec<&RenderToken>> = HashMap::new();
         for token in name_tokens {
-            let viewport = token_viewport(token);
+            let viewport = token_viewport(token, context);
             by_viewport.entry(viewport).or_default().push(token);
             if !viewports_ordered.contains(&viewport) {
                 viewports_ordered.push(viewport);
@@ -109,9 +114,42 @@ fn render_json(tokens: &[RenderToken], prefix: &str, subject: &str) -> String {
     output
 }
 
-fn token_viewport(token: &RenderToken) -> &str {
+fn token_viewport<'a>(token: &'a RenderToken, context: &'a RenderContext) -> &'a str {
     match &token.scope {
         RenderScope::Static => "static",
-        RenderScope::Responsive { viewport } => viewport,
+        RenderScope::Responsive { viewport } => context.output_viewport(viewport),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use artx_core::model::RenderScope;
+    use std::collections::HashMap;
+
+    #[test]
+    fn renders_responsive_viewport_alias_keys() {
+        let tokens = vec![RenderToken {
+            name: "body".to_string(),
+            group: "type".to_string(),
+            property: "font-size".to_string(),
+            value: "1rem".to_string(),
+            scope: RenderScope::Responsive {
+                viewport: "sm".to_string(),
+            },
+        }];
+        let mut viewport_aliases = HashMap::new();
+        viewport_aliases.insert("sm".to_string(), "bp-sm".to_string());
+        let context = RenderContext {
+            prefix: "ds".to_string(),
+            subject: "type".to_string(),
+            viewports: vec!["sm".to_string()],
+            breakpoints: HashMap::new(),
+            viewport_aliases,
+        };
+
+        let output = render_json(&tokens, "ds", "type", &context);
+        assert!(output.contains("\"bp-sm\""));
+        assert!(!output.contains("\"sm\""));
     }
 }

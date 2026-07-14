@@ -37,22 +37,6 @@ spacing:
     $value: "4rem"
     $description: "3x extra large spacing (64px)"
 
-inset:
-  sm:
-    $type: dimension
-    $value: "{spacing.sm}"
-    $description: "Small inset"
-
-  md:
-    $type: dimension
-    $value: "{spacing.md}"
-    $description: "Medium inset"
-
-  lg:
-    $type: dimension
-    $value: "{spacing.lg}"
-    $description: "Large inset"
-
 gap:
   tight:
     $type: dimension

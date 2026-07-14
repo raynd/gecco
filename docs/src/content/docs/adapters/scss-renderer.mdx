@@ -3,31 +3,9 @@ title: SCSS Renderer
 description: Generates SCSS variables from TokenBatch.
 ---
 
-`artx-render-scss` implements `TokenRenderer` and emits one SCSS variable per token/property.
+> **Status:** Current State  
+> **Last verified:** 2026-07-10  
+> **Owner:** Core maintainers
 
-## Signature
-
-```rust
-pub struct ScssRenderer;
-
-impl TokenRenderer for ScssRenderer {
-    fn render(&self, batch: &TokenBatch, naming: &TokenNaming, context: &RenderContext)
-        -> Result<String>;
-    fn extension(&self) -> &str { "scss" }
-    fn output_subdir(&self) -> &str { "scss" }
-}
-```
-
-## Output shape
-
-```scss
-$ds-type-body-font-size-vps: 1rem;
-$ds-type-body-line-height-vps: 1.5;
-$ds-type-body-font-size-vpm: 1.067rem;
-```
-
-## Usage
-
-```bash
-artx build typography --format scss
-```
+`artx-render-scss` mirrors the CSS renderer, but emits Sass variables for build-time consumers.
+The current naming rules follow the runtime viewport alias mapping.

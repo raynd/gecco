@@ -8,17 +8,18 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
 import colorsManifest from '@build/colors/manifest/colors.manifest.json';
+import { colorsControlsConfig } from './controls.config';
 import { ColorPalette } from '../DesignTokens/ColorPalette';
-import type { Manifest } from '@/types/manifest';
+import type { ColorPaletteManifest } from '../DesignTokens/ColorPalette';
 
-const manifest = colorsManifest as unknown as Manifest;
+const manifest = colorsManifest as unknown as ColorPaletteManifest;
 
 const meta = {
 	title: 'Foundation/Colors',
 	component: ColorPalette,
+	...colorsControlsConfig,
 	parameters: {
-		layout: 'padded',
-		options: { showPanel: false },
+		...colorsControlsConfig.parameters,
 		docs: {
 			description: {
 				component: `

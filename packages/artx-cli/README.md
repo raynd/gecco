@@ -48,6 +48,7 @@ Create an `artx.config.yaml`:
 ```yaml
 settings:
   prefix: "ds"
+  output: ./build
 
 domains:
   typography:
@@ -57,7 +58,7 @@ domains:
       scales: ./tokens/scales.yaml
       breakpoints: ./tokens/breakpoints.yaml
     output:
-      directory: ./build/typography
+      directory: typography
       filename: tokens
       formats: [css, scss, js, json]
     naming:

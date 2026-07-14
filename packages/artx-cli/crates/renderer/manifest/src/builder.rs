@@ -62,11 +62,11 @@ fn build_viewports(context: &RenderContext) -> Vec<ManifestViewport> {
     context
         .viewports
         .iter()
-        .map(|name| ManifestViewport {
-            name: name.clone(),
+        .map(|internal| ManifestViewport {
+            name: context.output_viewport(internal).to_string(),
             min_width: context
                 .breakpoints
-                .get(name)
+                .get(internal)
                 .cloned()
                 .unwrap_or_else(|| "0px".to_string()),
         })
@@ -133,7 +133,7 @@ fn build_groups(
         };
         let viewport = match &token.scope {
             RenderScope::Static => "static".to_string(),
-            RenderScope::Responsive { viewport } => viewport.clone(),
+            RenderScope::Responsive { viewport } => context.output_viewport(viewport).to_string(),
         };
 
         if !group_order.contains(&group) {

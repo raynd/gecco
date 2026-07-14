@@ -3,65 +3,9 @@ title: Modular Scales
 description: Define and apply typographic scale ratios in Artx.
 ---
 
-Modular scales define consistent size progression across typography.
+> **Status:** Current State  
+> **Last verified:** 2026-07-10  
+> **Owner:** Core maintainers
 
-In the current architecture, scale computation lives in **`artx-generate`** (`ScaleConfig`, `ScaleGenerator`, `TypographyGenerator`).
-
-## Scale token examples
-
-```yaml
-scale:
-  major-third:
-    $type: number
-    $value: 1.250
-  perfect-fourth:
-    $type: number
-    $value: 1.333
-```
-
-## Common ratios
-
-| Name | Ratio |
-|---|---|
-| Minor Second | 1.067 |
-| Major Second | 1.125 |
-| Minor Third | 1.200 |
-| Major Third | 1.250 |
-| Perfect Fourth | 1.333 |
-| Augmented Fourth | 1.414 |
-| Perfect Fifth | 1.500 |
-| Golden Ratio | 1.618 |
-
-## How scales are applied
-
-```text
-step -2: base / ratio^2
-step -1: base / ratio
-step  0: base
-step  1: base * ratio
-step  2: base * ratio^2
-```
-
-## Config usage (current)
-
-```yaml
-domains:
-  typography:
-    generate:
-      strategy: scale
-      scale: major-third
-      base:
-        value: 1
-        unit: rem
-      steps:
-        body: 0
-        heading: 2
-      viewports: [sm, md, lg]
-      responsive:
-        sm: 1.0
-        md: 1.067
-        lg: 1.15
-    source:
-      type: file
-      config: ./tokens/typography.tokens.yaml
-```
+Modular scales define the current typography generation path, but the detailed presets
+and responsive math may still evolve. The stable contract lives in the generator and config pages.

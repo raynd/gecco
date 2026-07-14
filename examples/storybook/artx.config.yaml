@@ -15,23 +15,25 @@ settings:
 
 domains:
   # ─────────────────────────────────────────────────────────────────
-  # Typography — Golden Ratio modular scale (1.618)
+  # Typography — Perfect Fifth modular scale (1.5), harmonized 8-step set
   # Base: 1rem at vps, scaled up per viewport
   # ─────────────────────────────────────────────────────────────────
   typography:
     generate:
       strategy: modular-scale
-      scale: golden-ratio
+      scale: perfect-fifth
       base:
         value: 1.0
         unit: rem
       steps:
+        overline: -2
         caption: -1
         body: 0
-        subheading: 1
-        h3: 2
-        h2: 3
-        h1: 4
+        lead: 1
+        subheading: 2
+        h3: 3
+        h2: 4
+        h1: 5
       font_family:
         - "Inter"
         - "system-ui"
@@ -63,7 +65,7 @@ domains:
       config: ./build/.generated/typography.tokens.yaml
       breakpoints: ./tokens/breakpoints.json
     output:
-      directory: ./build/typography
+      directory: typography
       filename: typography
       formats: [css, manifest]
     naming:
@@ -79,7 +81,7 @@ domains:
       type: file
       config: ./tokens/colors.json
     output:
-      directory: ./build/colors
+      directory: colors
       filename: colors
       formats: [css, manifest]
     naming:
@@ -95,7 +97,7 @@ domains:
       type: file
       config: ./tokens/spacing.json
     output:
-      directory: ./build/spacing
+      directory: spacing
       filename: spacing
       formats: [css, manifest]
     naming:

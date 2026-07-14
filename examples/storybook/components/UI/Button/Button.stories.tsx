@@ -4,12 +4,16 @@
  */
 import type { Meta, StoryObj } from '@storybook/react';
 import { Button } from './Button';
+import { ButtonWithIcon } from './ButtonWithIcon';
+import { IconButton } from './IconButton';
+import { buttonControlsConfig } from './controls.config';
+import storyStyles from './Button.stories.module.scss';
 
 const meta = {
 	title: 'Components/Button',
 	component: Button,
+	...buttonControlsConfig,
 	parameters: {
-		layout: 'padded',
 		docs: {
 			description: {
 				component: `
@@ -21,21 +25,6 @@ Run \`artx build\` and the component updates automatically.
 			},
 		},
 	},
-	argTypes: {
-		variant: {
-			control: 'select',
-			options: ['primary', 'secondary', 'ghost', 'destructive'],
-		},
-		size: { control: 'select', options: ['sm', 'md', 'lg'] },
-		disabled: { control: 'boolean' },
-		block: { control: 'boolean' },
-		children: { control: 'text' },
-	},
-	args: {
-		children: 'Button',
-		variant: 'primary',
-		size: 'md',
-	},
 } satisfies Meta<typeof Button>;
 
 export default meta;
@@ -46,7 +35,7 @@ export const Default: Story = {};
 export const AllVariants: Story = {
 	name: 'All variants',
 	render: () => (
-		<div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center' }}>
+		<div className={storyStyles.row}>
 			<Button variant="primary">Primary</Button>
 			<Button variant="secondary">Secondary</Button>
 			<Button variant="ghost">Ghost</Button>
@@ -58,7 +47,7 @@ export const AllVariants: Story = {
 export const AllSizes: Story = {
 	name: 'All sizes',
 	render: () => (
-		<div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center' }}>
+		<div className={storyStyles.row}>
 			<Button size="sm">Small</Button>
 			<Button size="md">Medium</Button>
 			<Button size="lg">Large</Button>
@@ -69,11 +58,37 @@ export const AllSizes: Story = {
 export const DisabledState: Story = {
 	name: 'Disabled',
 	render: () => (
-		<div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center' }}>
+		<div className={storyStyles.row}>
 			<Button variant="primary" disabled>Primary</Button>
 			<Button variant="secondary" disabled>Secondary</Button>
 			<Button variant="ghost" disabled>Ghost</Button>
 			<Button variant="destructive" disabled>Destructive</Button>
+		</div>
+	),
+};
+
+export const WithIcon: Story = {
+	name: 'With icon',
+	render: () => (
+		<div className={storyStyles.row}>
+			<ButtonWithIcon icon="arrow-right">Continue</ButtonWithIcon>
+			<ButtonWithIcon icon="plus" iconPlacement="start" variant="secondary">
+				Add to cart
+			</ButtonWithIcon>
+			<ButtonWithIcon icon="chevron-down" variant="ghost">
+				Filter
+			</ButtonWithIcon>
+		</div>
+	),
+};
+
+export const IconOnly: Story = {
+	name: 'Icon only',
+	render: () => (
+		<div className={storyStyles.row}>
+			<IconButton icon="plus" aria-label="Add item" />
+			<IconButton icon="close" aria-label="Close modal" variant="secondary" />
+			<IconButton icon="chevron-down" aria-label="Open menu" variant="ghost" size="lg" />
 		</div>
 	),
 };
@@ -88,27 +103,17 @@ export const TokenSource: Story = {
 		},
 	},
 	render: () => (
-		<div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+		<div className={storyStyles.stack}>
 			<Button variant="primary">--ds-color-ink-700 background</Button>
-			<div
-				style={{
-					fontFamily: 'var(--ds-type-font-family-mono)',
-					fontSize: '0.75rem',
-					color: 'var(--ds-color-neutral-600)',
-					lineHeight: 1.8,
-					background: 'var(--ds-color-neutral-50)',
-					border: 'var(--app-border-width-1) solid var(--ds-color-neutral-200)',
-					borderRadius: 'var(--app-radius-button)',
-					padding: '1rem',
-				}}
-			>
+			<div className={storyStyles.tokenPanel}>
 				{[
 					'background:    var(--ds-color-ink-700)',
 					'border-color:  var(--ds-color-ink-700)',
 					'color:         var(--app-color-on-strong)',
-					'padding:       var(--ds-space-2-value) var(--ds-space-5-value)',
+					'padding-block: var(--ds-space-2-value)',
+					'padding-inline:var(--ds-space-5-value)',
 					'font-family:   var(--ds-type-font-family-sans)',
-					'font-weight:   600',
+					'font-weight:   var(--app-type-button-weight)',
 				].map(line => (
 					<div key={line}>{line}</div>
 				))}

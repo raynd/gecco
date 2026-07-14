@@ -5,23 +5,17 @@ description: Create a project and compile your first design tokens.
 
 import { Tabs, TabItem, FileTree, Aside } from '@astrojs/starlight/components';
 
+> **Status:** Current State  
+> **Last verified:** 2026-07-10  
+> **Owner:** Docs maintainers
+
 ## Prerequisites
 
 Before you begin, make sure you have:
 
 - **Node.js** version 18 or higher
 - **npm**, **pnpm**, or **yarn** package manager
-- **GitHub Personal Access Token** (PAT) with `read:packages` scope
-  - [Create a token here](https://github.com/settings/tokens)
-  - Add to your home directory's `.npmrc` file before first use:
-    ```ini
-    @raynd:registry=https://npm.pkg.github.com
-    //npm.pkg.github.com/:_authToken=YOUR_GITHUB_TOKEN
-    ```
-
-<Aside type="tip">
-  The PAT only needs to be in `~/.npmrc` once. When you create a project, `.npmrc` is automatically copied into your project directory.
-</Aside>
+- a GitHub token with `read:packages`
 
 ## Create a project
 
@@ -63,6 +57,7 @@ artx build
 ```yaml title="artx.config.yaml"
 settings:
   prefix: "ds"
+  output: ./build
 
 domains:
   typography:
@@ -72,7 +67,7 @@ domains:
       scales: ./tokens/scales.yaml
       breakpoints: ./tokens/breakpoints.yaml
     output:
-      directory: ./build/typography
+      directory: typography
       filename: tokens
       formats: [css, scss, js, json]
     naming:

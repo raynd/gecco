@@ -6,7 +6,7 @@
 //! 3. Detects and errors on circular references
 //! 4. Populates token scopes from artx extensions
 
-use crate::model::{ResolvedToken, TokenRegistry, TokenValue};
+use crate::model::{FontFamilyValue, ResolvedToken, TokenRegistry, TokenValue};
 use anyhow::{bail, Result};
 use std::collections::{HashMap, HashSet};
 
@@ -112,6 +112,40 @@ impl Resolver {
                     Ok(value.clone())
                 }
             }
+            TokenValue::Typography(typography) => {
+                // DTCG composite: each sub-property may itself be an alias.
+                // Resolve a `fontFamily` alias (e.g. "{font.family.sans}") to the
+                // referenced token, enforcing that it is a fontFamily token.
+                let mut resolved = typography.clone();
+                if let Some(FontFamilyValue::Single(raw)) = &resolved.font_family {
+                    if let Some(ref_path) = extract_reference(raw) {
+                        self.resolve_token(&ref_path)?;
+                        let idx = *self.token_map.get(&ref_path).ok_or_else(|| {
+                            anyhow::anyhow!("Unresolved reference: {{{}}}", ref_path)
+                        })?;
+                        let referenced = &self.tokens[idx];
+                        if referenced.token_type != crate::model::TokenType::FontFamily {
+                            bail!(
+                                "typography fontFamily alias {{{}}} must reference a fontFamily \
+                                 token, but '{}' is {:?}",
+                                ref_path,
+                                ref_path,
+                                referenced.token_type
+                            );
+                        }
+                        resolved.font_family = Some(match &referenced.value {
+                            TokenValue::FontFamily(family) => family.clone(),
+                            TokenValue::String(value) => FontFamilyValue::Single(value.clone()),
+                            other => bail!(
+                                "fontFamily token '{}' has an unexpected value: {:?}",
+                                ref_path,
+                                other
+                            ),
+                        });
+                    }
+                }
+                Ok(TokenValue::Typography(resolved))
+            }
             _ => Ok(value.clone()),
         }
     }
@@ -142,6 +176,80 @@ mod tests {
             scope: None,
             description: None,
         }
+    }
+
+    fn typography_token(path: &str, font_family_ref: &str) -> ResolvedToken {
+        use crate::model::TypographyValue;
+        ResolvedToken {
+            path: path.to_string(),
+            name: path.split('.').last().unwrap_or("").to_string(),
+            token_type: TokenType::Typography,
+            value: TokenValue::Typography(TypographyValue {
+                font_family: Some(FontFamilyValue::Single(font_family_ref.to_string())),
+                font_size: None,
+                font_weight: None,
+                letter_spacing: None,
+                line_height: None,
+            }),
+            scope: None,
+            description: None,
+        }
+    }
+
+    #[test]
+    fn test_resolve_typography_font_family_alias() {
+        let family = ResolvedToken {
+            path: "font.family.sans".to_string(),
+            name: "sans".to_string(),
+            token_type: TokenType::FontFamily,
+            value: TokenValue::FontFamily(FontFamilyValue::Multiple(vec![
+                "Inter".to_string(),
+                "sans-serif".to_string(),
+            ])),
+            scope: None,
+            description: None,
+        };
+        let body = typography_token("typography.body", "{font.family.sans}");
+
+        let batch = TokenRegistry {
+            tokens: vec![family, body],
+            metadata: HashMap::new(),
+        };
+
+        let resolved = resolve_batch(batch).unwrap();
+        let body = resolved
+            .tokens
+            .iter()
+            .find(|t| t.path == "typography.body")
+            .unwrap();
+        match &body.value {
+            TokenValue::Typography(v) => match &v.font_family {
+                Some(FontFamilyValue::Multiple(list)) => {
+                    assert_eq!(list, &vec!["Inter".to_string(), "sans-serif".to_string()])
+                }
+                other => panic!("expected resolved multiple font family, got {:?}", other),
+            },
+            other => panic!("expected typography value, got {:?}", other),
+        }
+    }
+
+    #[test]
+    fn test_typography_alias_to_non_font_family_errors() {
+        // Alias points at a color token → must fail type-compatibility check.
+        let color = make_token("colors.primary", "#fff");
+        let body = typography_token("typography.body", "{colors.primary}");
+
+        let batch = TokenRegistry {
+            tokens: vec![color, body],
+            metadata: HashMap::new(),
+        };
+
+        let err = resolve_batch(batch).unwrap_err().to_string();
+        assert!(
+            err.contains("fontFamily alias") && err.contains("colors.primary"),
+            "error should flag the fontFamily type mismatch: {}",
+            err
+        );
     }
 
     #[test]

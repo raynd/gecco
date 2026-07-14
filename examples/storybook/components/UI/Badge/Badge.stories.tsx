@@ -3,12 +3,13 @@
  */
 import type { Meta, StoryObj } from '@storybook/react';
 import { Badge } from './Badge';
+import { badgeControlsConfig } from './controls.config';
 
 const meta = {
 	title: 'Components/Badge',
 	component: Badge,
+	...badgeControlsConfig,
 	parameters: {
-		layout: 'padded',
 		docs: {
 			description: {
 				component: `
@@ -17,18 +18,6 @@ palette — \`--ds-color-ink-*\`, \`--ds-color-gold-*\`, \`--ds-color-semantic-*
 				`,
 			},
 		},
-	},
-	argTypes: {
-		variant: {
-			control: 'select',
-			options: ['default', 'brand', 'accent', 'success', 'error', 'warning', 'info'],
-		},
-		dot: { control: 'boolean' },
-		children: { control: 'text' },
-	},
-	args: {
-		children: 'Badge',
-		variant: 'default',
 	},
 } satisfies Meta<typeof Badge>;
 

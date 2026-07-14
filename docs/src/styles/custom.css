@@ -1,39 +1,28 @@
 :root {
-  --sl-color-accent-low: #1e1b4b;
+  --sl-color-accent-low: #e0e7ff;
   --sl-color-accent: #6366f1;
-  --sl-color-accent-high: #a5b4fc;
-  --sl-color-white: #ffffff;
-  --sl-color-gray-1: #f8fafc;
-  --sl-color-gray-2: #e2e8f0;
-  --sl-color-gray-3: #cbd5e1;
-  --sl-color-gray-4: #94a3b8;
-  --sl-color-gray-5: #64748b;
-  --sl-color-gray-6: #475569;
-  --sl-color-black: #0f172a;
+  --sl-color-accent-high: #312e81;
 }
 
 :root[data-theme="dark"] {
-  --sl-color-accent-low: #312e81;
+  --sl-color-accent-low: #1e1b4b;
   --sl-color-accent: #818cf8;
   --sl-color-accent-high: #c7d2fe;
-  --sl-color-white: #0f172a;
-  --sl-color-gray-1: #1e293b;
-  --sl-color-gray-2: #334155;
-  --sl-color-gray-3: #475569;
-  --sl-color-gray-4: #64748b;
-  --sl-color-gray-5: #94a3b8;
-  --sl-color-gray-6: #cbd5e1;
-  --sl-color-black: #f8fafc;
 }
 
-/* Code block styling */
+/* Keep nav/header fully dark in dark mode. */
+:root[data-theme="dark"] .header,
+:root[data-theme="dark"] .site-title,
+:root[data-theme="dark"] .sidebar-pane {
+  background-color: var(--sl-color-black);
+}
+
 .expressive-code {
   margin: 1.5rem 0;
 }
 
-/* API reference styling */
 .api-signature {
-  background: var(--sl-color-gray-6);
+  background: var(--sl-color-gray-2);
   padding: 1rem;
   border-radius: 0.5rem;
   font-family: var(--sl-font-mono);
@@ -50,4 +39,85 @@ a[href^="https://tr.designtokens.org"] {
     font-size: 0.75em;
     opacity: 0.7;
   }
+}
+
+/* Minimal full-screen landing page (docs index only). */
+:root:has(.docs-home-landing) header,
+:root:has(.docs-home-landing) nav.sidebar,
+:root:has(.docs-home-landing) .right-sidebar-container,
+:root:has(.docs-home-landing) .content-panel:first-of-type {
+  display: none !important;
+}
+
+:root:has(.docs-home-landing) .page {
+  display: block;
+  min-height: 100vh;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+:root:has(.docs-home-landing) .main-frame,
+:root:has(.docs-home-landing) .main-pane,
+:root:has(.docs-home-landing) main,
+:root:has(.docs-home-landing) .content-panel,
+:root:has(.docs-home-landing) .sl-container,
+:root:has(.docs-home-landing) .sl-markdown-content {
+  width: 100%;
+  max-width: none;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+:root:has(.docs-home-landing) html,
+:root:has(.docs-home-landing) body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.docs-home-landing {
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  gap: 0.65rem;
+  text-align: center;
+  padding: 2rem;
+  background: #fff;
+}
+
+.docs-home-kicker {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+.docs-home-title {
+  margin: 0;
+  font-size: clamp(2.6rem, 7vw, 5.2rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: #111827;
+}
+
+.docs-home-subtitle {
+  margin: 0;
+  font-size: clamp(1rem, 2.2vw, 1.4rem);
+  color: #374151;
+}
+
+.docs-home-cta {
+  justify-self: center;
+  margin-top: 0.8rem;
+  padding: 0.66rem 1rem;
+  border-radius: 0.55rem;
+  border: 1px solid #d1d5db;
+  text-decoration: none;
+  color: #111827;
+  font-weight: 600;
+}
+
+.docs-home-cta:hover {
+  border-color: #9ca3af;
 }
