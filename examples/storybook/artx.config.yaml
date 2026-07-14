@@ -63,7 +63,7 @@ domains:
     source:
       type: generate
       config: ./build/.generated/typography.tokens.yaml
-      breakpoints: ./tokens/breakpoints.json
+      breakpoints: ./tokens/breakpoints/breakpoints.json
     output:
       directory: typography
       filename: typography
@@ -74,12 +74,34 @@ domains:
     subject: type
 
   # ─────────────────────────────────────────────────────────────────
+  # Responsive typography — DTCG file/mode approach (resolver)
+  # Base (vps) + per-viewport override files composed via a DTCG 2025.10
+  # resolver document. No artx-specific `generate` block or $extensions:
+  # responsiveness is expressed purely through separate token files, the
+  # DTCG-recommended alternative to embedding conditions in a token value.
+  # ─────────────────────────────────────────────────────────────────
+  responsive:
+    source:
+      type: file
+      resolver: ./tokens/typography/typography.resolver.json
+      viewport_modifier: viewport
+      breakpoints: ./tokens/breakpoints/breakpoints.json
+    output:
+      directory: responsive
+      filename: responsive
+      formats: [css, manifest]
+    naming:
+      static: "{prefix}-fluid-{name}-{property}-{viewport}"
+      working: "{prefix}-fluid-{name}-{property}"
+    subject: fluid
+
+  # ─────────────────────────────────────────────────────────────────
   # Colors — Luxury ink/gold/neutral palette
   # ─────────────────────────────────────────────────────────────────
   colors:
     source:
       type: file
-      config: ./tokens/colors.json
+      config: ./tokens/colors/colors.json
     output:
       directory: colors
       filename: colors
@@ -95,12 +117,34 @@ domains:
   spacing:
     source:
       type: file
-      config: ./tokens/spacing.json
+      config: ./tokens/spacing/spacing.json
     output:
       directory: spacing
       filename: spacing
       formats: [css, manifest]
     naming:
       static: "{prefix}-space-{name}-{property}"
+      working: "{prefix}-space-{name}-{property}"
+    subject: space
+
+  # ─────────────────────────────────────────────────────────────────
+  # Responsive spacing — DTCG file/mode approach (resolver)
+  # Base (vps) + per-viewport scaled override files composed via a DTCG
+  # 2025.10 resolver document. Same file/mode pattern as responsive
+  # typography: responsiveness lives in separate token files, not in a
+  # token value or an $extensions block.
+  # ─────────────────────────────────────────────────────────────────
+  spacing-responsive:
+    source:
+      type: file
+      resolver: ./tokens/spacing/spacing.resolver.json
+      viewport_modifier: viewport
+      breakpoints: ./tokens/breakpoints/breakpoints.json
+    output:
+      directory: spacing-responsive
+      filename: spacing-responsive
+      formats: [css, manifest]
+    naming:
+      static: "{prefix}-space-{name}-{property}-{viewport}"
       working: "{prefix}-space-{name}-{property}"
     subject: space

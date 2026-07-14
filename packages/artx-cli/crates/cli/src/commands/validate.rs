@@ -78,11 +78,41 @@ fn validate_domain(name: &str, domain: &DomainConfig) -> Result<()> {
         validate_generate_config(name, generate)?;
     }
 
-    if domain.generate.is_none() && !domain.source.config.exists() {
+    // DTCG resolver source: validate by resolving it fully.
+    if let Some(resolver_path) = &domain.source.resolver {
+        if !resolver_path.exists() {
+            bail!(
+                "Resolver document not found for '{}': {}",
+                name,
+                resolver_path.display()
+            );
+        }
+        let mut parsed = parser::resolver::resolve_responsive(
+            resolver_path,
+            &domain.source.viewport_modifier,
+        )
+        .with_context(|| format!("Failed to resolve {}", resolver_path.display()))?;
+        parsed
+            .resolve_aliases()
+            .context("Failed to resolve token references")?;
+        parsed
+            .evaluate_expressions()
+            .context("Failed to evaluate token expressions")?;
+        return Ok(());
+    }
+
+    if domain.generate.is_none()
+        && !domain.source.config.as_ref().is_some_and(|c| c.exists())
+    {
         bail!(
             "Source config file not found for '{}': {}",
             name,
-            domain.source.config.display()
+            domain
+                .source
+                .config
+                .as_ref()
+                .map(|c| c.display().to_string())
+                .unwrap_or_else(|| "<none>".to_string())
         );
     }
 
@@ -96,9 +126,9 @@ fn validate_domain(name: &str, domain: &DomainConfig) -> Result<()> {
         }
     }
 
-    if domain.source.config.exists() {
+    if let Some(config_path) = domain.source.config.as_ref().filter(|c| c.exists()) {
         if name == "typography" {
-            validate_typography_root_type_safety(&domain.source.config)?;
+            validate_typography_root_type_safety(config_path)?;
             for override_path in &domain.source.overrides {
                 validate_typography_root_type_safety(override_path)?;
             }
@@ -106,7 +136,7 @@ fn validate_domain(name: &str, domain: &DomainConfig) -> Result<()> {
 
         let source = DtcgAdapter;
         let mut parsed = parse_and_merge_sources(&source, domain)
-            .with_context(|| format!("Failed to parse {}", domain.source.config.display()))?;
+            .with_context(|| format!("Failed to parse {}", config_path.display()))?;
         parsed
             .resolve_aliases()
             .context("Failed to resolve token references")?;
@@ -137,8 +167,14 @@ fn validate_domain(name: &str, domain: &DomainConfig) -> Result<()> {
 }
 
 fn parse_and_merge_sources(source: &DtcgAdapter, domain: &DomainConfig) -> Result<TokenRegistry> {
-    let mut merged = parse_file_with_source(source, &domain.source.config)
-        .with_context(|| format!("Failed to parse {}", domain.source.config.display()))?;
+    let config_path = domain
+        .source
+        .config
+        .as_ref()
+        .ok_or_else(|| anyhow::anyhow!("Domain source requires either 'config' or 'resolver'"))?;
+
+    let mut merged = parse_file_with_source(source, config_path)
+        .with_context(|| format!("Failed to parse {}", config_path.display()))?;
 
     for override_path in &domain.source.overrides {
         let override_registry = parse_file_with_source(source, override_path)

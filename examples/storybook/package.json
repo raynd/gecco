@@ -16,7 +16,9 @@
     "artx:build": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx clean && ../../packages/artx-cli/target/release/artx build",
     "artx:build:typography": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build typography",
     "artx:build:colors": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build colors",
-    "artx:build:spacing": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build spacing"
+    "artx:build:spacing": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build spacing",
+    "artx:build:responsive": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build responsive",
+    "artx:build:spacing-responsive": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build spacing-responsive"
   },
   "dependencies": {
     "react": "^18.3.1",

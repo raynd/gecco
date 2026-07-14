@@ -1,0 +1,44 @@
+{
+  "$schema": "https://www.designtokens.org/dtcg/schema.json",
+  "$description": "Responsive typography override \u2014 vpl (font-size only).",
+  "h1": {
+    "h1": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "5.569rem"
+      }
+    }
+  },
+  "h2": {
+    "h2": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "3.713rem"
+      }
+    }
+  },
+  "subheading": {
+    "subheading": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "2.475rem"
+      }
+    }
+  },
+  "lead": {
+    "lead": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "1.65rem"
+      }
+    }
+  },
+  "body": {
+    "body": {
+      "font-size": {
+        "$type": "dimension",
+        "$value": "1.1rem"
+      }
+    }
+  }
+}

@@ -10,6 +10,7 @@ use std::path::Path;
 
 pub mod errors;
 pub mod json_parser;
+pub mod resolver;
 pub mod yaml_parser;
 
 /// DTCG inbound adapter (JSON + YAML).

@@ -92,10 +92,12 @@ struct RawBase {
 struct RawSource {
     #[serde(rename = "type")]
     source_type: String,
-    config: PathBuf,
+    config: Option<PathBuf>,
     scales: Option<PathBuf>,
     breakpoints: Option<PathBuf>,
     overrides: Option<Vec<PathBuf>>,
+    resolver: Option<PathBuf>,
+    viewport_modifier: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -175,10 +177,14 @@ pub struct GenerateConfig {
 #[derive(Debug, Clone)]
 pub struct SourceConfig {
     pub source_type: SourceType,
-    pub config: PathBuf,
+    pub config: Option<PathBuf>,
     pub scales: Option<PathBuf>,
     pub breakpoints: Option<PathBuf>,
     pub overrides: Vec<PathBuf>,
+    /// DTCG resolver document (file/mode-based responsive composition).
+    pub resolver: Option<PathBuf>,
+    /// Name of the resolver modifier whose contexts are the viewport axis.
+    pub viewport_modifier: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -327,7 +333,7 @@ fn resolve_domain(
         // when one is configured; otherwise they fall back to the config file's base.
         source: SourceConfig {
             source_type,
-            config: base_dir.join(&raw.source.config),
+            config: raw.source.config.map(|p| base_dir.join(p)),
             scales: raw.source.scales.map(|p| base_dir.join(p)),
             breakpoints: raw.source.breakpoints.map(|p| base_dir.join(p)),
             overrides: raw
@@ -337,6 +343,11 @@ fn resolve_domain(
                 .into_iter()
                 .map(|p| base_dir.join(p))
                 .collect(),
+            resolver: raw.source.resolver.map(|p| base_dir.join(p)),
+            viewport_modifier: raw
+                .source
+                .viewport_modifier
+                .unwrap_or_else(|| "viewport".to_string()),
         },
         output: OutputConfig {
             directory: if raw.output.directory.is_absolute() {

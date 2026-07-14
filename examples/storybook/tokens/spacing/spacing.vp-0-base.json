@@ -1,0 +1,58 @@
+{
+  "$schema": "https://www.designtokens.org/dtcg/schema.json",
+  "$description": "Responsive spacing — mobile-first base (vps). DTCG file/mode responsive via resolver.",
+  "spacing": {
+    "1": {
+      "$type": "dimension",
+      "$value": "0.2125rem"
+    },
+    "2": {
+      "$type": "dimension",
+      "$value": "0.425rem"
+    },
+    "3": {
+      "$type": "dimension",
+      "$value": "0.6375rem"
+    },
+    "4": {
+      "$type": "dimension",
+      "$value": "0.85rem"
+    },
+    "5": {
+      "$type": "dimension",
+      "$value": "1.0625rem"
+    },
+    "6": {
+      "$type": "dimension",
+      "$value": "1.275rem"
+    },
+    "8": {
+      "$type": "dimension",
+      "$value": "1.7rem"
+    },
+    "10": {
+      "$type": "dimension",
+      "$value": "2.125rem"
+    },
+    "12": {
+      "$type": "dimension",
+      "$value": "2.55rem"
+    },
+    "16": {
+      "$type": "dimension",
+      "$value": "3.4rem"
+    },
+    "20": {
+      "$type": "dimension",
+      "$value": "4.25rem"
+    },
+    "24": {
+      "$type": "dimension",
+      "$value": "5.1rem"
+    },
+    "32": {
+      "$type": "dimension",
+      "$value": "6.8rem"
+    }
+  }
+}

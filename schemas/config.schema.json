@@ -161,7 +161,8 @@
     },
     "source": {
       "type": "object",
-      "required": ["type", "config"],
+      "required": ["type"],
+      "anyOf": [{ "required": ["config"] }, { "required": ["resolver"] }],
       "properties": {
         "type": {
           "enum": ["file", "figma"],
@@ -169,7 +170,16 @@
         },
         "config": {
           "type": "string",
-          "description": "Path to source token file or source config."
+          "description": "Path to source token file or source config. Required unless `resolver` is provided."
+        },
+        "resolver": {
+          "type": "string",
+          "description": "Path to a DTCG 2025.10 resolver document. Composes file/mode-based responsive tokens (base sets + per-viewport modifier contexts) instead of a single `config` file."
+        },
+        "viewport_modifier": {
+          "type": "string",
+          "default": "viewport",
+          "description": "Name of the resolver modifier whose `contexts` form the viewport (responsive) axis. Each context becomes a viewport in the output."
         },
         "scales": {
           "type": "string",

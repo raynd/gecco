@@ -89,7 +89,10 @@ fn build_domain(
     }
 
     if let Some(ref gen_config) = domain.generate {
-        run_generation(gen_config, &domain.source.config)?;
+        let target = domain.source.config.as_ref().ok_or_else(|| {
+            anyhow::anyhow!("Generated domain requires source.config as the output token path")
+        })?;
+        run_generation(gen_config, target)?;
     }
 
     let source = DtcgAdapter;
@@ -244,8 +247,21 @@ fn run_generation(gen_config: &GenerateConfig, output_path: &Path) -> Result<()>
 }
 
 fn parse_domain_source(source: &DtcgAdapter, domain: &DomainConfig) -> Result<TokenRegistry> {
-    let mut merged = parse_file_with_source(source, &domain.source.config)
-        .with_context(|| format!("Failed to parse: {}", domain.source.config.display()))?;
+    // DTCG resolver: file/mode-based responsive composition takes precedence.
+    if let Some(resolver_path) = &domain.source.resolver {
+        return parser::resolver::resolve_responsive(
+            resolver_path,
+            &domain.source.viewport_modifier,
+        )
+        .with_context(|| format!("Failed to resolve: {}", resolver_path.display()));
+    }
+
+    let config_path = domain.source.config.as_ref().ok_or_else(|| {
+        anyhow::anyhow!("Domain source requires either 'config' or 'resolver'")
+    })?;
+
+    let mut merged = parse_file_with_source(source, config_path)
+        .with_context(|| format!("Failed to parse: {}", config_path.display()))?;
 
     for override_path in &domain.source.overrides {
         let override_registry = parse_file_with_source(source, override_path)

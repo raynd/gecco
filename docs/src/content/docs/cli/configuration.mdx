@@ -102,9 +102,67 @@ This keeps the config file declarative while the runtime owns ordering and label
 | Field | Required | Description |
 |---|---|---|
 | `type` | Yes | `file` (auto-detect JSON/YAML by extension). `figma` reserved for future support. |
-| `config` | Yes | Path to the source token file |
+| `config` | Conditional | Path to the source token file. Required unless `resolver` is set. |
+| `resolver` | Conditional | Path to a [DTCG resolver](#dtcg-resolver-file-based-responsive) document (file/mode-based responsive). Required unless `config` is set. |
+| `viewport_modifier` | No | Resolver modifier whose `contexts` form the viewport axis (default `viewport`). |
+| `overrides` | No | Ordered token override files merged onto `config` (last wins) |
 | `scales` | No | Optional scales file path (legacy/optional workflows) |
 | `breakpoints` | No | Optional breakpoints file path |
+
+## DTCG resolver (file-based responsive)
+
+The DTCG format recommends expressing responsive (and other modal) values through
+**separate token files** rather than embedding conditions in a single token value.
+Point `source.resolver` at a [DTCG 2025.10 resolver](https://www.designtokens.org/tr/2025.10/resolver/)
+document to compose them:
+
+```yaml
+responsive:
+  source:
+    type: file
+    resolver: ./tokens/responsive/typography.resolver.json
+    viewport_modifier: viewport
+    breakpoints: ./tokens/breakpoints.json
+  output:
+    directory: responsive
+    formats: [css, manifest]
+  naming:
+    static: "{prefix}-fluid-{name}-{property}-{viewport}"
+  subject: fluid
+```
+
+The resolver declares a base `set` plus a `viewport` modifier whose `contexts`
+each layer per-viewport override files:
+
+```json
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
+  "version": "2025.10",
+  "sets": {
+    "base": { "sources": [{ "$ref": "typography.base.json" }] }
+  },
+  "modifiers": {
+    "viewport": {
+      "default": "vps",
+      "contexts": {
+        "vps": [],
+        "vpm": [{ "$ref": "typography.vpm.json" }],
+        "vpl": [{ "$ref": "typography.vpl.json" }]
+      }
+    }
+  },
+  "resolutionOrder": [
+    { "$ref": "#/sets/base" },
+    { "$ref": "#/modifiers/viewport" }
+  ]
+}
+```
+
+artx enumerates each context of the `viewport_modifier`, merges the base set with
+that context's override files (last source wins), and tags the resulting tokens
+with the context name as their viewport — producing the same per-viewport CSS
+custom properties and media queries as any other responsive domain. A worked
+example lives in `examples/storybook/tokens/responsive/`.
 
 ## Generate section (optional)
 
