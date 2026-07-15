@@ -28,15 +28,15 @@ impl TypographyGenerator {
     ) -> Result<TokenRegistry> {
         let ratio = Self::preset_ratio(preset)?;
 
-        // Default typography steps
+        // Default typography steps (Changed to floats!)
         let mut steps = HashMap::new();
-        steps.insert("caption".to_string(), -2);
-        steps.insert("small".to_string(), -1);
-        steps.insert("body".to_string(), 0);
-        steps.insert("subheading".to_string(), 1);
-        steps.insert("heading-3".to_string(), 2);
-        steps.insert("heading-2".to_string(), 3);
-        steps.insert("heading-1".to_string(), 4);
+        steps.insert("caption".to_string(), -2.0);
+        steps.insert("small".to_string(), -1.0);
+        steps.insert("body".to_string(), 0.0);
+        steps.insert("subheading".to_string(), 1.0);
+        steps.insert("heading-3".to_string(), 2.0);
+        steps.insert("heading-2".to_string(), 3.0);
+        steps.insert("heading-1".to_string(), 4.0);
 
         let config = ScaleConfig {
             ratio,
@@ -45,7 +45,11 @@ impl TypographyGenerator {
             font_family: None,
             font_weights: None,
             line_heights: None,
-            viewports: if viewports.is_empty() { None } else { Some(viewports) },
+            viewports: if viewports.is_empty() {
+                None
+            } else {
+                Some(viewports)
+            },
             responsive: if responsive_multipliers.is_empty() {
                 None
             } else {
@@ -95,7 +99,10 @@ mod tests {
 
     #[test]
     fn test_preset_ratio_major_third() {
-        assert_eq!(TypographyGenerator::preset_ratio("major-third").unwrap(), 1.250);
+        assert_eq!(
+            TypographyGenerator::preset_ratio("major-third").unwrap(),
+            1.250
+        );
     }
 
     #[test]
@@ -113,13 +120,11 @@ mod tests {
                 value: 1.0,
                 unit: "rem".to_string(),
             },
-            steps: [
-                ("body".to_string(), 0),
-                ("heading-1".to_string(), 4),
-            ]
-            .iter()
-            .cloned()
-            .collect(),
+            // Changed these test inputs to floats as well!
+            steps: [("body".to_string(), 0.0), ("heading-1".to_string(), 4.0)]
+                .iter()
+                .cloned()
+                .collect(),
             font_family: None,
             font_weights: None,
             line_heights: None,

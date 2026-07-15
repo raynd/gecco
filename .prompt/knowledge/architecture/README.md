@@ -11,21 +11,21 @@ Architecture knowledge is split into small, resilient markdowns so it can be reu
 
 ## Architecture map
 
-1. **System overview**  
+1. **System overview** (two domains: tokens + components)
    [`01-system-overview.md`](./01-system-overview.md)
 
-2. **Hexagonal architecture principles**  
+2. **Hexagonal architecture principles** (dependency rules)
    [`02-hexagonal-principles.md`](./02-hexagonal-principles.md)
 
-3. **CLI runtime flow (request → outputs)**  
+3. **CLI runtime flow** (token pipeline + component pipeline)
    [`03-cli-runtime-flow.md`](./03-cli-runtime-flow.md)
 
-4. **Rust crate map and responsibilities**  
+4. **Rust crate map, naming convention, and file-move map**
    [`04-crate-map.md`](./04-crate-map.md)
 
-5. **Adapters, contracts, and stable boundaries**  
+5. **Adapters, contracts, and stable boundaries**
    [`05-adapters-and-contracts.md`](./05-adapters-and-contracts.md)
 
-6. **SDLC, quality gates, and operations**  
+6. **SDLC, quality gates, and operations**
    [`06-sdlc-and-operations.md`](./06-sdlc-and-operations.md)
 

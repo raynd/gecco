@@ -50,10 +50,10 @@ fn generate_typography(options: &GenerateOptions) -> Result<()> {
             unit: "rem".to_string(),
         },
         steps: [
-            ("caption".to_string(), -2),
-            ("body".to_string(), 0),
-            ("heading".to_string(), 2),
-            ("display".to_string(), 3),
+            ("caption".to_string(), -2.0),
+            ("body".to_string(), 0.0),
+            ("heading".to_string(), 2.0),
+            ("display".to_string(), 3.0),
         ]
         .into_iter()
         .collect(),

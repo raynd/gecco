@@ -21,7 +21,7 @@ pub struct ScaleConfig {
 
     /// Named steps to generate: name → step number
     /// e.g., { "body": 0, "heading-1": 4, "caption": -2 }
-    pub steps: HashMap<String, i32>,
+    pub steps: HashMap<String, f64>,
 
     /// Font family for all generated types (optional)
     pub font_family: Option<FontFamilyValue>,
@@ -133,8 +133,8 @@ impl ScaleGenerator {
     /// Computes font size for a given step.
     ///
     /// Formula: base × ratio^step
-    fn compute_font_size(&self, step: i32) -> DimensionValue {
-        let computed = self.config.base.value * self.config.ratio.powi(step);
+    fn compute_font_size(&self, step: f64) -> DimensionValue {
+        let computed = self.config.base.value * self.config.ratio.powf(step);
         let rounded = (computed * 1000.0).round() / 1000.0;
 
         DimensionValue {

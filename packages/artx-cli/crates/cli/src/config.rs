@@ -75,7 +75,7 @@ struct RawGenerate {
     strategy: String,
     scale: String,
     base: RawBase,
-    steps: HashMap<String, i32>,
+    steps: HashMap<String, f64>,
     font_family: Option<Vec<String>>,
     viewports: Option<Vec<String>>,
     responsive: Option<HashMap<String, f64>>,
@@ -163,7 +163,7 @@ pub struct GenerateConfig {
     /// Base font size unit
     pub base_unit: String,
     /// Named steps to generate: name → step number
-    pub steps: HashMap<String, i32>,
+    pub steps: HashMap<String, f64>,
     /// Font family (optional)
     pub font_family: Option<Vec<String>>,
     /// Viewport names (ordered)
@@ -189,8 +189,8 @@ pub struct SourceConfig {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SourceType {
-    File,   // Uses artx-parser (auto-detects JSON/YAML)
-    Figma,  // Future
+    File,  // Uses artx-parser (auto-detects JSON/YAML)
+    Figma, // Future
 }
 
 #[derive(Debug, Clone)]
@@ -460,7 +460,11 @@ domains:
         assert_eq!(config.version, 1);
         assert_eq!(config.settings.viewport_order, vec!["xs", "sm", "md"]);
         assert_eq!(
-            config.settings.viewport_aliases.get("xs").map(String::as_str),
+            config
+                .settings
+                .viewport_aliases
+                .get("xs")
+                .map(String::as_str),
             Some("bp-xs")
         );
 

@@ -4,9 +4,8 @@ packages:
   - "packages/artx-website"
   - "packages/artx-typography/scales/*"
   - "docs"
+  - '!examples/**'
 allowBuilds:
-  "@biomejs/biome": true
-  "@raynd/artx-cli": true
-  "@raynd/artx-create": true
-  esbuild: true
-  sharp: true
+  "@biomejs/biome": set this to true or false
+  esbuild: set this to true or false
+  sharp: set this to true or false

@@ -1,0 +1,64 @@
+settings:
+  prefix: "ds"
+  output: ./build
+
+domains:
+  # ─────────────────────────────────────────────────────────────────
+  # Responsive typography — DTCG file/mode approach (resolver)
+  # Base (vps) + per-viewport override files composed via a DTCG 2025.10
+  # resolver document. No artx-specific `generate` block or $extensions:
+  # responsiveness is expressed purely through separate token files, the
+  # DTCG-recommended alternative to embedding conditions in a token value.
+  # ─────────────────────────────────────────────────────────────────
+  typography:
+    source:
+      type: file
+      resolver: ./src/tokens/typography/typography.resolver.json
+      viewport_modifier: viewport
+      breakpoints: ./src/tokens/breakpoints/breakpoints.json
+    output:
+      directory: typography
+      filename: typography
+      formats: [css, manifest]
+    naming:
+      static: "{prefix}-fluid-{name}-{property}-{viewport}"
+      working: "{prefix}-fluid-{name}-{property}"
+    subject: fluid
+
+  # ─────────────────────────────────────────────────────────────────
+  # Colors — Luxury ink/gold/neutral palette
+  # ─────────────────────────────────────────────────────────────────
+  colors:
+    source:
+      type: file
+      config: ./src/tokens/colors/colors.json
+    output:
+      directory: colors
+      filename: colors
+      formats: [css, manifest]
+    naming:
+      static: "{prefix}-color-{name}-{property}"
+      working: "{prefix}-color-{name}-{property}"
+    subject: color
+
+  # ─────────────────────────────────────────────────────────────────
+  # Responsive spacing — DTCG file/mode approach (resolver)
+  # Base (vps) + per-viewport scaled override files composed via a DTCG
+  # 2025.10 resolver document. Same file/mode pattern as responsive
+  # typography: responsiveness lives in separate token files, not in a
+  # token value or an $extensions block.
+  # ─────────────────────────────────────────────────────────────────
+  spacing:
+    source:
+      type: file
+      resolver: ./src/tokens/spacing/spacing.resolver.json
+      viewport_modifier: viewport
+      breakpoints: ./src/tokens/breakpoints/breakpoints.json
+    output:
+      directory: spacing
+      filename: spacing
+      formats: [css, manifest]
+    naming:
+      static: "{prefix}-space-{name}-{property}-{viewport}"
+      working: "{prefix}-space-{name}-{property}"
+    subject: space

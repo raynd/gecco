@@ -1,28 +1,41 @@
 # 03 — CLI Runtime Flow
 
-## Runtime path (`artx build`)
+The CLI (`artx-cli`) is the composition root. It selects an inbound adapter to
+build a domain value, runs the source-agnostic domain pipeline, then selects
+outbound adapters to render and persist. Two pipelines share this shape.
 
-1. CLI parses command/config (`crates/cli`)
-2. Inbound sources provide token data (`ports/source`)
-3. Core domain resolves + evaluates + processes tokens (`crates/core`)
-4. Outbound renderers generate target outputs (`crates/renderer/*`)
-5. Sink writes outputs to filesystem (`ports/sink` implementation)
+## Token pipeline (`artx build`, current)
 
-## Data flow
+1. CLI parses command/config (`artx-cli`).
+2. An **inbound token adapter** provides token data via `TokenSource`
+   (`artx-adapter-tokens-file` for JSON/YAML/resolver, `artx-adapter-tokens-preset`
+   for scales).
+3. **`artx-domain-tokens`** resolves aliases, evaluates expressions, and processes
+   domain handlers.
+4. **Outbound render adapters** generate target outputs (`render-css`, `-scss`,
+   `-js`, `-json`, `-manifest`, `-storybook`).
+5. **`artx-adapter-sink-fs`** writes outputs to the filesystem.
 
-`parse → resolve → evaluate → process domain → render → persist`
+Data flow: `parse → resolve → evaluate → process → render → persist`
 
-## Supported output formats (current)
+## Component pipeline (planned)
 
-- css
-- scss
-- js
-- json
-- manifest
-- storybook
+1. CLI parses a component command/config.
+2. **`artx-adapter-components-json`** reads a spec via `ComponentSpecSource`.
+3. **`artx-domain-components`** builds/validates the component AST
+   (props, states, slots, variants).
+4. **Outbound code adapters** emit framework code (`render-react` → TSX,
+   `render-hbs` → Handlebars + Zag.js binder).
+5. **`artx-adapter-sink-fs`** writes the generated code.
+
+Data flow: `read spec → build AST → validate → emit code → persist`
+
+## Supported token output formats (current)
+
+- css, scss, js, json, manifest, storybook
 
 ## Contract posture
 
-Manifest output is the stable consumer contract.
-Storybook generation is implemented as a renderer, not a one-off script.
-
+- Manifest output is the stable consumer contract.
+- Storybook generation is an implemented renderer, not a one-off script.
+- Both pipelines route all I/O through adapters behind ports; the domains stay pure.

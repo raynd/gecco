@@ -15,13 +15,13 @@ settings:
 
 domains:
   # ─────────────────────────────────────────────────────────────────
-  # Typography — Perfect Fifth modular scale (1.5), harmonized 8-step set
+  # Typography
   # Base: 1rem at vps, scaled up per viewport
   # ─────────────────────────────────────────────────────────────────
   typography:
     generate:
       strategy: modular-scale
-      scale: perfect-fifth
+      scale: golden-ratio
       base:
         value: 1.0
         unit: rem
@@ -29,6 +29,7 @@ domains:
         overline: -2
         caption: -1
         body: 0
+        button: 0.3
         lead: 1
         subheading: 2
         h3: 3

@@ -3,7 +3,7 @@
 //! Defines structures for representing typography tokens, including
 //! font scales, responsive multipliers, and metadata.
 
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 /// A single typography token with computed values.
@@ -16,7 +16,7 @@ pub struct TypographyToken {
     pub group: Option<String>,
 
     /// Step in the modular scale (e.g., -1, 0, 1, 2)
-    pub step: i32,
+    pub step: f64,
 
     /// Base font size (e.g., "1rem", "16px")
     pub base: String,
@@ -44,7 +44,7 @@ impl TypographyToken {
     /// Create a new typography token.
     pub fn new(
         name: impl Into<String>,
-        step: i32,
+        step: f64,
         font_family: impl Into<String>,
         font_weight: u32,
         line_height: impl Into<String>,
@@ -88,10 +88,7 @@ impl TypographyToken {
     }
 
     /// Set responsive multipliers.
-    pub fn with_responsive_multipliers(
-        mut self,
-        multipliers: HashMap<String, f64>,
-    ) -> Self {
+    pub fn with_responsive_multipliers(mut self, multipliers: HashMap<String, f64>) -> Self {
         self.responsive_multipliers = Some(multipliers);
         self
     }

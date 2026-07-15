@@ -1,9 +1,9 @@
 //! Typography domain handler — implements DomainHandler for typography tokens.
 
+use super::models::{TypographyMetadata, TypographyToken, TypographyTokenBatch};
 use crate::domain::handler::{DomainHandler, ProcessedTokens};
 use crate::domain::naming::TokenNaming;
 use crate::model::{FontWeightValue, TokenRegistry, TokenType, TokenValue};
-use super::models::{TypographyToken, TypographyTokenBatch, TypographyMetadata};
 use std::collections::HashMap;
 
 /// Typography domain handler.
@@ -19,14 +19,12 @@ impl TypographyHandler {
     /// Extract typography tokens from resolved batch.
     /// Note: Placeholder implementation, used only in tests.
     #[allow(dead_code)]
-    fn extract_typography_tokens(
-        _resolved: &TokenRegistry,
-    ) -> Vec<TypographyToken> {
+    fn extract_typography_tokens(_resolved: &TokenRegistry) -> Vec<TypographyToken> {
         // This is a placeholder — in real implementation, would:
         // 1. Filter resolved.tokens by domain type
         // 2. Map DTCG format to TypographyToken
         // 3. Apply scale computation if configured
-        
+
         Vec::new()
     }
 
@@ -35,26 +33,29 @@ impl TypographyHandler {
     #[allow(dead_code)]
     fn compute_responsive_sizes(
         base: f64,
-        step: i32,
+        step: f64,
         scale_ratio: f64,
         viewports: &[String],
         responsive_multipliers: &Option<HashMap<String, f64>>,
     ) -> HashMap<String, String> {
         let mut sizes = HashMap::new();
-        
+
         for viewport in viewports {
             // Compute: base × scale^step × responsive[viewport]
-            let mut size = base * scale_ratio.powi(step);
-            
+            let mut size = base * scale_ratio.powf(step);
+
             if let Some(multipliers) = responsive_multipliers {
                 if let Some(multiplier) = multipliers.get(viewport) {
                     size *= multiplier;
                 }
             }
-            
-            sizes.insert(viewport.clone(), format!("{}rem", (size * 10000.0).round() / 10000.0));
+
+            sizes.insert(
+                viewport.clone(),
+                format!("{}rem", (size * 10000.0).round() / 10000.0),
+            );
         }
-        
+
         sizes
     }
 }
@@ -75,26 +76,21 @@ impl DomainHandler for TypographyHandler {
             .add_tokens(tokens)
             .with_metadata(metadata);
         let mut processed = ProcessedTokens::new("typography", resolved);
-        
+
         // Add metadata
         if let Some(ratio) = batch.metadata.scale_ratio {
             processed = processed.with_metadata("scale_ratio", ratio.to_string());
         }
-        
+
         if !batch.metadata.viewports.is_empty() {
-            processed = processed.with_metadata(
-                "viewports",
-                batch.metadata.viewports.join(","),
-            );
+            processed = processed.with_metadata("viewports", batch.metadata.viewports.join(","));
         }
-        
+
         if !batch.metadata.font_families.is_empty() {
-            processed = processed.with_metadata(
-                "font_families",
-                batch.metadata.font_families.join(","),
-            );
+            processed =
+                processed.with_metadata("font_families", batch.metadata.font_families.join(","));
         }
-        
+
         Ok(processed)
     }
 
@@ -125,7 +121,8 @@ impl DomainHandler for TypographyHandler {
             }
 
             if token.token_type == TokenType::FontWeight {
-                if let TokenValue::FontWeight(FontWeightValue::Number(weight)) = token.value.clone() {
+                if let TokenValue::FontWeight(FontWeightValue::Number(weight)) = token.value.clone()
+                {
                     if weight % 100 != 0 || weight < 100 || weight > 900 {
                         return Err(anyhow::anyhow!(
                             "Invalid font weight for '{}': {} (must be 100-900 in steps of 100)",
@@ -153,7 +150,7 @@ impl DomainHandler for TypographyHandler {
                 }
             }
         }
-        
+
         Ok(())
     }
 }
@@ -186,8 +183,7 @@ mod tests {
             1.0,  // base (1rem)
             1,    // step
             1.25, // scale ratio
-            &viewports,
-            &None,
+            &viewports, &None,
         );
 
         assert_eq!(sizes.len(), 2);
@@ -231,9 +227,12 @@ mod tests {
         );
         let handler = TypographyHandler;
         let result = handler.validate(&processed);
-        
+
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("Invalid font weight"));
+        assert!(result
+            .unwrap_err()
+            .to_string()
+            .contains("Invalid font weight"));
     }
 
     #[test]
@@ -271,7 +270,7 @@ mod tests {
         );
         let handler = TypographyHandler;
         let result = handler.validate(&processed);
-        
+
         assert!(result.is_ok());
     }
 
@@ -290,7 +289,7 @@ mod tests {
         );
         let handler = TypographyHandler;
         let result = handler.validate(&processed);
-        
+
         assert!(result.is_err());
         assert!(result.unwrap_err().to_string().contains("unrealistic"));
     }

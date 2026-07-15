@@ -26,5 +26,14 @@ Any change to:
 - pipeline stages
 - output contracts
 - CI/release behavior
+- **crate topology or the `artx-<layer>-<role>-<subject>` naming convention**
 
-must update the corresponding scoped architecture markdown.
+must update the corresponding scoped architecture markdown (`04-crate-map.md`
+for topology/naming; `02-hexagonal-principles.md` for dependency rules).
+
+## Hexagonal boundary enforcement
+
+The dependency rules in `02-hexagonal-principles.md` are compiler-enforced through
+`Cargo.toml` dependency lists. A pull request that makes a domain crate depend on
+an adapter, or one adapter depend on another, is an architecture violation even if
+it compiles by accident — reviewers must reject it.
