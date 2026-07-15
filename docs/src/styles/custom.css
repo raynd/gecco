@@ -46,14 +46,14 @@ a[href^="https://tr.designtokens.org"] {
 :root:has(.docs-home-landing) nav.sidebar,
 :root:has(.docs-home-landing) .right-sidebar-container,
 :root:has(.docs-home-landing) .content-panel:first-of-type {
-  display: none !important;
+  display: none;
 }
 
 :root:has(.docs-home-landing) .page {
   display: block;
   min-height: 100vh;
-  margin: 0 !important;
-  padding: 0 !important;
+  margin: 0;
+  padding: 0;
 }
 
 :root:has(.docs-home-landing) .main-frame,
@@ -64,8 +64,8 @@ a[href^="https://tr.designtokens.org"] {
 :root:has(.docs-home-landing) .sl-markdown-content {
   width: 100%;
   max-width: none;
-  margin: 0 !important;
-  padding: 0 !important;
+  margin: 0;
+  padding: 0;
 }
 
 :root:has(.docs-home-landing) html,
