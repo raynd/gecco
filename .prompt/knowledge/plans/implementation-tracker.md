@@ -44,7 +44,15 @@
 | Rewrite Documentation Taxonomy to reflect new chapter model | ✅ Done | aligns with updated sidebar structure and audience flow |
 | Landing page reset to clean full-screen baseline | ✅ Done | removed interim visual experiments, kept minimal entry surface |
 
-## Next maintenance tasks
+## Hexagonal restructure + component domain (Phases 0–7, 2026-07-31)
+
+| Item | Status | Notes |
+|---|---|---|
+| Phase 0–5: hexagonal refactor complete | ✅ Done | Full ports-and-adapters layout, CLI composition root |
+| Phase 6: component domain | ✅ Done | `artx-domain-components`, JSON inbound, React + HBS outbound |
+| Phase 7: verification + docs | ✅ Done | All workspace tests green; stale refs fixed |
+
+
 
 | Task | Status | Owner |
 |---|---|---|

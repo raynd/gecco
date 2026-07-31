@@ -1,19 +1,9 @@
 # Work Queue
 
-## Today — 2026-07-14
+## Today — 2026-07-31
 
 ### doing
-- **Epic: Hexagonal restructure to two-domain platform (tokens + components).**
-  Refactor the `artx-cli` workspace into strict ports-and-adapters crates using
-  the `artx-<layer>-<role>-<subject>` convention.
-  - [x] Phase 0 — scaffold + guardrails
-  - [x] Phase 1 — extract ports
-  - [x] Phase 2 — split core into domain-tokens
-  - [x] Phase 3 — migrate inbound adapters
-  - [x] Phase 4 — migrate outbound adapters
-  - [x] Phase 5 — rewire CLI as composition root
-  - [ ] Phase 6 — component domain (new capability)
-  - [ ] Phase 7 — verification + docs
+- Nothing. All phases complete.
 
 ### Decision baseline (accepted)
 - **Two pure domains**: `artx-domain-tokens` (existing token logic) and
@@ -61,15 +51,14 @@
 - Update `schemas/` for component spec + component output config.
 - ✅ Add `component` CLI command(s) + config surface; basic integration with Container DI.
 
-#### Phase 7 — verification + docs — IN PROGRESS
-- Parity + unit tests per crate boundary; dependency-rule check (deny illegal deps).
-- Update `docs/` (architecture, crate map, config) and `.prompt` architecture docs.
-- Update `schemas/` for component spec + component output config.
-
-#### Phase 7 — verification + docs
-- Parity + unit tests per crate boundary; dependency-rule check (deny illegal deps).
-- Update `docs/` (architecture, crate map, config) and `.prompt` architecture docs.
-- Update `schemas/` for component spec + component output config.
+#### Phase 7 — verification + docs — ✅ COMPLETE
+- ✅ All workspace tests passing (`cargo test --workspace`): 0 failures.
+- ✅ Fixed test type errors in `artx-domain-tokens`, `artx-adapter-tokens-scale`,
+  `artx-adapter-tokens-preset` (integer literals → `f64`).
+- ✅ Fixed stale module path in `artx-adapter-render-storybook` tests
+  (`artx_domain_tokens::domain::naming` → `artx_domain_tokens`).
+- ✅ Fixed stale crate name in `artx-adapter-render-manifest` doctest
+  (`renderer_manifest` → `artx_adapter_render_manifest`).
 
 ### blocked
 - None.
@@ -96,7 +85,10 @@
   all concrete adapter references from command logic, enforced strict Hexagonal Architecture with
   compiler-enforced dependency rules. All commands now inject port implementations via the Container.
   (`current_state`)
-- **Phase 6 — Component Domain Implementation Complete**: Implemented full component AST in `artx-domain-components`,
+- **Phase 7 — Verification Complete** (2026-07-31): All workspace tests green
+  (`cargo test --workspace`). Fixed `f64` type mismatches in typography/scale test
+  code, stale module path in storybook tests, and stale crate name in manifest
+  doctest. Build: clean. (`current_state`)
   created JSON inbound adapter and React/Handlebars outbound renderers, added CLI command with proper DI integration.
   Components reference tokens via ports without direct dependencies. All adapters follow Hexagonal Architecture principles.
   (`current_state`)

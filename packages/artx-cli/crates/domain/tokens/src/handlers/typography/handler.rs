@@ -181,7 +181,7 @@ mod tests {
         let viewports = vec!["mobile".to_string(), "desktop".to_string()];
         let sizes = TypographyHandler::compute_responsive_sizes(
             1.0,  // base (1rem)
-            1,    // step
+            1.0,  // step
             1.25, // scale ratio
             &viewports, &None,
         );
@@ -200,7 +200,7 @@ mod tests {
 
         let sizes = TypographyHandler::compute_responsive_sizes(
             1.0,  // base
-            1,    // step
+            1.0,  // step
             1.25, // scale ratio
             &viewports,
             &Some(multipliers),

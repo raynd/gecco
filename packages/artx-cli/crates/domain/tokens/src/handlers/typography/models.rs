@@ -200,16 +200,16 @@ mod tests {
 
     #[test]
     fn test_typography_token_new() {
-        let token = TypographyToken::new("heading", 2, "system-ui", 700, "1.2");
+        let token = TypographyToken::new("heading", 2.0, "system-ui", 700, "1.2");
         assert_eq!(token.name, "heading");
-        assert_eq!(token.step, 2);
+        assert_eq!(token.step, 2.0);
         assert_eq!(token.font_weight, 700);
         assert_eq!(token.line_height, "1.2");
     }
 
     #[test]
     fn test_typography_token_builder() {
-        let token = TypographyToken::new("body", 0, "sans-serif", 400, "1.5")
+        let token = TypographyToken::new("body", 0.0, "sans-serif", 400, "1.5")
             .with_base("16px")
             .with_group("text")
             .with_letter_spacing("0.5px");
@@ -221,7 +221,7 @@ mod tests {
 
     #[test]
     fn test_typography_token_sizes() {
-        let token = TypographyToken::new("heading", 1, "system-ui", 700, "1.2")
+        let token = TypographyToken::new("heading", 1.0, "system-ui", 700, "1.2")
             .add_size("mobile", "24px")
             .add_size("desktop", "32px");
 
@@ -244,7 +244,7 @@ mod tests {
 
     #[test]
     fn test_typography_batch() {
-        let token = TypographyToken::new("heading", 1, "system-ui", 700, "1.2");
+        let token = TypographyToken::new("heading", 1.0, "system-ui", 700, "1.2");
         let batch = TypographyTokenBatch::new()
             .add_token(token.clone())
             .with_metadata(TypographyMetadata::new().add_viewport("mobile"));
