@@ -24,6 +24,7 @@
 
 mod commands;
 mod config;
+mod container;
 mod handlers;
 mod output;
 
@@ -153,10 +154,30 @@ enum Command {
         #[arg(short, long)]
         quiet: bool,
     },
+
+    /// Process UI components (TSX, Handlebars)
+    Component {
+        /// Input component specification file
+        #[arg(value_name = "INPUT")]
+        input: String,
+
+        /// Output directory or file path (optional)
+        #[arg(value_name = "OUTPUT")]
+        output: Option<String>,
+
+        /// Output format (tsx, hbs)
+        #[arg(short, long, value_parser = ["tsx", "hbs"])]
+        format: Option<String>,
+
+        /// Suppress success messages
+        #[arg(short, long)]
+        quiet: bool,
+    },
 }
 
 fn main() -> ExitCode {
-    match run() {
+    let container = container::Container::new();
+    match run(&container) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("Error: {:#}", e);
@@ -165,7 +186,7 @@ fn main() -> ExitCode {
     }
 }
 
-fn run() -> anyhow::Result<()> {
+fn run(container: &container::Container) -> anyhow::Result<()> {
     let cli = Cli::parse();
 
     match cli.command {
@@ -175,13 +196,16 @@ fn run() -> anyhow::Result<()> {
             prefix,
             force,
             quiet,
-        } => commands::init::execute(commands::init::InitOptions {
-            directory,
-            template,
-            prefix,
-            quiet,
-            force,
-        }),
+        } => commands::init::execute(
+            container,
+            commands::init::InitOptions {
+                directory,
+                template,
+                prefix,
+                quiet,
+                force,
+            },
+        ),
 
         Command::Build {
             domain,
@@ -191,6 +215,7 @@ fn run() -> anyhow::Result<()> {
         } => {
             let config = config::load()?;
             commands::build::execute(
+                container,
                 &config,
                 commands::build::BuildOptions {
                     domain,
@@ -207,29 +232,36 @@ fn run() -> anyhow::Result<()> {
             format,
             stdout,
             quiet,
-        } => commands::convert::execute(commands::convert::ConvertOptions {
-            input,
-            output,
-            format,
-            stdout,
-            quiet,
-        }),
+        } => commands::convert::execute(
+            container,
+            commands::convert::ConvertOptions {
+                input,
+                output,
+                format,
+                stdout,
+                quiet,
+            },
+        ),
 
         Command::Generate {
             domain,
             format,
             stdout,
             quiet,
-        } => commands::generate::execute(commands::generate::GenerateOptions {
-            domain,
-            format,
-            stdout,
-            quiet,
-        }),
+        } => commands::generate::execute(
+            container,
+            commands::generate::GenerateOptions {
+                domain,
+                format,
+                stdout,
+                quiet,
+            },
+        ),
 
         Command::Validate { domain, quiet } => {
             let config = config::load()?;
             commands::validate::execute(
+                container,
                 &config,
                 commands::validate::ValidateOptions { domain, quiet },
             )
@@ -237,7 +269,26 @@ fn run() -> anyhow::Result<()> {
 
         Command::Clean { domain, quiet } => {
             let config = config::load()?;
-            commands::clean::execute(&config, commands::clean::CleanOptions { domain, quiet })
+            commands::clean::execute(
+                container,
+                &config,
+                commands::clean::CleanOptions { domain, quiet },
+            )
         }
+
+        Command::Component {
+            input,
+            output,
+            format,
+            quiet,
+        } => commands::component::execute(
+            container,
+            commands::component::ComponentOptions {
+                input,
+                output,
+                format,
+                quiet,
+            },
+        ),
     }
 }

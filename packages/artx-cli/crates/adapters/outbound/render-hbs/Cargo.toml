@@ -1,0 +1,9 @@
+[package]
+name = "artx-adapter-render-hbs"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+anyhow = { version = "1.0", features = ["backtrace"] }
+artx-port-outbound = { path = "../../../ports/outbound" }
+artx-domain-components = { path = "../../../domain/components" }

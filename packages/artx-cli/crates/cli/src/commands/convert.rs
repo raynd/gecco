@@ -13,8 +13,8 @@ use anyhow::{Context, Result};
 use std::fs;
 use std::path::Path;
 
-use artx_core::model::TokenRegistry;
-use parser::{parse_file_with_source, DtcgAdapter};
+use crate::container::Container;
+use artx_domain_tokens::ast::TokenRegistry;
 
 /// Convert command options.
 pub struct ConvertOptions {
@@ -41,13 +41,14 @@ pub struct ConvertOptions {
 /// 2. Resolve all references and aliases
 /// 3. Convert to output format
 /// 4. Write to file or stdout
-pub fn execute(options: ConvertOptions) -> Result<()> {
+pub fn execute(container: &Container, options: ConvertOptions) -> Result<()> {
     let input_path = Path::new(&options.input);
 
     // Parse input file
-    let source = DtcgAdapter;
-    let mut resolved_batch = parse_file_with_source(&source, input_path)
-        .context("Failed to parse input file")?;
+    let source = container.get_tokens_file_source();
+    let mut resolved_batch =
+        artx_adapter_tokens_file::parse_file_with_source(source.as_ref(), input_path)
+            .context("Failed to parse input file")?;
 
     // Resolve all references
     resolved_batch
@@ -87,8 +88,7 @@ pub fn execute(options: ConvertOptions) -> Result<()> {
             out_path.to_string_lossy().to_string()
         };
 
-        fs::write(&output_path, output_str)
-            .context("Failed to write output file")?;
+        fs::write(&output_path, output_str).context("Failed to write output file")?;
 
         if !options.quiet {
             println!("✓ Converted to {}", output_path);
@@ -117,8 +117,7 @@ fn serialize_json(batch: &TokenRegistry) -> Result<String> {
     // Phase 2.4: Direct DTCG serialization (now complete!)
     // TokenRegistry implements Serialize, so we can serialize it directly
     // without the legacy bridge.
-    serde_json::to_string_pretty(batch)
-        .context("Failed to serialize to JSON")
+    serde_json::to_string_pretty(batch).context("Failed to serialize to JSON")
 }
 
 /// Serialize TokenRegistry to YAML.
@@ -126,8 +125,7 @@ fn serialize_yaml(batch: &TokenRegistry) -> Result<String> {
     // Phase 2.4: Direct DTCG serialization (now complete!)
     // TokenRegistry implements Serialize, so we can serialize it directly
     // without the legacy bridge.
-    serde_yaml::to_string(batch)
-        .context("Failed to serialize to YAML")
+    serde_yaml::to_string(batch).context("Failed to serialize to YAML")
 }
 
 #[cfg(test)]

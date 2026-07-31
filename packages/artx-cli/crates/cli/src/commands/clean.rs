@@ -7,12 +7,13 @@
 //! artx clean typography          # Clean specific domain
 //! ```
 
+use crate::container::Container;
 use std::fs;
 
 use anyhow::{bail, Context, Result};
 
-use crate::output::{self, OutputFormat};
 use crate::config::{Config, DomainConfig};
+use crate::output::{self, OutputFormat};
 
 /// Clean command options.
 pub struct CleanOptions {
@@ -24,7 +25,7 @@ pub struct CleanOptions {
 }
 
 /// Executes the clean command.
-pub fn execute(config: &Config, options: CleanOptions) -> Result<()> {
+pub fn execute(_container: &Container, config: &Config, options: CleanOptions) -> Result<()> {
     let domains_to_clean: Vec<(&String, &DomainConfig)> = if let Some(ref name) = options.domain {
         match config.domains.get(name) {
             Some(domain) => vec![(name, domain)],

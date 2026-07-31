@@ -1,0 +1,10 @@
+[package]
+name = "artx-adapter-tokens-scale"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+artx-domain-tokens = { path = "../../../domain/tokens" }
+artx-port-inbound = { path = "../../../ports/inbound" }
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }

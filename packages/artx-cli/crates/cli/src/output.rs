@@ -15,13 +15,13 @@
 
 use anyhow::{bail, Result};
 
-use artx_core::ports::renderer::TokenRenderer;
-use renderer_css::CssRenderer;
-use renderer_js::JsRenderer;
-use renderer_json::JsonRenderer;
-use renderer_manifest::ManifestRenderer;
-use renderer_scss::ScssRenderer;
-use renderer_storybook::StorybookRenderer;
+use artx_adapter_render_css::CssRenderer;
+use artx_adapter_render_js::JsRenderer;
+use artx_adapter_render_json::JsonRenderer;
+use artx_adapter_render_manifest::ManifestRenderer;
+use artx_adapter_render_scss::ScssRenderer;
+use artx_adapter_render_storybook::StorybookRenderer;
+use artx_port_outbound::TokenRenderer;
 
 /// Supported output formats.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

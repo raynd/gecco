@@ -8,6 +8,7 @@
 //! artx init my-project           # Initialize in new directory
 //! ```
 
+use crate::container::Container;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -57,7 +58,7 @@ pub struct InitOptions {
 }
 
 /// Executes the init command.
-pub fn execute(options: InitOptions) -> Result<()> {
+pub fn execute(_container: &Container, options: InitOptions) -> Result<()> {
     let target_dir = options
         .directory
         .clone()

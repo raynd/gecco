@@ -15,15 +15,16 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 
-use artx_core::domain::handler::ProcessedTokens;
-use artx_core::domain::naming::TokenNaming;
-use artx_core::model::{
-    DimensionValue, FontFamilyValue, TokenRegistry, TokenType, TokenValue, collect_viewports,
-    project_registry_tokens,
+use crate::container::Container;
+use artx_adapter_tokens_file::{self};
+use artx_adapter_tokens_scale::{ScaleConfig, ScaleGenerator, TypographyGenerator};
+use artx_domain_tokens::ast::{
+    collect_viewports, project_registry_tokens, DimensionValue, FontFamilyValue, TokenRegistry,
+    TokenType, TokenValue,
 };
-use artx_core::ports::renderer::RenderContext;
-use generator::{ScaleConfig, ScaleGenerator, TypographyGenerator};
-use parser::{parse_file_with_source, DtcgAdapter};
+use artx_domain_tokens::{ProcessedTokens, TokenNaming};
+use artx_port_inbound::TokenSource;
+use artx_port_outbound::{FileSink, RenderContext};
 
 use crate::config::{Config, DomainConfig, GenerateConfig, SourceType};
 use crate::handlers;
@@ -47,7 +48,7 @@ pub struct BuildOptions {
 }
 
 /// Executes the build command.
-pub fn execute(config: &Config, options: BuildOptions) -> Result<()> {
+pub fn execute(container: &Container, config: &Config, options: BuildOptions) -> Result<()> {
     let domains_to_build: Vec<(&String, &DomainConfig)> = if let Some(ref name) = options.domain {
         // Build specific domain
         match config.domains.get(name) {
@@ -70,8 +71,10 @@ pub fn execute(config: &Config, options: BuildOptions) -> Result<()> {
         anyhow::bail!("No domains configured in artx.config.yaml");
     }
 
+    let sink = container.get_sink();
+
     for (name, domain) in domains_to_build {
-        build_domain(name, domain, config, &options)?;
+        build_domain(container, name, domain, config, &options, sink.as_ref())?;
     }
 
     Ok(())
@@ -79,24 +82,26 @@ pub fn execute(config: &Config, options: BuildOptions) -> Result<()> {
 
 /// Builds a single domain.
 fn build_domain(
+    container: &Container,
     name: &str,
     domain: &DomainConfig,
     config: &Config,
     options: &BuildOptions,
+    sink: &dyn FileSink,
 ) -> Result<()> {
     if matches!(domain.source.source_type, SourceType::Figma) {
         anyhow::bail!("Figma sources are not supported yet");
     }
 
-    if let Some(ref gen_config) = domain.generate {
+    if let Some(gen_config) = &domain.generate {
         let target = domain.source.config.as_ref().ok_or_else(|| {
             anyhow::anyhow!("Generated domain requires source.config as the output token path")
         })?;
         run_generation(gen_config, target)?;
     }
 
-    let source = DtcgAdapter;
-    let mut resolved = parse_domain_source(&source, domain)?;
+    let source = container.get_tokens_file_source();
+    let mut resolved = parse_domain_source(source.as_ref(), domain)?;
     resolved
         .resolve_aliases()
         .context("Failed to resolve token references")?;
@@ -109,7 +114,7 @@ fn build_domain(
         domain.naming.working_pattern.as_deref(),
     );
 
-    let breakpoints = load_breakpoints(domain)?;
+    let breakpoints = load_breakpoints(container, domain)?;
 
     let context = RenderContext {
         prefix: config.settings.prefix.clone(),
@@ -188,13 +193,11 @@ fn build_domain(
                 renderer.extension(),
             );
 
-            if let Some(parent) = out_path.parent() {
-                fs::create_dir_all(parent).with_context(|| {
-                    format!("Failed to create directory: {}", parent.display())
-                })?;
-            }
+            sink.ensure_dir(&out_path).with_context(|| {
+                format!("Failed to ensure directory for: {}", out_path.display())
+            })?;
 
-            fs::write(&out_path, &output_str)
+            sink.write(&out_path, &output_str)
                 .with_context(|| format!("Failed to write file: {}", out_path.display()))?;
 
             if !options.quiet {
@@ -240,33 +243,40 @@ fn run_generation(gen_config: &GenerateConfig, output_path: &Path) -> Result<()>
         fs::create_dir_all(parent)?;
     }
 
-    fs::write(output_path, yaml)
-        .with_context(|| format!("Failed to write generated tokens: {}", output_path.display()))?;
+    fs::write(output_path, yaml).with_context(|| {
+        format!(
+            "Failed to write generated tokens: {}",
+            output_path.display()
+        )
+    })?;
 
     Ok(())
 }
 
-fn parse_domain_source(source: &DtcgAdapter, domain: &DomainConfig) -> Result<TokenRegistry> {
+fn parse_domain_source(source: &dyn TokenSource, domain: &DomainConfig) -> Result<TokenRegistry> {
     // DTCG resolver: file/mode-based responsive composition takes precedence.
     if let Some(resolver_path) = &domain.source.resolver {
-        return parser::resolver::resolve_responsive(
+        return artx_adapter_tokens_file::resolver::resolve_responsive(
             resolver_path,
             &domain.source.viewport_modifier,
         )
         .with_context(|| format!("Failed to resolve: {}", resolver_path.display()));
     }
 
-    let config_path = domain.source.config.as_ref().ok_or_else(|| {
-        anyhow::anyhow!("Domain source requires either 'config' or 'resolver'")
-    })?;
+    let config_path =
+        domain.source.config.as_ref().ok_or_else(|| {
+            anyhow::anyhow!("Domain source requires either 'config' or 'resolver'")
+        })?;
 
-    let mut merged = parse_file_with_source(source, config_path)
+    let mut merged = artx_adapter_tokens_file::parse_file_with_source(source, config_path)
         .with_context(|| format!("Failed to parse: {}", config_path.display()))?;
 
     for override_path in &domain.source.overrides {
-        let override_registry = parse_file_with_source(source, override_path)
-            .with_context(|| format!("Failed to parse override: {}", override_path.display()))?;
-        merged = artx_core::domain::overrides::merge_override(merged, override_registry);
+        let override_registry =
+            artx_adapter_tokens_file::parse_file_with_source(source, override_path).with_context(
+                || format!("Failed to parse override: {}", override_path.display()),
+            )?;
+        merged = artx_domain_tokens::merge_override(merged, override_registry);
     }
 
     Ok(merged)
@@ -323,7 +333,10 @@ fn insert_generated_token(
     for part in &parts[..parts.len() - 1] {
         let key = serde_yaml::Value::String((*part).to_string());
         if !current.contains_key(&key) {
-            current.insert(key.clone(), serde_yaml::Value::Mapping(serde_yaml::Mapping::new()));
+            current.insert(
+                key.clone(),
+                serde_yaml::Value::Mapping(serde_yaml::Mapping::new()),
+            );
         }
         current = current
             .get_mut(&key)
@@ -358,13 +371,18 @@ fn token_value_to_yaml(value: &TokenValue) -> serde_yaml::Value {
         TokenValue::Dimension(dimension) => {
             serde_yaml::Value::String(format!("{}{}", dimension.value, dimension.unit))
         }
-        TokenValue::Number(number) => serde_yaml::to_value(number).unwrap_or(serde_yaml::Value::Null),
+        TokenValue::Number(number) => {
+            serde_yaml::to_value(number).unwrap_or(serde_yaml::Value::Null)
+        }
         TokenValue::String(string) => serde_yaml::Value::String(string.clone()),
         _ => serde_yaml::Value::String(String::new()),
     }
 }
 
-fn load_breakpoints(domain: &DomainConfig) -> Result<std::collections::HashMap<String, String>> {
+fn load_breakpoints(
+    container: &Container,
+    domain: &DomainConfig,
+) -> Result<std::collections::HashMap<String, String>> {
     if let Some(ref gen_config) = domain.generate {
         if let Some(ref breakpoints) = gen_config.breakpoints {
             return Ok(breakpoints.clone());
@@ -375,8 +393,8 @@ fn load_breakpoints(domain: &DomainConfig) -> Result<std::collections::HashMap<S
         return Ok(std::collections::HashMap::new());
     };
 
-    let source = DtcgAdapter;
-    let mut resolved = parse_file_with_source(&source, path)
+    let source = container.get_tokens_file_source();
+    let mut resolved = artx_adapter_tokens_file::parse_file_with_source(source.as_ref(), path)
         .with_context(|| format!("Failed to parse breakpoints: {}", path.display()))?;
     resolved
         .resolve_aliases()
@@ -404,7 +422,7 @@ fn load_breakpoints(domain: &DomainConfig) -> Result<std::collections::HashMap<S
 fn resolve_viewport_order(
     settings: &crate::config::Settings,
     domain: &DomainConfig,
-    projected: &[artx_core::model::RenderToken],
+    projected: &[artx_domain_tokens::ast::RenderToken],
     breakpoints: &std::collections::HashMap<String, String>,
 ) -> Vec<String> {
     let mut ordered = Vec::new();
@@ -455,10 +473,18 @@ fn parse_length_value(value: &str) -> f64 {
         return px.trim().parse::<f64>().unwrap_or(f64::MAX);
     }
     if let Some(rem) = trimmed.strip_suffix("rem") {
-        return rem.trim().parse::<f64>().map(|v| v * 16.0).unwrap_or(f64::MAX);
+        return rem
+            .trim()
+            .parse::<f64>()
+            .map(|v| v * 16.0)
+            .unwrap_or(f64::MAX);
     }
     if let Some(em) = trimmed.strip_suffix("em") {
-        return em.trim().parse::<f64>().map(|v| v * 16.0).unwrap_or(f64::MAX);
+        return em
+            .trim()
+            .parse::<f64>()
+            .map(|v| v * 16.0)
+            .unwrap_or(f64::MAX);
     }
     trimmed.parse::<f64>().unwrap_or(f64::MAX)
 }

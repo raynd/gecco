@@ -1,0 +1,9 @@
+[package]
+name = "artx-port-inbound"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+anyhow = "1"
+artx-domain-tokens = { path = "../../domain/tokens" }
+artx-domain-components = { path = "../../domain/components" }

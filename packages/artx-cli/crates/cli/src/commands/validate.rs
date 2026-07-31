@@ -7,10 +7,12 @@
 //! artx validate typography       # Validate specific domain
 //! ```
 
+use crate::container::Container;
 use anyhow::{bail, Context, Result};
-use artx_core::model::TokenRegistry;
-use generator::TypographyGenerator;
-use parser::{parse_file_with_source, DtcgAdapter};
+use artx_adapter_tokens_file::parse_file_with_source;
+use artx_adapter_tokens_scale::TypographyGenerator;
+use artx_domain_tokens::ast::TokenRegistry;
+use artx_port_inbound::TokenSource;
 use std::path::Path;
 
 use crate::config::{Config, DomainConfig, GenerateConfig};
@@ -27,7 +29,7 @@ pub struct ValidateOptions {
 }
 
 /// Executes the validate command.
-pub fn execute(config: &Config, options: ValidateOptions) -> Result<()> {
+pub fn execute(container: &Container, config: &Config, options: ValidateOptions) -> Result<()> {
     let domains_to_validate: Vec<(&String, &DomainConfig)> = if let Some(ref name) = options.domain
     {
         match config.domains.get(name) {
@@ -52,7 +54,7 @@ pub fn execute(config: &Config, options: ValidateOptions) -> Result<()> {
     let mut all_valid = true;
 
     for (name, domain) in domains_to_validate {
-        match validate_domain(name, domain) {
+        match validate_domain(container, name, domain) {
             Ok(()) => {
                 if !options.quiet {
                     println!("✓ {} is valid", name);
@@ -73,7 +75,7 @@ pub fn execute(config: &Config, options: ValidateOptions) -> Result<()> {
 }
 
 /// Validates a single domain.
-fn validate_domain(name: &str, domain: &DomainConfig) -> Result<()> {
+fn validate_domain(container: &Container, name: &str, domain: &DomainConfig) -> Result<()> {
     if let Some(ref generate) = domain.generate {
         validate_generate_config(name, generate)?;
     }
@@ -87,7 +89,7 @@ fn validate_domain(name: &str, domain: &DomainConfig) -> Result<()> {
                 resolver_path.display()
             );
         }
-        let mut parsed = parser::resolver::resolve_responsive(
+        let mut parsed = artx_adapter_tokens_file::resolver::resolve_responsive(
             resolver_path,
             &domain.source.viewport_modifier,
         )
@@ -101,9 +103,7 @@ fn validate_domain(name: &str, domain: &DomainConfig) -> Result<()> {
         return Ok(());
     }
 
-    if domain.generate.is_none()
-        && !domain.source.config.as_ref().is_some_and(|c| c.exists())
-    {
+    if domain.generate.is_none() && !domain.source.config.as_ref().is_some_and(|c| c.exists()) {
         bail!(
             "Source config file not found for '{}': {}",
             name,
@@ -134,8 +134,8 @@ fn validate_domain(name: &str, domain: &DomainConfig) -> Result<()> {
             }
         }
 
-        let source = DtcgAdapter;
-        let mut parsed = parse_and_merge_sources(&source, domain)
+        let source = container.get_tokens_file_source();
+        let mut parsed = parse_and_merge_sources(source.as_ref(), domain)
             .with_context(|| format!("Failed to parse {}", config_path.display()))?;
         parsed
             .resolve_aliases()
@@ -146,8 +146,8 @@ fn validate_domain(name: &str, domain: &DomainConfig) -> Result<()> {
     }
 
     if let Some(ref breakpoints) = domain.source.breakpoints {
-        let source = DtcgAdapter;
-        let mut parsed = parse_file_with_source(&source, breakpoints)
+        let source = container.get_tokens_file_source();
+        let mut parsed = parse_file_with_source(source.as_ref(), breakpoints)
             .with_context(|| format!("Failed to parse {}", breakpoints.display()))?;
         parsed
             .resolve_aliases()
@@ -166,12 +166,14 @@ fn validate_domain(name: &str, domain: &DomainConfig) -> Result<()> {
     Ok(())
 }
 
-fn parse_and_merge_sources(source: &DtcgAdapter, domain: &DomainConfig) -> Result<TokenRegistry> {
-    let config_path = domain
-        .source
-        .config
-        .as_ref()
-        .ok_or_else(|| anyhow::anyhow!("Domain source requires either 'config' or 'resolver'"))?;
+fn parse_and_merge_sources(
+    source: &dyn TokenSource,
+    domain: &DomainConfig,
+) -> Result<TokenRegistry> {
+    let config_path =
+        domain.source.config.as_ref().ok_or_else(|| {
+            anyhow::anyhow!("Domain source requires either 'config' or 'resolver'")
+        })?;
 
     let mut merged = parse_file_with_source(source, config_path)
         .with_context(|| format!("Failed to parse {}", config_path.display()))?;
@@ -179,7 +181,7 @@ fn parse_and_merge_sources(source: &DtcgAdapter, domain: &DomainConfig) -> Resul
     for override_path in &domain.source.overrides {
         let override_registry = parse_file_with_source(source, override_path)
             .with_context(|| format!("Failed to parse {}", override_path.display()))?;
-        merged = artx_core::domain::overrides::merge_override(merged, override_registry);
+        merged = artx_domain_tokens::merge_override(merged, override_registry);
     }
 
     Ok(merged)

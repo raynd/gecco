@@ -1,9 +1,0 @@
-[package]
-name = "renderer-storybook"
-version = "0.1.0"
-edition = "2021"
-description = "Storybook renderer adapter — generates manifest-driven .stories.tsx files from computed tokens"
-
-[dependencies]
-artx-core = { path = "../../core" }
-anyhow = "1"

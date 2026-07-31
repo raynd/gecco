@@ -1,0 +1,8 @@
+[package]
+name = "artx-adapter-sink-fs"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+anyhow = "1"
+artx-port-outbound = { path = "../../../ports/outbound" }
