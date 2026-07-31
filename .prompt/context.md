@@ -149,7 +149,7 @@ cargo test -p artx-cli -p renderer-storybook
 pnpm --filter docs build
 
 # Storybook format generation smoke test
-cd examples/storybook
+cd examples/storybook-dtcg
 pnpm artx:build
 ```
 
