@@ -52,7 +52,7 @@ mod tests {
 
     #[test]
     fn test_component_command_creation() {
-        let container = Container::new();
+        let _container = Container::new();
         let options = ComponentOptions {
             input: "test.json".to_string(),
             output: None,
