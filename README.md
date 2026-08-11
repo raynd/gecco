@@ -1,65 +1,97 @@
 # Artx
 
-> **Standards-first design token engine** — Rust-powered CLI for generating production-ready design tokens from DTCG-compliant sources.
+[![Version](https://img.shields.io/badge/version-1.1.0-blue?style=flat-square&color=FF6B35)](https://github.com/raynd/artx/releases/tag/v1.1.0)
+[![License](https://img.shields.io/badge/license-MIT-green?style=flat-square&color=2DA44E)](./LICENSE)
+[![Status](https://img.shields.io/badge/status-active-success?style=flat-square&color=28A745)](https://github.com/raynd/artx)
+[![Rust](https://img.shields.io/badge/rust-1.70+-orange?style=flat-square&color=CE422B)](https://www.rust-lang.org/)
 
-**v1.1.0** | [Docs](./docs/) | [GitHub](https://github.com/raynd/artx)
+## Overview
+
+**Artx** is a standards-first design token engine built with Rust. It generates production-ready design tokens from DTCG-compliant sources, enabling seamless token generation across multiple output formats while maintaining semantic consistency.
+
+Whether you're managing design systems at scale or building a single-project token library, Artx provides the infrastructure to transform design decisions into code with minimal configuration and maximum reliability.
+
+**Quick Links**: [Documentation](./docs/) | [GitHub Repository](https://github.com/raynd/artx) | [Examples](./examples/)
 
 ---
 
-## ✨ Features
+## Core Capabilities
 
-### Core Capabilities
-- ✅ **DTCG 2025.10 Compliant** — Follow the official design token specification
-- ✅ **Multi-domain architecture** — Tokens and components in one engine
-- ✅ **Responsive token computation** — Mobile-first scaling with breakpoints
-- ✅ **Typography scales** — Modular scale ratios (major-third, perfect-fourth, etc.)
-- ✅ **Alias resolution** — Token references and transitive dependencies
-- ✅ **Hexagonal architecture** — Clean, testable, extensible design
+### Token Processing
+
+Artx processes design tokens through a hexagonal architecture that keeps business logic pure and independent from source/sink implementations. This ensures tokens are transformed consistently regardless of input format or output target.
+
+- **DTCG 2025.10 Compliant** — Implements the official design token specification standard
+- **Multi-domain architecture** — Manage tokens and UI components in a single unified engine
+- **Alias resolution** — Intelligently resolve token references and transitive dependencies across domains
+- **Responsive computation** — Automatically scale tokens based on breakpoints with mobile-first defaults
+- **Typography scales** — Generate harmonious font scales using industry-standard ratios (major-third, perfect-fourth, augmented-fourth)
 
 ### Output Formats
-- ✅ **CSS** — Custom properties (CSS variables)
-- ✅ **SCSS** — Variable definitions
-- ✅ **JavaScript** — ES module exports
-- ✅ **JSON** — Plain object/map format
-- ✅ **Manifest** — Metadata + semantic versioning
-- ✅ **Storybook** — Interactive story generation
+
+Transform tokens into any format your stack needs. All formats derive from the same canonical source, guaranteeing consistency across CSS, JavaScript, and platform-specific targets.
+
+- **CSS** — Custom properties and computed variables for modern browsers
+- **SCSS** — SCSS variable definitions for pre-processed workflows
+- **JavaScript** — ES module exports with tree-shake support
+- **JSON** — Plain object format for programmatic access
+- **Manifest** — Metadata files with semantic versioning information
+- **Storybook** — Auto-generated interactive component galleries
 
 ### Input Sources
-- ✅ **YAML/JSON** — Token files (DTCG format)
-- ✅ **Presets** — Built-in typography scale generators
-- ✅ **Figma** — API integration (Phase 8, coming soon)
+
+Source tokens from DTCG-compliant files, preset generators, or external systems like Figma. The adapter pattern means new sources can be added without modifying core logic.
+
+- **YAML/JSON** — Local token files in DTCG format
+- **Presets** — Built-in generators for typography scales and common patterns
+- **Figma** — Direct API integration for design-system-as-code workflows (Phase 8)
 
 ### Developer Experience
-- ✅ **Fast builds** — Rust performance for large token sets
-- ✅ **Dry-run mode** — Preview output without writing
-- ✅ **Validation** — Catch errors early
-- ✅ **Responsive breakpoints** — Named viewports + aliases
-- ✅ **Manifest-driven Storybook** — Zero-config story generation
+
+Built for speed and reliability. Catch errors early, preview changes safely, and integrate seamlessly into existing CI/CD pipelines.
+
+- **Fast builds** — Leverages Rust's performance for large token sets
+- **Dry-run mode** — Preview generated output without modifying files
+- **Validation** — Comprehensive error checking and schema validation
+- **Responsive breakpoints** — Define named viewports with token aliases
+- **Manifest-driven Storybook** — Zero-configuration story generation from metadata
 
 ---
 
-## 🚀 Quick Start
+## Getting Started
 
-### Option 1: Scaffold a New Project
+### Prerequisites
+
+Before installing Artx, ensure you have the following tools available:
+
+- **Node.js** 24.0.0 or later (for JavaScript tooling and scaffolding)
+- **pnpm** 10.0.0 or later (performant package manager)
+- **Rust** 1.70 or later (for CLI compilation and development)
+
+### Installation Option 1: Scaffold a New Project
+
+The fastest way to get started is using the Artx project scaffolder. This creates a pre-configured project with example tokens and all necessary configuration.
 
 ```bash
-# Create and initialize project
+# Create a new Artx project
 npx create-artx my-design-system
 cd my-design-system
 
 # Generate tokens
 artx build
 
-# Output in ./build/
+# Outputs generated to ./build/ directory
 ```
 
-### Option 2: Manual Setup
+### Installation Option 2: Manual Setup
+
+For integrating Artx into an existing project or customizing the configuration, follow these manual steps.
 
 ```bash
-# 1. Install CLI
+# Step 1: Install the CLI globally
 npm install -g @artx/cli
 
-# 2. Create config
+# Step 2: Create configuration file
 cat > artx.config.yaml << EOF
 settings:
   prefix: "ds"
@@ -74,8 +106,8 @@ domains:
       formats: [css, scss, js, json, manifest, storybook]
 EOF
 
-# 3. Add token file
-mkdir tokens
+# Step 3: Create token directory and sample file
+mkdir -p tokens
 cat > tokens/typography.yaml << EOF
 $type: typography
 typography:
@@ -87,95 +119,110 @@ typography:
       lineHeight: 1.5
 EOF
 
-# 4. Generate
+# Step 4: Generate tokens
 artx build
 ```
 
 ---
 
-## 📋 CLI Commands
+## Command Reference
 
-### Core Commands
+## Command Reference
+
+### Token Generation Commands
+
+These commands handle the core token generation workflow.
 
 ```bash
-# Generate all tokens
+# Generate all configured tokens
 artx build
 
-# Generate specific domain
+# Generate tokens for a specific domain only
 artx build typography
 
-# Generate specific format
+# Generate tokens in a specific output format
 artx build typography --format css
 
-# Preview without writing files
+# Preview generated output without writing to disk
 artx build --dry-run
 
-# Validate configuration and tokens
+# Validate configuration and token syntax
 artx validate
 
-# Clean generated files
+# Remove all generated output files
 artx clean
 
-# Initialize new project
+# Initialize a new Artx project in the current directory
 artx init
 ```
 
 ### Component Commands
 
+Artx includes a component domain for managing UI component specifications and transformations.
+
 ```bash
-# Build UI components
+# Build UI component specifications
 artx component build
 
-# Render components to React/Handlebars
+# Render components to specific frameworks (React, Handlebars, etc.)
 artx component build --format react
 
-# Validate component specs
+# Validate component specifications against schema
 artx component validate
 ```
 
 ---
 
-## ⚙️ Configuration
+## Configuration
 
-### `artx.config.yaml`
+## Configuration
+
+### Configuration File Structure
+
+The `artx.config.yaml` file is the central configuration point for all token generation settings. It defines sources, output formats, and naming conventions.
 
 ```yaml
 settings:
-  prefix: "ds"              # Token prefix (e.g., "ds-color-primary")
-  output: ./build           # Output directory
+  prefix: "ds"              # Namespace prefix for all tokens (e.g., "ds-color-primary")
+  output: ./build           # Output directory for generated tokens
 
 domains:
   typography:
     source:
-      type: yaml            # Source type: yaml, json, figma (Phase 8)
+      type: yaml            # Source type: yaml, json, or figma (Phase 8)
       config: ./tokens/typography.yaml
     
     output:
-      formats:              # Renderers to generate
+      formats:              # Output formats to generate
         - css
         - scss
         - js
         - json
-        - manifest          # Metadata + schema
-        - storybook         # Interactive stories
+        - manifest          # Metadata and schema information
+        - storybook         # Interactive component stories
     
     naming:
       static: "{prefix}-{domain}-{name}-{viewport}"
       working: "{prefix}-{domain}-{name}"
 ```
 
-### Token File (DTCG Format)
+### Token File Format (DTCG Specification)
+
+Token files follow the DTCG 2025.10 standard. This example demonstrates typography tokens with responsive scaling.
 
 ```yaml
 # ./tokens/typography.yaml
+
 $type: typography
 
+# Font family definitions
 font:
   family:
     sans:
       $type: fontFamily
-      $value: ["system-ui", "sans-serif"]
+      $value: ["system-ui", "-apple-system", "sans-serif"]
 
+# Typography component with responsive scaling
 typography:
   body:
     $type: typography
@@ -185,242 +232,325 @@ typography:
       fontWeight: 400
       lineHeight: 1.5
     
-    # Responsive scaling
+    # Responsive behavior and metadata
     $extensions:
       ds:
-        scale: major-third    # 1.25 ratio
-        step: 0               # Base size
+        scale: major-third    # Scale ratio for responsive sizing
+        step: 0               # Base scale step
         responsive:
-          mobile: 1           # 1× at mobile
-          desktop: 1.125      # 1.125× at desktop
+          mobile: 1           # 1× multiplier at mobile viewport
+          desktop: 1.125      # 1.125× multiplier at desktop viewport
 ```
 
 ---
 
-## 🔍 Full Documentation
+## Documentation
 
-> **This README is a quick dive-in.** For comprehensive guides, API reference, and architecture details, see the **[documentation app](./docs/)**.
+### Full Documentation Portal
 
-| Section | Link | Purpose |
-|---------|------|---------|
-| **Getting Started** | [docs/getting-started/](./docs/src/content/docs/getting-started/) | Installation, setup, first token |
-| **Token Authoring** | [docs/tokens/](./docs/src/content/docs/tokens/) | DTCG format, scales, breakpoints |
-| **CLI Reference** | [docs/cli/](./docs/src/content/docs/cli/) | All commands and options |
-| **Architecture** | [docs/architecture/](./docs/src/content/docs/architecture/) | Hexagonal design, ports/adapters |
-| **Examples** | [examples/](./examples/) | Reference implementations |
+This README serves as a quick reference guide. For comprehensive documentation, detailed API specifications, architecture guides, and advanced usage patterns, consult the documentation app.
+
+| Documentation Section | Purpose |
+|---|---|
+| [Getting Started](./docs/src/content/docs/getting-started/) | Installation walkthrough and first token generation |
+| [Token Authoring](./docs/src/content/docs/tokens/) | DTCG specification details, scales, responsive breakpoints |
+| [CLI Reference](./docs/src/content/docs/cli/) | Complete command documentation and options |
+| [Architecture Guide](./docs/src/content/docs/architecture/) | Hexagonal design patterns, domain structure, ports/adapters |
+| [Examples & Templates](./examples/) | Reference implementations and starter projects |
 
 ---
 
-## 🛠️ Context Generation with code2prompt
+## Advanced Topics
 
-**code2prompt** generates optimized LLM prompts from the codebase for code reviews, documentation, and architectural decisions.
+## Advanced Topics
 
-### Installation
+### Code Context Generation with code2prompt
+
+The **code2prompt** tool generates optimized LLM prompts from the codebase. Use it for comprehensive code reviews, architectural analysis, documentation generation, and knowledge transfer.
+
+#### Installation
+
+Install code2prompt via Homebrew (recommended) or npm:
 
 ```bash
-# macOS (Homebrew)
+# macOS using Homebrew
 brew install code2prompt
 
-# Other platforms
+# Alternative: npm
 npm install -g code2prompt
+
+# Verify installation
+code2prompt --version
 ```
 
-### Usage
+#### Common Usage Patterns
 
 ```bash
-# Generate full codebase context (526k tokens)
+# Generate full codebase context (approximately 526k tokens for Artx)
 code2prompt .
 
-# Filter to specific paths
-code2prompt . --include "src/**/*.rs" --exclude "tests/**"
+# Filter to specific crate or module
+code2prompt . --include "crates/domain/**" --exclude "crates/domain/**/tests"
 
-# Include git diffs (for PR context)
+# Include git history for PR context
 code2prompt . --include-git-diff
 
-# Save to file
-code2prompt . > repo-context.txt
+# Save context to file for external use
+code2prompt . > codebase-context.txt
 
-# Different token formats
-code2prompt . --token-format gpt-4
-code2prompt . --token-format raw
+# Generate with different token counting methods
+code2prompt . --token-format gpt-4      # GPT-4 token counting
+code2prompt . --token-format raw        # Character count only
 ```
 
-### Use Cases for Artx
+#### Real-World Use Cases for Artx
 
-1. **Code reviews** — Generate context before review
+1. **Code Review Context** — Understand the full codebase before reviewing a PR
    ```bash
-   code2prompt . --include-git-diff > pr-context.txt
+   code2prompt . --include-git-diff > review-context.txt
    ```
 
-2. **Architecture discussions** — Focus on specific crates
+2. **Architecture Discussion** — Generate focused context for specific domains
    ```bash
    code2prompt . --include "crates/domain/**" --include "crates/ports/**"
    ```
 
-3. **Documentation** — Create training data for LLMs
+3. **Documentation and Training** — Create comprehensive training data for LLMs
    ```bash
-   code2prompt . --token-format gpt-4 > docs-training.txt
+   code2prompt . --token-format gpt-4 > training-data.txt
    ```
 
-4. **Phase 8 (Figma adapter)** — Generate Figma integration context
+4. **Phase 8 (Figma Integration)** — Generate implementation context for new adapter
    ```bash
    code2prompt . --include "crates/adapters/inbound/**" --include-git-diff
    ```
 
----
+### Project Structure
 
-## 🏗️ Project Layout
+Understanding the directory layout helps navigate the codebase and identify where changes belong.
 
 ```
 artx/
-├── packages/artx-cli/           # Rust token CLI
+├── packages/artx-cli/           # Main Rust CLI implementation
 │   └── crates/
-│       ├── domain/              # Pure business logic (2 domains)
-│       ├── ports/               # Contracts (inbound/outbound)
-│       ├── adapters/            # Implementations
-│       │   ├── inbound/         # Token sources
-│       │   └── outbound/        # Renderers + sinks
-│       └── cli/                 # CLI composition root
+│       ├── domain/              # Pure business logic (2 independent domains)
+│       │                         # - typography domain
+│       │                         # - components domain
+│       ├── ports/               # Input/output contracts (inbound/outbound)
+│       ├── adapters/            # Concrete implementations of ports
+│       │   ├── inbound/         # Token source adapters (YAML, JSON, Figma)
+│       │   └── outbound/        # Output format adapters (CSS, JS, Storybook)
+│       └── cli/                 # CLI composition and dependency injection
 │
-├── packages/artx-create/        # TypeScript scaffolder
+├── packages/artx-create/        # TypeScript project scaffolder
 │
-├── packages/artx-website/       # Public landing page
+├── packages/artx-website/       # Public website and landing page
 │
 ├── docs/                        # Starlight documentation app
 │
-├── examples/                    # Reference projects
-│   ├── minimal/                 # Tiny example
-│   └── storybook-dtcg/          # Full Storybook setup
+├── examples/                    # Reference implementations and templates
+│   ├── minimal/                 # Minimal example (no Storybook)
+│   └── storybook-dtcg/          # Full example with Storybook integration
 │
-├── .prompt/                     # Agent context & plans
-│   ├── context.md               # Current state
-│   ├── knowledge/architecture/  # System design docs
-│   └── knowledge/plans/         # Figma integration plan
+├── .prompt/                     # AI agent context and planning documents
+│   ├── context.md               # Current architecture and state
+│   ├── knowledge/architecture/  # System design documentation
+│   └── knowledge/plans/         # Implementation plans (Figma integration)
 │
-└── .husky/                      # Git hooks (tests + linting)
+└── .husky/                      # Git hooks configuration
+    ├── pre-commit              # Runs linting and tests before commit
+    └── pre-push                # Validates conventional commits before push
 ```
 
 ---
 
-## 🧪 Development
+## Development Workflow
 
-### Prerequisites
+## Development Workflow
 
-```bash
-node --version      # >= 24.0.0
-pnpm --version      # >= 10.0.0
-rustc --version     # >= 1.70
-```
+### Environment Setup
 
-### Setup
+Ensure your development environment meets the minimum requirements.
 
 ```bash
+# Check Node.js version (need 24.0.0+)
+node --version
+
+# Check pnpm version (need 10.0.0+)
+pnpm --version
+
+# Check Rust version (need 1.70+)
+rustc --version
+
 # Install dependencies
 pnpm install
 
 # Run all tests
 pnpm test
 
-# Run Rust tests (CLI)
+# Run Rust tests specifically
 cd packages/artx-cli
 cargo test --workspace
 
-# Start Storybook example
+# Start example project with Storybook
 cd examples/storybook-dtcg
 pnpm dev
 ```
 
-### Pre-commit Checks
+### Git Hooks and Pre-commit Validation
 
-The project uses **Husky** hooks to validate commits:
+The project uses **Husky** to enforce code quality and consistency standards automatically on every commit.
 
-- ✅ **Linting** — Biome format checking (JS/TS/JSON/MD/CSS/SCSS)
-- ✅ **Rust tests** — All cargo tests pass
-- ✅ **Conventional commits** — Commit message validation
-- ✅ **Branch naming** — GitHub Flow (feature/*, fix/*, main)
+#### Validation Checks
 
-Hooks run automatically. To bypass (emergency only):
+Each commit runs through a two-stage validation process:
+
+- **Stage 1: Linting** — Biome checks code formatting for JavaScript, TypeScript, JSON, Markdown, CSS, and SCSS (~30-60 seconds)
+- **Stage 2: Testing** — Cargo runs all Rust tests to ensure functionality (~2-3 minutes)
+- **Conventional Commits** — Commit messages must follow conventional commit format (feat, fix, chore, docs, etc.)
+- **Branch Naming** — Branches must follow GitHub Flow patterns (feature/*, fix/*, main)
+
+#### Bypass Hooks (Emergency Only)
+
+In rare cases where you need to bypass validation:
+
 ```bash
+# Skip all checks (not recommended)
 git commit --no-verify
+
+# Note: This should only be used for emergency hotfixes. Pre-push validation still occurs.
+```
+
+#### Conventional Commit Reference
+
+Commits must follow this format:
+
+```
+<type>(<scope>): <subject>
+
+<body>
+
+<footer>
+```
+
+Valid types: `feat`, `fix`, `chore`, `docs`, `style`, `refactor`, `perf`, `test`, `ci`, `revert`
+
+Examples:
+```bash
+git commit -m "feat(tokens): add color domain support"
+git commit -m "fix(storybook): resolve CSS variable rendering issue"
+git commit -m "chore(deps): update biome to 1.8.0"
 ```
 
 ---
 
-## 📖 Contributing
+## Contributing
 
-### Branch Strategy
+### Branch Strategy and Workflow
 
-- **`main`** — Always deployable (protected)
+The project follows GitHub Flow for consistency and safety.
+
+#### Branch Types
+
+- **`main`** — Production-ready branch (protected, requires PR review)
 - **`feature/*`** — New features (e.g., `feature/shadow-tokens`)
-- **`fix/*`** — Bug fixes (e.g., `fix/css-validation`)
+- **`fix/*`** — Bug fixes (e.g., `fix/css-variable-scope`)
 
-### Workflow
+#### Contribution Workflow
 
 ```bash
-# 1. Create branch
-git checkout -b feature/my-feature
+# Step 1: Create a feature or fix branch
+git checkout -b feature/my-new-feature
 
-# 2. Commit with conventional format
-git commit -m "feat: describe change"   # feat, fix, chore, docs, etc.
+# Step 2: Make changes and commit with conventional format
+git add .
+git commit -m "feat: describe your change clearly"
 
-# 3. Push and create PR
-git push origin feature/my-feature
+# Step 3: Push branch and create a pull request
+git push origin feature/my-new-feature
 
-# 4. After merge, cleanup
+# Step 4: After merge, clean up local branch
 git checkout main
 git pull origin main
-git branch -d feature/my-feature
+git branch -d feature/my-new-feature
 ```
 
-### Conventional Commit Types
+### Code Review Guidelines
 
-- `feat` — New feature
-- `fix` — Bug fix
-- `chore` — Build, dependencies, tooling
-- `docs` — Documentation
-- `style` — Formatting (no code change)
-- `refactor` — Code refactor
-- `perf` — Performance
-- `test` — Tests only
-- `ci` — CI/CD configuration
+- All changes require at least one code review before merging
+- Automated checks (linting, tests) must pass
+- Commit messages must follow conventional commit format
+- New features should include documentation updates
 
 ---
 
-## 🗺️ Roadmap
+## Roadmap
 
-### ✅ Completed (v1.0–v1.1)
+## Roadmap
+
+### Release v1.0 – v1.1 (Complete)
+
+All phases through v1.1 have been successfully completed and released.
+
 - [x] Typography domain with responsive scales
-- [x] Component domain (AST + renderers)
-- [x] CSS, SCSS, JS, JSON, Manifest, Storybook outputs
-- [x] DTCG 2025.10 compliance
-- [x] Hexagonal architecture
-- [x] Pre-commit validation (tests + linting)
-- [x] code2prompt integration
+- [x] Component domain with AST structure and renderers
+- [x] Multiple output formats (CSS, SCSS, JavaScript, JSON, Manifest, Storybook)
+- [x] DTCG 2025.10 specification compliance
+- [x] Hexagonal architecture with clean separation of concerns
+- [x] Pre-commit validation (automatic linting and test execution)
+- [x] Conventional commit enforcement
+- [x] code2prompt integration for LLM-friendly context generation
+- [x] Production-ready CLI and scaffolding tools
 
-### 🔄 In Progress (v1.1+)
-- [ ] **Phase 8: Figma integration** (15–20 days)
-  - Figma API client for variable fetching
-  - Figma → DTCG transformation
-  - `artx fetch --source figma` command
-  - See: [.prompt/knowledge/plans/figma-integration.md](.prompt/knowledge/plans/figma-integration.md)
+### Version 1.1+ (In Progress)
 
-### 📅 Future (v1.2+)
-- [ ] Colors domain
-- [ ] Spacing domain
-- [ ] Animation tokens
-- [ ] More Figma features (design specs, components)
-- [ ] API webhook support
+#### Phase 8: Figma Integration
+
+Direct API integration with Figma for design-system-as-code workflows. Enables seamless syncing of design tokens from Figma directly into your token pipeline.
+
+**Scope:**
+- Figma API client for variable fetching (OAuth + personal access token support)
+- Automatic type mapping (Figma types to DTCG specification)
+- Alias resolution and circular reference detection
+- DTCG JSON output generation
+- CLI command: `artx fetch --source figma`
+- Comprehensive error handling and validation
+- Full test coverage and documentation
+
+**Timeline:** 15–20 days
+
+**Additional Resources:** [Phase 8 Implementation Plan](.prompt/knowledge/plans/figma-integration.md)
+
+### Future Roadmap (Version 1.2+)
+
+Features planned for later releases:
+
+- Colors domain (comprehensive color system management)
+- Spacing domain (scale-based spacing tokens)
+- Animation tokens (duration, easing, timing)
+- Advanced Figma features (design specs, component variants, documentation)
+- Webhook support for real-time token synchronization
+- Multi-file Figma workspace support
 
 ---
 
-## 📄 License
+## Resources
 
-MIT — See [LICENSE](./LICENSE)
+### Getting Help
+
+- **Documentation** — Comprehensive guides and API reference at [./docs/](./docs/)
+- **Issues** — Report bugs or request features on [GitHub Issues](https://github.com/raynd/artx/issues)
+- **Discussions** — Ask questions and share ideas on [GitHub Discussions](https://github.com/raynd/artx/discussions)
+- **Examples** — Reference implementations in [./examples/](./examples/)
+
+### Related Projects
+
+- **DTCG Specification** — [Official Design Token Community Group Standard](https://design-tokens.github.io/community-group/format/)
+- **Figma API** — [Figma REST API Documentation](https://www.figma.com/developers/api)
+- **Storybook** — [Component documentation and testing platform](https://storybook.js.org/)
 
 ---
 
-## 🤝 Support
+## License
 
-- 📚 **Documentation**: [./docs/](./docs/)
-- 🐛 **Issues**: [GitHub Issues](https://github.com/raynd/artx/issues)
-- 💬 **Discussions**: [GitHub Discussions](https://github.com/raynd/artx/discussions)
+Artx is released under the MIT License. See [LICENSE](./LICENSE) for details.
