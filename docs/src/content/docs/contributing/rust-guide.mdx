@@ -6,7 +6,7 @@ description: Essential Rust concepts used throughout the Artx codebase, explaine
 import { Aside, Tabs, TabItem, Card, CardGrid } from '@astrojs/starlight/components';
 
 > **Status:** Stable Spec  
-> **Last verified:** 2026-07-10  
+> **Last verified:** 2026-08-11  
 > **Owner:** Core maintainers
 
 This guide explains Rust concepts that appear throughout the Artx codebase. If you're coming from JavaScript, Python, or another language, this will help you understand the patterns you'll encounter.
@@ -206,12 +206,11 @@ You don't need to deeply understand lifetimes to work with Artx. Just know that 
 Traits are Rust's version of interfaces. They define shared behavior.
 
 ```rust
-// Defining a trait (from artx-core)
+// Defining a trait (from artx-port-outbound)
 pub trait TokenRenderer {
     fn render(
         &self,
-        batch: &TokenBatch,
-        naming: &TokenNaming,
+        batch: &ResolvedTokenBatch,
         context: &RenderContext,
     ) -> Result<String>;
     
@@ -219,11 +218,11 @@ pub trait TokenRenderer {
     fn output_subdir(&self) -> &str;
 }
 
-// Implementing the trait (from artx-render-css)
+// Implementing the trait (from artx-adapter-render-css)
 pub struct CssRenderer;
 
 impl TokenRenderer for CssRenderer {
-    fn render(&self, batch: &TokenBatch, ...) -> Result<String> {
+    fn render(&self, batch: &ResolvedTokenBatch, ...) -> Result<String> {
         // CSS-specific implementation
     }
     
@@ -359,7 +358,7 @@ fn load_file(path: &Path) -> Result<String> {
 ```
 
 <Aside type="tip">
-**Rule of thumb:** Use `thiserror` in library crates (`artx-core`) for typed errors. Use `anyhow` in application code (`artx-cli`) for convenient error handling.
+**Rule of thumb:** Use `thiserror` in library crates (`artx-domain-tokens`, `artx-port-*`) for typed errors. Use `anyhow` in application code (`artx-cli`) for convenient error handling.
 </Aside>
 
 ---

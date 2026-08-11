@@ -73,6 +73,15 @@ Storybook metadata source is needed for the current baseline.
 
 ## Remaining docs IA backlog
 
-- Migrate legacy docs pages still using `artx-core` / `artx-parser` / `artx-generate`
-  naming to the current workspace terms.
-- Keep `docs/INTERNAL.md` short and source-of-truth oriented.
+✅ **Complete (2026-08-11)** — Migrated all ~24 docs pages from legacy crate naming
+  (`artx-core`, `artx-parser`, `artx-generate`, `artx-render-*`) to current hexagonal
+  workspace terms (`artx-domain-tokens`, `artx-domain-components`, `artx-adapter-tokens-file`,
+  `artx-adapter-tokens-preset`, `artx-adapter-render-*`, etc.).
+
+  Updated files:
+  - Architecture: `crates.mdx`, `hexagonal.mdx`, `overview.mdx`
+  - Adapters: `parser.mdx`, `scale-generator.mdx`, `renderer.mdx`, `css-renderer.mdx`,
+    `scss-renderer.mdx`, `js-renderer.mdx`, `json-renderer.mdx`
+  - API: `domain-errors.mdx`, `ports.mdx`, `domain-models.mdx`, `token-naming.mdx`,
+    `typography-computation.mdx`
+  - Contributing: `conventions.mdx`
