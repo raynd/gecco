@@ -52,6 +52,21 @@
 | Phase 6: component domain | ✅ Done | `artx-domain-components`, JSON inbound, React + HBS outbound |
 | Phase 7: verification + docs | ✅ Done | All workspace tests green; stale refs fixed |
 
+## Phase 8: Figma → DTCG Integration (Starting 2026-08-11)
+
+| Item | Status | Owner | Notes |
+|---|---|---|---|
+| Figma API client scaffolding | ✅ Done | Core | `artx-adapter-tokens-figma` crate created, deps ready |
+| Figma variable schema analysis | 🔄 In Progress | Core | Map Figma types → DTCG types |
+| Figma API authentication layer | 🔄 Planned | Core | OAuth or token-based access |
+| Figma → DTCG transformation logic | 🔄 Planned | Core | Collection/group/variable → DTCG token model |
+| Alias resolution for Figma refs | 🔄 Planned | Core | Handle Figma variable aliases → DTCG $value |
+| Error handling + validation | 🔄 Planned | Core | Network, auth, schema mismatch errors |
+| DTCG output generation | 🔄 Planned | Core | Write `tokens.json` from fetched data |
+| CLI command `artx fetch --source figma` | 🔄 Planned | Core | Integrate into build pipeline |
+| Tests + mock Figma responses | 🔄 Planned | Core | Unit + integration tests |
+| Documentation | 🔄 Planned | Docs | Figma setup, API reference, examples |
+
 
 
 | Task | Status | Owner |
@@ -66,9 +81,10 @@
 
 ## Immediate next slice
 
-1. Harden typography generation ergonomics (invalid scale names + minimum harmonized scale).
-2. Remove stale Storybook scale naming and surface active scale metadata dynamically.
-3. Keep `context.md` concise and sync docs app pages with architecture docs.
+1. ✅ Phase 6/7 complete (component domain + docs IA migration)
+2. 🔄 Phase 8: Figma → DTCG integration (Figma API client + transformation logic)
+3. Maintain typescript quality + architecture enforcement
+4. Keep `.prompt/context.md` and `.prompt/knowledge/` in sync with code changes
 
 ## Current note
 
