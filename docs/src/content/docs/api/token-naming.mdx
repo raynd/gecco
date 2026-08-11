@@ -1,20 +1,20 @@
 ---
 title: Token Naming
-description: Pattern-based token naming in artx-core using TokenNaming and NamingContext.
+description: Pattern-based token naming in artx-domain-tokens.
 ---
 
 > **Status:** Stable Spec  
-> **Last verified:** 2026-07-10  
+> **Last verified:** 2026-08-11  
 > **Owner:** Core maintainers
 
-Artx generates token names from patterns in `artx-core/src/domain/naming.rs`.
+Artx generates output token names from patterns in `artx-domain-tokens/src/naming.rs`.
 
 ## Core types
 
 ```rust
 pub struct TokenNaming {
     pub static_pattern: String,
-    pub working_pattern: String,
+    pub responsive_pattern: String,
 }
 
 pub struct NamingContext<'a> {
@@ -30,41 +30,41 @@ pub struct NamingContext<'a> {
 Default patterns:
 
 ```text
-static:  {prefix}-{subject}-{name}-{property}-{viewport}
-working: {prefix}-{subject}-{name}-{property}
+static:     {prefix}-{subject}-{name}-{property}
+responsive: {prefix}-{subject}-{name}-{property}-{viewport}
 ```
 
 ## Placeholders
 
-`{prefix}`, `{subject}`, `{group}`, `{name}`, `{property}`, `{viewport}`
+- `{prefix}` — global namespace (from `RenderContext`)
+- `{subject}` — domain subject (e.g., `type`, `component`)
+- `{group}` — token group hierarchy (e.g., `colors`, `typography`)
+- `{name}` — token name (e.g., `body`, `primary`)
+- `{property}` — output property (e.g., `font-size`, `line-height`)
+- `{viewport}` — responsive breakpoint name (responsive only)
 
-## Current usage with renderer token model
+## Usage by renderers
 
-Renderers receive a `TokenBatch` (`artx-core/src/domain/models.rs`) and build a `NamingContext` per token:
+Renderers receive a `ResolvedTokenBatch` and build a `NamingContext` per token to generate output names:
 
 ```rust
-use artx_core::domain::models::{Token, TokenScope};
-use artx_core::domain::naming::{NamingContext, TokenNaming};
+use artx_domain_tokens::model::{Token, ResolvedTokenBatch};
+use artx_domain_tokens::naming::{NamingContext, TokenNaming};
 
 fn token_name(token: &Token, naming: &TokenNaming, prefix: &str, subject: &str) -> String {
-    let viewport = match &token.scope {
-        TokenScope::Responsive { viewport } => viewport.as_str(),
-        TokenScope::Static => "",
-    };
-
     let ctx = NamingContext {
         prefix,
         subject,
         group: &token.group,
         name: &token.name,
         property: &token.property,
-        viewport,
+        viewport: &token.viewport, // empty string for static tokens
     };
 
-    if matches!(token.scope, TokenScope::Responsive { .. }) {
-        naming.format_static(&ctx)
+    if token.is_responsive() {
+        naming.format_responsive(&ctx)
     } else {
-        naming.format_working(&ctx)
+        naming.format_static(&ctx)
     }
 }
 ```
@@ -74,8 +74,8 @@ fn token_name(token: &Token, naming: &TokenNaming, prefix: &str, subject: &str) 
 With:
 - `prefix = ds`
 - `subject = type`
-- token `name = body`, `property = font-size`, `viewport = sm`
+- token `name = body`, `property = font-size`
 
 Names become:
-- static: `ds-type-body-font-size-sm`
-- working: `ds-type-body-font-size`
+- static: `ds-type-body-font-size`
+- responsive (viewport `sm`): `ds-type-body-font-size-sm`

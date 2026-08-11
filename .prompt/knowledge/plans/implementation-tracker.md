@@ -63,3 +63,33 @@
 | Sync docs app pages with architecture docs | 🔄 Ongoing | Docs maintainers |
 | Define shared bare overlay primitive architecture (`modal/sidebar/cookie/confirm`) | 🔄 Ongoing | UI architecture maintainers |
 | Update tracker on each architecture-impacting change | 🔄 Ongoing | PR author |
+
+## Immediate next slice
+
+1. Harden typography generation ergonomics (invalid scale names + minimum harmonized scale).
+2. Remove stale Storybook scale naming and surface active scale metadata dynamically.
+3. Keep `context.md` concise and sync docs app pages with architecture docs.
+
+## Current note
+
+`docs/INTERNAL.md` was replaced with a short current-state pointer doc so the
+legacy architecture copy no longer drifts from the actual crate layout.
+
+The manifest already carries modular-scale metadata (`scale_name`, `scale_ratio`,
+`scale_base`), and the Storybook renderer remains manifest-driven. No separate
+Storybook metadata source is needed for the current baseline.
+
+## Remaining docs IA backlog
+
+✅ **Complete (2026-08-11)** — Migrated all ~24 docs pages from legacy crate naming
+  (`artx-core`, `artx-parser`, `artx-generate`, `artx-render-*`) to current hexagonal
+  workspace terms (`artx-domain-tokens`, `artx-domain-components`, `artx-adapter-tokens-file`,
+  `artx-adapter-tokens-preset`, `artx-adapter-render-*`, etc.).
+
+  Updated files:
+  - Architecture: `crates.mdx`, `hexagonal.mdx`, `overview.mdx`
+  - Adapters: `parser.mdx`, `scale-generator.mdx`, `renderer.mdx`, `css-renderer.mdx`,
+    `scss-renderer.mdx`, `js-renderer.mdx`, `json-renderer.mdx`
+  - API: `domain-errors.mdx`, `ports.mdx`, `domain-models.mdx`, `token-naming.mdx`,
+    `typography-computation.mdx`
+  - Contributing: `conventions.mdx`

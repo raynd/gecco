@@ -1,11 +1,18 @@
 ---
 title: JavaScript Renderer
-description: Generates ES module constants from TokenBatch.
+description: Generates ES module exports from ResolvedTokenBatch.
 ---
 
 > **Status:** Current State  
-> **Last verified:** 2026-07-10  
+> **Last verified:** 2026-08-11  
 > **Owner:** Core maintainers
 
-`artx-render-js` emits ES module constants for tooling and application integration.
-It follows the same runtime naming/viewport alias rules as the other renderers.
+`artx-adapter-render-js` generates JavaScript/TypeScript ES module exports for application integration.
+
+Features:
+
+- One `.mjs` file per viewport level
+- Flat or nested exports (configurable)
+- Automatic namespace prefixing
+- TypeScript-friendly JSON structure
+- Tree-shakeable named exports

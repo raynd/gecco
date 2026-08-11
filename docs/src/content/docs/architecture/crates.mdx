@@ -1,92 +1,120 @@
 ---
 title: Crate Structure
-description: Current 8-crate workspace structure and dependency flow.
+description: Current hexagonal workspace structure using ports & adapters.
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
 > **Status:** Stable Spec  
-> **Last verified:** 2026-07-10  
+> **Last verified:** 2026-08-11  
 > **Owner:** Core maintainers
 
-Artx CLI is a Cargo workspace with 8 crates:
+Artx CLI is a Cargo workspace organized into domains, ports, adapters, and a CLI composition root.
+
+## Workspace tree
 
 ```text
-packages/artx-cli/
-├── crates/artx-core
-├── crates/artx-parser
-├── crates/artx-generate
-├── crates/artx-render-css
-├── crates/artx-render-scss
-├── crates/artx-render-js
-├── crates/artx-render-json
-└── crates/artx-cli
+packages/artx-cli/crates/
+├── cli/                          → artx-cli (composition root)
+├── domain/tokens/                → artx-domain-tokens (DTCG domain)
+├── domain/components/            → artx-domain-components (component domain)
+├── ports/inbound/                → artx-port-inbound (source traits)
+├── ports/outbound/               → artx-port-outbound (render + sink traits)
+└── adapters/
+    ├── inbound/
+    │   ├── tokens-file/          → artx-adapter-tokens-file
+    │   ├── tokens-preset/        → artx-adapter-tokens-preset
+    │   ├── tokens-figma/         → artx-adapter-tokens-figma (planned)
+    │   └── components-json/      → artx-adapter-components-json
+    └── outbound/
+        ├── render-css/           → artx-adapter-render-css
+        ├── render-scss/          → artx-adapter-render-scss
+        ├── render-js/            → artx-adapter-render-js
+        ├── render-json/          → artx-adapter-render-json
+        ├── render-manifest/      → artx-adapter-render-manifest
+        ├── render-storybook/     → artx-adapter-render-storybook
+        ├── render-react/         → artx-adapter-render-react (planned)
+        ├── render-hbs/           → artx-adapter-render-hbs (planned)
+        └── sink-fs/              → artx-adapter-sink-fs
 ```
 
-## Dependency graph
+## Dependency rules
 
-```text
-artx-cli
-  ├── artx-core
-  ├── artx-parser
-  ├── artx-generate
-  ├── artx-render-css
-  ├── artx-render-scss
-  ├── artx-render-js
-  └── artx-render-json
+- **Domains** depend on nothing (pure business logic)
+- **Ports** depend only on domains
+- **Adapters** depend only on ports
+- **CLI** depends on everything (composition root)
 
-artx-parser -> artx-core
-artx-generate -> artx-core
-artx-render-{css,scss,js,json} -> artx-core
-```
+## Domain crates
 
-## Crate roles
+### `artx-domain-tokens` <Badge text="Domain" variant="success" />
 
-### `artx-core` <Badge text="Domain" variant="success" />
+DTCG token model and processing.
 
-Domain model and shared contracts.
+- AST: token types, registry, resolved tokens
+- Resolution: alias chasing, expression evaluation
+- Handlers: typography, colors, spacing processing
+- Naming: configurable token naming patterns
 
-- `domain/dtcg` (DTCG token types + bridge)
-- `domain/models` (renderer-facing `TokenBatch`)
-- `domain/naming`
-- `domain/format`
-- `domain/resolver`
-- `domain/errors`
-- `ports/renderer`
+### `artx-domain-components` <Badge text="Domain" variant="success" />
 
-### `artx-parser` <Badge text="Input adapter" variant="note" />
+UI component AST and validation.
 
-Parses `.json`, `.yaml`, `.yml` token files into `ResolvedTokenBatch`.
+- Component specs: props, states, slots, variants
+- Token bindings: references to resolved tokens
+- No direct token dependency (references via ports)
 
-Key API:
+## Port crates
 
-- `parse_file(path)`
-- `parse_string(content, format)`
+### `artx-port-inbound` <Badge text="Contract" variant="tip" />
 
-### `artx-generate` <Badge text="Generator" variant="note" />
+Inbound adapter traits:
 
-Scale-based token generation.
+- `TokenSource` — parse token sources
+- `ComponentSpecSource` (planned)
 
-Key API:
+### `artx-port-outbound` <Badge text="Contract" variant="tip" />
 
-- `ScaleConfig`
-- `ScaleGenerator`
-- `TypographyGenerator`
+Outbound adapter traits:
 
-### Render adapters <Badge text="Output adapters" variant="note" />
+- `TokenRenderer` — render tokens to output formats
+- `ComponentRenderer` (planned)
+- `FileSink` — persist artifacts
+- `TokenPublish`, `TokenReport` (future)
 
-- `artx-render-css`
-- `artx-render-scss`
-- `artx-render-js`
-- `artx-render-json`
+## Adapter crates
 
-All implement `TokenRenderer` and consume `TokenBatch`.
+### Inbound adapters
+
+- **`artx-adapter-tokens-file`** — JSON/YAML token parsing
+- **`artx-adapter-tokens-preset`** — scale generation
+- **`artx-adapter-tokens-scale`** — scale generation (alternative)
+- **`artx-adapter-components-json`** — component spec parsing
+
+### Outbound adapters
+
+- **`artx-adapter-render-css`** — CSS custom properties
+- **`artx-adapter-render-scss`** — SCSS variables
+- **`artx-adapter-render-js`** — JavaScript modules
+- **`artx-adapter-render-json`** — JSON output
+- **`artx-adapter-render-manifest`** — versioned manifest contract
+- **`artx-adapter-render-storybook`** — manifest-driven stories
+- **`artx-adapter-render-react`** (planned) — React TSX components
+- **`artx-adapter-render-hbs`** (planned) — Handlebars templates
+- **`artx-adapter-sink-fs`** — filesystem writer
 
 ### `artx-cli` <Badge text="Application" variant="caution" />
 
-Command orchestration (`build`, `generate`, `convert`, `validate`, `init`, `clean`), config loading, and output writing.
+Composition root and command orchestration.
 
-## Notes
+- Container-based dependency injection
+- Commands: `build`, `generate`, `convert`, `validate`, `init`, `clean`
+- Config loading and output writing
 
-- The legacy YAML-only source crate was removed from the workspace.
-- The current build pipeline is parser/resolver driven and renderer-generic.
+## Naming convention
+
+Every crate follows `artx-<layer>-<role>-<subject>`:
+
+- **layer**: `domain`, `port`, `adapter`, (implicit for `cli`)
+- **role**: `tokens`, `components`, `render`, `sink`
+- **subject**: target technology (`css`, `js`, `react`, `hbs`, etc.)

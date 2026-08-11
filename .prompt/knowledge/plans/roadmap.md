@@ -2,17 +2,22 @@
 
 ## Now
 
-- Harden typography generation ergonomics (fail on invalid scale names; enforce
-  min 8-step harmonized scale; dynamic Storybook scale metadata).
-- Shared bare overlay primitives + composed UI (dialog bar, modal, cookie
-  disclaimer, confirm dialog) with Storybook coverage.
+- **Hexagonal restructure (Phases 0–5).** Refactor `artx-cli` into strict
+  ports-and-adapters crates (`artx-<layer>-<role>-<subject>`), splitting `core`
+  into `artx-domain-tokens` + port crates and turning parser/generator/renderers
+  into adapters. Outbound output stays byte-stable (parity-guarded).
+- Keep docs/config/runtime contracts aligned and current.
+- Keep the Storybook example + typography-scale presets stable as reference
+  consumers (per-set token folders, DTCG resolver responsive sets).
 
 ## Next (short-term, explicitly defined)
 
-- Add `artx-adapter-tokens-figma` (Figma API inbound source) — adapter seam is now stable.
-- Add `artx-adapter-sink-fs` parity + integration tests.
-- Schema updates: component spec JSON schema + component output config surface.
-- Docs app updates: architecture crate map, component command reference.
+- Harden typography generation ergonomics (fail on invalid scale names; enforce
+  min 8-step harmonized scale; dynamic Storybook scale metadata).
+- Add `artx-adapter-tokens-figma` (Figma API inbound source) once the adapter
+  seam is stable.
+- Shared bare overlay primitives + composed UI (dialog bar, modal, cookie
+  disclaimer, confirm dialog) with Storybook coverage.
 
 ## Later (long-term, intentionally sparse)
 
