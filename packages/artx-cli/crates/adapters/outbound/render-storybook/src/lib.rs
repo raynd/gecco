@@ -190,7 +190,7 @@ mod tests {
     use std::collections::HashMap;
 
     use artx_domain_tokens::ast::TokenRegistry;
-    use artx_domain_tokens::domain::naming::TokenNaming;
+    use artx_domain_tokens::TokenNaming;
 
     use artx_port_outbound::RenderContext;
 

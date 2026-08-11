@@ -17,7 +17,7 @@ use crate::schema::ManifestWcag;
 /// # Examples
 ///
 /// ```
-/// use renderer_manifest::wcag::wcag_for_hex;
+/// use artx_adapter_render_manifest::wcag::wcag_for_hex;
 /// let wcag = wcag_for_hex("#25408F").unwrap();
 /// assert!(wcag.contrast_on_white > 4.5); // dark color — good on white
 /// ```
