@@ -37,6 +37,7 @@ impl TypographyGenerator {
         steps.insert("heading-3".to_string(), 2.0);
         steps.insert("heading-2".to_string(), 3.0);
         steps.insert("heading-1".to_string(), 4.0);
+        Self::validate_steps(&steps)?;
 
         let config = ScaleConfig {
             ratio,
@@ -76,6 +77,17 @@ impl TypographyGenerator {
             "golden-ratio" => Ok(1.618),
             _ => Err(anyhow::anyhow!("Unknown scale preset: {}", preset)),
         }
+    }
+
+    fn validate_steps(steps: &HashMap<String, f64>) -> Result<()> {
+        if steps.len() < 8 {
+            return Err(anyhow::anyhow!(
+                "Typography scale must define at least 8 steps; found {}",
+                steps.len()
+            ));
+        }
+
+        Ok(())
     }
 
     /// Available preset names.

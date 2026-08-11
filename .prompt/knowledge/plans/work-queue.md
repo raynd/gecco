@@ -12,7 +12,7 @@
   - [x] Phase 3 — migrate inbound adapters
   - [x] Phase 4 — migrate outbound adapters
   - [x] Phase 5 — rewire CLI as composition root
-  - [ ] Phase 6 — component domain (new capability)
+  - [x] Phase 6 — component domain (new capability)
   - [ ] Phase 7 — verification + docs
 
 ### Decision baseline (accepted)
@@ -61,12 +61,7 @@
 - Update `schemas/` for component spec + component output config.
 - ✅ Add `component` CLI command(s) + config surface; basic integration with Container DI.
 
-#### Phase 7 — verification + docs — IN PROGRESS
-- Parity + unit tests per crate boundary; dependency-rule check (deny illegal deps).
-- Update `docs/` (architecture, crate map, config) and `.prompt` architecture docs.
-- Update `schemas/` for component spec + component output config.
-
-#### Phase 7 — verification + docs
+#### Phase 7 — verification + docs — DONE
 - Parity + unit tests per crate boundary; dependency-rule check (deny illegal deps).
 - Update `docs/` (architecture, crate map, config) and `.prompt` architecture docs.
 - Update `schemas/` for component spec + component output config.

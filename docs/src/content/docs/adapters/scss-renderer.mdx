@@ -1,11 +1,17 @@
 ---
 title: SCSS Renderer
-description: Generates SCSS variables from TokenBatch.
+description: Generates SCSS variables from ResolvedTokenBatch.
 ---
 
 > **Status:** Current State  
-> **Last verified:** 2026-07-10  
+> **Last verified:** 2026-08-11  
 > **Owner:** Core maintainers
 
-`artx-render-scss` mirrors the CSS renderer, but emits Sass variables for build-time consumers.
-The current naming rules follow the runtime viewport alias mapping.
+`artx-adapter-render-scss` generates SCSS variables (with nesting and mixins support) from resolved tokens.
+
+Features:
+
+- One `.scss` file per viewport level
+- Automatic namespace prefixing
+- Sass variable nesting by token hierarchy
+- Responsive viewport handling via `RenderContext`

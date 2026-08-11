@@ -1,23 +1,35 @@
 ---
-title: Renderer Port
-description: Current outbound rendering trait and context contract.
+title: Port Contracts
+description: Inbound and outbound port traits defining adapter boundaries.
 ---
 
 > **Status:** Stable Spec  
-> **Last verified:** 2026-07-10  
+> **Last verified:** 2026-08-11  
 > **Owner:** Core maintainers
 
-Artx’s current port surface is renderer-focused.
+Artx uses two complementary ports to keep domains pure and separate I/O concerns.
 
-There is no `TokenSource` trait in the current architecture. Input parsing is handled directly by the `artx-parser` crate.
+## Inbound Port: TokenSource
 
-## `TokenRenderer` Trait
+Defined in `artx-port-inbound/src/lib.rs`:
 
-Defined in `artx-core/src/ports/renderer.rs`:
+```rust
+pub trait TokenSource {
+    fn parse(&self, source: &str) -> Result<ResolvedTokenBatch>;
+}
+```
+
+Implementations:
+
+- `artx-adapter-tokens-file` — JSON/YAML file parsing
+
+## Outbound Port: TokenRenderer
+
+Defined in `artx-port-outbound/src/renderer.rs`:
 
 ```rust
 pub trait TokenRenderer {
-    fn render(&self, batch: &TokenBatch, naming: &TokenNaming, context: &RenderContext)
+    fn render(&self, batch: &ResolvedTokenBatch, context: &RenderContext)
         -> Result<String>;
 
     fn extension(&self) -> &str;
@@ -25,20 +37,9 @@ pub trait TokenRenderer {
 }
 ```
 
-## Contract
+## RenderContext
 
-Renderers:
-
-- receive a `TokenBatch` (already computed and resolved),
-- apply naming and formatting conventions,
-- return an output `String`,
-- do not perform file I/O.
-
-The CLI writes files after rendering.
-
-## `RenderContext`
-
-Shared render context:
+Shared render context passed to all renderers:
 
 ```rust
 pub struct RenderContext {
@@ -49,19 +50,33 @@ pub struct RenderContext {
 }
 ```
 
-## How It Fits in the Pipeline
+## Contract guarantees
+
+Renderers:
+
+- receive a fully resolved `ResolvedTokenBatch` (no pending aliases),
+- apply output-format-specific naming and formatting,
+- return an output `String`,
+- do **not** perform file I/O (that's the `FileSink` port).
+
+The CLI (composition root) writes files after rendering.
+
+## Pipeline with ports
 
 ```text
-parse_file() -> resolve_batch() -> to_legacy_batch()
-  -> renderer.render(&batch, &naming, &context)
-  -> CLI writes output file(s)
+file → artx-adapter-tokens-file (TokenSource)
+  → artx-domain-tokens (resolve & validate)
+  → artx-adapter-render-* (TokenRenderer)
+  → artx-adapter-sink-fs (FileSink)
 ```
 
-## Implementations
+Each port is independent; new sources or targets can be added without touching domain logic or existing adapters.
 
-Current renderer adapters implementing `TokenRenderer`:
+## Future ports (planned)
 
-- CSS renderer
-- SCSS renderer
-- JS renderer
-- JSON renderer
+- `ComponentSpecSource` — parse component specs
+- `ComponentRenderer` — render component code
+- `TokenPublish` — publish to package registries
+- `TokenReport` — generate audit/coverage reports
+
+See also: [Domain Errors](/api/domain-errors), [Domain Models](/api/domain-models)

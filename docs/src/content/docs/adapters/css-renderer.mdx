@@ -1,16 +1,22 @@
 ---
 title: CSS Renderer
-description: Generates responsive CSS custom properties from TokenBatch.
+description: Generates CSS custom properties from ResolvedTokenBatch.
 ---
 
 > **Status:** Current State  
-> **Last verified:** 2026-07-10  
+> **Last verified:** 2026-08-11  
 > **Owner:** Core maintainers
 
-`artx-render-css` emits CSS custom properties with the current two-layer token model.
-Viewport labels come from the runtime alias map, not hardcoded names.
+`artx-adapter-render-css` generates CSS custom property (CSS variable) outputs from a resolved token batch.
+
+Key features:
+
+- One `.css` file per viewport level
+- Automatic namespace prefixing
+- Responsive viewport handling via `RenderContext`
+- Flat token path → CSS custom property naming
 
 See also:
 
-- [Viewport Model](/architecture/viewport-model/)
 - [Manifest Renderer](/adapters/manifest-renderer/)
+- [Viewport Model](/architecture/viewport-model/)

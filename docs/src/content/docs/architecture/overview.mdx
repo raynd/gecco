@@ -1,84 +1,96 @@
 ---
 title: Architecture Overview
-description: High-level view of the current DTCG-first Artx architecture.
+description: Hexagonal, multi-domain design with pure domains and adapter-driven I/O.
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
 
 > **Status:** Stable Spec  
-> **Last verified:** 2026-07-10  
+> **Last verified:** 2026-08-11  
 > **Owner:** Core maintainers
 
-Artx uses a hexagonal architecture with a DTCG-first token model and adapter-driven I/O.
+Artx is a hexagonal, multi-domain engine for design tokens and component specifications. Domains stay pure; I/O happens through ports and adapters.
 
 ## Core principles
 
 <CardGrid>
-  <Card title="DTCG-first model" icon="open-book">
-    Internal token processing is centered on `ResolvedTokenBatch` from the DTCG domain model.
+  <Card title="Pure domains" icon="open-book">
+    `artx-domain-tokens` and `artx-domain-components` contain all business logic and validation.
   </Card>
-  <Card title="Input adapters" icon="document">
-    JSON and YAML token files are parsed by `artx-parser`.
+  <Card title="Port contracts" icon="puzzle">
+    Input (`TokenSource`) and output (`TokenRenderer`) are defined in `artx-port-inbound/outbound`.
   </Card>
-  <Card title="Optional generation" icon="seti:rust">
-    `artx-generate` can produce concrete tokens before build.
+  <Card title="Format adapters" icon="seti:rust">
+    JSON, YAML, CSS, SCSS, JS, JSON, React, Handlebars—each in its own adapter crate.
   </Card>
-  <Card title="Renderer boundary" icon="puzzle">
-    Output adapters implement `TokenRenderer` for CSS, SCSS, JS, and JSON.
+  <Card title="Composable generation" icon="document">
+    Scale and preset generation via `artx-adapter-tokens-preset` before token processing.
   </Card>
 </CardGrid>
 
-## Architecture diagram
+## Token processing pipeline
 
 ```text
-┌──────────────────────────────────────────────────────────────────────────────┐
-│                              CLI ORCHESTRATION                              │
-│                                  (artx-cli)                                 │
-└───────────────────────────────┬──────────────────────────────────────────────┘
-                                │
-                 optional       ▼
-            ┌──────────────────────────┐
-            │      artx-generate       │
-            │  (scale/token generator) │
-            └──────────────┬───────────┘
-                           │ token file
-                           ▼
-                  ┌───────────────────┐
-                  │    artx-parser    │
-                  │ (json/yaml input) │
-                  └─────────┬─────────┘
-                            ▼
-                 ┌───────────────────────┐
-                 │  artx-core resolver   │
-                 │     resolve_batch()    │
-                 └─────────┬─────────────┘
-                           ▼
-                 ┌───────────────────────┐
-                 │  to_legacy_batch()    │
-                 │ (bridge to TokenBatch)│
-                 └─────────┬─────────────┘
-                           ▼
-      ┌──────────────────────────────────────────────────────────────┐
-      │                    Renderer adapters                         │
-      │  artx-render-css / scss / js / json (TokenRenderer impls)   │
-      └──────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                        CLI COMPOSITION ROOT                                │
+│                           (artx-cli)                                       │
+└────────────────────┬────────────────────────────────────────────────────────┘
+                     │
+           optional  ▼
+       ┌──────────────────────────────────┐
+       │  artx-adapter-tokens-preset      │
+       │   (scale/preset generation)      │
+       └────────────┬─────────────────────┘
+                    │ generated token file
+                    ▼
+         ┌────────────────────────────┐
+         │ artx-adapter-tokens-file   │
+         │   (JSON/YAML parsing)      │
+         └────────┬───────────────────┘
+                  ▼
+      ┌──────────────────────────────────┐
+      │  artx-domain-tokens              │
+      │  (resolve → ResolvedTokenBatch)  │
+      └────────┬─────────────────────────┘
+               ▼
+   ┌──────────────────────────────────────────────────────┐
+   │           Renderer adapters (TokenRenderer)          │
+   │  artx-adapter-render-{css,scss,js,json,manifest,..} │
+   └──────────────┬───────────────────────────────────────┘
+                  ▼
+         ┌────────────────────────────┐
+         │  artx-adapter-sink-fs      │
+         │   (filesystem writer)      │
+         └────────────────────────────┘
+```
+
+## Component pipeline (planned)
+
+```text
+spec file → parse → validate → render → output file
+(JSON)      (components-json) (domain-components) (render-react/hbs) (sink-fs)
 ```
 
 ## Build flow
 
+**Current (tokens):**
 ```text
-file -> parse -> resolve -> bridge -> render -> write
+file → parse → resolve → render → write
 ```
 
-For domains with `generate:` config:
-
+**With generation:**
 ```text
-generate -> file -> parse -> resolve -> bridge -> render -> write
+generate → file → parse → resolve → render → write
+```
+
+**Future (components):**
+```text
+spec → parse → validate → render → write
 ```
 
 ## Format support
 
-- Input: JSON + YAML
-- Output: CSS, SCSS, JS, JSON
+- **Input:** JSON, YAML, generated presets
+- **Output:** CSS, SCSS, JavaScript, JSON, manifest, Storybook, (planned: React TSX, Handlebars)
 
-The core remains independent from specific input/output formats by routing those concerns through adapters.
+Domains stay independent of formats by routing all I/O through adapter boundaries.

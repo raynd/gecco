@@ -1,25 +1,25 @@
 ---
 title: DTCG Domain Model
-description: Current token models used across parsing, resolving, bridging, and rendering.
+description: Core token models in artx-domain-tokens for parsing, resolving, and rendering.
 ---
 
 > **Status:** Stable Spec  
-> **Last verified:** 2026-07-10  
+> **Last verified:** 2026-08-11  
 > **Owner:** Core maintainers
 
-The current model is centered on DTCG types in `artx-core/src/domain/dtcg.rs`, with a bridge into renderer-friendly `TokenBatch`.
+The token domain model is centered on DTCG types in `artx-domain-tokens/src/model/`, with a complete resolution pipeline.
 
-## DTCG Types (`domain/dtcg.rs`)
+## Core Types (`model/`)
 
 ### `Token`
 
 Canonical token definition:
 
-- `path`
-- `token_type`
-- `value`
-- `description`
-- `extensions`
+- `path` — flat dotted path (e.g., `colors.brand.primary`)
+- `token_type` — DTCG type
+- `value` — resolved value
+- `description` — optional metadata
+- `extensions` — custom properties
 
 ### `TokenType`
 
@@ -29,6 +29,8 @@ Supported DTCG types include:
 - `Dimension`
 - `FontFamily`
 - `FontWeight`
+- `FontSize` (typography-specific)
+- `LineHeight` (typography-specific)
 - `Duration`
 - `CubicBezier`
 - `Number`
@@ -48,6 +50,17 @@ Union of value shapes, including scalar and composite forms:
 - `FontFamily(FontFamilyValue)`
 - `FontWeight(FontWeightValue)`
 - `Number(f64)`
+- `Typography(TypographyValue)` — with font/size/weight/line-height
+- etc.
+
+### `ResolvedTokenBatch`
+
+Complete, resolved token collection:
+
+- All aliases resolved
+- All expressions evaluated
+- No pending dependencies
+- Ready for rendering
 - `String(String)`
 - `Typography(TypographyValue)`
 - `Shadow(ShadowValue)`

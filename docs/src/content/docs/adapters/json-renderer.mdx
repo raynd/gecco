@@ -1,11 +1,18 @@
 ---
 title: JSON Renderer
-description: Generates nested JSON grouped by token name and viewport.
+description: Generates nested JSON from ResolvedTokenBatch.
 ---
 
 > **Status:** Current State  
-> **Last verified:** 2026-07-10  
+> **Last verified:** 2026-08-11  
 > **Owner:** Core maintainers
 
-`artx-render-json` emits structured JSON for tooling and downstream consumers.
-Responsive keys follow the runtime alias map; non-responsive values keep the `static` key.
+`artx-adapter-render-json` generates structured JSON output for tool integration and downstream consumers.
+
+Features:
+
+- One `.json` file per viewport level
+- Nested structure follows token hierarchy
+- Responsive values grouped by viewport
+- Static (non-responsive) values under `static` key
+- Automatic namespace prefixing

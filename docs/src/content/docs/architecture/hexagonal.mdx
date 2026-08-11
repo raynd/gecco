@@ -1,72 +1,81 @@
 ---
 title: Hexagonal Architecture
-description: How Artx applies ports-and-adapters with parser and renderer boundaries.
+description: Ports-and-adapters with separate token and component domains.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
 > **Status:** Stable Spec  
-> **Last verified:** 2026-07-10  
+> **Last verified:** 2026-08-11  
 > **Owner:** Core maintainers
 
-Artx follows ports-and-adapters by keeping domain logic in `artx-core` and moving format-specific concerns into adapter crates.
+Artx follows ports-and-adapters by keeping domain logic pure and moving I/O concerns into dedicated adapter layers. Two independent domains (tokens, components) share a single port infrastructure.
 
-## Current boundaries
+## Architecture layers
 
-### Input side (adapter-driven)
+### Domains (core logic)
 
-- `artx-parser` reads JSON/YAML and builds DTCG `ResolvedTokenBatch`.
-- Resolver logic in `artx-core::domain::resolver` handles aliases and cycle checks.
+- **`artx-domain-tokens`** — DTCG token model, resolution, handlers
+- **`artx-domain-components`** — UI component AST, props, validation
 
-### Domain side
+### Ports (contracts)
 
-- DTCG model types (`domain/dtcg`)
-- Token naming and formatting utilities
-- Bridge function `to_legacy_batch()` for renderer compatibility
+- **`artx-port-inbound`** — `TokenSource` trait
+- **`artx-port-outbound`** — `TokenRenderer`, `FileSink` traits
 
-### Output side (port-driven)
+### Adapters (I/O implementations)
 
-- `TokenRenderer` trait in `ports/renderer.rs`
-- Render adapters implement this trait for CSS/SCSS/JS/JSON
+**Inbound (sources):**
+- `artx-adapter-tokens-file` — JSON/YAML parser
+- `artx-adapter-tokens-preset` — scale/preset generator
+- `artx-adapter-components-json` — component spec parser
 
-## Port contract in use
+**Outbound (renders/sinks):**
+- `artx-adapter-render-css`, `-scss`, `-js`, `-json` — format renderers
+- `artx-adapter-render-manifest` — versioned manifest contract
+- `artx-adapter-render-storybook` — manifest-driven stories
+- `artx-adapter-sink-fs` — filesystem writer
+
+## Port contract example
 
 ```rust
 pub trait TokenRenderer {
-    fn render(&self, batch: &TokenBatch, naming: &TokenNaming, context: &RenderContext)
+    fn render(&self, batch: &ResolvedTokenBatch, context: &RenderContext)
         -> Result<String>;
     fn extension(&self) -> &str;
-    fn output_subdir(&self) -> &str;
 }
 ```
 
-`RenderContext` carries runtime output context:
+No domain knowledge in adapters; adapters only know port interfaces.
 
-- `prefix`
-- `subject`
-- `viewports`
-- `breakpoints`
-- `viewport_aliases`
-
-## Pipeline mapping
+## Token pipeline
 
 ```text
-token file -> parser -> resolver -> bridge -> TokenRenderer impl -> output file
+token file → parse → resolve → render → output file
+(JSON/YAML) (tokens-file) (domain-tokens) (render-css/js/...) (sink-fs)
 ```
 
 With optional generation:
 
 ```text
-generate config -> artx-generate -> token file -> parser -> ...
+generate config → preset/scale → token file → ...
+(artx-adapter-tokens-preset)
+```
+
+## Component pipeline (planned)
+
+```text
+spec file → parse → validate → render → output file
+(JSON)      (components-json) (domain-components) (render-react/hbs) (sink-fs)
 ```
 
 ## Why this helps
 
-1. Parser and renderer concerns evolve independently.
-2. New token domains are mostly config + token-file work.
-3. Renderer implementations stay stable behind one trait.
-4. Viewport naming is a runtime concern, not a token-source concern.
+1. Domains stay format-agnostic (no JSON/YAML/CSS in token model)
+2. New sources/targets bolt on without touching core logic
+3. Token and component domains evolve independently
+4. Validation lives in domain logic, not adapters
 
 <Aside type="tip">
-The architecture currently keeps a bridge (`to_legacy_batch`) between DTCG resolved tokens and renderer-facing `TokenBatch`, enabling incremental evolution without breaking renderer adapters.
+The port boundary is the key: renderers never import domain types directly. They only see the `TokenRenderer` trait and `ResolvedTokenBatch`. Swapping an implementation (e.g., CSS to PostCSS) is a single adapter swap.
 </Aside>

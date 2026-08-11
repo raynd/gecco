@@ -12,13 +12,6 @@
 
 ## Next (short-term, explicitly defined)
 
-- **Component domain (Phase 6).** Introduce `artx-domain-components` (UI component
-  AST: props/states/slots/variants/token bindings) and the first code-generation
-  adapters:
-  - `artx-adapter-components-json` (spec JSON inbound)
-  - `artx-adapter-render-react` (component AST → TSX)
-  - `artx-adapter-render-hbs` (component AST → Handlebars + Zag.js binder)
-  - `component` CLI command + config surface + examples.
 - Harden typography generation ergonomics (fail on invalid scale names; enforce
   min 8-step harmonized scale; dynamic Storybook scale metadata).
 - Add `artx-adapter-tokens-figma` (Figma API inbound source) once the adapter

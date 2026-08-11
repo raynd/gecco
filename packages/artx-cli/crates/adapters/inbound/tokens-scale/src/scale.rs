@@ -235,23 +235,23 @@ mod tests {
         let gen = ScaleGenerator::new(config);
 
         // Step 0 = base (1.0)
-        assert_eq!(gen.compute_font_size(0).value, 1.0);
+        assert_eq!(gen.compute_font_size(0.0).value, 1.0);
 
         // Step 1 = 1.0 * 1.25 = 1.25
-        assert_eq!(gen.compute_font_size(1).value, 1.25);
+        assert_eq!(gen.compute_font_size(1.0).value, 1.25);
 
         // Step 2 = 1.0 * 1.25^2 = 1.5625
-        assert!((gen.compute_font_size(2).value - 1.5625).abs() < 0.001);
+        assert!((gen.compute_font_size(2.0).value - 1.5625).abs() < 0.001);
 
         // Step -1 = 1.0 * 1.25^-1 = 0.8
-        assert!((gen.compute_font_size(-1).value - 0.8).abs() < 0.001);
+        assert!((gen.compute_font_size(-1.0).value - 0.8).abs() < 0.001);
     }
 
     #[test]
     fn test_generate_static_tokens() {
         let mut steps = HashMap::new();
-        steps.insert("body".to_string(), 0);
-        steps.insert("heading-1".to_string(), 4);
+        steps.insert("body".to_string(), 0.0);
+        steps.insert("heading-1".to_string(), 4.0);
 
         let config = ScaleConfig {
             ratio: 1.250,
@@ -279,7 +279,7 @@ mod tests {
     #[test]
     fn test_generate_responsive_tokens() {
         let mut steps = HashMap::new();
-        steps.insert("body".to_string(), 0);
+        steps.insert("body".to_string(), 0.0);
 
         let mut responsive = HashMap::new();
         responsive.insert("sm".to_string(), 1.0);
