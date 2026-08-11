@@ -1,1 +1,27 @@
-pnpm exec lint-staged
+#!/bin/sh
+set -e
+
+echo "🔍 Running pre-commit checks..."
+echo ""
+
+# Step 1: Lint all files (TypeScript, JS, JSON, MD, CSS, SCSS)
+echo "📝 Linting code (biome)..."
+pnpm --silent biome check . --error-on-warnings || {
+  echo "❌ Linting failed"
+  exit 1
+}
+echo "✅ Linting passed"
+echo ""
+
+# Step 2: Run Rust tests
+echo "🧪 Running Rust tests (cargo test --workspace)..."
+cd packages/artx-cli
+cargo test --workspace --quiet || {
+  echo "❌ Rust tests failed"
+  exit 1
+}
+cd ../..
+echo "✅ Rust tests passed"
+echo ""
+
+echo "✅ All pre-commit checks passed!"
