@@ -1,28 +1,49 @@
 # Roadmap
 
-## Now
+## ✅ Now (Complete: Phases 0–7)
 
-- **Hexagonal restructure (Phases 0–5).** Refactor `artx-cli` into strict
-  ports-and-adapters crates (`artx-<layer>-<role>-<subject>`), splitting `core`
-  into `artx-domain-tokens` + port crates and turning parser/generator/renderers
-  into adapters. Outbound output stays byte-stable (parity-guarded).
-- Keep docs/config/runtime contracts aligned and current.
-- Keep the Storybook example + typography-scale presets stable as reference
-  consumers (per-set token folders, DTCG resolver responsive sets).
+- **Hexagonal restructure (Phases 0–5, 2026-06-30).** ✅ Done
+  - Full ports-and-adapters layout (`artx-<layer>-<role>-<subject>` naming)
+  - Domains: `artx-domain-tokens`, `artx-domain-components`
+  - Ports: `artx-port-inbound`, `artx-port-outbound`
+  - Adapters: 14 inbound/outbound crates
+  - Byte-stable output (parity-guarded)
 
-## Next (short-term, explicitly defined)
+- **Component domain (Phase 6, 2026-07-31).** ✅ Done
+  - `artx-domain-components` AST implementation
+  - JSON inbound adapter (`artx-adapter-components-json`)
+  - React TSX renderer (`artx-adapter-render-react`)
+  - Handlebars renderer (`artx-adapter-render-hbs`)
+  - CLI command: `artx component`
 
-- Harden typography generation ergonomics (fail on invalid scale names; enforce
-  min 8-step harmonized scale; dynamic Storybook scale metadata).
-- Add `artx-adapter-tokens-figma` (Figma API inbound source) once the adapter
-  seam is stable.
-- Shared bare overlay primitives + composed UI (dialog bar, modal, cookie
-  disclaimer, confirm dialog) with Storybook coverage.
+- **Verification + docs (Phase 7, 2026-08-11).** ✅ Done
+  - All workspace tests passing (77 domain-tokens, 14 manifest, 3 storybook)
+  - Docs IA migration (24+ pages updated to current crate naming)
+  - `.prompt/context.md` refactored to hexagonal structure
+  - Implementation tracker updated with completion status
 
-## Later (long-term, intentionally sparse)
+## 🔄 Next (Short-term: Phase 8)
 
-- Additional framework code targets (e.g. Web Components, Vue, Svelte) as further
-  `artx-adapter-render-*` crates behind `ComponentRenderer`.
-- Publish/report outbound adapters (`TokenPublish`/`TokenReport`).
-- Harness platform end goal (design-system-in-a-box) — captured only as concrete,
-  validated goals land.
+- **Figma → DTCG integration (Phase 8, Starting 2026-08-11)**
+  - Scaffold: `artx-adapter-tokens-figma` API client
+  - Figma variable types → DTCG type mapping
+  - Token transformation + alias resolution
+  - DTCG output generation (`.tokens.json`)
+  - CLI: `artx fetch --source figma`
+  - Tests + documentation
+
+- Typography ergonomics refinements (already partially done)
+  - Validate scale names at generation time
+  - Enforce minimum 8-step harmonized scales
+  - Dynamic Storybook scale metadata rendering
+
+- Shared bare overlay primitive architecture
+  - dialog bar, modal, cookie disclaimer, confirm dialog
+  - Storybook coverage + composition examples
+
+## Later (Long-term, Intentionally Sparse)
+
+- Additional framework code targets (Web Components, Vue, Svelte) as `artx-adapter-render-*`
+- Publish/report outbound ports (`TokenPublish`, `TokenReport`)
+- Harness platform end goal (design-system-in-a-box) — only as validated goals land
+- Component generation for additional frameworks/platforms
