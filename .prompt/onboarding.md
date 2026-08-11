@@ -1,42 +1,46 @@
 # AI Onboarding (Fast Jump-In)
 
 Read in this order:
-1. `.prompt/context.md`
-2. `.prompt/knowledge/README.md`
-3. `.prompt/knowledge/architecture/03-cli-runtime-flow.md`
-4. `.prompt/knowledge/architecture/05-adapters-and-contracts.md`
-5. `.prompt/knowledge/plans/implementation-tracker.md`
+1. `.prompt/context.md` — current state snapshot (Phases 0–7 complete, Phase 8 starting)
+2. `.prompt/knowledge/README.md` — architecture doc index + ownership rules
+3. `.prompt/knowledge/architecture/04-crate-map.md` — current hexagonal workspace structure
+4. `.prompt/knowledge/plans/roadmap.md` — Phase 8 timeline + priorities
+5. `.prompt/knowledge/plans/implementation-tracker.md` — detailed task breakdown
 
-## Current baseline
+## Current baseline (as of 2026-08-11)
 
-- Core product: `packages/artx-cli` (Rust, hexagonal architecture)
-- Implemented output formats: `css`, `scss`, `js`, `json`, `manifest`, `storybook`
-- Storybook pipeline is implemented and treated as current state
+- Core product: `packages/artx-cli` (Rust, strict hexagonal architecture)
+- **Domains:** `artx-domain-tokens`, `artx-domain-components` (pure, zero-dependency)
+- **Ports:** `artx-port-inbound`, `artx-port-outbound` (trait contracts)
+- **Adapters:** 14 crates (5 inbound, 9 outbound)
+- **Output formats:** CSS, SCSS, JavaScript, JSON, Manifest, Storybook (+ component renderers)
+- **Tests:** ✅ All passing (workspace-level: 77 domain-tokens, 14 manifest, 3 storybook)
+- **Docs:** ✅ All consistent (24+ pages migrated to current crate naming)
 
-## Current short-term focus
+## Current short-term focus (Phase 8)
 
-- Shared bare overlay primitives and composition-based UI surfaces:
-  - dialog bar
-  - modal
-  - cookie disclaimer
-  - confirm dialog
+Figma → DTCG integration:
+- Figma API client + authentication
+- Variable type mapping (Figma → DTCG)
+- DTCG token generation from Figma collections
+- CLI entry point: `artx fetch --source figma`
 
 ## Skills
 
-- A `ui-components` skill is available in this environment and should be used for
-  UI/design-system/component architecture work.
-- If Zed provides additional configured skills, treat them as active context when loaded.
-- Do not add a repository-local `skills.md`; skills are managed externally (Zed/editor/runtime configuration).
+- `ui-components` skill available for UI/design-system/component architecture work
+- Use Zed-configured skills when available; treat them as active context
+- Don't add repository-local `skills.md`; skills are managed externally
 
 ## Guardrails
 
-- Do not describe `renderer-storybook` as future work
-- Preserve manifest-first contract semantics
-- Prefer scoped doc updates over adding broad duplicated prose
+- **Hexagonal architecture is law** — Cargo.toml dependency order enforces it; no shortcuts
+- **Domains have zero dependencies** — all I/O goes through adapters
+- **Ports are contracts only** — no implementations in port crates
+- **CLI is the only composition root** — all DI via Container in `artx-cli/src/lib.rs`
+- Don't describe storybook/manifest as future work (both are current state)
+- Keep `.prompt/context.md` + `.prompt/knowledge/` in sync with code changes
 
-## First files to inspect for code changes
+## Phase 8 entry points (Figma integration)
 
-- `packages/artx-cli/crates/cli/src/output.rs`
-- `packages/artx-cli/crates/cli/src/main.rs`
-- `packages/artx-cli/crates/renderer/manifest/src/lib.rs`
-- `packages/artx-cli/crates/renderer/storybook/src/lib.rs`
+- `packages/artx-cli/crates/adapters/inbound/tokens-figma/src/lib.rs` — **start here**
+- Reference: `packages/artx-cli/crates/adapters/inbound/tokens-file/src/lib.rs` (JSON parser pattern)

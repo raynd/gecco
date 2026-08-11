@@ -9,11 +9,8 @@ It is structured for three parallel consumers:
 
 ## Navigation
 
-### High-level vision
-- [`product-vision.md`](./product-vision.md)
-
 ### Architecture hub (top-level → scoped detail docs)
-- [`architecture/README.md`](./architecture/README.md)
+- [`architecture/README.md`](./architecture/README.md) — Overview
 - [`architecture/01-system-overview.md`](./architecture/01-system-overview.md)
 - [`architecture/02-hexagonal-principles.md`](./architecture/02-hexagonal-principles.md)
 - [`architecture/03-cli-runtime-flow.md`](./architecture/03-cli-runtime-flow.md)
@@ -21,10 +18,12 @@ It is structured for three parallel consumers:
 - [`architecture/05-adapters-and-contracts.md`](./architecture/05-adapters-and-contracts.md)
 - [`architecture/06-sdlc-and-operations.md`](./architecture/06-sdlc-and-operations.md)
 
-### Execution plans
-- [`plans/README.md`](./plans/README.md)
-- [`plans/plan-documentation.md`](./plans/plan-documentation.md)
-- [`plans/test-plan.md`](./plans/test-plan.md)
+### Execution & Vision
+- [`plans/README.md`](./plans/README.md) — Plans, roadmap, product vision
+- [`plans/product-vision.md`](./plans/product-vision.md) — Vision and epics
+- [`plans/roadmap.md`](./plans/roadmap.md) — Timeline and priorities
+- [`plans/implementation-tracker.md`](./plans/implementation-tracker.md) — Status of all phases
+- [`plans/figma-integration.md`](./plans/figma-integration.md) — Figma adapter implementation plan
 
 ### Runtime context for model onboarding
 - [`../onboarding.md`](../onboarding.md)
