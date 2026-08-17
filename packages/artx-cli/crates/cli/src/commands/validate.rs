@@ -103,6 +103,7 @@ fn validate_domain(container: &Container, name: &str, domain: &DomainConfig) -> 
             scope_filter: figma.scope_filter.clone(),
             mode_map: figma.mode_map.clone(),
             published_only: figma.published_only,
+            base_url: figma.base_url.clone(),
         };
 
         let mut parsed = artx_adapter_tokens_figma::fetch_and_transform(

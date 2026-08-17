@@ -116,6 +116,9 @@ struct RawFigmaSource {
     /// Optional canonical mode/theme name (e.g. "light"/"dark") to select for
     /// this domain. When omitted, the collection default mode is used.
     mode: Option<String>,
+    /// Optional Figma REST API base URL override (proxy/enterprise endpoint
+    /// or test server). Defaults to the public Figma API when omitted.
+    base_url: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -231,6 +234,9 @@ pub struct FigmaSourceConfig {
     /// Canonical mode/theme to select for this domain (e.g. "light"). When
     /// `None`, each variable's collection default mode is used.
     pub mode: Option<String>,
+    /// Figma REST API base URL override; empty means the public Figma API
+    /// default (see `artx_adapter_tokens_figma::client::DEFAULT_BASE_URL`).
+    pub base_url: String,
 }
 
 #[derive(Debug, Clone)]
@@ -377,6 +383,7 @@ fn resolve_domain(
                 mode_map: raw_figma.mode_map,
                 published_only: raw_figma.published_only,
                 mode: raw_figma.mode,
+                base_url: raw_figma.base_url.unwrap_or_default(),
             })
         }
         (SourceType::Figma, None) => {
@@ -582,5 +589,86 @@ domains: {}
 
         let error = resolve(raw, Path::new("/repo")).expect_err("version 2 should be rejected");
         assert!(error.to_string().contains("Unsupported config version 2"));
+    }
+
+    #[test]
+    fn resolves_figma_source_config_with_base_url_override() {
+        let raw: RawConfig = serde_yaml::from_str(
+            r#"
+version: 1
+domains:
+  colors:
+    source:
+      type: figma
+      figma:
+        file_key: "abc123"
+        pat_env: "FIGMA_PAT"
+        base_url: "https://figma.internal.example.com/v1/"
+        mode: dark
+    output:
+      directory: colors
+      formats: [css]
+"#,
+        )
+        .expect("config should parse");
+
+        let config = resolve(raw, Path::new("/repo")).expect("config should resolve");
+        let domain = config.domains.get("colors").expect("domain exists");
+        assert_eq!(domain.source.source_type, SourceType::Figma);
+        let figma = domain.source.figma.as_ref().expect("figma config present");
+        assert_eq!(figma.file_key, "abc123");
+        assert_eq!(figma.pat_env, "FIGMA_PAT");
+        assert_eq!(figma.base_url, "https://figma.internal.example.com/v1/");
+        assert_eq!(figma.mode.as_deref(), Some("dark"));
+    }
+
+    #[test]
+    fn figma_source_defaults_base_url_to_empty_when_omitted() {
+        let raw: RawConfig = serde_yaml::from_str(
+            r#"
+version: 1
+domains:
+  colors:
+    source:
+      type: figma
+      figma:
+        file_key: "abc123"
+        pat_env: "FIGMA_PAT"
+    output:
+      directory: colors
+      formats: [css]
+"#,
+        )
+        .expect("config should parse");
+
+        let config = resolve(raw, Path::new("/repo")).expect("config should resolve");
+        let figma = config.domains["colors"]
+            .source
+            .figma
+            .as_ref()
+            .expect("figma config present");
+        assert_eq!(figma.base_url, "");
+    }
+
+    #[test]
+    fn figma_source_missing_required_fields_fails_with_actionable_error() {
+        let raw: RawConfig = serde_yaml::from_str(
+            r#"
+version: 1
+domains:
+  colors:
+    source:
+      type: figma
+      figma:
+        pat_env: "FIGMA_PAT"
+    output:
+      directory: colors
+      formats: [css]
+"#,
+        )
+        .expect("config should parse");
+
+        let error = resolve(raw, Path::new("/repo")).expect_err("missing file_key should fail");
+        assert!(error.to_string().contains("source.figma.file_key"));
     }
 }

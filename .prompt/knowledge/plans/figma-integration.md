@@ -55,6 +55,9 @@ domains:
         published_only: false      # optional: local vs published variables endpoint
         mode: null                 # optional: canonical theme to select (e.g. "light"/"dark");
                                     # omit to use each collection's own default mode
+        base_url: ""               # optional: override the Figma REST API base URL
+                                    # (proxy/enterprise endpoint or test server); empty
+                                    # uses the public https://api.figma.com/v1 default
     output:
       directory: colors
       formats: [css, scss, js, json, manifest, storybook]

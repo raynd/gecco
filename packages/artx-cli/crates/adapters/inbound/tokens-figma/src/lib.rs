@@ -70,6 +70,10 @@ pub struct FigmaSourceOptions {
     pub scope_filter: Vec<String>,
     pub mode_map: HashMap<String, String>,
     pub published_only: bool,
+    /// Figma REST API base URL override (e.g. for a proxy/enterprise
+    /// endpoint or test server). Empty string uses
+    /// [`client::DEFAULT_BASE_URL`].
+    pub base_url: String,
 }
 
 /// End-to-end pipeline entry point for the CLI/config layer (Phase 4):
@@ -111,8 +115,13 @@ fn fetch_response(
     pat_env: &str,
     options: &FigmaSourceOptions,
 ) -> Result<types::FigmaVariablesResponse> {
-    let client = FigmaClient::from_env(file_key.to_string(), pat_env, options.published_only)
-        .context("failed to construct figma client")?;
+    let client = FigmaClient::from_env_with_base_url(
+        file_key.to_string(),
+        pat_env,
+        options.published_only,
+        options.base_url.clone(),
+    )
+    .context("failed to construct figma client")?;
     let raw = client
         .fetch_variables_raw()
         .context("failed to fetch figma variables")?;

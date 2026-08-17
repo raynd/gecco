@@ -5,7 +5,10 @@ use reqwest::StatusCode;
 use std::thread;
 use std::time::Duration;
 
-const BASE_URL: &str = "https://api.figma.com/v1";
+/// Default Figma REST API base URL. Overridable via
+/// [`FigmaClientConfig::base_url`] (e.g. `source.figma.base_url` in config)
+/// for testing against a mock server or an enterprise/proxy endpoint.
+pub const DEFAULT_BASE_URL: &str = "https://api.figma.com/v1";
 const MAX_RETRIES: usize = 3;
 
 #[derive(Debug, Clone)]
@@ -13,6 +16,8 @@ pub struct FigmaClientConfig {
     pub token: String,
     pub file_key: String,
     pub published_only: bool,
+    /// Figma REST API base URL. Defaults to [`DEFAULT_BASE_URL`] when empty.
+    pub base_url: String,
 }
 
 impl FigmaClientConfig {
@@ -24,6 +29,14 @@ impl FigmaClientConfig {
             return Err(FigmaError::Config { field: "file_key" }.into());
         }
         Ok(())
+    }
+
+    fn effective_base_url(&self) -> &str {
+        if self.base_url.trim().is_empty() {
+            DEFAULT_BASE_URL
+        } else {
+            self.base_url.trim_end_matches('/')
+        }
     }
 }
 
@@ -46,11 +59,23 @@ impl FigmaClient {
     }
 
     pub fn from_env(file_key: String, pat_env: &str, published_only: bool) -> Result<Self> {
+        Self::from_env_with_base_url(file_key, pat_env, published_only, String::new())
+    }
+
+    /// Same as [`Self::from_env`], but with an explicit (optional) base URL
+    /// override; pass an empty string to use [`DEFAULT_BASE_URL`].
+    pub fn from_env_with_base_url(
+        file_key: String,
+        pat_env: &str,
+        published_only: bool,
+        base_url: String,
+    ) -> Result<Self> {
         let token = std::env::var(pat_env).map_err(|_| FigmaError::Config { field: "pat_env" })?;
         Self::new(FigmaClientConfig {
             token,
             file_key,
             published_only,
+            base_url,
         })
     }
 
@@ -65,7 +90,8 @@ impl FigmaClient {
             "variables/local"
         };
 
-        let url = format!("{BASE_URL}/files/{}/{}", self.config.file_key, endpoint);
+        let base_url = self.config.effective_base_url();
+        let url = format!("{base_url}/files/{}/{}", self.config.file_key, endpoint);
         let token = self.config.token.clone();
 
         let mut attempt = 0usize;
@@ -139,9 +165,35 @@ mod tests {
             token: "".into(),
             file_key: "".into(),
             published_only: false,
+            base_url: String::new(),
         };
 
         assert!(cfg.validate().is_err());
+    }
+
+    #[test]
+    fn effective_base_url_defaults_when_empty() {
+        let cfg = FigmaClientConfig {
+            token: "t".into(),
+            file_key: "f".into(),
+            published_only: false,
+            base_url: String::new(),
+        };
+        assert_eq!(cfg.effective_base_url(), DEFAULT_BASE_URL);
+    }
+
+    #[test]
+    fn effective_base_url_uses_override_and_trims_trailing_slash() {
+        let cfg = FigmaClientConfig {
+            token: "t".into(),
+            file_key: "f".into(),
+            published_only: false,
+            base_url: "https://figma.internal.example.com/v1/".into(),
+        };
+        assert_eq!(
+            cfg.effective_base_url(),
+            "https://figma.internal.example.com/v1"
+        );
     }
 
     #[test]
@@ -150,5 +202,31 @@ mod tests {
         assert!(redacted.starts_with("figd"));
         assert!(redacted.contains('…'));
         assert!(!redacted.contains("abcdefghijklmnopqrstuvwxyz"));
+    }
+
+    #[test]
+    fn base_url_override_actually_routes_requests_to_it() {
+        let mut server = mockito::Server::new();
+        let mock = server
+            .mock("GET", "/v1/files/test-file/variables/local")
+            .match_header("X-Figma-Token", "test-token")
+            .with_status(200)
+            .with_body(r#"{"status":200,"error":false,"meta":{"variableCollections":{},"variables":{}}}"#)
+            .create();
+
+        let client = FigmaClient::new(FigmaClientConfig {
+            token: "test-token".into(),
+            file_key: "test-file".into(),
+            published_only: false,
+            base_url: format!("{}/v1", server.url()),
+        })
+        .expect("client should build");
+
+        let body = client
+            .fetch_variables_raw()
+            .expect("request should succeed against mock server");
+
+        mock.assert();
+        assert!(body.contains("\"status\":200"));
     }
 }
