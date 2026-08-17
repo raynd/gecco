@@ -80,6 +80,47 @@ fn validate_domain(container: &Container, name: &str, domain: &DomainConfig) -> 
         validate_generate_config(name, generate)?;
     }
 
+    // Figma source: validate config completeness and perform a full fetch +
+    // transform to catch auth/schema errors before build.
+    if matches!(domain.source.source_type, crate::config::SourceType::Figma) {
+        let figma = domain.source.figma.as_ref().ok_or_else(|| {
+            anyhow::anyhow!(
+                "Domain '{}': source.type is 'figma' but source.figma config is missing",
+                name
+            )
+        })?;
+
+        if std::env::var(&figma.pat_env).is_err() {
+            bail!(
+                "Domain '{}': environment variable '{}' (source.figma.pat_env) is not set",
+                name,
+                figma.pat_env
+            );
+        }
+
+        let options = artx_adapter_tokens_figma::FigmaSourceOptions {
+            collections: figma.collections.clone(),
+            scope_filter: figma.scope_filter.clone(),
+            mode_map: figma.mode_map.clone(),
+            published_only: figma.published_only,
+        };
+
+        let mut parsed = artx_adapter_tokens_figma::fetch_and_transform(
+            &figma.file_key,
+            &figma.pat_env,
+            &options,
+            figma.mode.as_deref(),
+        )
+        .with_context(|| format!("Failed to fetch tokens from figma file '{}'", figma.file_key))?;
+        parsed
+            .resolve_aliases()
+            .context("Failed to resolve token references")?;
+        parsed
+            .evaluate_expressions()
+            .context("Failed to evaluate token expressions")?;
+        return Ok(());
+    }
+
     // DTCG resolver source: validate by resolving it fully.
     if let Some(resolver_path) = &domain.source.resolver {
         if !resolver_path.exists() {

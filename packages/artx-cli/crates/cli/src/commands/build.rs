@@ -89,10 +89,6 @@ fn build_domain(
     options: &BuildOptions,
     sink: &dyn FileSink,
 ) -> Result<()> {
-    if matches!(domain.source.source_type, SourceType::Figma) {
-        anyhow::bail!("Figma sources are not supported yet");
-    }
-
     if let Some(gen_config) = &domain.generate {
         let target = domain.source.config.as_ref().ok_or_else(|| {
             anyhow::anyhow!("Generated domain requires source.config as the output token path")
@@ -100,8 +96,12 @@ fn build_domain(
         run_generation(gen_config, target)?;
     }
 
-    let source = container.get_tokens_file_source();
-    let mut resolved = parse_domain_source(source.as_ref(), domain)?;
+    let mut resolved = if matches!(domain.source.source_type, SourceType::Figma) {
+        fetch_figma_registry(domain)?
+    } else {
+        let source = container.get_tokens_file_source();
+        parse_domain_source(source.as_ref(), domain)?
+    };
     resolved
         .resolve_aliases()
         .context("Failed to resolve token references")?;
@@ -280,6 +280,30 @@ fn parse_domain_source(source: &dyn TokenSource, domain: &DomainConfig) -> Resul
     }
 
     Ok(merged)
+}
+
+/// Fetches and transforms a Figma-sourced domain's tokens using
+/// `source.figma.*` config. Uses `source.figma.mode` (if set) to select a
+/// specific theme/mode; otherwise uses each variable's collection default.
+fn fetch_figma_registry(domain: &DomainConfig) -> Result<TokenRegistry> {
+    let figma = domain.source.figma.as_ref().ok_or_else(|| {
+        anyhow::anyhow!("Domain source.type is 'figma' but source.figma config block is missing")
+    })?;
+
+    let options = artx_adapter_tokens_figma::FigmaSourceOptions {
+        collections: figma.collections.clone(),
+        scope_filter: figma.scope_filter.clone(),
+        mode_map: figma.mode_map.clone(),
+        published_only: figma.published_only,
+    };
+
+    artx_adapter_tokens_figma::fetch_and_transform(
+        &figma.file_key,
+        &figma.pat_env,
+        &options,
+        figma.mode.as_deref(),
+    )
+    .with_context(|| format!("Failed to fetch tokens from figma file '{}'", figma.file_key))
 }
 
 fn resolve_scale_ratio(scale: &str) -> Result<f64> {

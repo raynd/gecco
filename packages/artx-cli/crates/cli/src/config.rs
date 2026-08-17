@@ -98,6 +98,24 @@ struct RawSource {
     overrides: Option<Vec<PathBuf>>,
     resolver: Option<PathBuf>,
     viewport_modifier: Option<String>,
+    figma: Option<RawFigmaSource>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawFigmaSource {
+    file_key: Option<String>,
+    pat_env: Option<String>,
+    #[serde(default)]
+    collections: Vec<String>,
+    #[serde(default)]
+    scope_filter: Vec<String>,
+    #[serde(default)]
+    mode_map: HashMap<String, String>,
+    #[serde(default)]
+    published_only: bool,
+    /// Optional canonical mode/theme name (e.g. "light"/"dark") to select for
+    /// this domain. When omitted, the collection default mode is used.
+    mode: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -185,12 +203,34 @@ pub struct SourceConfig {
     pub resolver: Option<PathBuf>,
     /// Name of the resolver modifier whose contexts are the viewport axis.
     pub viewport_modifier: String,
+    /// Figma-specific source settings (present only when `source_type` is `Figma`).
+    pub figma: Option<FigmaSourceConfig>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SourceType {
     File,  // Uses artx-parser (auto-detects JSON/YAML)
-    Figma, // Future
+    Figma,
+}
+
+/// Resolved Figma source settings for a domain.
+#[derive(Debug, Clone)]
+pub struct FigmaSourceConfig {
+    /// Figma file key (from the file URL).
+    pub file_key: String,
+    /// Name of the environment variable holding the Figma PAT.
+    pub pat_env: String,
+    /// Optional allow-list of variable collection names; empty means all.
+    pub collections: Vec<String>,
+    /// Optional allow-list of Figma variable scopes; empty means all.
+    pub scope_filter: Vec<String>,
+    /// Raw Figma mode name -> canonical mode name (e.g. "Mode 1" -> "light").
+    pub mode_map: HashMap<String, String>,
+    /// Whether to fetch the `variables/published` endpoint instead of `variables/local`.
+    pub published_only: bool,
+    /// Canonical mode/theme to select for this domain (e.g. "light"). When
+    /// `None`, each variable's collection default mode is used.
+    pub mode: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -291,7 +331,7 @@ fn resolve(raw: RawConfig, base_dir: &Path) -> Result<Config> {
     // Handle new format: domains section
     if let Some(raw_domains) = raw.domains {
         for (name, raw_domain) in raw_domains {
-            let domain = resolve_domain(&name, raw_domain, base_dir, &settings);
+            let domain = resolve_domain(&name, raw_domain, base_dir, &settings)?;
             domains.insert(name, domain);
         }
     }
@@ -309,10 +349,43 @@ fn resolve_domain(
     raw: RawDomain,
     base_dir: &Path,
     settings: &Settings,
-) -> DomainConfig {
+) -> Result<DomainConfig> {
     let source_type = match raw.source.source_type.as_str() {
         "figma" => SourceType::Figma,
         _ => SourceType::File,
+    };
+
+    let figma = match (source_type, raw.source.figma) {
+        (SourceType::Figma, Some(raw_figma)) => {
+            let file_key = raw_figma.file_key.ok_or_else(|| {
+                anyhow::anyhow!(
+                    "Domain '{}': source.figma.file_key is required for figma sources",
+                    name
+                )
+            })?;
+            let pat_env = raw_figma.pat_env.ok_or_else(|| {
+                anyhow::anyhow!(
+                    "Domain '{}': source.figma.pat_env is required for figma sources",
+                    name
+                )
+            })?;
+            Some(FigmaSourceConfig {
+                file_key,
+                pat_env,
+                collections: raw_figma.collections,
+                scope_filter: raw_figma.scope_filter,
+                mode_map: raw_figma.mode_map,
+                published_only: raw_figma.published_only,
+                mode: raw_figma.mode,
+            })
+        }
+        (SourceType::Figma, None) => {
+            anyhow::bail!(
+                "Domain '{}': source.type is 'figma' but source.figma config block is missing",
+                name
+            );
+        }
+        (SourceType::File, _) => None,
     };
 
     let generate = raw.generate.map(|g| GenerateConfig {
@@ -327,7 +400,7 @@ fn resolve_domain(
         breakpoints: g.breakpoints,
     });
 
-    DomainConfig {
+    Ok(DomainConfig {
         generate,
         // Domain output directories are resolved relative to the shared output root
         // when one is configured; otherwise they fall back to the config file's base.
@@ -348,6 +421,7 @@ fn resolve_domain(
                 .source
                 .viewport_modifier
                 .unwrap_or_else(|| "viewport".to_string()),
+            figma,
         },
         output: OutputConfig {
             directory: if raw.output.directory.is_absolute() {
@@ -378,7 +452,7 @@ fn resolve_domain(
             working_pattern: raw.naming.as_ref().and_then(|n| n.working.clone()),
         },
         subject: raw.subject.unwrap_or_else(|| infer_subject(name)),
-    }
+    })
 }
 
 /// Infers the subject name from domain name.

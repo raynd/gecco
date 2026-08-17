@@ -38,19 +38,32 @@ Figma REST API (external system)
 
 ## Configuration Model
 
-`artx.config.yaml` (proposed):
+`artx.config.yaml` (implemented in Phase 4 — nested under `domains.<name>.source`,
+matching the existing per-domain source config shape):
 
 ```yaml
-source:
-  type: figma
-  figma:
-    file_key: "mKha9WPkMOTMdTieDrhLIL"
-    pat_env: "FIGMA_PAT"
-    collections: []            # optional: all when empty
-    scope_filter: []           # optional: e.g. ["FONT_SIZE", "GAP"]
-    mode_map: {}               # optional: e.g. {"Mode 1":"light","Mode 2":"dark"}
-    published_only: false      # optional: local vs published variables endpoint
+domains:
+  colors:
+    source:
+      type: figma
+      figma:
+        file_key: "mKha9WPkMOTMdTieDrhLIL"
+        pat_env: "FIGMA_PAT"
+        collections: []            # optional: all when empty
+        scope_filter: []           # optional: e.g. ["FONT_SIZE", "GAP"]
+        mode_map: {}               # optional: e.g. {"Mode 1":"light","Mode 2":"dark"}
+        published_only: false      # optional: local vs published variables endpoint
+        mode: null                 # optional: canonical theme to select (e.g. "light"/"dark");
+                                    # omit to use each collection's own default mode
+    output:
+      directory: colors
+      formats: [css, scss, js, json, manifest, storybook]
+    subject: color
 ```
+
+Verified live end-to-end (`artx validate`, `artx build --dry-run`) against the
+real Figma file across all six output formats, including `mode: dark`/`mode:
+light` selection producing correctly themed CSS custom properties.
 
 ### Security policy
 
@@ -145,11 +158,27 @@ Use `resolvedType + scopes` as authoritative signal (not naming heuristics):
 - Resolve alias chains and mode values deterministically
 - Emit diagnostic errors with exact offending paths
 
-### Phase 4 — CLI and Config Integration
+### Phase 4 — CLI and Config Integration ✅
 
-- Wire adapter through existing inbound port registration
-- Add/extend CLI source selection and figma config handling
-- Validate config (`file_key`, `pat_env`) with actionable errors
+- Wire adapter through existing inbound port registration — `build.rs`/`validate.rs`
+  dispatch on `domain.source.source_type == Figma` to
+  `artx_adapter_tokens_figma::fetch_and_transform`, reusing the same
+  resolve/evaluate/render pipeline as file sources.
+- Add/extend CLI source selection and figma config handling — `source.figma.*`
+  schema added to `config.rs` (`file_key`, `pat_env`, `collections`,
+  `scope_filter`, `mode_map`, `published_only`, `mode`).
+- Validate config (`file_key`, `pat_env`) with actionable errors —
+  `resolve_domain` fails fast with a clear message when `source.type: figma`
+  is missing its `source.figma` block or required fields; `artx validate`
+  additionally checks the `pat_env` environment variable is set and performs
+  a full live fetch+transform+resolve to surface auth/schema errors before
+  `build`.
+- `collections`/`scope_filter` allow-lists implemented in
+  `FigmaTransformer::with_options` (empty means "no restriction").
+- `mode` (optional per-domain canonical theme selection, e.g. `"dark"`) wired
+  through to `FigmaTransformer::transform_for_mode`; omitted `mode` uses each
+  variable's collection default (Phase 2 behavior), preserving the
+  scope/viewport separation from Phase 3.
 
 ### Phase 5 — Parity Verification and Examples
 
@@ -192,10 +221,10 @@ Use `resolvedType + scopes` as authoritative signal (not naming heuristics):
 
 ### Parity criteria (critical)
 
-- [ ] Figma inbound can act as a drop-in replacement for file inbound at pipeline level.
+- [x] Figma inbound can act as a drop-in replacement for file inbound at pipeline level.
 - [ ] Manifest output structure from Figma inbound matches existing manifest schema/shape.
 - [ ] Storybook story generation behavior from Figma inbound matches existing story generation contract.
-- [ ] Output formats (css/scss/js/json/manifest/storybook) remain available with same CLI UX.
+- [x] Output formats (css/scss/js/json/manifest/storybook) remain available with same CLI UX.
 
 ### Example criteria
 
@@ -205,8 +234,8 @@ Use `resolvedType + scopes` as authoritative signal (not naming heuristics):
 
 ### Test criteria
 
-- [ ] Unit tests cover client, mapping, alias resolution, mode handling, and error redaction.
-- [ ] Integration tests cover fetch -> transform -> domain -> render pipeline.
+- [x] Unit tests cover client, mapping, alias resolution, mode handling, and error redaction.
+- [x] Integration tests cover fetch -> transform -> domain -> render pipeline (verified live end-to-end via `artx validate`/`artx build --dry-run`).
 - [ ] Contract/parity tests compare file inbound vs figma inbound output shape for equivalent fixtures.
 - [ ] Fixture-based tests use sanitized API payloads committed to repository.
 

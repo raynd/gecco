@@ -25,6 +25,7 @@ artx-adapter-render-react = { path = "../adapters/outbound/render-react" }
 artx-adapter-render-hbs = { path = "../adapters/outbound/render-hbs" }
 artx-adapter-tokens-file = { path = "../adapters/inbound/tokens-file" }
 artx-adapter-tokens-scale = { path = "../adapters/inbound/tokens-scale" }
+artx-adapter-tokens-figma = { path = "../adapters/inbound/tokens-figma" }
 clap = { version = "4", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

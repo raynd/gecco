@@ -32,6 +32,9 @@ pub mod types;
 use anyhow::{Context, Result};
 use artx_domain_tokens::TokenRegistry;
 use artx_port_inbound::TokenSource;
+use client::FigmaClient;
+use std::collections::HashMap;
+use transform::FigmaTransformer;
 
 /// Inbound adapter for Figma variable sources.
 ///
@@ -58,6 +61,76 @@ impl TokenSource for FigmaAdapter {
         vec!["figma-api"]
     }
 }
+
+/// Full set of options accepted by `source.figma.*` in `artx.config.yaml`
+/// (see the Phase 4 config schema in the integration plan).
+#[derive(Debug, Clone, Default)]
+pub struct FigmaSourceOptions {
+    pub collections: Vec<String>,
+    pub scope_filter: Vec<String>,
+    pub mode_map: HashMap<String, String>,
+    pub published_only: bool,
+}
+
+/// End-to-end pipeline entry point for the CLI/config layer (Phase 4):
+/// authenticate + fetch the raw variables payload, then transform it into a
+/// single [`TokenRegistry`]. When `mode` is `Some(canonical_name)`, uses
+/// [`transform::FigmaTransformer::transform_for_mode`]; otherwise falls back
+/// to each variable's collection default mode (equivalent to
+/// [`FigmaAdapter::parse`]).
+pub fn fetch_and_transform(
+    file_key: &str,
+    pat_env: &str,
+    options: &FigmaSourceOptions,
+    mode: Option<&str>,
+) -> Result<TokenRegistry> {
+    let response = fetch_response(file_key, pat_env, options)?;
+    let transformer = build_transformer(&response, options);
+    match mode {
+        Some(name) => transformer.transform_for_mode(name),
+        None => transformer.transform(),
+    }
+}
+
+/// End-to-end pipeline entry point producing one complete registry per
+/// Figma mode/theme (see [`transform::FigmaTransformer::transform_all_modes`]).
+/// Falls back to a single `("default", registry)` entry for files with no
+/// themed (multi-mode) collections.
+pub fn fetch_and_transform_all_modes(
+    file_key: &str,
+    pat_env: &str,
+    options: &FigmaSourceOptions,
+) -> Result<Vec<(String, TokenRegistry)>> {
+    let response = fetch_response(file_key, pat_env, options)?;
+    build_transformer(&response, options).transform_all_modes()
+}
+
+/// Fetches and deserializes the raw Figma variables response.
+fn fetch_response(
+    file_key: &str,
+    pat_env: &str,
+    options: &FigmaSourceOptions,
+) -> Result<types::FigmaVariablesResponse> {
+    let client = FigmaClient::from_env(file_key.to_string(), pat_env, options.published_only)
+        .context("failed to construct figma client")?;
+    let raw = client
+        .fetch_variables_raw()
+        .context("failed to fetch figma variables")?;
+    serde_json::from_str(&raw).context("failed to parse figma variables API response")
+}
+
+fn build_transformer<'a>(
+    response: &'a types::FigmaVariablesResponse,
+    options: &FigmaSourceOptions,
+) -> FigmaTransformer<'a> {
+    FigmaTransformer::with_options(
+        response,
+        &options.mode_map,
+        &options.collections,
+        &options.scope_filter,
+    )
+}
+
 
 #[cfg(test)]
 mod tests {

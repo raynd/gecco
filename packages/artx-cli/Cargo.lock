@@ -231,6 +231,7 @@ dependencies = [
  "artx-adapter-render-scss",
  "artx-adapter-render-storybook",
  "artx-adapter-sink-fs",
+ "artx-adapter-tokens-figma",
  "artx-adapter-tokens-file",
  "artx-adapter-tokens-scale",
  "artx-domain-components",

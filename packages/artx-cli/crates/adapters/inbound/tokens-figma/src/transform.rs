@@ -62,6 +62,10 @@ pub struct FigmaTransformer<'a> {
     id_to_path: HashMap<String, String>,
     /// mode_id -> canonical mode name, across all collections.
     mode_id_to_canonical: HashMap<String, String>,
+    /// Optional allow-list of variable collection names; empty means "all".
+    collections: Vec<String>,
+    /// Optional allow-list of Figma variable scopes; empty means "all".
+    scope_filter: Vec<String>,
 }
 
 impl<'a> FigmaTransformer<'a> {
@@ -75,6 +79,21 @@ impl<'a> FigmaTransformer<'a> {
     pub fn with_mode_aliases(
         response: &'a FigmaVariablesResponse,
         mode_aliases: &HashMap<String, String>,
+    ) -> Self {
+        Self::with_options(response, mode_aliases, &[], &[])
+    }
+
+    /// Full constructor: `mode_aliases` as in [`Self::with_mode_aliases`];
+    /// `collections` is an optional allow-list of variable collection names
+    /// (empty means all collections); `scope_filter` is an optional
+    /// allow-list of Figma variable scopes (empty means all scopes). This
+    /// matches the `source.figma.collections` / `source.figma.scope_filter`
+    /// config schema.
+    pub fn with_options(
+        response: &'a FigmaVariablesResponse,
+        mode_aliases: &HashMap<String, String>,
+        collections: &[String],
+        scope_filter: &[String],
     ) -> Self {
         let id_to_path = response
             .meta
@@ -101,7 +120,36 @@ impl<'a> FigmaTransformer<'a> {
             response,
             id_to_path,
             mode_id_to_canonical,
+            collections: collections.to_vec(),
+            scope_filter: scope_filter.to_vec(),
         }
+    }
+
+    /// Whether `variable` passes the configured `collections`/`scope_filter`
+    /// allow-lists (empty allow-list means "no restriction").
+    fn passes_filters(&self, variable: &FigmaVariable) -> bool {
+        if !self.collections.is_empty() {
+            let collection_name = self
+                .response
+                .meta
+                .variable_collections
+                .get(&variable.variable_collection_id)
+                .map(|c| c.name.as_str());
+            if !collection_name.is_some_and(|name| self.collections.iter().any(|c| c == name)) {
+                return false;
+            }
+        }
+
+        if !self.scope_filter.is_empty()
+            && !variable
+                .scopes
+                .iter()
+                .any(|scope| self.scope_filter.iter().any(|allowed| allowed == scope))
+        {
+            return false;
+        }
+
+        true
     }
 
     /// Transform all (non-hidden) variables into a deterministic token
@@ -177,6 +225,9 @@ impl<'a> FigmaTransformer<'a> {
         for id in ids {
             let variable = &self.response.meta.variables[id];
             if variable.hidden_from_publishing.unwrap_or(false) {
+                continue;
+            }
+            if !self.passes_filters(variable) {
                 continue;
             }
 
@@ -369,6 +420,11 @@ fn map_token_type(resolved_type: &str, scopes: &[String]) -> Option<TokenType> {
 
 /// Parses a Figma `{r,g,b,a}` (0..1 float) color object into a domain
 /// [`TokenValue::Color`].
+///
+/// Also computes a `#rrggbb`/`#rrggbbaa` hex string: the CSS renderer (see
+/// `artx-domain-tokens::ast::render::project_registry_tokens`) only reads
+/// `ColorValue::Object.hex`, ignoring `components`/`color_space` — so a
+/// color without a computed hex silently renders as an empty CSS value.
 fn parse_color(raw: &serde_json::Value) -> Option<TokenValue> {
     let obj = raw.as_object()?;
     let r = obj.get("r")?.as_f64()?;
@@ -380,8 +436,22 @@ fn parse_color(raw: &serde_json::Value) -> Option<TokenValue> {
         color_space: "srgb".to_string(),
         components: [r, g, b],
         alpha: a,
-        hex: None,
+        hex: Some(to_hex(r, g, b, a)),
     }))
+}
+
+/// Converts 0..1 float RGB(A) components into a `#rrggbb` (or `#rrggbbaa`
+/// when alpha is present and not fully opaque) hex string.
+fn to_hex(r: f64, g: f64, b: f64, a: Option<f64>) -> String {
+    let to_byte = |c: f64| (c.clamp(0.0, 1.0) * 255.0).round() as u8;
+    let (r, g, b) = (to_byte(r), to_byte(g), to_byte(b));
+
+    match a {
+        Some(alpha) if alpha < 1.0 => {
+            format!("#{:02x}{:02x}{:02x}{:02x}", r, g, b, to_byte(alpha))
+        }
+        _ => format!("#{:02x}{:02x}{:02x}", r, g, b),
+    }
 }
 
 /// Normalizes a Figma slash-separated variable name (e.g. `Colors/Primary
@@ -512,6 +582,61 @@ mod tests {
         match &token.value {
             TokenValue::Color(ColorValue::Object { components, .. }) => {
                 assert_eq!(components, &[0.2, 0.4, 0.6]);
+            }
+            other => panic!("expected color value, got {:?}", other),
+        }
+    }
+
+    #[test]
+    fn color_variable_computes_hex_for_css_rendering() {
+        // The CSS renderer only reads ColorValue::Object.hex (not
+        // components/color_space), so a missing hex silently renders as an
+        // empty custom-property value. Verify it's always populated.
+        let resp = response(
+            vec![],
+            vec![(
+                "VariableID:1",
+                variable(
+                    "VariableID:1",
+                    "Colors/Primary",
+                    "COLOR",
+                    &[],
+                    "collection-1",
+                    vec![("mode-1", json!({"r": 1.0, "g": 0.0, "b": 0.0, "a": 1.0}))],
+                ),
+            )],
+        );
+
+        let registry = FigmaTransformer::new(&resp).transform().unwrap();
+        match &registry.tokens[0].value {
+            TokenValue::Color(ColorValue::Object { hex, .. }) => {
+                assert_eq!(hex.as_deref(), Some("#ff0000"));
+            }
+            other => panic!("expected color value, got {:?}", other),
+        }
+    }
+
+    #[test]
+    fn color_variable_with_alpha_computes_eight_digit_hex() {
+        let resp = response(
+            vec![],
+            vec![(
+                "VariableID:1",
+                variable(
+                    "VariableID:1",
+                    "Colors/Overlay",
+                    "COLOR",
+                    &[],
+                    "collection-1",
+                    vec![("mode-1", json!({"r": 0.0, "g": 0.0, "b": 0.0, "a": 0.5}))],
+                ),
+            )],
+        );
+
+        let registry = FigmaTransformer::new(&resp).transform().unwrap();
+        match &registry.tokens[0].value {
+            TokenValue::Color(ColorValue::Object { hex, .. }) => {
+                assert_eq!(hex.as_deref(), Some("#00000080"));
             }
             other => panic!("expected color value, got {:?}", other),
         }
@@ -1092,5 +1217,96 @@ mod tests {
             }
             other => panic!("expected color, got {:?}", other),
         }
+    }
+
+    #[test]
+    fn collections_allow_list_restricts_to_named_collections() {
+        let mut spacing = collection("collection-spacing", "mode-1", &[("mode-1", "Default")]);
+        spacing.name = "Spacing".to_string();
+        let mut colors = collection("collection-color", "mode-1", &[("mode-1", "Default")]);
+        colors.name = "Colors".to_string();
+
+        let resp = response(
+            vec![
+                ("collection-spacing", spacing),
+                ("collection-color", colors),
+            ],
+            vec![
+                (
+                    "VariableID:spacing",
+                    variable(
+                        "VariableID:spacing",
+                        "Spacing/Small",
+                        "FLOAT",
+                        &[],
+                        "collection-spacing",
+                        vec![("mode-1", json!(4.0))],
+                    ),
+                ),
+                (
+                    "VariableID:color",
+                    variable(
+                        "VariableID:color",
+                        "Colors/Primary",
+                        "COLOR",
+                        &[],
+                        "collection-color",
+                        vec![("mode-1", json!({"r": 1.0, "g": 0.0, "b": 0.0, "a": 1.0}))],
+                    ),
+                ),
+            ],
+        );
+
+        let transformer = FigmaTransformer::with_options(
+            &resp,
+            &HashMap::new(),
+            &["Colors".to_string()],
+            &[],
+        );
+        let registry = transformer.transform().unwrap();
+        assert_eq!(registry.tokens.len(), 1);
+        assert_eq!(registry.tokens[0].path, "colors.primary");
+    }
+
+    #[test]
+    fn scope_filter_restricts_to_matching_scopes() {
+        let coll = collection("collection-1", "mode-1", &[("mode-1", "Default")]);
+        let resp = response(
+            vec![("collection-1", coll)],
+            vec![
+                (
+                    "VariableID:gap",
+                    variable(
+                        "VariableID:gap",
+                        "Spacing/Gap",
+                        "FLOAT",
+                        &["GAP"],
+                        "collection-1",
+                        vec![("mode-1", json!(8.0))],
+                    ),
+                ),
+                (
+                    "VariableID:font-size",
+                    variable(
+                        "VariableID:font-size",
+                        "Typography/Font Size",
+                        "FLOAT",
+                        &["FONT_SIZE"],
+                        "collection-1",
+                        vec![("mode-1", json!(16.0))],
+                    ),
+                ),
+            ],
+        );
+
+        let transformer = FigmaTransformer::with_options(
+            &resp,
+            &HashMap::new(),
+            &[],
+            &["FONT_SIZE".to_string()],
+        );
+        let registry = transformer.transform().unwrap();
+        assert_eq!(registry.tokens.len(), 1);
+        assert_eq!(registry.tokens[0].path, "typography.font-size");
     }
 }
