@@ -54,6 +54,12 @@ const DEFAULT_DIMENSION_UNIT: &str = "px";
 /// multi-mode (themed) collections at all.
 pub const DEFAULT_MODE_NAME: &str = "default";
 
+/// Maximum alias-chain depth followed when inlining a filtered-out alias
+/// target's literal value (see `transform_value`). Bounds recursion so a
+/// (malformed or malicious) alias cycle among filtered-out variables fails
+/// loudly instead of overflowing the stack.
+const MAX_ALIAS_DEPTH: usize = 32;
+
 /// Transforms a raw Figma variables API response into normalized
 /// [`TokenRegistry`] instances using the same alias-reference convention as
 /// the file-based DTCG adapter.
@@ -235,7 +241,7 @@ impl<'a> FigmaTransformer<'a> {
                 anyhow!("variable '{}' has no values for any mode", variable.name)
             })?;
 
-            tokens.push(self.build_token(variable, raw_value)?);
+            tokens.push(self.build_token(variable, raw_value, &pick_value)?);
         }
 
         tokens.sort_by(|a, b| a.path.cmp(&b.path));
@@ -246,11 +252,15 @@ impl<'a> FigmaTransformer<'a> {
         })
     }
 
-    fn build_token(
+    fn build_token<F>(
         &self,
         variable: &FigmaVariable,
         raw_value: &serde_json::Value,
-    ) -> Result<ResolvedToken> {
+        pick_value: &F,
+    ) -> Result<ResolvedToken>
+    where
+        F: Fn(&'a FigmaVariable) -> Option<&'a serde_json::Value>,
+    {
         let path = normalize_path(&variable.name);
         let name = path
             .rsplit('.')
@@ -270,7 +280,7 @@ impl<'a> FigmaTransformer<'a> {
             },
         )?;
 
-        let value = self.transform_value(raw_value, token_type, variable)?;
+        let value = self.transform_value(raw_value, token_type, variable, pick_value, 0)?;
 
         Ok(ResolvedToken {
             path,
@@ -341,13 +351,56 @@ impl<'a> FigmaTransformer<'a> {
             .map(|(_, v)| v)
     }
 
-    fn transform_value(
+    fn transform_value<F>(
         &self,
         raw: &serde_json::Value,
         token_type: TokenType,
         variable: &FigmaVariable,
-    ) -> Result<TokenValue> {
-        if let Some(alias_path) = self.alias_reference(raw)? {
+        pick_value: &F,
+        depth: usize,
+    ) -> Result<TokenValue>
+    where
+        F: Fn(&'a FigmaVariable) -> Option<&'a serde_json::Value>,
+    {
+        if let Some((target_id, alias_path)) = self.alias_target(raw)? {
+            let target_variable = self.response.meta.variables.get(&target_id);
+
+            // If the alias target is excluded by the configured
+            // collections/scope_filter allow-list, it will never be emitted
+            // as its own token in this registry: leaving a "{path}"
+            // reference to it would either dangle (resolver error) or, if
+            // multiple filtered-out variables normalize to colliding names,
+            // silently produce wrong values. Inline the target's own
+            // (recursively resolved) literal value instead, preserving
+            // correctness while still deduplicating identical chains.
+            if let Some(target_variable) = target_variable {
+                if !self.passes_filters(target_variable) {
+                    if depth > MAX_ALIAS_DEPTH {
+                        return Err(anyhow!(
+                            "alias chain from '{}' exceeds max depth {} (possible cycle)",
+                            variable.name,
+                            MAX_ALIAS_DEPTH
+                        ));
+                    }
+
+                    let target_raw = pick_value(target_variable).ok_or_else(|| {
+                        anyhow!(
+                            "alias target '{}' (referenced by '{}') has no values for any mode",
+                            target_variable.name,
+                            variable.name
+                        )
+                    })?;
+
+                    return self.transform_value(
+                        target_raw,
+                        token_type,
+                        target_variable,
+                        pick_value,
+                        depth + 1,
+                    );
+                }
+            }
+
             // Emit the same "{path}" reference convention used by the
             // file-based adapter so the domain resolver can substitute it.
             return Ok(TokenValue::String(format!("{{{alias_path}}}")));
@@ -378,8 +431,8 @@ impl<'a> FigmaTransformer<'a> {
     }
 
     /// Detects `{"type":"VARIABLE_ALIAS","id":"..."}` values and resolves the
-    /// alias target id to its normalized path.
-    fn alias_reference(&self, raw: &serde_json::Value) -> Result<Option<String>> {
+    /// alias target id to its (raw variable id, normalized path) pair.
+    fn alias_target(&self, raw: &serde_json::Value) -> Result<Option<(String, String)>> {
         let Some(obj) = raw.as_object() else {
             return Ok(None);
         };
@@ -401,7 +454,7 @@ impl<'a> FigmaTransformer<'a> {
             .cloned()
             .ok_or_else(|| anyhow!("alias target '{}' not found in fetched variable set", id))?;
 
-        Ok(Some(path))
+        Ok(Some((id.to_string(), path)))
     }
 }
 
@@ -1266,6 +1319,86 @@ mod tests {
         let registry = transformer.transform().unwrap();
         assert_eq!(registry.tokens.len(), 1);
         assert_eq!(registry.tokens[0].path, "colors.primary");
+    }
+
+    /// Regression test for a real bug found while wiring the
+    /// `examples/storybook-figma` parity example: when a `collections`
+    /// allow-list keeps a semantic variable but drops its alias target's
+    /// primitive collection (a legitimate config, since the target
+    /// collection may contain many other unwanted variables), the alias
+    /// must not be emitted as a dangling/colliding `"{path}"` reference.
+    /// Instead the target's literal value should be inlined.
+    #[test]
+    fn alias_to_filtered_out_collection_inlines_literal_value() {
+        let semantic = {
+            let mut c = collection("collection-semantic", "mode-1", &[("mode-1", "Default")]);
+            c.name = "Semantic".to_string();
+            c
+        };
+        let primitives = {
+            let mut c = collection("collection-primitives", "mode-1", &[("mode-1", "Default")]);
+            c.name = "Primitives".to_string();
+            c
+        };
+
+        let resp = response(
+            vec![
+                ("collection-semantic", semantic),
+                ("collection-primitives", primitives),
+            ],
+            vec![
+                (
+                    "VariableID:semantic-bg",
+                    variable(
+                        "VariableID:semantic-bg",
+                        "color/background",
+                        "COLOR",
+                        &[],
+                        "collection-semantic",
+                        vec![(
+                            "mode-1",
+                            json!({"type": "VARIABLE_ALIAS", "id": "VariableID:primitive-white"}),
+                        )],
+                    ),
+                ),
+                (
+                    "VariableID:primitive-white",
+                    variable(
+                        "VariableID:primitive-white",
+                        // Deliberately normalizes to the same last path
+                        // segment ("white") as another filtered-out
+                        // primitive would in the real Figma file, so a
+                        // dangling/duplicated reference would silently
+                        // collide; inlining avoids that entirely.
+                        "white",
+                        "COLOR",
+                        &[],
+                        "collection-primitives",
+                        vec![("mode-1", json!({"r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0}))],
+                    ),
+                ),
+            ],
+        );
+
+        // Only "Semantic" is allow-listed: "Primitives" (the alias target's
+        // collection) is intentionally excluded from the output registry.
+        let transformer = FigmaTransformer::with_options(
+            &resp,
+            &HashMap::new(),
+            &["Semantic".to_string()],
+            &[],
+        );
+        let registry = transformer.transform().unwrap();
+
+        assert_eq!(registry.tokens.len(), 1, "primitive must not leak into output");
+        let token = &registry.tokens[0];
+        assert_eq!(token.path, "color.background");
+        match &token.value {
+            TokenValue::Color(ColorValue::Object { hex, .. }) => {
+                assert_eq!(hex.as_deref(), Some("#ffffff"));
+            }
+            other => panic!("expected inlined literal color, got {other:?}"),
+        }
     }
 
     #[test]

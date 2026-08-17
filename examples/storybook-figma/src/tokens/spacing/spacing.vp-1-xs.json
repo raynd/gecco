@@ -1,0 +1,58 @@
+{
+  "$schema": "https://www.designtokens.org/dtcg/schema.json",
+  "$description": "Responsive spacing — override — vpxs. DTCG file/mode responsive via resolver.",
+  "spacing": {
+    "1": {
+      "$type": "dimension",
+      "$value": "0.225rem"
+    },
+    "2": {
+      "$type": "dimension",
+      "$value": "0.45rem"
+    },
+    "3": {
+      "$type": "dimension",
+      "$value": "0.675rem"
+    },
+    "4": {
+      "$type": "dimension",
+      "$value": "0.9rem"
+    },
+    "5": {
+      "$type": "dimension",
+      "$value": "1.125rem"
+    },
+    "6": {
+      "$type": "dimension",
+      "$value": "1.35rem"
+    },
+    "8": {
+      "$type": "dimension",
+      "$value": "1.8rem"
+    },
+    "10": {
+      "$type": "dimension",
+      "$value": "2.25rem"
+    },
+    "12": {
+      "$type": "dimension",
+      "$value": "2.7rem"
+    },
+    "16": {
+      "$type": "dimension",
+      "$value": "3.6rem"
+    },
+    "20": {
+      "$type": "dimension",
+      "$value": "4.5rem"
+    },
+    "24": {
+      "$type": "dimension",
+      "$value": "5.4rem"
+    },
+    "32": {
+      "$type": "dimension",
+      "$value": "7.2rem"
+    }
+  }
+}

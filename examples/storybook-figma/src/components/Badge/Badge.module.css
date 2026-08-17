@@ -1,0 +1,71 @@
+/* ─────────────────────────────────────────────
+   Badge — all values from artx CSS custom props
+   ───────────────────────────────────────────── */
+
+@layer components.ui {
+  .ui {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1-value);
+  font-family: var(--ds-type-font-family-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  padding: var(--app-space-3px) var(--ds-space-2-value);
+  border-radius: var(--app-radius-pill);
+  border: var(--app-border-width-1) solid transparent;
+  white-space: nowrap;
+  }
+
+  /* ── Dot mode ── */
+  .dot {
+  width: var(--app-size-badge-dot);
+  height: var(--app-size-badge-dot);
+  padding: 0;
+  border-radius: 50%;
+  }
+
+  /* ── Variants ── */
+  .default {
+  background: var(--ds-color-neutral-100);
+  color: var(--ds-color-neutral-700);
+  border-color: var(--ds-color-neutral-200);
+  }
+
+  .brand {
+  background: var(--ds-color-ink-50);
+  color: var(--ds-color-ink-700);
+  border-color: var(--ds-color-ink-200);
+  }
+
+  .accent {
+  background: var(--ds-color-gold-100);
+  color: var(--ds-color-gold-700);
+  border-color: var(--ds-color-gold-200);
+  }
+
+  .success {
+  background: var(--app-color-success-soft);
+  color: var(--ds-color-semantic-success);
+  border-color: var(--app-color-success-soft-border);
+  }
+
+  .error {
+  background: var(--app-color-error-soft);
+  color: var(--ds-color-semantic-error);
+  border-color: var(--app-color-error-soft-border);
+  }
+
+  .warning {
+  background: var(--app-color-warning-soft);
+  color: var(--ds-color-semantic-warning);
+  border-color: var(--app-color-warning-soft-border);
+  }
+
+  .info {
+  background: var(--app-color-info-soft);
+  color: var(--ds-color-semantic-info);
+  border-color: var(--app-color-info-soft-border);
+  }
+}
