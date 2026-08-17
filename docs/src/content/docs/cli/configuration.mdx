@@ -101,13 +101,14 @@ This keeps the config file declarative while the runtime owns ordering and label
 
 | Field | Required | Description |
 |---|---|---|
-| `type` | Yes | `file` (auto-detect JSON/YAML by extension). `figma` reserved for future support. |
-| `config` | Conditional | Path to the source token file. Required unless `resolver` is set. |
+| `type` | Yes | `file` (auto-detect JSON/YAML by extension) or `figma` (fetch Figma Variables live — see [Figma Adapter](/adapters/figma/)). |
+| `config` | Conditional | Path to the source token file. Required for `type: file` unless `resolver` is set. |
 | `resolver` | Conditional | Path to a [DTCG resolver](#dtcg-resolver-file-based-responsive) document (file/mode-based responsive). Required unless `config` is set. |
 | `viewport_modifier` | No | Resolver modifier whose `contexts` form the viewport axis (default `viewport`). |
 | `overrides` | No | Ordered token override files merged onto `config` (last wins) |
 | `scales` | No | Optional scales file path (legacy/optional workflows) |
 | `breakpoints` | No | Optional breakpoints file path |
+| `figma` | Conditional | Figma source options, required when `type: figma`. See [Figma Adapter](/adapters/figma/) for the full field reference. |
 
 ## DTCG resolver (file-based responsive)
 

@@ -1,6 +1,6 @@
 # Figma Integration Implementation Plan
 
-**Status:** Planning  
+**Status:** Implemented (Phases 1–6 complete; 2 optional test-fixture items remain — see Test criteria)  
 **Start date:** 2026-08-12  
 **Owner:** Token pipeline  
 **Branch:** `feature/figma-integration`
@@ -219,11 +219,22 @@ Use `resolvedType + scopes` as authoritative signal (not naming heuristics):
   the parity acceptance criteria and would duplicate `storybook-figma`'s
   coverage without adding signal.
 
-### Phase 6 — Documentation and Operations
+### Phase 6 — Documentation and Operations (implemented)
 
-- Add adapter docs and troubleshooting guide
-- Document PAT setup/rotation and rate-limit handling
-- Document supported scopes/types and unsupported behavior policy
+- Added `docs/src/content/docs/adapters/figma.mdx`: full Figma adapter
+  reference (config fields, PAT setup/rotation, rate-limit/retry behavior,
+  supported scopes/types matrix with explicit unsupported-type error policy,
+  collections/alias-inlining explanation, mode/theme handling, a
+  troubleshooting table, and a link to `examples/storybook-figma`). Added to
+  the docs sidebar under "Renderer & Consumer Integrations". Docs site build
+  verified locally (`pnpm build` in `docs/`, all 45 pages including the new
+  page built successfully).
+- Extended `docs/src/content/docs/cli/configuration.mdx`'s source field
+  table: `type: figma` is no longer "reserved for future support" and now
+  links to the new adapter page; added a `figma` field row.
+- Extended `packages/artx-cli/README.md` with a "Figma source" config
+  example, PAT export instructions, and links to the docs page and the
+  example project.
 
 ---
 
@@ -273,9 +284,9 @@ Use `resolvedType + scopes` as authoritative signal (not naming heuristics):
 
 ### Documentation criteria
 
-- [ ] CLI/config docs include figma source fields and examples.
-- [ ] Adapter docs include supported scopes/types matrix and unsupported behavior.
-- [ ] Troubleshooting docs cover auth failures, rate limits, missing file key, and alias errors.
+- [x] CLI/config docs include figma source fields and examples (`cli/configuration.mdx`, `packages/artx-cli/README.md`).
+- [x] Adapter docs include supported scopes/types matrix and unsupported behavior (`adapters/figma.mdx`).
+- [x] Troubleshooting docs cover auth failures, rate limits, missing file key, and alias errors (`adapters/figma.mdx` troubleshooting table).
 
 ---
 

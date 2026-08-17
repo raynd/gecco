@@ -67,6 +67,37 @@ domains:
     subject: type
 ```
 
+### Figma source
+
+A domain can also fetch tokens live from Figma Variables instead of a file:
+
+```yaml
+domains:
+  colors:
+    source:
+      type: figma
+      figma:
+        file_key: "<figma-file-key>"
+        pat_env: "FIGMA_PAT" # env var holding your Figma Personal Access Token
+        collections: ["Color Semantic"]
+        mode: light
+    output:
+      directory: colors
+      formats: [css, scss, js, json, manifest, storybook]
+    subject: color
+```
+
+Export the PAT before running `artx build`/`artx validate`:
+
+```bash
+export FIGMA_PAT="figd_..."
+```
+
+See the [Figma Adapter documentation](https://raynd.github.io/artx/adapters/figma/)
+for the full field reference, PAT rotation guidance, and troubleshooting, and
+[`examples/storybook-figma`](../../examples/storybook-figma) for a runnable
+end-to-end example.
+
 ## Output
 
 Generates tokens in multiple formats:

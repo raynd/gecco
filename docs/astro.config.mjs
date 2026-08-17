@@ -52,6 +52,7 @@ export default defineConfig({
           label: 'Renderer & Consumer Integrations',
           items: [
             { label: 'Parser (Input)', slug: 'adapters/parser' },
+            { label: 'Figma Adapter (Input)', slug: 'adapters/figma' },
             { label: 'Scale Generator', slug: 'adapters/scale-generator' },
             { label: 'Renderer Overview', slug: 'adapters/renderer' },
             { label: 'CSS Renderer', slug: 'adapters/css-renderer' },

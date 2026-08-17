@@ -1,0 +1,184 @@
+---
+title: Figma Adapter (Input)
+description: Fetch Figma Variables live and transform them into the same normalized token graph as file-based sources.
+---
+
+> **Status:** Stable Spec
+> **Last verified:** 2026-08-17
+> **Owner:** Core maintainers
+
+The `artx-adapter-tokens-figma` crate is Artx's Figma input adapter. It fetches
+[Figma Variables](https://www.figma.com/developers/api#variables) over the
+REST API and transforms them into the same normalized token graph produced by
+the file-based adapter — every downstream step (resolve, evaluate, render) is
+completely unaware of where tokens came from.
+
+```text
+Figma REST API (external system)
+  -> inbound adapter (tokens-figma)
+  -> inbound port contract (TokenSource)
+  -> domain token processing (unchanged)
+  -> outbound adapters (css/scss/js/json/manifest/storybook, unchanged)
+```
+
+Only inbound fetching/mapping logic lives in this crate. Domain and outbound
+crates have no Figma-specific dependencies or types.
+
+## Configuration
+
+Add a `figma` source to any domain in `artx.config.yaml`:
+
+```yaml
+domains:
+  colors:
+    source:
+      type: figma
+      figma:
+        file_key: "mKha9WPkMOTMdTieDrhLIL"
+        pat_env: "FIGMA_PAT"
+        collections: []            # optional: all collections when empty
+        scope_filter: []           # optional: e.g. ["FONT_SIZE", "GAP"]
+        mode_map: {}               # optional: e.g. {"Mode 1":"light","Mode 2":"dark"}
+        published_only: false      # optional: local vs published variables endpoint
+        mode: null                 # optional: canonical theme to select (e.g. "light"/"dark");
+                                    # omit to use each collection's own default mode
+        base_url: ""               # optional: override the Figma REST API base URL
+                                    # (proxy/enterprise endpoint or test server); empty
+                                    # uses the public https://api.figma.com/v1 default
+    output:
+      directory: colors
+      formats: [css, scss, js, json, manifest, storybook]
+    subject: color
+```
+
+| Field | Required | Description |
+|---|---|---|
+| `file_key` | Yes | The Figma file key (from the file's URL: `figma.com/file/<file_key>/...`). |
+| `pat_env` | Yes | Name of the environment variable holding your Figma [Personal Access Token](#pat-setup-and-rotation). The PAT itself is never stored in config. |
+| `collections` | No | Allow-list of Figma variable collection names to include as top-level tokens (empty = all). See [Collections and alias inlining](#collections-and-alias-inlining). |
+| `scope_filter` | No | Allow-list of Figma variable scopes (e.g. `FONT_SIZE`, `GAP`, `CORNER_RADIUS`) to include (empty = all). |
+| `mode_map` | No | Maps raw Figma mode names (e.g. `"Mode 1"`) to canonical theme identifiers (e.g. `"light"`). Unmapped names fall back to a deterministic kebab-case normalization of the raw name. |
+| `published_only` | No | When `true`, fetches `/variables/published` instead of `/variables/local` (default `false`). |
+| `mode` | No | Canonical mode name to select for this build (e.g. `"dark"`). Omit to use each collection's own default mode. |
+| `base_url` | No | Overrides the Figma REST API base URL — useful for enterprise/proxy Figma deployments or pointing at a test server. Empty uses the public `https://api.figma.com/v1` default. Trailing slashes are trimmed automatically. |
+
+## PAT Setup and Rotation
+
+1. Generate a Personal Access Token in Figma: **Settings → Security → Personal access tokens**. Scope it to the file(s) you need; Figma PATs are account-wide but only files you have access to are readable.
+2. Export it as the environment variable named in `pat_env` (never commit it to config or version control):
+
+   ```bash
+   export FIGMA_PAT="figd_..."
+   ```
+
+3. To rotate: generate a new token in Figma, update the environment variable (CI secret, `.env`, shell profile, etc.), revoke the old token in Figma. No config change is required since only the *variable name* is stored, not the token value.
+4. `artx validate` performs a live connectivity + PAT-presence check without writing output — use it to confirm a rotated token still works:
+
+   ```bash
+   artx validate colors
+   ```
+
+The PAT is **redacted from all logs and error messages** — network/auth errors reference the `pat_env` variable name, never the token value.
+
+## Rate Limits and Retries
+
+Figma's Variables API is rate-limited. The client handles `429 Too Many
+Requests` with a bounded retry using exponential backoff; if retries are
+exhausted, the error surfaces with an explicit, actionable message rather than
+hanging indefinitely. Other HTTP failure modes (`401`, `403`, `404`, network
+timeouts) also produce explicit messages naming the failure cause instead of
+generic "request failed" text.
+
+## Supported Scopes and Types
+
+Type mapping is **scope/resolvedType-driven**, not based on variable naming
+heuristics:
+
+| Figma `resolvedType` | Figma `scopes` | Domain `TokenType` |
+|---|---|---|
+| `COLOR` | any | `Color` |
+| `FLOAT` | any | `Dimension` |
+| `STRING` | includes `FONT_FAMILY` | `FontFamily` |
+
+Any other combination — for example `BOOLEAN` variables, or a generic
+`STRING` variable without a recognized scope — **fails loudly** with an
+explicit error naming the unsupported type/scope and the variable, rather
+than being silently dropped or guessed at:
+
+```text
+unsupported figma variable type 'BOOLEAN' (scopes=[]) for 'flags/dark-mode-enabled';
+supported: COLOR, FLOAT, STRING+FONT_FAMILY
+```
+
+If your file has variables you don't want to map yet, exclude them via
+`collections`/`scope_filter` rather than relying on the adapter to skip them
+silently.
+
+## Collections and Alias Inlining
+
+`collections` restricts which variable collections are emitted as top-level
+tokens in the output registry — useful when a file mixes semantic tokens with
+a large primitive palette you don't want duplicated in CSS output.
+
+Figma `VARIABLE_ALIAS` values are converted into the same `"{path}"`
+reference syntax the file-based adapter uses, so the existing domain resolver
+performs alias/cycle resolution with no bespoke Figma alias graph. When an
+alias's target variable belongs to a collection **excluded** by `collections`
+or `scope_filter`, the adapter automatically **inlines the target's literal
+value** (recursively, bounded by a max depth to fail loudly on any cycle)
+instead of leaving a dangling reference. This means:
+
+```yaml
+figma:
+  collections: ["Color Semantic"] # only emit semantic tokens
+```
+
+works correctly even when `Color Semantic` variables alias into a separate
+`Color Primitives` collection you deliberately did not allow-list — the
+resolved literal color is inlined, and the primitive is not duplicated as its
+own top-level token (which would otherwise risk CSS variable name collisions,
+since multiple primitive scales can normalize to the same last path segment,
+e.g. `.../100`).
+
+## Modes and Themes
+
+`ResolvedToken::scope` is not used to carry Figma mode identity — that field
+is owned by the viewport/breakpoint rendering pipeline. Instead, mode/theme is
+handled entirely inside this adapter:
+
+- `mode_map` normalizes raw Figma mode names (`"Light"`, `"Dark"`, `"Mode 1"`)
+  to canonical identifiers (`"light"`, `"dark"`).
+- Setting `mode: "dark"` selects that canonical mode's values for every
+  variable. Collections that don't define a mode with that canonical name
+  (e.g. a single-mode `Spacing` collection) deterministically fall back to
+  that collection's own default mode, so the output registry is always
+  complete.
+- Omitting `mode` uses each collection's own default mode (equivalent
+  behavior to the file-based adapter, which has no concept of themes).
+
+Switching `mode: light` to `mode: dark` and rebuilding is a one-line config
+change with no other effect on output shape — see
+[`examples/storybook-figma`](#example) where this flips
+`color.background` from `#ffffff` to `#0a0a0a`.
+
+## Troubleshooting
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| `PAT environment variable '<name>' is not set` | `pat_env` variable missing from the shell/CI environment | Export the variable named in `pat_env` before running `artx` |
+| `401 Unauthorized` / `403 Forbidden` | Invalid, expired, or insufficiently-scoped PAT | Regenerate the PAT in Figma and confirm it has access to `file_key` |
+| `404 Not Found` | Wrong `file_key`, or file was deleted/moved | Re-copy the file key from the Figma file's URL |
+| `429 Too Many Requests` (after retries exhausted) | Sustained rate limiting | Reduce build frequency/parallelism, or wait and retry |
+| `Failed to resolve token references` | An alias target was excluded by `collections`/`scope_filter` on an adapter version predating alias-inlining, or the target genuinely doesn't exist in the file | Update to a current adapter version, or fix the missing/renamed variable in Figma |
+| `unsupported figma variable type '...'` | A variable's type/scope isn't one of the [supported combinations](#supported-scopes-and-types) | Exclude it via `collections`/`scope_filter`, or change its scope in Figma |
+| Network error against an internal/proxied Figma API | Enterprise network requires a different endpoint | Set `source.figma.base_url` to your proxy's URL |
+
+## Example
+
+[`examples/storybook-figma`](https://github.com/raynd/artx/tree/main/examples/storybook-figma)
+is a full parity example: an exact copy of
+[`examples/storybook-dtcg`](/examples/storybook/) where only the `colors`
+domain's `source` is switched to `type: figma`. `typography` and `spacing`
+remain file-based and unchanged, demonstrating that the Figma adapter is a
+drop-in replacement for the file adapter at the pipeline level — same output
+formats, same manifest schema, same Storybook story/UI components.
