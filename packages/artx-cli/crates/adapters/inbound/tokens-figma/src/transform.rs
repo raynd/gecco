@@ -1,17 +1,42 @@
 //! Figma variables → normalized token graph transform.
 //!
-//! Phase 2 scope:
+//! ## Type mapping and naming (Phase 2)
 //! - scope/resolvedType-driven type mapping (not naming heuristics)
 //! - deterministic Figma slash-path → dot-path + kebab-case normalization
 //! - `VARIABLE_ALIAS` values are converted to DTCG-style `"{path}"` reference
 //!   strings so the existing domain resolver (`TokenRegistry::resolve_aliases`)
 //!   performs alias/cycle resolution — no bespoke Figma alias graph needed.
-//! - only the collection's default mode (or a deterministic fallback) is
-//!   transformed; full multi-mode support is deferred to a later increment.
 //!
 //! Unsupported variable types (e.g. BOOLEAN, generic STRING without a
 //! recognized scope) fail loudly with an explicit, actionable error rather
 //! than being silently dropped or guessed at.
+//!
+//! ## Mode/theme handling (Phase 3)
+//!
+//! `ResolvedToken::scope` is **not** used to carry Figma mode identity (e.g.
+//! "Light"/"Dark"). That field is owned by the viewport/breakpoint rendering
+//! pipeline (see `artx-adapter-render-css`): renderers key media-query
+//! generation off `context.viewports` + `context.breakpoints`, so a mode name
+//! like "dark" landing there would either be silently dropped (no matching
+//! breakpoint entry) or misrendered as a bogus viewport. Conflating the two
+//! concepts would break output parity with the file-based adapter.
+//!
+//! Instead, mode/theme is handled entirely inside this adapter by producing
+//! **one complete, independent [`TokenRegistry`] per mode** via
+//! [`FigmaTransformer::transform_for_mode`] / [`FigmaTransformer::transform_all_modes`].
+//! Each per-mode registry contains *all* variables: a variable whose owning
+//! collection defines the requested mode uses that mode's value; a variable
+//! whose collection does not define it (e.g. a single-mode "Spacing"
+//! collection) deterministically falls back to that collection's own default
+//! mode. This means every produced registry is a fully valid, drop-in
+//! replacement for a file-sourced registry — callers (CLI/config layer)
+//! decide what to do with multiple registries (e.g. one output domain per
+//! theme), with no change required to outbound renderers.
+//!
+//! An optional `mode_map` (raw Figma mode name → canonical name, e.g.
+//! `{"Mode 1": "light"}`) lets callers normalize non-obvious Figma mode
+//! naming to stable identifiers; unmapped names fall back to a deterministic
+//! kebab-case normalization of the raw name.
 
 use crate::types::{FigmaVariable, FigmaVariablesResponse};
 use anyhow::{anyhow, Result};
@@ -25,16 +50,32 @@ use std::collections::HashMap;
 /// unit metadata over the API.
 const DEFAULT_DIMENSION_UNIT: &str = "px";
 
-/// Transforms a raw Figma variables API response into a normalized
-/// [`TokenRegistry`] using the same alias-reference convention as the
-/// file-based DTCG adapter.
+/// Canonical name used for the single registry produced when a file has no
+/// multi-mode (themed) collections at all.
+pub const DEFAULT_MODE_NAME: &str = "default";
+
+/// Transforms a raw Figma variables API response into normalized
+/// [`TokenRegistry`] instances using the same alias-reference convention as
+/// the file-based DTCG adapter.
 pub struct FigmaTransformer<'a> {
     response: &'a FigmaVariablesResponse,
     id_to_path: HashMap<String, String>,
+    /// mode_id -> canonical mode name, across all collections.
+    mode_id_to_canonical: HashMap<String, String>,
 }
 
 impl<'a> FigmaTransformer<'a> {
     pub fn new(response: &'a FigmaVariablesResponse) -> Self {
+        Self::with_mode_aliases(response, &HashMap::new())
+    }
+
+    /// `mode_aliases` maps raw Figma mode names (e.g. `"Mode 1"`) to
+    /// canonical output names (e.g. `"light"`). Unmapped mode names are
+    /// normalized deterministically (lowercased, kebab-cased).
+    pub fn with_mode_aliases(
+        response: &'a FigmaVariablesResponse,
+        mode_aliases: &HashMap<String, String>,
+    ) -> Self {
         let id_to_path = response
             .meta
             .variables
@@ -42,14 +83,93 @@ impl<'a> FigmaTransformer<'a> {
             .map(|(id, variable)| (id.clone(), normalize_path(&variable.name)))
             .collect();
 
+        let mode_id_to_canonical = response
+            .meta
+            .variable_collections
+            .values()
+            .flat_map(|collection| collection.modes.iter())
+            .map(|mode| {
+                let canonical = mode_aliases
+                    .get(&mode.name)
+                    .cloned()
+                    .unwrap_or_else(|| normalize_segment(&mode.name));
+                (mode.mode_id.clone(), canonical)
+            })
+            .collect();
+
         Self {
             response,
             id_to_path,
+            mode_id_to_canonical,
         }
     }
 
-    /// Transform all (non-hidden) variables into a deterministic token registry.
+    /// Transform all (non-hidden) variables into a deterministic token
+    /// registry using each variable's collection default mode. Equivalent to
+    /// `transform_for_mode(DEFAULT_MODE_NAME)` when the file has no themed
+    /// (multi-mode) collections.
     pub fn transform(&self) -> Result<TokenRegistry> {
+        self.transform_with(|variable| self.default_mode_value(variable))
+    }
+
+    /// Names of real theme dimensions in the file: canonical mode names
+    /// belonging to collections that define more than one mode (e.g.
+    /// `["dark", "light"]`). Collections with only a single mode (e.g.
+    /// "Spacing") are not themes and are excluded. Sorted and deduplicated
+    /// for determinism. Empty when the file has no themed collections.
+    pub fn available_modes(&self) -> Vec<String> {
+        let mut names: Vec<String> = self
+            .response
+            .meta
+            .variable_collections
+            .values()
+            .filter(|collection| collection.modes.len() > 1)
+            .flat_map(|collection| collection.modes.iter())
+            .map(|mode| {
+                self.mode_id_to_canonical
+                    .get(&mode.mode_id)
+                    .cloned()
+                    .unwrap_or_else(|| normalize_segment(&mode.name))
+            })
+            .collect();
+
+        names.sort();
+        names.dedup();
+        names
+    }
+
+    /// Transform all variables for a specific canonical mode name (e.g.
+    /// `"dark"`). Variables whose collection does not define a mode with
+    /// that canonical name fall back to that collection's own default mode,
+    /// so the returned registry is always complete.
+    pub fn transform_for_mode(&self, canonical_mode_name: &str) -> Result<TokenRegistry> {
+        self.transform_with(|variable| self.mode_value(variable, canonical_mode_name))
+    }
+
+    /// Transforms every mode returned by [`Self::available_modes`], paired
+    /// with its canonical name. When the file has no themed collections,
+    /// returns a single `(DEFAULT_MODE_NAME, registry)` entry equivalent to
+    /// [`Self::transform`].
+    pub fn transform_all_modes(&self) -> Result<Vec<(String, TokenRegistry)>> {
+        let modes = self.available_modes();
+
+        if modes.is_empty() {
+            return Ok(vec![(DEFAULT_MODE_NAME.to_string(), self.transform()?)]);
+        }
+
+        modes
+            .into_iter()
+            .map(|mode| {
+                let registry = self.transform_for_mode(&mode)?;
+                Ok((mode, registry))
+            })
+            .collect()
+    }
+
+    fn transform_with<'v, F>(&'v self, pick_value: F) -> Result<TokenRegistry>
+    where
+        F: Fn(&'v FigmaVariable) -> Option<&'v serde_json::Value>,
+    {
         let mut ids: Vec<&String> = self.response.meta.variables.keys().collect();
         ids.sort();
 
@@ -59,7 +179,12 @@ impl<'a> FigmaTransformer<'a> {
             if variable.hidden_from_publishing.unwrap_or(false) {
                 continue;
             }
-            tokens.push(self.transform_variable(variable)?);
+
+            let raw_value = pick_value(variable).ok_or_else(|| {
+                anyhow!("variable '{}' has no values for any mode", variable.name)
+            })?;
+
+            tokens.push(self.build_token(variable, raw_value)?);
         }
 
         tokens.sort_by(|a, b| a.path.cmp(&b.path));
@@ -70,7 +195,11 @@ impl<'a> FigmaTransformer<'a> {
         })
     }
 
-    fn transform_variable(&self, variable: &FigmaVariable) -> Result<ResolvedToken> {
+    fn build_token(
+        &self,
+        variable: &FigmaVariable,
+        raw_value: &serde_json::Value,
+    ) -> Result<ResolvedToken> {
         let path = normalize_path(&variable.name);
         let name = path
             .rsplit('.')
@@ -90,13 +219,6 @@ impl<'a> FigmaTransformer<'a> {
             },
         )?;
 
-        let raw_value = self.default_mode_value(variable).ok_or_else(|| {
-            anyhow!(
-                "variable '{}' has no values for any mode",
-                variable.name
-            )
-        })?;
-
         let value = self.transform_value(raw_value, token_type, variable)?;
 
         Ok(ResolvedToken {
@@ -104,10 +226,42 @@ impl<'a> FigmaTransformer<'a> {
             name,
             token_type,
             value,
-            // Multi-mode (light/dark) support is deferred; see module docs.
+            // Mode identity is not encoded here — see module docs. Each mode
+            // produces its own complete, independent registry instead.
             scope: None,
             description: Some(format!("figma:{}", variable.name)),
         })
+    }
+
+    /// Picks the value for a specific canonical mode name, falling back to
+    /// the collection's own default mode when that collection does not
+    /// define a mode matching `canonical_mode_name` (deterministic fallback
+    /// precedence for unmapped modes, e.g. single-mode "Spacing" collections
+    /// when transforming the "dark" theme).
+    fn mode_value<'v>(
+        &self,
+        variable: &'v FigmaVariable,
+        canonical_mode_name: &str,
+    ) -> Option<&'v serde_json::Value> {
+        if let Some(collection) = self
+            .response
+            .meta
+            .variable_collections
+            .get(&variable.variable_collection_id)
+        {
+            let matching_mode_id = collection.modes.iter().find_map(|mode| {
+                let canonical = self.mode_id_to_canonical.get(&mode.mode_id)?;
+                (canonical == canonical_mode_name).then_some(&mode.mode_id)
+            });
+
+            if let Some(mode_id) = matching_mode_id {
+                if let Some(v) = variable.values_by_mode.get(mode_id) {
+                    return Some(v);
+                }
+            }
+        }
+
+        self.default_mode_value(variable)
     }
 
     /// Picks the value for the collection's default mode, falling back to a
@@ -690,5 +844,253 @@ mod tests {
             "expected circular reference error, got: {}",
             err
         );
+    }
+
+    #[test]
+    fn available_modes_returns_only_multi_mode_collections() {
+        let resp = response(
+            vec![
+                (
+                    "collection-spacing",
+                    collection("collection-spacing", "mode-1", &[("mode-1", "Default")]),
+                ),
+                (
+                    "collection-color",
+                    collection(
+                        "collection-color",
+                        "mode-light",
+                        &[("mode-light", "Light"), ("mode-dark", "Dark")],
+                    ),
+                ),
+            ],
+            vec![
+                (
+                    "VariableID:spacing",
+                    variable(
+                        "VariableID:spacing",
+                        "Spacing/Sm",
+                        "FLOAT",
+                        &["GAP"],
+                        "collection-spacing",
+                        vec![("mode-1", json!(8.0))],
+                    ),
+                ),
+                (
+                    "VariableID:color",
+                    variable(
+                        "VariableID:color",
+                        "Colors/Surface",
+                        "COLOR",
+                        &[],
+                        "collection-color",
+                        vec![
+                            ("mode-light", json!({"r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0})),
+                            ("mode-dark", json!({"r": 0.0, "g": 0.0, "b": 0.0, "a": 1.0})),
+                        ],
+                    ),
+                ),
+            ],
+        );
+
+        let transformer = FigmaTransformer::new(&resp);
+        // Single-mode "Spacing" collection must not be treated as a theme.
+        assert_eq!(transformer.available_modes(), vec!["dark", "light"]);
+    }
+
+    #[test]
+    fn available_modes_is_empty_when_no_themed_collections_exist() {
+        let resp = response(
+            vec![(
+                "collection-spacing",
+                collection("collection-spacing", "mode-1", &[("mode-1", "Default")]),
+            )],
+            vec![(
+                "VariableID:spacing",
+                variable(
+                    "VariableID:spacing",
+                    "Spacing/Sm",
+                    "FLOAT",
+                    &["GAP"],
+                    "collection-spacing",
+                    vec![("mode-1", json!(8.0))],
+                ),
+            )],
+        );
+
+        assert!(FigmaTransformer::new(&resp).available_modes().is_empty());
+    }
+
+    #[test]
+    fn transform_for_mode_selects_themed_value_and_falls_back_for_untethemed_collections() {
+        let resp = response(
+            vec![
+                (
+                    "collection-spacing",
+                    collection("collection-spacing", "mode-1", &[("mode-1", "Default")]),
+                ),
+                (
+                    "collection-color",
+                    collection(
+                        "collection-color",
+                        "mode-light",
+                        &[("mode-light", "Light"), ("mode-dark", "Dark")],
+                    ),
+                ),
+            ],
+            vec![
+                (
+                    "VariableID:spacing",
+                    variable(
+                        "VariableID:spacing",
+                        "Spacing/Sm",
+                        "FLOAT",
+                        &["GAP"],
+                        "collection-spacing",
+                        vec![("mode-1", json!(8.0))],
+                    ),
+                ),
+                (
+                    "VariableID:color",
+                    variable(
+                        "VariableID:color",
+                        "Colors/Surface",
+                        "COLOR",
+                        &[],
+                        "collection-color",
+                        vec![
+                            ("mode-light", json!({"r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0})),
+                            ("mode-dark", json!({"r": 0.0, "g": 0.0, "b": 0.0, "a": 1.0})),
+                        ],
+                    ),
+                ),
+            ],
+        );
+
+        let transformer = FigmaTransformer::new(&resp);
+
+        let dark = transformer.transform_for_mode("dark").unwrap();
+        let dark_color = dark.tokens.iter().find(|t| t.path == "colors.surface").unwrap();
+        match &dark_color.value {
+            TokenValue::Color(ColorValue::Object { components, .. }) => {
+                assert_eq!(components, &[0.0, 0.0, 0.0]);
+            }
+            other => panic!("expected color, got {:?}", other),
+        }
+        // Untethemed collection falls back to its own default mode in both registries.
+        let dark_spacing = dark.tokens.iter().find(|t| t.path == "spacing.sm").unwrap();
+        match &dark_spacing.value {
+            TokenValue::Dimension(d) => assert_eq!(d.value, 8.0),
+            other => panic!("expected dimension, got {:?}", other),
+        }
+
+        let light = transformer.transform_for_mode("light").unwrap();
+        let light_color = light.tokens.iter().find(|t| t.path == "colors.surface").unwrap();
+        match &light_color.value {
+            TokenValue::Color(ColorValue::Object { components, .. }) => {
+                assert_eq!(components, &[1.0, 1.0, 1.0]);
+            }
+            other => panic!("expected color, got {:?}", other),
+        }
+
+        // Every mode registry is complete (contains all variables).
+        assert_eq!(dark.tokens.len(), 2);
+        assert_eq!(light.tokens.len(), 2);
+    }
+
+    #[test]
+    fn transform_all_modes_produces_one_registry_per_theme() {
+        let resp = response(
+            vec![(
+                "collection-color",
+                collection(
+                    "collection-color",
+                    "mode-light",
+                    &[("mode-light", "Light"), ("mode-dark", "Dark")],
+                ),
+            )],
+            vec![(
+                "VariableID:color",
+                variable(
+                    "VariableID:color",
+                    "Colors/Surface",
+                    "COLOR",
+                    &[],
+                    "collection-color",
+                    vec![
+                        ("mode-light", json!({"r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0})),
+                        ("mode-dark", json!({"r": 0.0, "g": 0.0, "b": 0.0, "a": 1.0})),
+                    ],
+                ),
+            )],
+        );
+
+        let modes = FigmaTransformer::new(&resp).transform_all_modes().unwrap();
+        let names: Vec<&str> = modes.iter().map(|(name, _)| name.as_str()).collect();
+        assert_eq!(names, vec!["dark", "light"]);
+    }
+
+    #[test]
+    fn transform_all_modes_falls_back_to_default_registry_when_themeless() {
+        let resp = response(
+            vec![],
+            vec![(
+                "VariableID:1",
+                variable(
+                    "VariableID:1",
+                    "Colors/Primary",
+                    "COLOR",
+                    &[],
+                    "collection-1",
+                    vec![("mode-1", json!({"r": 0.1, "g": 0.2, "b": 0.3, "a": 1.0}))],
+                ),
+            )],
+        );
+
+        let modes = FigmaTransformer::new(&resp).transform_all_modes().unwrap();
+        assert_eq!(modes.len(), 1);
+        assert_eq!(modes[0].0, DEFAULT_MODE_NAME);
+    }
+
+    #[test]
+    fn mode_map_normalizes_raw_figma_mode_names() {
+        let resp = response(
+            vec![(
+                "collection-color",
+                collection(
+                    "collection-color",
+                    "mode-1",
+                    &[("mode-1", "Mode 1"), ("mode-2", "Mode 2")],
+                ),
+            )],
+            vec![(
+                "VariableID:color",
+                variable(
+                    "VariableID:color",
+                    "Colors/Surface",
+                    "COLOR",
+                    &[],
+                    "collection-color",
+                    vec![
+                        ("mode-1", json!({"r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0})),
+                        ("mode-2", json!({"r": 0.0, "g": 0.0, "b": 0.0, "a": 1.0})),
+                    ],
+                ),
+            )],
+        );
+
+        let mut mode_aliases = HashMap::new();
+        mode_aliases.insert("Mode 1".to_string(), "light".to_string());
+        mode_aliases.insert("Mode 2".to_string(), "dark".to_string());
+
+        let transformer = FigmaTransformer::with_mode_aliases(&resp, &mode_aliases);
+        assert_eq!(transformer.available_modes(), vec!["dark", "light"]);
+
+        let dark = transformer.transform_for_mode("dark").unwrap();
+        match &dark.tokens[0].value {
+            TokenValue::Color(ColorValue::Object { components, .. }) => {
+                assert_eq!(components, &[0.0, 0.0, 0.0]);
+            }
+            other => panic!("expected color, got {:?}", other),
+        }
     }
 }

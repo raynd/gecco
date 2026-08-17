@@ -13,7 +13,16 @@
 //!   response parsing, redacted error handling.
 //! - Phase 2: scope/resolvedType-driven mapping, deterministic name
 //!   normalization, alias-to-reference conversion, default-mode value
-//!   selection (full multi-mode support is a follow-up increment).
+//!   selection.
+//! - Phase 3: multi-mode/theme support via
+//!   [`transform::FigmaTransformer::transform_all_modes`] — produces one
+//!   complete, independent `TokenRegistry` per theme (e.g. "light"/"dark")
+//!   instead of overloading `ResolvedToken::scope` (which is reserved for
+//!   viewport/breakpoint rendering; see `transform` module docs for why).
+//!   Note: the `TokenSource::parse` contract below can only return a single
+//!   registry, so it always uses the collection default mode — multi-mode
+//!   fan-out is a caller-level (CLI/config, Phase 4) concern using
+//!   `FigmaTransformer` directly.
 
 pub mod client;
 pub mod errors;
@@ -28,7 +37,9 @@ use artx_port_inbound::TokenSource;
 ///
 /// `parse` expects the raw JSON body text returned by the Figma
 /// `variables/local` or `variables/published` endpoint (as produced by
-/// [`client::FigmaClient`]).
+/// [`client::FigmaClient`]). Always resolves to each variable's collection
+/// default mode; use [`transform::FigmaTransformer`] directly for per-theme
+/// registries.
 pub struct FigmaAdapter;
 
 impl TokenSource for FigmaAdapter {

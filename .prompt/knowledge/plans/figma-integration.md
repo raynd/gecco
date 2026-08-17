@@ -106,6 +106,20 @@ Use `resolvedType + scopes` as authoritative signal (not naming heuristics):
 - Resolve per-mode values with explicit mapping strategy.
 - Deterministic fallback precedence for unmapped modes.
 - Document how light/dark and custom modes map into token outputs/extensions.
+- **Resolved (Phase 3): modes are never encoded via `ResolvedToken::scope`.**
+  `scope` is owned by the CSS/renderer layer for viewport/breakpoint media
+  queries (`RenderScope::Responsive { viewport }` keyed against
+  `context.viewports`/`context.breakpoints`); reusing it for Figma theme
+  names would silently drop non-primary themes from rendered output. Instead,
+  `FigmaTransformer::transform_all_modes()` produces one complete,
+  independent `TokenRegistry` per theme (collections with a single mode are
+  included, using their default value, in every theme's registry — so each
+  registry is a full drop-in replacement). `available_modes()` returns only
+  canonical theme names for collections with >1 mode; `mode_map` (raw Figma
+  mode name → canonical name) is applied via
+  `FigmaTransformer::with_mode_aliases()`, falling back to normalized
+  raw names when unmapped. Fan-out of multiple registries into separate
+  config domains/outputs is a CLI/config-layer concern (Phase 4).
 
 ---
 
@@ -156,25 +170,25 @@ Use `resolvedType + scopes` as authoritative signal (not naming heuristics):
 
 ### Core architecture criteria
 
-- [ ] Figma integration is implemented as an inbound adapter behind the existing inbound port.
-- [ ] Domain and outbound crates require no Figma-specific dependencies.
-- [ ] Existing non-Figma token workflows remain unchanged.
+- [x] Figma integration is implemented as an inbound adapter behind the existing inbound port.
+- [x] Domain and outbound crates require no Figma-specific dependencies.
+- [x] Existing non-Figma token workflows remain unchanged.
 
 ### Security and reliability criteria
 
-- [ ] PAT is read from environment variable configured by `pat_env`; no plain PAT required in committed config.
-- [ ] PAT is redacted from logs and error messages.
-- [ ] 401/403/404/429/network timeout errors produce explicit, actionable messages.
-- [ ] 429 responses use bounded retry with exponential backoff.
+- [x] PAT is read from environment variable configured by `pat_env`; no plain PAT required in committed config.
+- [x] PAT is redacted from logs and error messages.
+- [x] 401/403/404/429/network timeout errors produce explicit, actionable messages.
+- [x] 429 responses use bounded retry with exponential backoff.
 
 ### Mapping and correctness criteria
 
-- [ ] Scope-driven mapping table is implemented and documented.
-- [ ] Variable aliases map to valid DTCG references.
+- [x] Scope-driven mapping table is implemented and documented.
+- [x] Variable aliases map to valid DTCG references.
 - [ ] Alias cycle detection fails with explicit cycle path diagnostics.
 - [ ] Missing alias targets fail with source context.
-- [ ] Mode mapping and fallback behavior are deterministic and documented.
-- [ ] Output ordering is deterministic across repeated runs.
+- [x] Mode mapping and fallback behavior are deterministic and documented.
+- [x] Output ordering is deterministic across repeated runs.
 
 ### Parity criteria (critical)
 
