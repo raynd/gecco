@@ -112,9 +112,11 @@ impl<'a> FigmaTransformer<'a> {
 
     /// Picks the value for the collection's default mode, falling back to a
     /// deterministic (lexicographically smallest mode id) choice when the
-    /// owning collection metadata is unavailable (observed in practice: the
-    /// Figma API can return an empty `variableCollections` map even though
-    /// `valuesByMode` is populated).
+    /// owning collection cannot be resolved (defensive: collection lookup
+    /// failure or a missing default-mode entry). Verified against a live
+    /// design system file with real multi-mode collections (e.g. a
+    /// "Light"/"Dark" semantic color collection) — the collection path is
+    /// the common case; the fallback exists purely as a safety net.
     fn default_mode_value<'v>(&self, variable: &'v FigmaVariable) -> Option<&'v serde_json::Value> {
         if let Some(collection) = self
             .response
@@ -596,5 +598,97 @@ mod tests {
         let registry = FigmaTransformer::new(&resp).transform().unwrap();
         let paths: Vec<&str> = registry.tokens.iter().map(|t| t.path.as_str()).collect();
         assert_eq!(paths, vec!["colors.alpha", "colors.zeta"]);
+    }
+
+    /// Mirrors the real "Color Semantic" collection structure observed in a
+    /// live design system file (defaultModeId pointing at "Light", a second
+    /// "Dark" mode present but not yet transformed — full multi-mode support
+    /// is a later increment; this test locks in today's single-mode
+    /// behavior against realistic shape).
+    #[test]
+    fn real_world_shaped_light_dark_collection_picks_default_mode() {
+        let resp = response(
+            vec![(
+                "VariableCollectionId:3:60",
+                collection(
+                    "VariableCollectionId:3:60",
+                    "3:1",
+                    &[("3:1", "Light"), ("3:2", "Dark")],
+                ),
+            )],
+            vec![(
+                "VariableID:3:100",
+                variable(
+                    "VariableID:3:100",
+                    "color/background",
+                    "COLOR",
+                    &[],
+                    "VariableCollectionId:3:60",
+                    vec![
+                        ("3:1", json!({"r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0})),
+                        ("3:2", json!({"r": 0.05, "g": 0.05, "b": 0.05, "a": 1.0})),
+                    ],
+                ),
+            )],
+        );
+
+        let registry = FigmaTransformer::new(&resp).transform().unwrap();
+        let token = &registry.tokens[0];
+        match &token.value {
+            TokenValue::Color(ColorValue::Object { components, .. }) => {
+                assert_eq!(components, &[1.0, 1.0, 1.0]); // Light = default mode
+            }
+            other => panic!("expected color value, got {:?}", other),
+        }
+    }
+
+    /// End-to-end: transformed output feeds directly into the domain's
+    /// existing alias resolver, which must detect circular alias chains
+    /// sourced from Figma the same way it does for file-based tokens.
+    #[test]
+    fn circular_alias_chain_is_caught_by_domain_resolver() {
+        let resp = response(
+            vec![],
+            vec![
+                (
+                    "VariableID:a",
+                    variable(
+                        "VariableID:a",
+                        "Colors/A",
+                        "COLOR",
+                        &[],
+                        "collection-1",
+                        vec![(
+                            "mode-1",
+                            json!({"type": "VARIABLE_ALIAS", "id": "VariableID:b"}),
+                        )],
+                    ),
+                ),
+                (
+                    "VariableID:b",
+                    variable(
+                        "VariableID:b",
+                        "Colors/B",
+                        "COLOR",
+                        &[],
+                        "collection-1",
+                        vec![(
+                            "mode-1",
+                            json!({"type": "VARIABLE_ALIAS", "id": "VariableID:a"}),
+                        )],
+                    ),
+                ),
+            ],
+        );
+
+        let mut registry = FigmaTransformer::new(&resp).transform().unwrap();
+        let err = registry
+            .resolve_aliases()
+            .expect_err("circular alias chain must be rejected");
+        assert!(
+            err.to_string().contains("Circular"),
+            "expected circular reference error, got: {}",
+            err
+        );
     }
 }
