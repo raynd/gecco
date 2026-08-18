@@ -237,8 +237,19 @@ impl<'a> FigmaTransformer<'a> {
     fn resolve_token_type(&self, variable: &FigmaVariable) -> Option<TokenType> {
         if !self.type_mappings.is_empty() {
             // Only emit variables whose scope appears in the mappings list.
+            // `ALL_SCOPES` in Figma is a wildcard meaning the variable is
+            // usable in any context — match it against the first mapping
+            // whose resolved type is compatible.
+            let has_all_scopes = variable.scopes.iter().any(|s| s == "ALL_SCOPES");
             for (scope, domain_type) in &self.type_mappings {
-                if variable.scopes.iter().any(|s| s == scope) {
+                let scope_matches = has_all_scopes
+                    || variable.scopes.iter().any(|s| s == scope);
+                if scope_matches {
+                    // For ALL_SCOPES variables, only match if the resolved type
+                    // is compatible with the requested domain_type.
+                    if has_all_scopes && !resolved_type_compatible(&variable.resolved_type, domain_type) {
+                        continue;
+                    }
                     return domain_type_to_token_type(domain_type);
                 }
             }
@@ -693,12 +704,32 @@ impl<'a> FigmaTransformer<'a> {
 ///
 /// Scope is the authoritative signal per the integration plan — naming
 /// heuristics are intentionally not used.
+///
+/// `ALL_SCOPES` is treated as a Figma wildcard: for STRING variables with
+/// `ALL_SCOPES`, we fall back to `FontFamily` since that is the only
+/// supported STRING sub-type; callers that want finer control should use
+/// `type_mappings` to specify the intended `domain_type` explicitly.
 fn map_token_type(resolved_type: &str, scopes: &[String]) -> Option<TokenType> {
+    let has_all_scopes = scopes.iter().any(|s| s == "ALL_SCOPES");
     match resolved_type {
         "COLOR" => Some(TokenType::Color),
         "FLOAT" => Some(TokenType::Dimension),
-        "STRING" if scopes.iter().any(|s| s == "FONT_FAMILY") => Some(TokenType::FontFamily),
+        "STRING" if has_all_scopes || scopes.iter().any(|s| s == "FONT_FAMILY") => {
+            Some(TokenType::FontFamily)
+        }
         _ => None,
+    }
+}
+
+/// Returns `true` when a Figma `resolved_type` is compatible with a
+/// requested `domain_type`. Used when a variable has `ALL_SCOPES` (wildcard)
+/// to avoid matching e.g. a COLOR variable to a `"fontSize"` domain_type.
+fn resolved_type_compatible(resolved_type: &str, domain_type: &str) -> bool {
+    match domain_type {
+        "color" => resolved_type == "COLOR",
+        "fontFamily" => resolved_type == "STRING",
+        // All numeric types map to FLOAT
+        _ => resolved_type == "FLOAT",
     }
 }
 
