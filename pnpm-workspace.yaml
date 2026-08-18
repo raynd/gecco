@@ -1,11 +1,10 @@
 packages:
   - "packages/artx-cli"
   - "packages/artx-create"
-  - "packages/artx-website"
   - "packages/artx-typography/scales/*"
   - "docs"
   - '!examples/**'
 allowBuilds:
   "@biomejs/biome": set this to true or false
-  esbuild: set this to true or false
-  sharp: set this to true or false
+  esbuild: true
+  sharp: true
