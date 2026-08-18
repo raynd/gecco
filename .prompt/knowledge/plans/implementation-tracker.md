@@ -52,20 +52,46 @@
 | Phase 6: component domain | ✅ Done | `artx-domain-components`, JSON inbound, React + HBS outbound |
 | Phase 7: verification + docs | ✅ Done | All workspace tests green; stale refs fixed |
 
-## Phase 8: Figma → DTCG Integration (Starting 2026-08-11)
+## Phase 8: Figma → DTCG Integration (Complete 2026-08-18)
+
+✅ **All deliverables complete**:
+
+| Item | Status | Notes |
+|---|---|---|
+| Figma API client scaffolding | ✅ Done | `artx-adapter-tokens-figma` crate, HTTP client, retry/backoff |
+| Variable schema analysis + mapping | ✅ Done | Scope-driven type matrix (COLOR, FLOAT+scopes → DTCG types) |
+| Figma API authentication | ✅ Done | Token-based PAT, env-only storage, redaction in logs |
+| Figma → DTCG transformation | ✅ Done | Collection discovery, variable filtering, normalization |
+| Alias resolution | ✅ Done | Graph-based resolver, cycle detection, inlining for filtered targets |
+| Error handling + validation | ✅ Done | Network, auth, schema mismatch errors with actionable messages |
+| DTCG output generation | ✅ Done | Per-mode TokenRegistry, all 6 output formats work |
+| CLI integration | ✅ Done | Per-domain config, source dispatch, live validation |
+| Tests + fixtures | ✅ Done | 31 unit tests, integration tests, parity validation |
+| Documentation | ✅ Done | Adapter reference, troubleshooting table, example project |
+
+**Commits**: `bd901c2` (Phase 2 transform) → `6ecfacc` (Phase 6 docs) → `fa7aeb1` (website cleanup)  
+**Test coverage**: 31 tests in `artx_adapter_tokens_figma`, all passing  
+**Status**: Production-ready, backward-compatible, zero blockers
+
+---
+
+## Phase 9: Multi-Domain Figma Foundation Fetching (Planning 2026-08-18)
 
 | Item | Status | Owner | Notes |
 |---|---|---|---|
-| Figma API client scaffolding | ✅ Done | Core | `artx-adapter-tokens-figma` crate created, deps ready |
-| Figma variable schema analysis | 🔄 In Progress | Core | Map Figma types → DTCG types |
-| Figma API authentication layer | 🔄 Planned | Core | OAuth or token-based access |
-| Figma → DTCG transformation logic | 🔄 Planned | Core | Collection/group/variable → DTCG token model |
-| Alias resolution for Figma refs | 🔄 Planned | Core | Handle Figma variable aliases → DTCG $value |
-| Error handling + validation | 🔄 Planned | Core | Network, auth, schema mismatch errors |
-| DTCG output generation | 🔄 Planned | Core | Write `tokens.json` from fetched data |
-| CLI command `artx fetch --source figma` | 🔄 Planned | Core | Integrate into build pipeline |
-| Tests + mock Figma responses | 🔄 Planned | Core | Unit + integration tests |
-| Documentation | 🔄 Planned | Docs | Figma setup, API reference, examples |
+| Phase 9 plan (design system foundation) | 🔄 Planned | Core | `.prompt/knowledge/plans/phase-9-figma-foundation.md` created |
+| Agnostic collection discovery algorithm | 🔄 Planned | Core | Name matching, type-based filtering, fuzzy fallback |
+| Config schema extension (collection, types, breakpoints_from) | 🔄 Planned | Core | Phase 9.1 |
+| Discovery + filtering implementation | 🔄 Planned | Core | Phase 9.2 |
+| Responsive value extraction (breakpoint linkage) | 🔄 Planned | Core | Phase 9.3 |
+| Multi-domain foundation example | 🔄 Planned | Core | Phase 9.4 |
+| Docs extension (responsive model, troubleshooting) | 🔄 Planned | Docs | Phase 9.5 |
+| Comprehensive fixture-based tests | 🔄 Planned | Core | Phase 9.6 |
+
+**Estimated timeline**: 5–8 days (6 phases)  
+**Key principle**: Agnostic adapter design (config-driven, not hard-coded collection assumptions)
+
+
 
 
 

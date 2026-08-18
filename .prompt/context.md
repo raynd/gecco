@@ -1,8 +1,8 @@
 # Prompt Context — Artx
 
 > **Purpose:** Deep project onboarding context for coding agents.
-> **Version:** v1.2.0  
-> **Last updated:** 2026-08-11 (Phase 6/7 complete, component domain implemented)
+> **Version:** v1.3.0  
+> **Last updated:** 2026-08-18 (Phase 8 complete, Phase 9 planning)
 
 ## 1) Project in one sentence
 
@@ -12,7 +12,7 @@ scaffolder (`artx-create`) and docs surfaces for usage and architecture.
 
 ## 2) Current state (important)
 
-**Phases 0-7 Complete. Phase 8 Starting: Figma → DTCG Integration.**
+**Phases 0–8 Complete. Phase 9 Planning: Multi-Domain Figma Foundation Fetching.**
 
 `artx-cli` is the composition root for the hexagonal design-token pipeline.
 Two independent domains (tokens, components) are processed through shared port
@@ -29,7 +29,7 @@ Current architecture state:
   - `artx-adapter-tokens-file` — JSON/YAML parsing
   - `artx-adapter-tokens-preset` — scale/preset generation
   - `artx-adapter-tokens-scale` — scale computation alternative
-  - `artx-adapter-tokens-figma` — Figma API integration (scaffolded, Phase 8)
+  - `artx-adapter-tokens-figma` — Figma API integration (Phase 8 ✅ complete)
   - `artx-adapter-components-json` — component spec parsing
 - **Outbound adapters** (render/sink implementations):
   - `artx-adapter-render-css`, `-scss`, `-js`, `-json` — format renderers

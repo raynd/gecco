@@ -1,29 +1,31 @@
 # AI Onboarding (Fast Jump-In)
 
 Read in this order:
-1. `.prompt/context.md` — current state snapshot (Phases 0–7 complete, Phase 8 starting)
+1. `.prompt/context.md` — current state snapshot (Phases 0–8 complete, Phase 9 planning)
 2. `.prompt/knowledge/README.md` — architecture doc index + ownership rules
 3. `.prompt/knowledge/architecture/04-crate-map.md` — current hexagonal workspace structure
-4. `.prompt/knowledge/plans/roadmap.md` — Phase 8 timeline + priorities
-5. `.prompt/knowledge/plans/implementation-tracker.md` — detailed task breakdown
+4. `.prompt/knowledge/plans/implementation-tracker.md` — detailed task breakdown
+5. `.prompt/knowledge/plans/phase-9-figma-foundation.md` — Phase 9 design system fetching plan
 
-## Current baseline (as of 2026-08-11)
+## Current baseline (as of 2026-08-18)
 
 - Core product: `packages/artx-cli` (Rust, strict hexagonal architecture)
 - **Domains:** `artx-domain-tokens`, `artx-domain-components` (pure, zero-dependency)
 - **Ports:** `artx-port-inbound`, `artx-port-outbound` (trait contracts)
 - **Adapters:** 14 crates (5 inbound, 9 outbound)
 - **Output formats:** CSS, SCSS, JavaScript, JSON, Manifest, Storybook (+ component renderers)
-- **Tests:** ✅ All passing (workspace-level: 77 domain-tokens, 14 manifest, 3 storybook)
-- **Docs:** ✅ All consistent (24+ pages migrated to current crate naming)
+- **Tests:** ✅ All passing (workspace-level: 77 domain-tokens, 14 manifest, 3 storybook, 31 figma)
+- **Docs:** ✅ All consistent (45+ pages, Figma adapter docs included)
+- **Phase 8:** ✅ Figma integration complete (single-domain colors/typography/spacing support)
 
-## Current short-term focus (Phase 8)
+## Current short-term focus (Phase 9)
 
-Figma → DTCG integration:
-- Figma API client + authentication
-- Variable type mapping (Figma → DTCG)
-- DTCG token generation from Figma collections
-- CLI entry point: `artx fetch --source figma`
+Multi-domain Figma design system fetching:
+- Agnostic collection discovery (config-driven, not hard-coded)
+- Responsive value extraction (typography/spacing keyed by breakpoint)
+- Breakpoint collection support
+- Multi-domain foundation in single Figma source
+- Backward-compatible with Phase 1–6 config
 
 ## Skills
 
@@ -40,7 +42,9 @@ Figma → DTCG integration:
 - Don't describe storybook/manifest as future work (both are current state)
 - Keep `.prompt/context.md` + `.prompt/knowledge/` in sync with code changes
 
-## Phase 8 entry points (Figma integration)
+## Phase 9 entry points (Multi-Domain Figma Foundation)
 
-- `packages/artx-cli/crates/adapters/inbound/tokens-figma/src/lib.rs` — **start here**
-- Reference: `packages/artx-cli/crates/adapters/inbound/tokens-file/src/lib.rs` (JSON parser pattern)
+- `packages/artx-cli/crates/adapters/inbound/tokens-figma/src/transform.rs` — extend type mappings, add discovery
+- `packages/artx-cli/crates/adapters/inbound/tokens-figma/src/config.rs` — extend Figma source schema
+- `packages/artx-cli/src/domain/config.rs` — ensure schema propagation
+- Reference: `.prompt/knowledge/plans/phase-9-figma-foundation.md` (full plan)
