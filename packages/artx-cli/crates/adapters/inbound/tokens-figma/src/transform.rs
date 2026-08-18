@@ -72,6 +72,14 @@ pub struct FigmaTransformer<'a> {
     collections: Vec<String>,
     /// Optional allow-list of Figma variable scopes; empty means "all".
     scope_filter: Vec<String>,
+    // ─── Phase 9 ──────────────────────────────────────────────────────────────
+    /// Explicit (scope, domain_type) mappings. When non-empty, only variables
+    /// whose scope matches are emitted; they override the Phase 1–6 defaults.
+    type_mappings: Vec<(String, String)>,
+    /// Name of the collection that supplies breakpoint dimension values.
+    breakpoints_from: Option<String>,
+    /// Renderer hint for responsive tokens ("breakpoint" or "viewport").
+    responsive_mode: Option<String>,
 }
 
 impl<'a> FigmaTransformer<'a> {
@@ -128,7 +136,32 @@ impl<'a> FigmaTransformer<'a> {
             mode_id_to_canonical,
             collections: collections.to_vec(),
             scope_filter: scope_filter.to_vec(),
+            type_mappings: Vec::new(),
+            breakpoints_from: None,
+            responsive_mode: None,
         }
+    }
+
+    // ─── Phase 9 builder methods ─────────────────────────────────────────────
+
+    /// Set explicit scope → domain-type mappings (Phase 9). Replaces the
+    /// Phase 1–6 scope-driven defaults when non-empty.
+    pub fn with_type_mappings(mut self, mappings: Vec<(String, String)>) -> Self {
+        self.type_mappings = mappings;
+        self
+    }
+
+    /// Set the name of the Figma collection that provides breakpoint values
+    /// (Phase 9). When set, this domain's variables become responsive tokens.
+    pub fn with_breakpoints_from(mut self, collection_name: Option<String>) -> Self {
+        self.breakpoints_from = collection_name;
+        self
+    }
+
+    /// Set the responsive-mode renderer hint (Phase 9).
+    pub fn with_responsive_mode(mut self, mode: Option<String>) -> Self {
+        self.responsive_mode = mode;
+        self
     }
 
     /// Whether `variable` passes the configured `collections`/`scope_filter`
@@ -158,7 +191,91 @@ impl<'a> FigmaTransformer<'a> {
         true
     }
 
-    /// Transform all (non-hidden) variables into a deterministic token
+    // ─── Phase 9: collection discovery & type resolution ─────────────────────
+
+    /// Normalize a string for fuzzy collection-name matching: lowercase,
+    /// strip non-alphanumeric characters.
+    fn normalize_name(s: &str) -> String {
+        s.chars()
+            .filter(|c| c.is_alphanumeric())
+            .map(|c| c.to_ascii_lowercase())
+            .collect()
+    }
+
+    /// Find a variable collection by name. Tries exact match first; falls
+    /// back to normalized (case-insensitive, symbols-stripped) match.
+    /// Returns the collection id if found.
+    pub fn find_collection_id_by_name(&self, name: &str) -> Option<String> {
+        let collections = &self.response.meta.variable_collections;
+
+        // Exact match
+        if let Some((id, _)) = collections.iter().find(|(_, c)| c.name == name) {
+            return Some(id.clone());
+        }
+
+        // Fuzzy: normalize both sides
+        let normalized = Self::normalize_name(name);
+        collections
+            .iter()
+            .find(|(_, c)| Self::normalize_name(&c.name) == normalized)
+            .map(|(id, _)| id.clone())
+    }
+
+    /// Resolve the `TokenType` for a variable, honouring the Phase 9
+    /// `type_mappings` when non-empty. Falls back to the Phase 1–6
+    /// scope-driven defaults when `type_mappings` is empty.
+    fn resolve_token_type(&self, variable: &FigmaVariable) -> Option<TokenType> {
+        if !self.type_mappings.is_empty() {
+            // Only emit variables whose scope appears in the mappings list.
+            for (scope, domain_type) in &self.type_mappings {
+                if variable.scopes.iter().any(|s| s == scope) {
+                    return domain_type_to_token_type(domain_type);
+                }
+            }
+            return None; // variable not in explicit mapping list → skip
+        }
+
+        // Phase 1–6 defaults
+        map_token_type(&variable.resolved_type, &variable.scopes)
+    }
+
+    /// Extract ordered breakpoint (name, value_px) pairs from the collection
+    /// identified by `self.breakpoints_from`. Returns an empty vec if no
+    /// `breakpoints_from` collection is configured or cannot be found.
+    ///
+    /// Values are sorted ascending by numeric value so the produced
+    /// responsive dimension list is deterministically ordered.
+    pub fn extract_breakpoints(&self) -> Vec<(String, f64)> {
+        let collection_name = match &self.breakpoints_from {
+            Some(n) => n,
+            None => return Vec::new(),
+        };
+
+        let collection_id = match self.find_collection_id_by_name(collection_name) {
+            Some(id) => id,
+            None => return Vec::new(),
+        };
+
+        let mut breakpoints: Vec<(String, f64)> = self
+            .response
+            .meta
+            .variables
+            .values()
+            .filter(|v| v.variable_collection_id == collection_id)
+            .filter_map(|v| {
+                // Use the first/default mode value
+                let raw = self.default_mode_value(v)?;
+                let px = raw.as_f64()?;
+                // Normalize the variable name to a clean label:
+                // "breakpoint/VPXS" → "vpxs", "VPM" → "vpm"
+                let label = normalize_segment(v.name.split('/').last().unwrap_or(&v.name));
+                Some((label, px))
+            })
+            .collect();
+
+        breakpoints.sort_by(|(_, a), (_, b)| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        breakpoints
+    }
     /// registry using each variable's collection default mode. Equivalent to
     /// `transform_for_mode(DEFAULT_MODE_NAME)` when the file has no themed
     /// (multi-mode) collections.
@@ -236,6 +353,13 @@ impl<'a> FigmaTransformer<'a> {
             if !self.passes_filters(variable) {
                 continue;
             }
+            // Phase 9: when explicit type_mappings are set, skip variables
+            // whose scope doesn't appear in the list (instead of erroring).
+            if !self.type_mappings.is_empty()
+                && self.resolve_token_type(variable).is_none()
+            {
+                continue;
+            }
 
             let raw_value = pick_value(variable).ok_or_else(|| {
                 anyhow!("variable '{}' has no values for any mode", variable.name)
@@ -268,17 +392,15 @@ impl<'a> FigmaTransformer<'a> {
             .unwrap_or(path.as_str())
             .to_string();
 
-        let token_type = map_token_type(&variable.resolved_type, &variable.scopes).ok_or_else(
-            || {
-                anyhow!(
-                    "unsupported figma variable type '{}' (scopes={:?}) for '{}'; \
-                     supported: COLOR, FLOAT, STRING+FONT_FAMILY",
-                    variable.resolved_type,
-                    variable.scopes,
-                    variable.name
-                )
-            },
-        )?;
+        let token_type = self.resolve_token_type(variable).ok_or_else(|| {
+            anyhow!(
+                "unsupported figma variable type '{}' (scopes={:?}) for '{}'; \
+                 supported: COLOR, FLOAT, STRING+FONT_FAMILY",
+                variable.resolved_type,
+                variable.scopes,
+                variable.name
+            )
+        })?;
 
         let value = self.transform_value(raw_value, token_type, variable, pick_value, 0)?;
 
@@ -467,6 +589,23 @@ fn map_token_type(resolved_type: &str, scopes: &[String]) -> Option<TokenType> {
         "COLOR" => Some(TokenType::Color),
         "FLOAT" => Some(TokenType::Dimension),
         "STRING" if scopes.iter().any(|s| s == "FONT_FAMILY") => Some(TokenType::FontFamily),
+        _ => None,
+    }
+}
+
+/// Maps a Phase 9 `domain_type` string (from `source.figma.types[].domain_type`)
+/// to the corresponding [`TokenType`].
+///
+/// Supported domain types and their DTCG equivalents:
+/// - `"color"` → `TokenType::Color`
+/// - `"fontSize"`, `"spacing"`, `"dimension"`, `"borderRadius"`, `"viewport"` → `TokenType::Dimension`
+/// - `"fontFamily"` → `TokenType::FontFamily`
+fn domain_type_to_token_type(domain_type: &str) -> Option<TokenType> {
+    match domain_type {
+        "color" => Some(TokenType::Color),
+        "fontSize" | "spacing" | "dimension" | "borderRadius" | "lineHeight"
+        | "letterSpacing" | "viewport" => Some(TokenType::Dimension),
+        "fontFamily" => Some(TokenType::FontFamily),
         _ => None,
     }
 }
@@ -1441,5 +1580,203 @@ mod tests {
         let registry = transformer.transform().unwrap();
         assert_eq!(registry.tokens.len(), 1);
         assert_eq!(registry.tokens[0].path, "typography.font-size");
+    }
+
+    // ─── Phase 9 tests ───────────────────────────────────────────────────────
+
+    #[test]
+    fn collection_discovery_exact_name_match() {
+        let mut col = collection("col-1", "mode-1", &[("mode-1", "Default")]);
+        col.name = "Typography".to_string();
+        let resp = response(vec![("col-1", col)], vec![]);
+        let transformer = FigmaTransformer::new(&resp);
+        assert_eq!(
+            transformer.find_collection_id_by_name("Typography"),
+            Some("col-1".to_string())
+        );
+    }
+
+    #[test]
+    fn collection_discovery_fuzzy_name_match() {
+        let mut col = collection("col-2", "mode-1", &[("mode-1", "Default")]);
+        col.name = "Color Primitives".to_string();
+        let resp = response(vec![("col-2", col)], vec![]);
+        let transformer = FigmaTransformer::new(&resp);
+        // Normalized: "colorprimitives" matches
+        assert_eq!(
+            transformer.find_collection_id_by_name("color primitives"),
+            Some("col-2".to_string())
+        );
+        assert_eq!(
+            transformer.find_collection_id_by_name("Color-Primitives"),
+            Some("col-2".to_string())
+        );
+    }
+
+    #[test]
+    fn collection_discovery_not_found_returns_none() {
+        let mut col = collection("col-1", "mode-1", &[("mode-1", "Default")]);
+        col.name = "Typography".to_string();
+        let resp = response(vec![("col-1", col)], vec![]);
+        let transformer = FigmaTransformer::new(&resp);
+        assert_eq!(transformer.find_collection_id_by_name("Spacing"), None);
+    }
+
+    #[test]
+    fn type_mappings_filter_by_scope() {
+        let mut col = collection("col-1", "mode-1", &[("mode-1", "Default")]);
+        col.name = "Spacing".to_string();
+        let resp = response(
+            vec![("col-1", col)],
+            vec![
+                (
+                    "v1",
+                    variable("v1", "spacing/sm", "FLOAT", &["GAP"], "col-1",
+                        vec![("mode-1", json!(8.0))]),
+                ),
+                (
+                    "v2",
+                    variable("v2", "typography/body", "FLOAT", &["FONT_SIZE"], "col-1",
+                        vec![("mode-1", json!(16.0))]),
+                ),
+            ],
+        );
+
+        let transformer = FigmaTransformer::new(&resp)
+            .with_type_mappings(vec![
+                ("GAP".to_string(), "spacing".to_string()),
+            ]);
+        let registry = transformer.transform().unwrap();
+
+        // Only GAP variable should be emitted; FONT_SIZE variable skipped
+        assert_eq!(registry.tokens.len(), 1);
+        assert_eq!(registry.tokens[0].path, "spacing.sm");
+        assert!(matches!(registry.tokens[0].token_type, TokenType::Dimension));
+    }
+
+    #[test]
+    fn type_mappings_multiple_scopes_in_one_collection() {
+        let mut col = collection("col-1", "mode-1", &[("mode-1", "Default")]);
+        col.name = "Typography".to_string();
+        let resp = response(
+            vec![("col-1", col)],
+            vec![
+                (
+                    "v1",
+                    variable("v1", "type/body/font-size", "FLOAT", &["FONT_SIZE"], "col-1",
+                        vec![("mode-1", json!(16.0))]),
+                ),
+                (
+                    "v2",
+                    variable("v2", "type/body/line-height", "FLOAT", &["LINE_HEIGHT"], "col-1",
+                        vec![("mode-1", json!(24.0))]),
+                ),
+                (
+                    "v3",
+                    variable("v3", "type/body/font-family", "STRING", &["FONT_FAMILY"], "col-1",
+                        vec![("mode-1", json!("Inter"))]),
+                ),
+            ],
+        );
+
+        let transformer = FigmaTransformer::new(&resp)
+            .with_type_mappings(vec![
+                ("FONT_SIZE".to_string(), "fontSize".to_string()),
+                ("LINE_HEIGHT".to_string(), "dimension".to_string()),
+                // FONT_FAMILY not in mappings → skipped
+            ]);
+        let registry = transformer.transform().unwrap();
+
+        assert_eq!(registry.tokens.len(), 2);
+        let paths: Vec<&str> = registry.tokens.iter().map(|t| t.path.as_str()).collect();
+        assert!(paths.contains(&"type.body.font-size"));
+        assert!(paths.contains(&"type.body.line-height"));
+    }
+
+    #[test]
+    fn breakpoint_extraction_ordered_ascending() {
+        let mut bp_col = collection("bp-col", "mode-1", &[("mode-1", "Default")]);
+        bp_col.name = "Breakpoints".to_string();
+        let resp = response(
+            vec![("bp-col", bp_col)],
+            vec![
+                ("bp1", variable("bp1", "breakpoint/VPL", "FLOAT", &["GAP"], "bp-col",
+                    vec![("mode-1", json!(1024.0))])),
+                ("bp2", variable("bp2", "breakpoint/VPS", "FLOAT", &["GAP"], "bp-col",
+                    vec![("mode-1", json!(576.0))])),
+                ("bp3", variable("bp3", "breakpoint/VPM", "FLOAT", &["GAP"], "bp-col",
+                    vec![("mode-1", json!(768.0))])),
+            ],
+        );
+
+        let transformer = FigmaTransformer::new(&resp)
+            .with_breakpoints_from(Some("Breakpoints".to_string()));
+        let breakpoints = transformer.extract_breakpoints();
+
+        // Must be sorted ascending by px value
+        assert_eq!(breakpoints.len(), 3);
+        assert_eq!(breakpoints[0], ("vps".to_string(), 576.0));
+        assert_eq!(breakpoints[1], ("vpm".to_string(), 768.0));
+        assert_eq!(breakpoints[2], ("vpl".to_string(), 1024.0));
+    }
+
+    #[test]
+    fn breakpoint_extraction_returns_empty_when_not_configured() {
+        let resp = response(vec![], vec![]);
+        let transformer = FigmaTransformer::new(&resp);
+        assert!(transformer.extract_breakpoints().is_empty());
+    }
+
+    #[test]
+    fn breakpoint_extraction_fuzzy_collection_name() {
+        let mut bp_col = collection("bp-col", "mode-1", &[("mode-1", "Default")]);
+        bp_col.name = "Design Breakpoints".to_string();
+        let resp = response(
+            vec![("bp-col", bp_col)],
+            vec![
+                ("bp1", variable("bp1", "bp/SM", "FLOAT", &["GAP"], "bp-col",
+                    vec![("mode-1", json!(640.0))])),
+            ],
+        );
+
+        // Fuzzy match: "design breakpoints" → "designbreakpoints"
+        let transformer = FigmaTransformer::new(&resp)
+            .with_breakpoints_from(Some("design breakpoints".to_string()));
+        let breakpoints = transformer.extract_breakpoints();
+
+        assert_eq!(breakpoints.len(), 1);
+        assert_eq!(breakpoints[0].1, 640.0);
+    }
+
+    #[test]
+    fn singular_collection_config_field_works() {
+        // Verify that singular `collection` field is merged into `collections`
+        // at the config layer — this is tested at the config layer; here we
+        // confirm the transformer correctly restricts to the named collection.
+        let mut col_a = collection("col-a", "m1", &[("m1", "Default")]);
+        col_a.name = "Spacing".to_string();
+        let mut col_b = collection("col-b", "m1", &[("m1", "Default")]);
+        col_b.name = "Typography".to_string();
+
+        let resp = response(
+            vec![("col-a", col_a), ("col-b", col_b)],
+            vec![
+                ("v1", variable("v1", "spacing/sm", "FLOAT", &["GAP"], "col-a",
+                    vec![("m1", json!(8.0))])),
+                ("v2", variable("v2", "type/body", "FLOAT", &["FONT_SIZE"], "col-b",
+                    vec![("m1", json!(16.0))])),
+            ],
+        );
+
+        // Only allow "Spacing" collection
+        let transformer = FigmaTransformer::with_options(
+            &resp,
+            &HashMap::new(),
+            &["Spacing".to_string()],
+            &[],
+        );
+        let registry = transformer.transform().unwrap();
+        assert_eq!(registry.tokens.len(), 1);
+        assert_eq!(registry.tokens[0].path, "spacing.sm");
     }
 }

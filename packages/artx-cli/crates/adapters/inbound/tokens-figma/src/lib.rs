@@ -74,6 +74,25 @@ pub struct FigmaSourceOptions {
     /// endpoint or test server). Empty string uses
     /// [`client::DEFAULT_BASE_URL`].
     pub base_url: String,
+
+    // ─── Phase 9: agnostic collection discovery ───────────────────────────────
+    /// Explicit (scope, domain_type) mappings. When non-empty only variables
+    /// matching a listed scope are emitted, assigned the mapped domain type.
+    /// Empty means use Phase 1–6 scope-driven defaults.
+    pub types: Vec<FigmaTypeMappingOption>,
+    /// Name of the collection that provides breakpoint dimension values.
+    /// When set, responsive token extraction is enabled for this domain.
+    pub breakpoints_from: Option<String>,
+    /// Renderer hint: "breakpoint" (default when `breakpoints_from` is set)
+    /// or "viewport".
+    pub responsive_mode: Option<String>,
+}
+
+/// Scope → domain-type mapping entry supplied via `source.figma.types`.
+#[derive(Debug, Clone)]
+pub struct FigmaTypeMappingOption {
+    pub scope: String,
+    pub domain_type: String,
 }
 
 /// End-to-end pipeline entry point for the CLI/config layer (Phase 4):
@@ -132,12 +151,21 @@ fn build_transformer<'a>(
     response: &'a types::FigmaVariablesResponse,
     options: &FigmaSourceOptions,
 ) -> FigmaTransformer<'a> {
+    let type_mappings: Vec<(String, String)> = options
+        .types
+        .iter()
+        .map(|t| (t.scope.clone(), t.domain_type.clone()))
+        .collect();
+
     FigmaTransformer::with_options(
         response,
         &options.mode_map,
         &options.collections,
         &options.scope_filter,
     )
+    .with_type_mappings(type_mappings)
+    .with_breakpoints_from(options.breakpoints_from.clone())
+    .with_responsive_mode(options.responsive_mode.clone())
 }
 
 

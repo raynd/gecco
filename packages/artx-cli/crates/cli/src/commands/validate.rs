@@ -104,6 +104,16 @@ fn validate_domain(container: &Container, name: &str, domain: &DomainConfig) -> 
             mode_map: figma.mode_map.clone(),
             published_only: figma.published_only,
             base_url: figma.base_url.clone(),
+            types: figma
+                .types
+                .iter()
+                .map(|t| artx_adapter_tokens_figma::FigmaTypeMappingOption {
+                    scope: t.scope.clone(),
+                    domain_type: t.domain_type.clone(),
+                })
+                .collect(),
+            breakpoints_from: figma.breakpoints_from.clone(),
+            responsive_mode: figma.responsive_mode.clone(),
         };
 
         let mut parsed = artx_adapter_tokens_figma::fetch_and_transform(

@@ -119,6 +119,36 @@ struct RawFigmaSource {
     /// Optional Figma REST API base URL override (proxy/enterprise endpoint
     /// or test server). Defaults to the public Figma API when omitted.
     base_url: Option<String>,
+
+    // ─── Phase 9: agnostic collection discovery ──────────────────────────────
+    /// Single collection name to discover (e.g. "Typography"). Mutually
+    /// usable with `collections`; `collection` is a singular convenience
+    /// alias that is appended to `collections` during resolution.
+    collection: Option<String>,
+    /// Explicit scope → domain-type mappings for the domain.
+    /// Each entry maps a Figma variable scope (e.g. "FONT_SIZE") to an Artx
+    /// DTCG domain type (e.g. "fontSize").  When omitted, the Phase 1–6
+    /// scope-driven defaults apply.
+    #[serde(default)]
+    types: Vec<RawFigmaTypeMapping>,
+    /// Name of the Figma collection that holds breakpoint/viewport values
+    /// (e.g. "Breakpoints"). When set, variables in this domain are linked
+    /// to breakpoint dimensions and emitted as responsive tokens.
+    breakpoints_from: Option<String>,
+    /// Hint for the renderer layer: "breakpoint" (default when
+    /// `breakpoints_from` is set) or "viewport". Currently informational;
+    /// future renderers may vary output shape based on this flag.
+    responsive_mode: Option<String>,
+}
+
+/// Raw `types` entry in the Figma source block — maps a Figma variable scope
+/// to an Artx DTCG domain type.
+#[derive(Debug, Deserialize, Clone)]
+pub struct RawFigmaTypeMapping {
+    /// Figma variable scope (e.g. "FONT_SIZE", "GAP", "CORNER_RADIUS").
+    pub scope: String,
+    /// Target Artx/DTCG domain type (e.g. "fontSize", "spacing", "viewport").
+    pub domain_type: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -237,6 +267,25 @@ pub struct FigmaSourceConfig {
     /// Figma REST API base URL override; empty means the public Figma API
     /// default (see `artx_adapter_tokens_figma::client::DEFAULT_BASE_URL`).
     pub base_url: String,
+
+    // ─── Phase 9: agnostic collection discovery ──────────────────────────────
+    /// Explicit scope → domain-type mappings. When non-empty, only variables
+    /// matching one of these scopes are emitted and they are assigned the
+    /// given domain type. Empty means use Phase 1–6 scope defaults.
+    pub types: Vec<FigmaTypeMapping>,
+    /// Name of the collection that supplies breakpoint/viewport values.
+    /// When set, responsive variable extraction is enabled for this domain.
+    pub breakpoints_from: Option<String>,
+    /// Renderer hint: "breakpoint" or "viewport". Defaults to "breakpoint"
+    /// when `breakpoints_from` is set.
+    pub responsive_mode: Option<String>,
+}
+
+/// Resolved scope → domain-type mapping entry (Phase 9).
+#[derive(Debug, Clone)]
+pub struct FigmaTypeMapping {
+    pub scope: String,
+    pub domain_type: String,
 }
 
 #[derive(Debug, Clone)]
@@ -378,12 +427,31 @@ fn resolve_domain(
             Some(FigmaSourceConfig {
                 file_key,
                 pat_env,
-                collections: raw_figma.collections,
+                collections: {
+                    // Phase 9: singular `collection` is an alias for `collections`
+                    let mut cols = raw_figma.collections;
+                    if let Some(c) = raw_figma.collection {
+                        if !cols.contains(&c) {
+                            cols.push(c);
+                        }
+                    }
+                    cols
+                },
                 scope_filter: raw_figma.scope_filter,
                 mode_map: raw_figma.mode_map,
                 published_only: raw_figma.published_only,
                 mode: raw_figma.mode,
                 base_url: raw_figma.base_url.unwrap_or_default(),
+                types: raw_figma
+                    .types
+                    .into_iter()
+                    .map(|t| FigmaTypeMapping {
+                        scope: t.scope,
+                        domain_type: t.domain_type,
+                    })
+                    .collect(),
+                breakpoints_from: raw_figma.breakpoints_from,
+                responsive_mode: raw_figma.responsive_mode,
             })
         }
         (SourceType::Figma, None) => {
@@ -670,5 +738,90 @@ domains:
 
         let error = resolve(raw, Path::new("/repo")).expect_err("missing file_key should fail");
         assert!(error.to_string().contains("source.figma.file_key"));
+    }
+
+    #[test]
+    fn phase9_collection_and_types_parse_correctly() {
+        let raw: RawConfig = serde_yaml::from_str(
+            r#"
+version: 1
+domains:
+  typography:
+    source:
+      type: figma
+      figma:
+        file_key: "abc123"
+        pat_env: "FIGMA_PAT"
+        collection: "Typography"
+        types:
+          - scope: "FONT_SIZE"
+            domain_type: "fontSize"
+          - scope: "LINE_HEIGHT"
+            domain_type: "dimension"
+        breakpoints_from: "Breakpoints"
+        responsive_mode: "breakpoint"
+    output:
+      directory: typography
+      formats: [css]
+"#,
+        )
+        .expect("config should parse");
+
+        let config = resolve(raw, Path::new("/repo")).expect("config should resolve");
+        let figma = config.domains["typography"]
+            .source
+            .figma
+            .as_ref()
+            .expect("figma config present");
+
+        // `collection` singular is merged into `collections`
+        assert_eq!(figma.collections, vec!["Typography"]);
+        assert_eq!(figma.types.len(), 2);
+        assert_eq!(figma.types[0].scope, "FONT_SIZE");
+        assert_eq!(figma.types[0].domain_type, "fontSize");
+        assert_eq!(figma.types[1].scope, "LINE_HEIGHT");
+        assert_eq!(figma.types[1].domain_type, "dimension");
+        assert_eq!(figma.breakpoints_from.as_deref(), Some("Breakpoints"));
+        assert_eq!(figma.responsive_mode.as_deref(), Some("breakpoint"));
+    }
+
+    #[test]
+    fn phase9_backward_compatible_with_phase1_6_config() {
+        let raw: RawConfig = serde_yaml::from_str(
+            r#"
+version: 1
+domains:
+  colors:
+    source:
+      type: figma
+      figma:
+        file_key: "xyz"
+        pat_env: "FIGMA_PAT"
+        collections: ["Color Semantic"]
+        scope_filter: ["COLOR"]
+        mode_map:
+          "Mode 1": "light"
+        mode: "light"
+    output:
+      directory: colors
+      formats: [css]
+"#,
+        )
+        .expect("config should parse");
+
+        let config = resolve(raw, Path::new("/repo")).expect("config should resolve");
+        let figma = config.domains["colors"]
+            .source
+            .figma
+            .as_ref()
+            .expect("figma config present");
+
+        assert_eq!(figma.collections, vec!["Color Semantic"]);
+        assert_eq!(figma.scope_filter, vec!["COLOR"]);
+        assert_eq!(figma.mode.as_deref(), Some("light"));
+        // Phase 9 fields default to empty/None
+        assert!(figma.types.is_empty());
+        assert!(figma.breakpoints_from.is_none());
+        assert!(figma.responsive_mode.is_none());
     }
 }
