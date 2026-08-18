@@ -13,30 +13,40 @@
 //!
 //! ## Mode/theme handling (Phase 3)
 //!
-//! `ResolvedToken::scope` is **not** used to carry Figma mode identity (e.g.
-//! "Light"/"Dark"). That field is owned by the viewport/breakpoint rendering
-//! pipeline (see `artx-adapter-render-css`): renderers key media-query
-//! generation off `context.viewports` + `context.breakpoints`, so a mode name
-//! like "dark" landing there would either be silently dropped (no matching
-//! breakpoint entry) or misrendered as a bogus viewport. Conflating the two
-//! concepts would break output parity with the file-based adapter.
+//! For **light/dark theming**, `ResolvedToken::scope` is **not** used.
+//! Instead, each theme produces its own complete, independent [`TokenRegistry`]
+//! via [`FigmaTransformer::transform_for_mode`] /
+//! [`FigmaTransformer::transform_all_modes`]. Callers (CLI/config layer) decide
+//! what to do with multiple registries (e.g. one output domain per theme).
 //!
-//! Instead, mode/theme is handled entirely inside this adapter by producing
-//! **one complete, independent [`TokenRegistry`] per mode** via
-//! [`FigmaTransformer::transform_for_mode`] / [`FigmaTransformer::transform_all_modes`].
-//! Each per-mode registry contains *all* variables: a variable whose owning
-//! collection defines the requested mode uses that mode's value; a variable
-//! whose collection does not define it (e.g. a single-mode "Spacing"
-//! collection) deterministically falls back to that collection's own default
-//! mode. This means every produced registry is a fully valid, drop-in
-//! replacement for a file-sourced registry — callers (CLI/config layer)
-//! decide what to do with multiple registries (e.g. one output domain per
-//! theme), with no change required to outbound renderers.
+//! ## Responsive / breakpoint handling (Phase 9.3)
 //!
-//! An optional `mode_map` (raw Figma mode name → canonical name, e.g.
-//! `{"Mode 1": "light"}`) lets callers normalize non-obvious Figma mode
-//! naming to stable identifiers; unmapped names fall back to a deterministic
-//! kebab-case normalization of the raw name.
+//! For **responsive domains** (typography, spacing, breakpoints), Figma encodes
+//! per-breakpoint values as separate modes in the variable's collection (e.g.
+//! modes "VPS", "VPM", "VPL"). This mirrors the DTCG resolver model used by
+//! file-based responsive domains, where each viewport context yields a separate
+//! token set. The Figma adapter synthesises the same structure:
+//!
+//! - When `breakpoints_from` is configured, `transform_with` detects a
+//!   multi-mode collection and fans out **one [`ResolvedToken`] per mode**,
+//!   each tagged with `scope = Some(canonical_breakpoint_label)`.
+//! - The render pipeline (`project_registry_tokens` → CSS renderer) maps
+//!   `scope = Some("vpm")` to `RenderScope::Responsive { viewport: "vpm" }`,
+//!   producing per-viewport CSS custom properties and media queries — identical
+//!   output to the DTCG resolver path.
+//! - Collections with a single mode are treated as static (scope = None):
+//!   no per-breakpoint variation, same as non-responsive file-based tokens.
+//! - `mode_map` normalises raw Figma mode names (e.g. `"Mobile base"`) to
+//!   canonical breakpoint labels (e.g. `"vps"`) for alignment with the
+//!   breakpoints declared in `source.breakpoints`.
+//!
+//! ## Agnostic collection discovery (Phase 9.1–9.2)
+//!
+//! `source.figma.collection` / `source.figma.collections` name the Figma
+//! collections to emit. Discovery is fuzzy: exact name match first, then
+//! normalised (case-insensitive, symbols-stripped) match.
+//! `source.figma.types` provides explicit scope → domain-type mappings;
+//! variables not matching any listed scope are silently skipped.
 
 use crate::types::{FigmaVariable, FigmaVariablesResponse};
 use anyhow::{anyhow, Result};
@@ -361,14 +371,34 @@ impl<'a> FigmaTransformer<'a> {
                 continue;
             }
 
-            let raw_value = pick_value(variable).ok_or_else(|| {
-                anyhow!("variable '{}' has no values for any mode", variable.name)
-            })?;
-
-            tokens.push(self.build_token(variable, raw_value, &pick_value)?);
+            // Phase 9.3: responsive fan-out.
+            // When `breakpoints_from` is configured this domain is responsive:
+            // the variable's collection modes correspond to viewport breakpoints.
+            // We emit one `ResolvedToken` per mode, each tagged with
+            // `scope = Some(breakpoint_label)`, mirroring exactly what the
+            // DTCG resolver produces for file-based responsive domains.
+            if self.breakpoints_from.is_some() {
+                let breakpoint_tokens =
+                    self.build_responsive_tokens(variable, &pick_value)?;
+                tokens.extend(breakpoint_tokens);
+            } else {
+                let raw_value = pick_value(variable).ok_or_else(|| {
+                    anyhow!("variable '{}' has no values for any mode", variable.name)
+                })?;
+                tokens.push(self.build_token(variable, raw_value, &pick_value, None)?);
+            }
         }
 
-        tokens.sort_by(|a, b| a.path.cmp(&b.path));
+        tokens.sort_by(|a, b| {
+            // Sort by path first, then by scope so all viewports for a token
+            // are adjacent and in a deterministic order.
+            a.path.cmp(&b.path).then_with(|| {
+                a.scope
+                    .as_deref()
+                    .unwrap_or("")
+                    .cmp(b.scope.as_deref().unwrap_or(""))
+            })
+        });
 
         Ok(TokenRegistry {
             tokens,
@@ -376,11 +406,87 @@ impl<'a> FigmaTransformer<'a> {
         })
     }
 
+    /// Emit one [`ResolvedToken`] per mode in the variable's owning collection,
+    /// each tagged with `scope = Some(breakpoint_label)`.
+    ///
+    /// This mirrors the DTCG resolver model: for each viewport context the
+    /// resolver produces a token with `scope = Some("vpm")`; the Figma adapter
+    /// achieves the same by treating each mode as a viewport context.
+    ///
+    /// Mode → breakpoint-label resolution:
+    /// 1. `mode_map` (raw Figma mode name → canonical label, e.g. "VPS" → "vps")
+    /// 2. Normalized raw mode name (lowercased, kebab-cased) as fallback
+    ///
+    /// Variables whose collection has only one mode are treated as non-responsive
+    /// (scope = None): a single mode means no per-breakpoint variation exists.
+    fn build_responsive_tokens<'v, F>(
+        &'v self,
+        variable: &'v FigmaVariable,
+        pick_value: &F,
+    ) -> Result<Vec<ResolvedToken>>
+    where
+        F: Fn(&'v FigmaVariable) -> Option<&'v serde_json::Value>,
+    {
+        let collection = self
+            .response
+            .meta
+            .variable_collections
+            .get(&variable.variable_collection_id);
+
+        let modes: Vec<(String, String)> = match collection {
+            Some(c) if c.modes.len() > 1 => c
+                .modes
+                .iter()
+                .map(|m| {
+                    let canonical = self
+                        .mode_id_to_canonical
+                        .get(&m.mode_id)
+                        .cloned()
+                        .unwrap_or_else(|| normalize_segment(&m.name));
+                    (m.mode_id.clone(), canonical)
+                })
+                .collect(),
+            // Single-mode collection → treat as static (no viewport variation).
+            _ => {
+                let raw_value = pick_value(variable).ok_or_else(|| {
+                    anyhow!("variable '{}' has no values for any mode", variable.name)
+                })?;
+                return Ok(vec![
+                    self.build_token(variable, raw_value, pick_value, None)?
+                ]);
+            }
+        };
+
+        let mut result = Vec::with_capacity(modes.len());
+        for (mode_id, canonical_mode) in modes {
+            let raw_value = variable
+                .values_by_mode
+                .get(&mode_id)
+                .ok_or_else(|| {
+                    anyhow!(
+                        "variable '{}' has no value for mode '{}' (id: {})",
+                        variable.name,
+                        canonical_mode,
+                        mode_id
+                    )
+                })?;
+            result.push(self.build_token(
+                variable,
+                raw_value,
+                pick_value,
+                Some(canonical_mode),
+            )?);
+        }
+
+        Ok(result)
+    }
+
     fn build_token<F>(
         &self,
         variable: &FigmaVariable,
         raw_value: &serde_json::Value,
         pick_value: &F,
+        scope: Option<String>,
     ) -> Result<ResolvedToken>
     where
         F: Fn(&'a FigmaVariable) -> Option<&'a serde_json::Value>,
@@ -409,9 +515,12 @@ impl<'a> FigmaTransformer<'a> {
             name,
             token_type,
             value,
-            // Mode identity is not encoded here — see module docs. Each mode
-            // produces its own complete, independent registry instead.
-            scope: None,
+            // `scope` carries the breakpoint/viewport label for responsive tokens
+            // (e.g. Some("vpm")) or None for static tokens. The render pipeline
+            // (project_registry_tokens → CSS renderer) maps Some(label) to
+            // RenderScope::Responsive { viewport: label }, exactly as the DTCG
+            // resolver does for file-based responsive domains.
+            scope,
             description: Some(format!("figma:{}", variable.name)),
         })
     }
@@ -1778,5 +1887,226 @@ mod tests {
         let registry = transformer.transform().unwrap();
         assert_eq!(registry.tokens.len(), 1);
         assert_eq!(registry.tokens[0].path, "spacing.sm");
+    }
+
+    // ─── Phase 9.3: responsive fan-out tests ─────────────────────────────────
+
+    #[test]
+    fn responsive_multi_mode_collection_fans_out_one_token_per_mode() {
+        // Typography collection with 3 modes representing breakpoints:
+        // VPS (mobile-base), VPM (tablet), VPL (desktop).
+        let mut typo_col = collection(
+            "typo-col",
+            "mode-vps",
+            &[
+                ("mode-vps", "VPS"),
+                ("mode-vpm", "VPM"),
+                ("mode-vpl", "VPL"),
+            ],
+        );
+        typo_col.name = "Typography".to_string();
+
+        let resp = response(
+            vec![("typo-col", typo_col)],
+            vec![(
+                "v1",
+                variable(
+                    "v1",
+                    "type/body/font-size",
+                    "FLOAT",
+                    &["FONT_SIZE"],
+                    "typo-col",
+                    vec![
+                        ("mode-vps", json!(14.0)),
+                        ("mode-vpm", json!(16.0)),
+                        ("mode-vpl", json!(18.0)),
+                    ],
+                ),
+            )],
+        );
+
+        let transformer = FigmaTransformer::new(&resp)
+            .with_type_mappings(vec![("FONT_SIZE".to_string(), "fontSize".to_string())])
+            .with_breakpoints_from(Some("Typography".to_string())); // same coll for simplicity
+
+        let registry = transformer.transform().unwrap();
+
+        // One token per mode = 3 tokens total
+        assert_eq!(registry.tokens.len(), 3);
+
+        // All have the same path (one token path, multiple scopes)
+        assert!(registry.tokens.iter().all(|t| t.path == "type.body.font-size"));
+
+        // Each carries a viewport scope
+        let scopes: Vec<Option<&str>> = registry.tokens.iter()
+            .map(|t| t.scope.as_deref())
+            .collect();
+        assert!(scopes.contains(&Some("vps")));
+        assert!(scopes.contains(&Some("vpm")));
+        assert!(scopes.contains(&Some("vpl")));
+
+        // Values differ per breakpoint
+        let value_for = |scope: &str| {
+            registry.tokens.iter()
+                .find(|t| t.scope.as_deref() == Some(scope))
+                .and_then(|t| match &t.value {
+                    TokenValue::Dimension(d) => Some(d.value),
+                    _ => None,
+                })
+        };
+        assert_eq!(value_for("vps"), Some(14.0));
+        assert_eq!(value_for("vpm"), Some(16.0));
+        assert_eq!(value_for("vpl"), Some(18.0));
+    }
+
+    #[test]
+    fn responsive_mode_map_normalizes_mode_names_to_canonical_breakpoints() {
+        // Raw Figma mode names like "Mobile base", "Tablet", "Desktop"
+        // mapped to canonical labels via mode_map.
+        let mut col = collection(
+            "col-1",
+            "m1",
+            &[("m1", "Mobile base"), ("m2", "Tablet"), ("m3", "Desktop")],
+        );
+        col.name = "Spacing".to_string();
+
+        let resp = response(
+            vec![("col-1", col)],
+            vec![(
+                "v1",
+                variable(
+                    "v1", "space/gap", "FLOAT", &["GAP"], "col-1",
+                    vec![("m1", json!(8.0)), ("m2", json!(12.0)), ("m3", json!(16.0))],
+                ),
+            )],
+        );
+
+        let mode_map: HashMap<String, String> = [
+            ("Mobile base".to_string(), "vps".to_string()),
+            ("Tablet".to_string(), "vpm".to_string()),
+            ("Desktop".to_string(), "vpl".to_string()),
+        ]
+        .into_iter()
+        .collect();
+
+        let transformer = FigmaTransformer::with_options(
+            &resp,
+            &mode_map,
+            &[],
+            &[],
+        )
+        .with_type_mappings(vec![("GAP".to_string(), "spacing".to_string())])
+        .with_breakpoints_from(Some("Spacing".to_string()));
+
+        let registry = transformer.transform().unwrap();
+
+        assert_eq!(registry.tokens.len(), 3);
+
+        let scopes: std::collections::HashSet<&str> = registry.tokens.iter()
+            .filter_map(|t| t.scope.as_deref())
+            .collect();
+        assert!(scopes.contains("vps"));
+        assert!(scopes.contains("vpm"));
+        assert!(scopes.contains("vpl"));
+    }
+
+    #[test]
+    fn responsive_single_mode_collection_produces_static_token() {
+        // A collection with only 1 mode is not responsive — scope stays None.
+        let mut col = collection("col-1", "m1", &[("m1", "Default")]);
+        col.name = "Spacing".to_string();
+
+        let resp = response(
+            vec![("col-1", col)],
+            vec![(
+                "v1",
+                variable(
+                    "v1", "space/gap", "FLOAT", &["GAP"], "col-1",
+                    vec![("m1", json!(8.0))],
+                ),
+            )],
+        );
+
+        let transformer = FigmaTransformer::new(&resp)
+            .with_type_mappings(vec![("GAP".to_string(), "spacing".to_string())])
+            .with_breakpoints_from(Some("Spacing".to_string()));
+
+        let registry = transformer.transform().unwrap();
+
+        // Single token, no scope
+        assert_eq!(registry.tokens.len(), 1);
+        assert_eq!(registry.tokens[0].scope, None);
+    }
+
+    #[test]
+    fn without_breakpoints_from_all_tokens_are_static() {
+        // When breakpoints_from is NOT set, all tokens are static (scope=None),
+        // preserving Phase 1–6 behaviour even for multi-mode collections.
+        let mut col = collection(
+            "col-1", "m1",
+            &[("m1", "Light"), ("m2", "Dark")],
+        );
+        col.name = "Colors".to_string();
+
+        let resp = response(
+            vec![("col-1", col)],
+            vec![(
+                "v1",
+                variable(
+                    "v1", "color/primary", "COLOR", &[], "col-1",
+                    vec![
+                        ("m1", json!({"r": 1.0, "g": 0.0, "b": 0.0, "a": 1.0})),
+                        ("m2", json!({"r": 0.0, "g": 0.0, "b": 0.0, "a": 1.0})),
+                    ],
+                ),
+            )],
+        );
+
+        // No breakpoints_from → Phase 1–6 mode handling (single registry, default mode)
+        let transformer = FigmaTransformer::new(&resp);
+        let registry = transformer.transform().unwrap();
+
+        // 1 token, static (no scope)
+        assert_eq!(registry.tokens.len(), 1);
+        assert_eq!(registry.tokens[0].scope, None);
+    }
+
+    #[test]
+    fn responsive_tokens_sorted_by_path_then_scope() {
+        // Multi-variable responsive domain: tokens sorted path-first, scope-second.
+        let mut col = collection(
+            "col-1", "m1",
+            &[("m1", "VPS"), ("m2", "VPM")],
+        );
+        col.name = "Spacing".to_string();
+
+        let resp = response(
+            vec![("col-1", col)],
+            vec![
+                (
+                    "v2",
+                    variable("v2", "space/xl", "FLOAT", &["GAP"], "col-1",
+                        vec![("m1", json!(24.0)), ("m2", json!(32.0))]),
+                ),
+                (
+                    "v1",
+                    variable("v1", "space/sm", "FLOAT", &["GAP"], "col-1",
+                        vec![("m1", json!(8.0)), ("m2", json!(12.0))]),
+                ),
+            ],
+        );
+
+        let transformer = FigmaTransformer::new(&resp)
+            .with_type_mappings(vec![("GAP".to_string(), "spacing".to_string())])
+            .with_breakpoints_from(Some("Spacing".to_string()));
+
+        let registry = transformer.transform().unwrap();
+        assert_eq!(registry.tokens.len(), 4);
+
+        // path ordering: space.sm before space.xl
+        assert_eq!(registry.tokens[0].path, "space.sm");
+        assert_eq!(registry.tokens[1].path, "space.sm");
+        assert_eq!(registry.tokens[2].path, "space.xl");
+        assert_eq!(registry.tokens[3].path, "space.xl");
     }
 }
