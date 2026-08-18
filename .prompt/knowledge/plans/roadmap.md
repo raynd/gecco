@@ -36,18 +36,12 @@
   - `/docs` (Astro 6.4.5 + Starlight) is now single source of truth
   - Prompt files consolidated, reduced from ~750 to ~290 LOC
 
-## 🔄 Next (Short-term: Phase 9)
+## 🔄 Next (Short-term: Phase 10)
 
-- **Multi-domain Figma foundation fetching (Phase 9, Starting 2026-08-18)**
-  - Agnostic collection discovery (config-driven, not hard-coded)
-  - Responsive value extraction (typography/spacing keyed by breakpoint)
-  - Breakpoint collection support
-  - Multi-domain Figma source (colors, typography, spacing, breakpoints in one file)
-  - Extended config schema: `collection`, `types`, `breakpoints_from`, `responsive_mode`
-  - New parity example: `examples/storybook-figma-foundation/`
-  - Docs extension: responsive model explanation + troubleshooting
-  - Comprehensive fixture-based tests (45+ test suite)
-  - **Estimated timeline**: 5–8 days (6 phases)
+- **Phase 10 Planning**
+  - Next domain integration or platform expansion
+  - Enhanced Figma API capabilities
+  - Additional output formats or adapters
 
 - Typography ergonomics refinements
   - Validate scale names at generation time
@@ -65,4 +59,3 @@
 - Figma Styles API integration (separate from Variables API)
 - Harness platform end goal (design-system-in-a-box) — only as validated goals land
 - Component generation for additional frameworks/platforms
-

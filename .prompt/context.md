@@ -1,8 +1,8 @@
 # Prompt Context — Artx
 
 > **Purpose:** Deep project onboarding context for coding agents.
-> **Version:** v1.3.0  
-> **Last updated:** 2026-08-18 (Phase 8 complete, Phase 9 planning)
+> **Version:** v1.4.0  
+> **Last updated:** 2026-08-18 (Phase 9 complete)
 
 ## 1) Project in one sentence
 
@@ -12,13 +12,14 @@ scaffolder (`artx-create`) and docs surfaces for usage and architecture.
 
 ## 2) Current state (important)
 
-**Phases 0–8 Complete. Phase 9 Planning: Multi-Domain Figma Foundation Fetching.**
+**Phases 0–9 Complete. Phase 10 Planning.**
 
 `artx-cli` is the composition root for the hexagonal design-token pipeline.
 Two independent domains (tokens, components) are processed through shared port
 infrastructure. All hexagonal boundaries are enforced at compile time.
 
 Current architecture state:
+
 - **Two independent domains:**
   - `artx-domain-tokens` — DTCG token model, resolution, math, handlers
   - `artx-domain-components` — UI component AST, props, slots, validation
@@ -29,7 +30,7 @@ Current architecture state:
   - `artx-adapter-tokens-file` — JSON/YAML parsing
   - `artx-adapter-tokens-preset` — scale/preset generation
   - `artx-adapter-tokens-scale` — scale computation alternative
-  - `artx-adapter-tokens-figma` — Figma API integration (Phase 8 ✅ complete)
+  - `artx-adapter-tokens-figma` — Figma API integration (Phase 8 ✅ complete, Phase 9 ✅ complete)
   - `artx-adapter-components-json` — component spec parsing
 - **Outbound adapters** (render/sink implementations):
   - `artx-adapter-render-css`, `-scss`, `-js`, `-json` — format renderers
@@ -41,6 +42,7 @@ Current architecture state:
 - **CLI composition root:** `artx-cli` with Container-based dependency injection
 
 Implemented output formats in token pipeline:
+
 - CSS custom properties
 - SCSS variables
 - JavaScript ES modules
@@ -49,12 +51,14 @@ Implemented output formats in token pipeline:
 - Storybook (manifest-driven stories with specimens)
 
 Component domain (Phase 6):
+
 - JSON component spec parsing
 - React TSX generation with TypeScript types
 - Handlebars template generation with Zag.js bindings
 - CLI command: `artx component`
 
 Current Storybook UX baseline:
+
 - default Storybook light shell (no custom manager chrome theme)
 - typography specimen supports value/spec toggle
 - vertical rhythm grid overlay supports selectable px spacing
@@ -101,10 +105,12 @@ Strict hexagonal architecture with two independent domains:
 `parse (ComponentSpecSource) → validate → render (ComponentRenderer) → sink (FileSink)`
 
 **Shared port layer:**
+
 - `artx-port-inbound` — source traits (token, component)
 - `artx-port-outbound` — render + sink traits (token, component)
 
 **Architecture invariants (enforced by Cargo.toml):**
+
 - Domains have **zero external dependencies** (pure logic only)
 - Ports have **no concrete implementations** (interface definitions only)
 - Adapters have **port dependencies only** (no domain cross-references)
@@ -112,6 +118,7 @@ Strict hexagonal architecture with two independent domains:
 - No adapter → adapter dependencies (all go through ports/domains)
 
 Current ports in use:
+
 - `TokenSource` (inbound) — `TokenRenderer`, `FileSink` (outbound)
 - `ComponentSpecSource` (inbound, planned) — `ComponentRenderer`, `FileSink` (outbound)
 - Future: `TokenPublish`, `TokenReport` (outbound stubs)
@@ -121,6 +128,7 @@ Current ports in use:
 Config file: `artx.config.yaml` (`version: 1`)
 
 Key invariants:
+
 - domain-centric config (`domains.<name>`)
 - each domain has `source`, `output`, optional `generate`, optional `naming`
 - `output.formats` now supports `manifest` and `storybook`
@@ -130,12 +138,14 @@ Key invariants:
 ## 6) Storybook epic contracts (now baseline)
 
 ### Manifest contract
+
 - generated at `build/{domain}/manifest/{domain}.manifest.json`
 - includes groups/tokens/properties/values
 - values keyed by viewport name (or `static`)
 - includes px conversion and WCAG data where relevant
 
 ### Storybook renderer contract
+
 - generated at `build/{domain}/storybook/{domain}.stories.tsx`
 - generated stories import `../manifest/{domain}.manifest.json`
 - domain-aware Storybook title mapping:
@@ -144,6 +154,7 @@ Key invariants:
   - spacing -> `Foundation/Spacing`
 
 ### Consumer pattern
+
 - visual runtime styles come from generated CSS files
 - structured docs tables/cards come from manifest JSON
 - no hardcoded token values in final story implementations
@@ -151,6 +162,7 @@ Key invariants:
 ## 7) Best first files when diving in
 
 **Token domain (current + Phase 8):**
+
 - `packages/artx-cli/crates/domain/tokens/src/lib.rs` — DTCG model
 - `packages/artx-cli/crates/adapters/inbound/tokens-file/src/lib.rs` — parsing
 - `packages/artx-cli/crates/adapters/inbound/tokens-figma/src/lib.rs` — **Phase 8 entry point**
@@ -158,24 +170,28 @@ Key invariants:
 - `packages/artx-cli/crates/adapters/outbound/render-storybook/src/lib.rs` — Storybook generation
 
 **Component domain (Phase 6, reference):**
+
 - `packages/artx-cli/crates/domain/components/src/lib.rs` — component AST
 - `packages/artx-cli/crates/adapters/inbound/components-json/src/lib.rs` — spec parsing
 - `packages/artx-cli/crates/adapters/outbound/render-react/src/lib.rs` — React rendering
 - `packages/artx-cli/crates/adapters/outbound/render-hbs/src/lib.rs` — Handlebars rendering
 
 **CLI composition (entry point):**
+
 - `packages/artx-cli/crates/cli/src/main.rs` — command router
 - `packages/artx-cli/crates/cli/src/lib.rs` — Container setup + DI
 - `packages/artx-cli/crates/cli/src/commands/build.rs` — token build command
 - `packages/artx-cli/crates/cli/src/commands/component.rs` — component command
 
 **Docs (source of truth after code):**
+
 - `.prompt/knowledge/architecture/04-crate-map.md` — current workspace structure
 - `docs/src/content/docs/architecture/crates.mdx` — public docs
 - `docs/src/content/docs/adapters/parser.mdx`, `scale-generator.mdx`
 - `docs/src/content/docs/architecture/hexagonal.mdx`
 
 **Planning context:**
+
 - `.prompt/knowledge/plans/implementation-tracker.md` — Phase 8 + remaining work
 - `.prompt/knowledge/plans/roadmap.md` — timeline + priorities
 - `.prompt/knowledge/plans/work-queue.md` — current sprint items
