@@ -3,34 +3,110 @@
 //! This container manages the concrete implementations of ports, allowing
 //! the CLI to switch adapters without changing business logic in commands.
 
+use artx_adapter_render_css::CssRenderer;
+use artx_adapter_render_js::JsRenderer;
+use artx_adapter_render_json::JsonRenderer;
+use artx_adapter_render_manifest::ManifestRenderer;
+use artx_adapter_render_scss::ScssRenderer;
+use artx_adapter_render_storybook::StorybookRenderer;
 use artx_adapter_sink_fs::FileSystemSink;
+use artx_adapter_tokens_figma::FigmaAdapter;
 use artx_adapter_tokens_file::DtcgAdapter;
 use artx_port_inbound::TokenSource;
-use artx_port_outbound::FileSink;
+use artx_port_outbound::{FileSink, TokenRenderer};
+use std::collections::HashMap;
 use std::sync::Arc;
+
+use crate::handlers::initialize_handlers;
 
 /// The Composition Root's dependency container.
 pub struct Container {
-    pub sink: Arc<dyn FileSink>,
-    pub tokens_file_source: Arc<dyn TokenSource>,
+    sources: HashMap<String, Arc<dyn TokenSource>>,
+    renderers: HashMap<String, Box<dyn TokenRenderer>>,
+    sinks: HashMap<String, Arc<dyn FileSink>>,
+    handlers: artx_domain_tokens::handlers::DomainRegistry,
 }
 
 impl Container {
     /// Initialize the container with concrete production adapters.
     pub fn new() -> Self {
+        let mut sources = HashMap::new();
+        sources.insert(
+            "file".to_string(),
+            Arc::new(DtcgAdapter) as Arc<dyn TokenSource>,
+        );
+        sources.insert(
+            "figma".to_string(),
+            Arc::new(FigmaAdapter) as Arc<dyn TokenSource>,
+        );
+
+        let mut renderers = HashMap::new();
+        renderers.insert(
+            "css".to_string(),
+            Box::new(CssRenderer) as Box<dyn TokenRenderer>,
+        );
+        renderers.insert(
+            "scss".to_string(),
+            Box::new(ScssRenderer) as Box<dyn TokenRenderer>,
+        );
+        renderers.insert(
+            "js".to_string(),
+            Box::new(JsRenderer) as Box<dyn TokenRenderer>,
+        );
+        renderers.insert(
+            "json".to_string(),
+            Box::new(JsonRenderer) as Box<dyn TokenRenderer>,
+        );
+        renderers.insert(
+            "manifest".to_string(),
+            Box::new(ManifestRenderer) as Box<dyn TokenRenderer>,
+        );
+        renderers.insert(
+            "storybook".to_string(),
+            Box::new(StorybookRenderer) as Box<dyn TokenRenderer>,
+        );
+
+        let mut sinks = HashMap::new();
+        sinks.insert(
+            "fs".to_string(),
+            Arc::new(FileSystemSink) as Arc<dyn FileSink>,
+        );
+
         Self {
-            sink: Arc::new(FileSystemSink),
-            tokens_file_source: Arc::new(DtcgAdapter),
+            sources,
+            renderers,
+            sinks,
+            handlers: initialize_handlers(),
         }
     }
 
     /// Returns the source adapter for file-based tokens (DTCG).
     pub fn get_tokens_file_source(&self) -> Arc<dyn TokenSource> {
-        self.tokens_file_source.clone()
+        self.source("file").expect("file source registered")
     }
 
     /// Returns the sink for filesystem output.
     pub fn get_sink(&self) -> Arc<dyn FileSink> {
-        self.sink.clone()
+        self.sink_by_name("fs").expect("fs sink registered")
+    }
+
+    /// Lookup a token source by name.
+    pub fn source(&self, name: &str) -> Option<Arc<dyn TokenSource>> {
+        self.sources.get(name).cloned()
+    }
+
+    /// Lookup a token renderer by format name.
+    pub fn renderer(&self, name: &str) -> Option<&Box<dyn TokenRenderer>> {
+        self.renderers.get(name)
+    }
+
+    /// Lookup a sink by name.
+    pub fn sink_by_name(&self, name: &str) -> Option<Arc<dyn FileSink>> {
+        self.sinks.get(name).cloned()
+    }
+
+    /// Access the domain handler registry.
+    pub fn handlers(&self) -> &artx_domain_tokens::handlers::DomainRegistry {
+        &self.handlers
     }
 }

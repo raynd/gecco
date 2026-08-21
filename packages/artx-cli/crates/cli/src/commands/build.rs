@@ -27,8 +27,7 @@ use artx_port_inbound::TokenSource;
 use artx_port_outbound::{FileSink, RenderContext};
 
 use crate::config::{Config, DomainConfig, GenerateConfig, SourceType};
-use crate::handlers;
-use crate::output::{self, OutputFormat};
+use crate::output::OutputFormat;
 
 const MIN_TYPOGRAPHY_STEPS: usize = 8;
 
@@ -133,7 +132,7 @@ fn build_domain(
     let num_formats = formats.len();
 
     // Run domain handlers when available for validation/metadata.
-    let handler_registry = handlers::initialize_handlers();
+    let handler_registry = container.handlers();
     let mut render_tokens = ProcessedTokens::new(name, resolved.clone());
 
     if let Some(handler) = handler_registry.get(name) {
@@ -178,7 +177,9 @@ fn build_domain(
 
     for format_str in formats {
         let format = OutputFormat::from_str(&format_str)?;
-        let renderer = output::select_renderer(&format);
+        let renderer = container.renderer(format.as_str()).ok_or_else(|| {
+            anyhow::anyhow!("No renderer registered for format '{}'", format.as_str())
+        })?;
         let output_str = renderer.render(&render_tokens, &naming, &context)?;
 
         if options.dry_run {
@@ -314,7 +315,12 @@ fn fetch_figma_registry(domain: &DomainConfig) -> Result<TokenRegistry> {
         &options,
         figma.mode.as_deref(),
     )
-    .with_context(|| format!("Failed to fetch tokens from figma file '{}'", figma.file_key))
+    .with_context(|| {
+        format!(
+            "Failed to fetch tokens from figma file '{}'",
+            figma.file_key
+        )
+    })
 }
 
 fn resolve_scale_ratio(scale: &str) -> Result<f64> {
