@@ -187,17 +187,15 @@ Key invariants:
 
 **Docs (source of truth after code):**
 
-- `.prompt/knowledge/architecture/04-crate-map.md` — current workspace structure
+- `.prompt/codebase-summary.md` — current workspace structure
 - `docs/src/content/docs/architecture/crates.mdx` — public docs
 - `docs/src/content/docs/adapters/parser.mdx`, `scale-generator.mdx`
 - `docs/src/content/docs/architecture/hexagonal.mdx`
 
 **Planning context:**
 
-- `.prompt/knowledge/plans/implementation-tracker.md` — Phase 8 + remaining work
-- `.prompt/knowledge/plans/roadmap.md` — timeline + priorities
-- `.prompt/knowledge/plans/work-queue.md` — current sprint items
-- `.prompt/onboarding.md` — quick start
+- `.prompt/active-task.md` — roadmap, plans, and implementation tracker
+- `.prompt/context.md` — onboarding + current-state snapshot (this file)
 
 ## 8) Validation commands (fast path)
 
@@ -233,7 +231,7 @@ cargo build
 - **CLI is the only composition root** — all DI happens via Container in `artx-cli/src/lib.rs`. Avoid singletons or global state.
 - **Ports are zero-implementation** — port crates are trait definitions only. Implementations live in adapter crates.
 - **Manifest must exist for Storybook** — token config requires: `formats: [css, manifest, storybook]` (manifest alone doesn't render).
-- **Docs stay current or agents get lost** — architecture docs in `.prompt/knowledge/` are the source of truth. Keep them in sync with code.
+- **Docs stay current or agents get lost** — architecture docs in `.prompt/` are the source of truth. Keep them in sync with code.
 - **Phase 8 entry point** — `artx-adapter-tokens-figma` is scaffolded. Figma API client + DTCG transformer go here.
 - If CI node cache fails, check if `.gitignore` is intentionally excluding lock files (avoid cache-dependency assumptions).
 - Keep examples in sync — `/examples/storybook/` uses current CLI/rendering; if outputs change, update the example config too.
@@ -247,14 +245,14 @@ cargo build
 ---
 
 # Onboarding Summary
+
 # AI Onboarding (Fast Jump-In)
 
 Read in this order:
-1. `.prompt/context.md` — current state snapshot (Phases 0–8 complete, Phase 9 planning)
-2. `.prompt/knowledge/README.md` — architecture doc index + ownership rules
-3. `.prompt/knowledge/architecture/04-crate-map.md` — current hexagonal workspace structure
-4. `.prompt/knowledge/plans/implementation-tracker.md` — detailed task breakdown
-5. `.prompt/knowledge/plans/phase-9-figma-foundation.md` — Phase 9 design system fetching plan
+
+1. `.prompt/context.md` — current state snapshot + onboarding (this file)
+2. `.prompt/codebase-summary.md` — architecture, crate map, and SDLC
+3. `.prompt/active-task.md` — roadmap, plans, and implementation tracker
 
 ## Current baseline (as of 2026-08-18)
 
@@ -270,6 +268,7 @@ Read in this order:
 ## Current short-term focus (Phase 9)
 
 Multi-domain Figma design system fetching:
+
 - Agnostic collection discovery (config-driven, not hard-coded)
 - Responsive value extraction (typography/spacing keyed by breakpoint)
 - Breakpoint collection support
@@ -289,11 +288,11 @@ Multi-domain Figma design system fetching:
 - **Ports are contracts only** — no implementations in port crates
 - **CLI is the only composition root** — all DI via Container in `artx-cli/src/lib.rs`
 - Don't describe storybook/manifest as future work (both are current state)
-- Keep `.prompt/context.md` + `.prompt/knowledge/` in sync with code changes
+- Keep `.prompt/context.md`, `codebase-summary.md`, and `active-task.md` in sync with code changes
 
 ## Phase 9 entry points (Multi-Domain Figma Foundation)
 
 - `packages/artx-cli/crates/adapters/inbound/tokens-figma/src/transform.rs` — extend type mappings, add discovery
 - `packages/artx-cli/crates/adapters/inbound/tokens-figma/src/config.rs` — extend Figma source schema
 - `packages/artx-cli/src/domain/config.rs` — ensure schema propagation
-- Reference: `.prompt/knowledge/plans/phase-9-figma-foundation.md` (full plan)
+- Reference: `.prompt/active-task.md` (Phase 9 plan)

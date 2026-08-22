@@ -1,6 +1,7 @@
 # Codebase & Architecture Summary
 
 ## 01-system-overview.md
+
 # 01 — System Overview
 
 ## What Artx is
@@ -40,8 +41,8 @@ domains:
 - an extensible adapter model — new sources/targets without core rewrites
 - a compiler-enforced hexagonal boundary (see `02-hexagonal-principles.md`)
 
-
 ## 02-hexagonal-principles.md
+
 # 02 — Hexagonal Architecture Principles
 
 ## Architectural style
@@ -100,8 +101,8 @@ Figma) or where the output goes (CSS, React, Handlebars).
 - multi-target output from one engine without domain rewrites
 - a compiler-enforced architecture — illegal dependencies fail the build
 
-
 ## 03-cli-runtime-flow.md
+
 # 03 — CLI Runtime Flow
 
 The CLI (`artx-cli`) is the composition root. It selects an inbound adapter to
@@ -144,8 +145,8 @@ Data flow: `read spec → build AST → validate → emit code → persist`
 - Storybook generation is an implemented renderer, not a one-off script.
 - Both pipelines route all I/O through adapters behind ports; the domains stay pure.
 
-
 ## 04-crate-map.md
+
 # 04 — Rust Crate Map
 
 > **Status:** target architecture (hexagonal restructure in progress)
@@ -156,7 +157,7 @@ Data flow: `read spec → build AST → validate → emit code → persist`
 ## Why this layout
 
 Artx is evolving from a single-domain token engine into a two-domain platform:
-it processes **DTCG tokens** *and* **UI component specifications**, emitting both
+it processes **DTCG tokens** _and_ **UI component specifications**, emitting both
 style artifacts and framework code. A strict ports-and-adapters layout keeps the
 two domains pure and lets new sources/targets be added without touching domain
 logic.
@@ -199,7 +200,7 @@ crates/
 2. **No redundant `_adapter` suffix** — the `adapters/inbound|outbound/` path
    already says it; crate names stay short.
 3. **Role nouns, tech as trailing subject** — inbound role `tokens`/`components`
-   + format; outbound role `render`/`sink` + target. No verb/noun mixing.
+   - format; outbound role `render`/`sink` + target. No verb/noun mixing.
 4. **Ports split by direction, not `source`/`sink`** — `sink` is only one
    outbound port (alongside `render`, `publish`, `report`); `outbound` is the
    accurate umbrella.
@@ -210,23 +211,23 @@ crates/
 Current single `crates/core` splits into two domains + two port crates; parser
 and generator become inbound adapters; renderers become outbound adapters.
 
-| Current path | Target crate |
-|---|---|
-| `core/src/model/*` (token, registry, resolved, render, expression_*, value_expression) | `artx-domain-tokens` (`ast`, `resolve`, `expr` modules) |
-| `core/src/domain/{resolver,overrides,naming,format,errors}.rs` | `artx-domain-tokens` |
-| `core/src/domain/{handler,registry}.rs` + `domain/{typography,colors,spacing}/*` | `artx-domain-tokens` (domain handlers submodule) |
-| *(new)* component AST, props/states/slots | `artx-domain-components` |
-| `core/src/ports/source.rs` | `artx-port-inbound` (`TokenSource`, future `ComponentSpecSource`) |
-| `core/src/ports/{renderer,sink,publish,report}.rs` | `artx-port-outbound` |
-| `crates/parser/*` (json/yaml/resolver) | `artx-adapter-tokens-file` |
-| `crates/generator/*` (scale, typography) | `artx-adapter-tokens-preset` |
-| `crates/renderer/css` | `artx-adapter-render-css` |
-| `crates/renderer/scss` | `artx-adapter-render-scss` |
-| `crates/renderer/js` | `artx-adapter-render-js` |
-| `crates/renderer/json` | `artx-adapter-render-json` |
-| `crates/renderer/manifest` | `artx-adapter-render-manifest` |
-| `crates/renderer/storybook` | `artx-adapter-render-storybook` |
-| `crates/cli/*` | `artx-cli` (composition root — unchanged role) |
+| Current path                                                                           | Target crate                                                      |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `core/src/model/*` (token, registry, resolved, render, expression_*, value_expression) | `artx-domain-tokens` (`ast`, `resolve`, `expr` modules)           |
+| `core/src/domain/{resolver,overrides,naming,format,errors}.rs`                         | `artx-domain-tokens`                                              |
+| `core/src/domain/{handler,registry}.rs` + `domain/{typography,colors,spacing}/*`       | `artx-domain-tokens` (domain handlers submodule)                  |
+| _(new)_ component AST, props/states/slots                                              | `artx-domain-components`                                          |
+| `core/src/ports/source.rs`                                                             | `artx-port-inbound` (`TokenSource`, future `ComponentSpecSource`) |
+| `core/src/ports/{renderer,sink,publish,report}.rs`                                     | `artx-port-outbound`                                              |
+| `crates/parser/*` (json/yaml/resolver)                                                 | `artx-adapter-tokens-file`                                        |
+| `crates/generator/*` (scale, typography)                                               | `artx-adapter-tokens-preset`                                      |
+| `crates/renderer/css`                                                                  | `artx-adapter-render-css`                                         |
+| `crates/renderer/scss`                                                                 | `artx-adapter-render-scss`                                        |
+| `crates/renderer/js`                                                                   | `artx-adapter-render-js`                                          |
+| `crates/renderer/json`                                                                 | `artx-adapter-render-json`                                        |
+| `crates/renderer/manifest`                                                             | `artx-adapter-render-manifest`                                    |
+| `crates/renderer/storybook`                                                            | `artx-adapter-render-storybook`                                   |
+| `crates/cli/*`                                                                         | `artx-cli` (composition root — unchanged role)                    |
 
 ## Responsibility split
 
@@ -237,8 +238,8 @@ and generator become inbound adapters; renderers become outbound adapters.
 
 See `02-hexagonal-principles.md` for the enforced dependency rules.
 
-
 ## 05-adapters-and-contracts.md
+
 # 05 — Adapters and Contracts
 
 ## Ports (contracts)
@@ -246,10 +247,12 @@ See `02-hexagonal-principles.md` for the enforced dependency rules.
 Ports are trait-only crates, split by direction and depending only on domains.
 
 **Inbound** (`artx-port-inbound`):
+
 - `TokenSource` — yields a `TokenRegistry` for the token domain.
 - `ComponentSpecSource` (planned) — yields a component AST for the component domain.
 
 **Outbound** (`artx-port-outbound`):
+
 - `TokenRenderer` — renders processed tokens to a target format (current).
 - `ComponentRenderer` (planned) — emits framework code from a component AST.
 - `TokenSink` / `FileSink` — persists rendered artifacts.
@@ -304,8 +307,8 @@ Adapters never depend on one another — only on ports.
 - Story consumers are manifest-driven; token values are not hardcoded in stories.
 - Describe this as current state, not future work.
 
-
 ## 06-sdlc-and-operations.md
+
 # 06 — SDLC and Operations
 
 ## Build and validation lifecycle
@@ -316,7 +319,7 @@ Adapters never depend on one another — only on ports.
 
 ## Documentation lifecycle
 
-- architecture docs in `.prompt/knowledge/architecture/*` are the internal source of truth
+- architecture docs in `.prompt/codebase-summary.md` are the internal source of truth
 - docs app pages are generated/maintained from these scoped references
 - context and architecture docs provide consistent LLM task grounding
 
@@ -330,6 +333,7 @@ Adapters never depend on one another — only on ports.
 ## Change policy
 
 Any change to:
+
 - ports/adapters
 - pipeline stages
 - output contracts

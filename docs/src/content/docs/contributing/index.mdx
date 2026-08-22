@@ -5,8 +5,8 @@ description: Contribute to Artx development, releases, and documentation.
 
 import { Steps, Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 
-> **Status:** Current State  
-> **Last verified:** 2026-07-10  
+> **Status:** Current State
+> **Last verified:** 2026-07-10
 > **Owner:** Docs maintainers
 
 This section is intentionally brief while the docs structure settles.
@@ -96,20 +96,11 @@ pnpm format
 Main documentation site at `/docs`:
 
 ```bash
-pnpm build:docs
-pnpm dev:website  # Live preview
+pnpm --filter @raynd/artx-docs build
+pnpm --filter @raynd/artx-docs dev   # Live preview
 ```
 
 Located in `docs/src/content/docs/`
-
-### Website
-
-Marketing/demo site at `/packages/artx-website`:
-
-```bash
-pnpm build:website
-pnpm dev:website
-```
 
 ### Writing Guides
 
