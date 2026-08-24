@@ -44,7 +44,7 @@ Source tokens from DTCG-compliant files, preset generators, or external systems 
 
 - **YAML/JSON** — Local token files in DTCG format
 - **Presets** — Built-in generators for typography scales and common patterns
-- **Figma** — Direct API integration for design-system-as-code workflows (Phase 8)
+- **Figma** — Direct API integration for design-system-as-code workflows
 
 ### Developer Experience
 
@@ -100,7 +100,7 @@ settings:
 domains:
   typography:
     source:
-      type: yaml
+      type: file
       config: ./tokens/typography.yaml
     output:
       formats: [css, scss, js, json, manifest, storybook]
@@ -189,7 +189,7 @@ settings:
 domains:
   typography:
     source:
-      type: yaml # Source type: yaml, json, or figma (Phase 8)
+      type: file # Source type: file, or figma
       config: ./tokens/typography.yaml
 
     output:
@@ -264,69 +264,23 @@ This README serves as a quick reference guide. For comprehensive documentation, 
 
 ## Advanced Topics
 
-### Code Context Generation with code2prompt
+### Agent Context with `.prompt/`
 
-The **code2prompt** tool generates optimized LLM prompts from the codebase. Use it for comprehensive code reviews, architectural analysis, documentation generation, and knowledge transfer.
+The repository keeps machine- and agent-oriented onboarding context in `.prompt/`.
+It is the authoritative snapshot of current architecture and the active refactor plan:
 
-#### Installation
-
-Install code2prompt via Homebrew (recommended) or npm:
-
-```bash
-# macOS using Homebrew
-brew install code2prompt
-
-# Alternative: npm
-npm install -g code2prompt
-
-# Verify installation
-code2prompt --version
+```text
+.prompt/
+├── context.md                # Current-state snapshot + onboarding
+├── codebase-summary.md       # Architecture, crate map, SDLC
+├── active-task.md            # Roadmap + active-plan pointer
+└── plans/
+     └── figma-dtcg-normalization.md   # The active refactor plan
 ```
 
-#### Common Usage Patterns
-
-```bash
-# Generate full codebase context (approximately 526k tokens for Artx)
-code2prompt .
-
-# Filter to specific crate or module
-code2prompt . --include "crates/domain/**" --exclude "crates/domain/**/tests"
-
-# Include git history for PR context
-code2prompt . --include-git-diff
-
-# Save context to file for external use
-code2prompt . > codebase-context.txt
-
-# Generate with different token counting methods
-code2prompt . --token-format gpt-4      # GPT-4 token counting
-code2prompt . --token-format raw        # Character count only
-```
-
-#### Real-World Use Cases for Artx
-
-1. **Code Review Context** — Understand the full codebase before reviewing a PR
-
-   ```bash
-   code2prompt . --include-git-diff > review-context.txt
-   ```
-
-2. **Architecture Discussion** — Generate focused context for specific domains
-
-   ```bash
-   code2prompt . --include "crates/domain/**" --include "crates/ports/**"
-   ```
-
-3. **Documentation and Training** — Create comprehensive training data for LLMs
-
-   ```bash
-   code2prompt . --token-format gpt-4 > training-data.txt
-   ```
-
-4. **Phase 8 (Figma Integration)** — Generate implementation context for new adapter
-   ```bash
-   code2prompt . --include "crates/adapters/inbound/**" --include-git-diff
-   ```
+These files are kept in sync with the code (a stated change policy), so they are
+the fastest way for a new contributor or coding agent to get oriented without
+re-deriving the architecture from scratch.
 
 ### Project Structure
 
@@ -349,18 +303,21 @@ artx/
 │
 ├── docs/                        # Starlight documentation app
 │
-├── examples/                    # Reference implementations and templates
-│   ├── minimal/                 # Minimal example (no Storybook)
-│   └── storybook-dtcg/          # Full example with Storybook integration
+├── examples/                     # Reference implementations and templates
+│    ├── storybook-dtcg/           # Full example: file/resolver source + Storybook
+│    ├── storybook-figma/          # Figma-sourced colors domain
+│    ├── storybook-figma-foundation/ # All foundation domains from Figma
+│    └── storybook-modular-scale/  # Modular-scale preset example
 │
-├── .prompt/                       # AI agent context and planning documents
-│    ├── context.md               # Current architecture and state
-│    ├── codebase-summary.md      # System design & crate map
-│    └── active-task.md           # Roadmap, plans, and implementation tracker
+├── .prompt/                        # AI agent context and planning documents
+│    ├── context.md                # Current architecture and state
+│    ├── codebase-summary.md       # System design & crate map
+│    ├── active-task.md            # Roadmap + active-plan pointer
+│    └── plans/                    # Detailed refactor plans (e.g. Figma→DTCG)
 │
-└── .husky/                      # Git hooks configuration
-    ├── pre-commit              # Runs linting and tests before commit
-    └── pre-push                # Validates conventional commits before push
+└── .husky/                       # Git hooks configuration
+     ├── pre-commit               # Runs linting and tests before commit
+     └── pre-push                 # Validates conventional commits before push
 ```
 
 ---
@@ -490,7 +447,7 @@ git branch -d feature/my-new-feature
 
 ## Roadmap
 
-### Release v1.0 – v1.1 (Complete)
+### Released through v1.1 (Complete)
 
 All phases through v1.1 have been successfully completed and released.
 
@@ -499,39 +456,28 @@ All phases through v1.1 have been successfully completed and released.
 - [x] Multiple output formats (CSS, SCSS, JavaScript, JSON, Manifest, Storybook)
 - [x] DTCG 2025.10 specification compliance
 - [x] Hexagonal architecture with clean separation of concerns
+- [x] Figma → DTCG integration (Variables API, type mapping, alias resolution, multi-domain responsive)
 - [x] Pre-commit validation (automatic linting and test execution)
 - [x] Conventional commit enforcement
-- [x] code2prompt integration for LLM-friendly context generation
 - [x] Production-ready CLI and scaffolding tools
 
-### Version 1.1+ (In Progress)
+### Active: Figma → DTCG Normalization
 
-#### Phase 8: Figma Integration
-
-Direct API integration with Figma for design-system-as-code workflows. Enables seamless syncing of design tokens from Figma directly into your token pipeline.
-
-**Scope:**
-
-- Figma API client for variable fetching (OAuth + personal access token support)
-- Automatic type mapping (Figma types to DTCG specification)
-- Alias resolution and circular reference detection
-- DTCG JSON output generation
-- CLI command: `artx fetch --source figma`
-- Comprehensive error handling and validation
-- Full test coverage and documentation
-
-**Timeline:** 15–20 days
-
-**Additional Resources:** [Phase 8 Implementation Plan](.prompt/active-task.md)
+The current refactor makes the Figma adapter a true drop-in for the file adapter:
+fetched variables are normalized into on-disk DTCG schema files and re-run through
+the existing resolver pipeline, so `file` and `figma` sources resolve breakpoints
+identically. The Storybook specimen UI (custom addons) becomes the default in
+scaffolded projects. See [`.prompt/plans/figma-dtcg-normalization.md`](.prompt/plans/figma-dtcg-normalization.md).
 
 ### Future Roadmap (Version 1.2+)
 
 Features planned for later releases:
 
-- Colors domain (comprehensive color system management)
-- Spacing domain (scale-based spacing tokens)
+- Additional framework code targets (Web Components, Vue, Svelte)
+- Publish/report outbound ports (`TokenPublish`, `TokenReport`)
+- Figma Styles API integration (separate from Variables API)
+- Shared bare overlay primitive architecture
 - Animation tokens (duration, easing, timing)
-- Advanced Figma features (design specs, component variants, documentation)
 - Webhook support for real-time token synchronization
 - Multi-file Figma workspace support
 

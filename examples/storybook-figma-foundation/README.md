@@ -1,16 +1,21 @@
 # storybook-figma-foundation — Full design-system foundation from Figma
 
-This example demonstrates the **Phase 9 Figma adapter**: all four foundation
+This example demonstrates the **Figma foundation adapter**: all four foundation
 domains are sourced live from Figma variables. Nothing is read from local
 token files — the adapter is the single source of truth for the entire
 design-system foundation.
 
-| Domain       | Figma collection  | Responsive |
-|--------------|-------------------|------------|
-| Colors       | Color Semantic    | No (light/dark modes) |
-| Typography   | Typography        | Yes (VPS/VPM/VPL/VPXL modes → breakpoints) |
-| Spacing      | Spacing           | Yes (VPS/VPM/VPL/VPXL modes → breakpoints) |
-| Breakpoints  | Breakpoints       | No (single-mode dimension values) |
+> **Note:** this example currently uses the mode-fan-out responsive model. The
+> active refactor ([`.prompt/plans/figma-dtcg-normalization.md`](../../.prompt/plans/figma-dtcg-normalization.md))
+> will migrate it to the DTCG resolver flow so `figma` and `file` sources
+> resolve breakpoints identically.
+
+| Domain      | Figma collection | Responsive                                 |
+| ----------- | ---------------- | ------------------------------------------ |
+| Colors      | Color Semantic   | No (light/dark modes)                      |
+| Typography  | Typography       | Yes (VPS/VPM/VPL/VPXL modes → breakpoints) |
+| Spacing     | Spacing          | Yes (VPS/VPM/VPL/VPXL modes → breakpoints) |
+| Breakpoints | Breakpoints      | No (single-mode dimension values)          |
 
 ## How responsive tokens work
 
@@ -55,6 +60,7 @@ pnpm storybook
 ## Config summary
 
 ### Colors (static, light/dark)
+
 ```yaml
 colors:
   source:
@@ -66,6 +72,7 @@ colors:
 ```
 
 ### Typography (responsive, modes = breakpoints)
+
 ```yaml
 typography:
   source:
@@ -90,6 +97,7 @@ array restricts which Figma variable scopes are emitted — variables not
 matching any listed `scope` are silently skipped, keeping the output clean.
 
 ### Spacing (responsive, same pattern as typography)
+
 ```yaml
 spacing:
   source:
@@ -104,6 +112,7 @@ spacing:
 ```
 
 ### Breakpoints (static dimension values)
+
 ```yaml
 breakpoints:
   source:
