@@ -142,19 +142,20 @@ Architecture reference map:
 
 ## CLI refactor — `build.rs` split + cross-command de-dup (2026-08-24)
 
-| Item                                                              | Status      | Notes                                                                        |
-| ----------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------- |
-| `build.rs` split into `build/{mod,generation,source,viewport}.rs` | ✅ Done     | `mod.rs` is a thin stage orchestrator (~203 LOC); each sub-module ≤ ~200 LOC |
-| `source::ingest` (file/resolver + Figma)                          | ✅ Done     | Phase 3 of the plan; shared ingest entry point                               |
-| `viewport` sub-module + unit tests                                | ✅ Done     | `resolve_viewport_order`/`parse_length_value`/aliases tested                 |
-| `select_domains` shared helper (§6.1)                             | ✅ Done     | build/validate/clean use one domain-selection path                           |
-| `FigmaSourceConfig::to_source_options()` (§6.2)                   | ✅ Done     | build + validate build identical Figma options from one place                |
-| `MIN_TYPOGRAPHY_STEPS` + `validate_generate_config` shared (§6.3) | ✅ Done     | `validate` reuses `generation`'s guards                                      |
-| Generation writes routed through `FileSink` (§6.5)                | ✅ Done     | `run_generation` takes `&dyn FileSink`; no `std::fs` in build                |
-| Drop unused `container` from `generate`/`clean` (§6.8)            | ✅ Done     | `init` kept (uses container for scaffolding)                                 |
-| `build_integration.rs` byte-stability guard                       | ✅ Done     | 4 tests, self-contained fixtures (no `examples/minimal` dependency)          |
-| `output_parity.rs` repointed to `storybook-dtcg`                  | ✅ Done     | was broken by `ac3ba68` (deleted `examples/minimal`); now green              |
-| §6.4 DTCG dedup, §6.7 dead code, §6.9 command trait, §6.10        | ⏭️ Deferred | Noted in plan §10 (out of scope / lower priority)                            |
+| Item                                                              | Status      | Notes                                                                                                              |
+| ----------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------ |
+| `build.rs` split into `build/{mod,generation,source,viewport}.rs` | ✅ Done     | `mod.rs` is a thin stage orchestrator (~203 LOC); each sub-module ≤ ~200 LOC                                       |
+| `source::ingest` (file/resolver + Figma)                          | ✅ Done     | Phase 3 of the plan; shared ingest entry point                                                                     |
+| `viewport` sub-module + unit tests                                | ✅ Done     | `resolve_viewport_order`/`parse_length_value`/aliases tested                                                       |
+| `select_domains` shared helper (§6.1)                             | ✅ Done     | build/validate/clean use one domain-selection path                                                                 |
+| `FigmaSourceConfig::to_source_options()` (§6.2)                   | ✅ Done     | build + validate build identical Figma options from one place                                                      |
+| `MIN_TYPOGRAPHY_STEPS` + `validate_generate_config` shared (§6.3) | ✅ Done     | `validate` reuses `generation`'s guards                                                                            |
+| Generation writes routed through `FileSink` (§6.5)                | ✅ Done     | `run_generation` takes `&dyn FileSink`; no `std::fs` in build                                                      |
+| Drop unused `container` from `generate`/`clean` (§6.8)            | ✅ Done     | `init` kept (uses container for scaffolding)                                                                       |
+| `build_integration.rs` byte-stability guard                       | ✅ Done     | 4 tests, self-contained fixtures (no `examples/minimal` dependency)                                                |
+| `output_parity.rs` repointed to `storybook-dtcg`                  | ✅ Done     | was broken by `ac3ba68` (deleted `examples/minimal`); now green                                                    |
+| §6.9 `main.rs` command-trait ergonomics                           | ✅ Done     | `run_configured<F>()` helper collapses `config::load()` for build/validate/clean; `build_domain` breakpoint rebind |
+| §6.4 DTCG dedup, §6.7 dead code, §6.10 shadowing                  | ⏭️ Deferred | Noted in plan §10 (out of scope / lower priority)                                                                  |
 
 **Guardrail held:** no I/O added to domains, no adapter→adapter edges; all hexagonal
 boundaries intact. `cargo test --workspace` green (100+ tests, incl. 45 figma).
@@ -256,7 +257,8 @@ boundaries intact. `cargo test --workspace` green (100+ tests, incl. 45 figma).
 ## Current status
 
 All phases through 9 are complete; the CLI `build.rs` split + cross-command de-dup is
-done (2026-08-24). `cargo test --workspace` is green (100+ tests, incl. 45 figma).
+done (2026-08-24), and §6.9 `main.rs` command-trait ergonomics is done. `cargo test
+--workspace` is green (100+ tests, incl. 45 figma).
 
 - `docs/INTERNAL.md` was replaced with a short current-state pointer doc so the
   legacy architecture copy no longer drifts from the actual crate layout.
@@ -293,6 +295,8 @@ same adapter code serves different Figma design systems.
   confirm dialog) + Storybook coverage.
 - Deferred CLI items (from the completed refactor plan): DTCG nested-serialization
   dedup (`generate.rs` vs `build`), dead-code cleanup behind `#[allow(dead_code)]`,
-  `main.rs` command-trait ergonomics, `build_domain` cosmetic shadowing.
+  `build_domain` cosmetic shadowing.
+- §6.9 `main.rs` command-trait ergonomics is done: `run_configured<F>()` loads the
+  config once for the `build`/`validate`/`clean` arms.
 - Keep `.prompt/context.md`, `codebase-summary.md`, and `active-task.md` in sync
   with code changes.

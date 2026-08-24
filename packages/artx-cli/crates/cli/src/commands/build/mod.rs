@@ -105,11 +105,15 @@ fn build_domain(
 
     // 4. Build the render context.
     let breakpoints = viewport::load_breakpoints(container, domain)?;
+
+    // The render context is fully constructed here; only the responsive fields
+    // (viewport order + aliases) need the projected registry, so they are
+    // filled in after projection below.
     let mut context = RenderContext {
         prefix: config.settings.prefix.clone(),
         subject: domain.subject.clone(),
         viewports: Vec::new(),
-        breakpoints: breakpoints.clone(),
+        breakpoints,
         viewport_aliases: HashMap::new(),
     };
 
@@ -148,9 +152,13 @@ fn build_domain(
         return Ok(());
     }
 
-    // Fill in the responsive context now that tokens are projected.
-    context.viewports =
-        viewport::resolve_viewport_order(&config.settings, domain, &projected, &breakpoints);
+    // Finalize the responsive context now that tokens are projected.
+    context.viewports = viewport::resolve_viewport_order(
+        &config.settings,
+        domain,
+        &projected,
+        &context.breakpoints,
+    );
     context.viewport_aliases =
         viewport::resolve_viewport_aliases(&config.settings.viewport_aliases, &context.viewports);
     if name == "typography" {

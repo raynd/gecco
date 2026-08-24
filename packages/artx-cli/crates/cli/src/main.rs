@@ -33,6 +33,8 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 
+use crate::config::Config;
+
 /// Artx — Design system CLI for token generation.
 #[derive(Parser)]
 #[command(
@@ -186,6 +188,16 @@ fn main() -> ExitCode {
     }
 }
 
+/// Runs a command that needs the loaded config (build/validate/clean),
+/// loading `artx.config.yaml` once and dispatching to the command's `execute`.
+fn run_configured<F>(action: F) -> anyhow::Result<()>
+where
+    F: FnOnce(&Config) -> anyhow::Result<()>,
+{
+    let config = config::load()?;
+    action(&config)
+}
+
 fn run(container: &container::Container) -> anyhow::Result<()> {
     let cli = Cli::parse();
 
@@ -212,8 +224,7 @@ fn run(container: &container::Container) -> anyhow::Result<()> {
             format,
             dry_run,
             quiet,
-        } => {
-            let config = config::load()?;
+        } => run_configured(|config| {
             commands::build::execute(
                 container,
                 &config,
@@ -224,7 +235,7 @@ fn run(container: &container::Container) -> anyhow::Result<()> {
                     quiet,
                 },
             )
-        }
+        }),
 
         Command::Convert {
             input,
@@ -255,19 +266,17 @@ fn run(container: &container::Container) -> anyhow::Result<()> {
             quiet,
         }),
 
-        Command::Validate { domain, quiet } => {
-            let config = config::load()?;
+        Command::Validate { domain, quiet } => run_configured(|config| {
             commands::validate::execute(
                 container,
                 &config,
                 commands::validate::ValidateOptions { domain, quiet },
             )
-        }
+        }),
 
-        Command::Clean { domain, quiet } => {
-            let config = config::load()?;
+        Command::Clean { domain, quiet } => run_configured(|config| {
             commands::clean::execute(&config, commands::clean::CleanOptions { domain, quiet })
-        }
+        }),
 
         Command::Component {
             input,

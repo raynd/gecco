@@ -4,7 +4,7 @@
 
 > **Purpose:** Deep project onboarding context for coding agents.
 > **Version:** v1.5.0  
-> **Last updated:** 2026-08-24 (CLI build.rs split + cross-command de-dup complete)
+> **Last updated:** 2026-08-24 (CLI build.rs split + cross-command de-dup + §6.9 command-trait ergonomics complete)
 
 ## 1) Project in one sentence
 
@@ -265,7 +265,7 @@ Read in this order:
 - **Docs:** ✅ All consistent (45+ pages, Figma adapter docs included)
 - **Phase 8:** ✅ Figma integration complete (single-domain colors/typography/spacing support)
 - **Phase 9:** ✅ Multi-domain Figma foundation (agnostic discovery, responsive values)
-- **CLI refactor:** ✅ `build.rs` split into `build/{mod,generation,source,viewport}.rs`; cross-command de-dup done
+- **CLI refactor:** ✅ `build.rs` split into `build/{mod,generation,source,viewport}.rs`; cross-command de-dup done; §6.9 `main.rs` `run_configured` helper done
 
 ## Current short-term focus (Phase 10)
 
@@ -277,7 +277,8 @@ Phase 10 is in planning. Near-term refinements:
 - Shared bare overlay primitive architecture (dialog bar, modal, cookie
   disclaimer, confirm dialog) + Storybook coverage
 - Deferred CLI items: DTCG nested-serialization dedup, dead-code cleanup,
-  `main.rs` command-trait ergonomics
+  `build_domain` cosmetic shadowing (§6.9 command-trait ergonomics now done via
+  `run_configured<F>()`).
 
 ## Skills
 
