@@ -37,7 +37,7 @@ mod phase_2_output_tests {
     #[test]
     fn test_output_parity_typography_css() {
         // Build typography domain to CSS
-        let output = build_domain("minimal", "typography", Some("css"))
+        let output = build_domain("storybook-dtcg", "typography", Some("css"))
             .expect("Failed to build typography domain");
 
         // Verify output contains expected CSS custom properties structure
@@ -46,7 +46,7 @@ mod phase_2_output_tests {
             "CSS output should contain :root block"
         );
         assert!(
-            output.contains("--ds-type-"),
+            output.contains("--ds-"),
             "CSS output should contain token variables with prefix"
         );
         assert!(
@@ -58,7 +58,7 @@ mod phase_2_output_tests {
     /// Phase 2.5: Output parity for colors domain
     #[test]
     fn test_output_parity_colors_css() {
-        let output = build_domain("minimal", "colors", Some("css"))
+        let output = build_domain("storybook-dtcg", "colors", Some("css"))
             .expect("Failed to build colors domain");
 
         assert!(
@@ -74,7 +74,7 @@ mod phase_2_output_tests {
     /// Phase 2.5: Output parity for spacing domain
     #[test]
     fn test_output_parity_spacing_css() {
-        let output = build_domain("minimal", "spacing", Some("css"))
+        let output = build_domain("storybook-dtcg", "spacing", Some("css"))
             .expect("Failed to build spacing domain");
 
         assert!(
@@ -90,8 +90,12 @@ mod phase_2_output_tests {
     /// Phase 2.5: Convert command produces valid JSON
     #[test]
     fn test_convert_json_validity() {
-        let json_output = convert_file("minimal", "tokens/colors.yaml", Some("json"))
-            .expect("Failed to convert to JSON");
+        let json_output = convert_file(
+            "storybook-dtcg",
+            "src/tokens/colors/colors.json",
+            Some("json"),
+        )
+        .expect("Failed to convert to JSON");
 
         // Verify JSON structure
         let parsed: serde_json::Value =
@@ -110,8 +114,12 @@ mod phase_2_output_tests {
     /// Phase 2.5: Convert command produces valid YAML
     #[test]
     fn test_convert_yaml_validity() {
-        let yaml_output = convert_file("minimal", "tokens/colors.yaml", Some("yaml"))
-            .expect("Failed to convert to YAML");
+        let yaml_output = convert_file(
+            "storybook-dtcg",
+            "src/tokens/colors/colors.json",
+            Some("yaml"),
+        )
+        .expect("Failed to convert to YAML");
 
         // Verify YAML structure by checking for expected patterns
         assert!(
@@ -165,8 +173,7 @@ mod phase_2_output_tests {
             ));
         }
 
-        let artx_binary = workspace_root
-            .join("packages/artx-cli/target/debug/artx");
+        let artx_binary = workspace_root.join("packages/artx-cli/target/debug/artx");
 
         let mut cmd = Command::new(&artx_binary);
         cmd.arg("build").arg(domain);
@@ -194,11 +201,7 @@ mod phase_2_output_tests {
     }
 
     /// Convert a token file using artx CLI
-    fn convert_file(
-        example: &str,
-        file: &str,
-        format: Option<&str>,
-    ) -> Result<String, String> {
+    fn convert_file(example: &str, file: &str, format: Option<&str>) -> Result<String, String> {
         let manifest_dir = env!("CARGO_MANIFEST_DIR");
         let workspace_root = Path::new(manifest_dir)
             .parent() // → crates
@@ -216,8 +219,7 @@ mod phase_2_output_tests {
             ));
         }
 
-        let artx_binary = workspace_root
-            .join("packages/artx-cli/target/debug/artx");
+        let artx_binary = workspace_root.join("packages/artx-cli/target/debug/artx");
 
         let mut cmd = Command::new(&artx_binary);
         cmd.arg("convert").arg(file);

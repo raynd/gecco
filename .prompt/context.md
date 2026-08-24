@@ -3,8 +3,8 @@
 # Prompt Context — Artx
 
 > **Purpose:** Deep project onboarding context for coding agents.
-> **Version:** v1.4.0  
-> **Last updated:** 2026-08-18 (Phase 9 complete)
+> **Version:** v1.5.0  
+> **Last updated:** 2026-08-24 (CLI build.rs split + cross-command de-dup complete)
 
 ## 1) Project in one sentence
 
@@ -254,26 +254,30 @@ Read in this order:
 2. `.prompt/codebase-summary.md` — architecture, crate map, and SDLC
 3. `.prompt/active-task.md` — roadmap, plans, and implementation tracker
 
-## Current baseline (as of 2026-08-18)
+## Current baseline (as of 2026-08-24)
 
 - Core product: `packages/artx-cli` (Rust, strict hexagonal architecture)
 - **Domains:** `artx-domain-tokens`, `artx-domain-components` (pure, zero-dependency)
 - **Ports:** `artx-port-inbound`, `artx-port-outbound` (trait contracts)
 - **Adapters:** 14 crates (5 inbound, 9 outbound)
 - **Output formats:** CSS, SCSS, JavaScript, JSON, Manifest, Storybook (+ component renderers)
-- **Tests:** ✅ All passing (workspace-level: 77 domain-tokens, 14 manifest, 3 storybook, 31 figma)
+- **Tests:** ✅ All passing (workspace-level: 77 domain-tokens, 14 manifest, 3 storybook, 45 figma, 20 cli + integration guards)
 - **Docs:** ✅ All consistent (45+ pages, Figma adapter docs included)
 - **Phase 8:** ✅ Figma integration complete (single-domain colors/typography/spacing support)
+- **Phase 9:** ✅ Multi-domain Figma foundation (agnostic discovery, responsive values)
+- **CLI refactor:** ✅ `build.rs` split into `build/{mod,generation,source,viewport}.rs`; cross-command de-dup done
 
-## Current short-term focus (Phase 9)
+## Current short-term focus (Phase 10)
 
-Multi-domain Figma design system fetching:
+Phase 10 is in planning. Near-term refinements:
 
-- Agnostic collection discovery (config-driven, not hard-coded)
-- Responsive value extraction (typography/spacing keyed by breakpoint)
-- Breakpoint collection support
-- Multi-domain foundation in single Figma source
-- Backward-compatible with Phase 1–6 config
+- Typography ergonomics: validate scale names at generation time, dynamic
+  Storybook scale-metadata rendering (8-step minimum already enforced via
+  `MIN_TYPOGRAPHY_STEPS`)
+- Shared bare overlay primitive architecture (dialog bar, modal, cookie
+  disclaimer, confirm dialog) + Storybook coverage
+- Deferred CLI items: DTCG nested-serialization dedup, dead-code cleanup,
+  `main.rs` command-trait ergonomics
 
 ## Skills
 
@@ -290,9 +294,9 @@ Multi-domain Figma design system fetching:
 - Don't describe storybook/manifest as future work (both are current state)
 - Keep `.prompt/context.md`, `codebase-summary.md`, and `active-task.md` in sync with code changes
 
-## Phase 9 entry points (Multi-Domain Figma Foundation)
+## Figma adapter entry points (Phase 8–9, complete)
 
-- `packages/artx-cli/crates/adapters/inbound/tokens-figma/src/transform.rs` — extend type mappings, add discovery
-- `packages/artx-cli/crates/adapters/inbound/tokens-figma/src/config.rs` — extend Figma source schema
-- `packages/artx-cli/src/domain/config.rs` — ensure schema propagation
-- Reference: `.prompt/active-task.md` (Phase 9 plan)
+- `packages/artx-cli/crates/adapters/inbound/tokens-figma/src/transform.rs` — type mappings, collection discovery, responsive extraction
+- `packages/artx-cli/crates/adapters/inbound/tokens-figma/src/config.rs` — Figma source schema
+- `packages/artx-cli/crates/cli/src/config.rs` — `FigmaSourceConfig` + `to_source_options()`
+- Reference: `.prompt/active-task.md` (tracker + open backlog)

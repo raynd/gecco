@@ -8,7 +8,6 @@
 //! artx generate typography --format json    # Output as JSON instead of YAML
 //! ```
 
-use crate::container::Container;
 use anyhow::{Context, Result};
 use std::fs;
 
@@ -34,7 +33,7 @@ pub struct GenerateOptions {
 /// Executes the generate command.
 ///
 /// Currently supports typography domain with major-third scale as a demo.
-pub fn execute(_container: &Container, options: GenerateOptions) -> Result<()> {
+pub fn execute(options: GenerateOptions) -> Result<()> {
     match options.domain.as_str() {
         "typography" => generate_typography(&options)?,
         domain => anyhow::bail!("Domain not yet supported: {}", domain),

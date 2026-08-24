@@ -242,7 +242,7 @@ pub struct SourceConfig {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SourceType {
-    File,  // Uses artx-parser (auto-detects JSON/YAML)
+    File, // Uses artx-parser (auto-detects JSON/YAML)
     Figma,
 }
 
@@ -286,6 +286,32 @@ pub struct FigmaSourceConfig {
 pub struct FigmaTypeMapping {
     pub scope: String,
     pub domain_type: String,
+}
+
+impl FigmaSourceConfig {
+    /// Builds the `FigmaSourceOptions` for the Figma adapter from this config.
+    ///
+    /// Shared by the `build` (ingest) and `validate` commands so both construct
+    /// identical adapter options from the same config.
+    pub fn to_source_options(&self) -> artx_adapter_tokens_figma::FigmaSourceOptions {
+        artx_adapter_tokens_figma::FigmaSourceOptions {
+            collections: self.collections.clone(),
+            scope_filter: self.scope_filter.clone(),
+            mode_map: self.mode_map.clone(),
+            published_only: self.published_only,
+            base_url: self.base_url.clone(),
+            types: self
+                .types
+                .iter()
+                .map(|t| artx_adapter_tokens_figma::FigmaTypeMappingOption {
+                    scope: t.scope.clone(),
+                    domain_type: t.domain_type.clone(),
+                })
+                .collect(),
+            breakpoints_from: self.breakpoints_from.clone(),
+            responsive_mode: self.responsive_mode.clone(),
+        }
+    }
 }
 
 #[derive(Debug, Clone)]

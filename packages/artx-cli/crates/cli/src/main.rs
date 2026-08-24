@@ -248,15 +248,12 @@ fn run(container: &container::Container) -> anyhow::Result<()> {
             format,
             stdout,
             quiet,
-        } => commands::generate::execute(
-            container,
-            commands::generate::GenerateOptions {
-                domain,
-                format,
-                stdout,
-                quiet,
-            },
-        ),
+        } => commands::generate::execute(commands::generate::GenerateOptions {
+            domain,
+            format,
+            stdout,
+            quiet,
+        }),
 
         Command::Validate { domain, quiet } => {
             let config = config::load()?;
@@ -269,11 +266,7 @@ fn run(container: &container::Container) -> anyhow::Result<()> {
 
         Command::Clean { domain, quiet } => {
             let config = config::load()?;
-            commands::clean::execute(
-                container,
-                &config,
-                commands::clean::CleanOptions { domain, quiet },
-            )
+            commands::clean::execute(&config, commands::clean::CleanOptions { domain, quiet })
         }
 
         Command::Component {

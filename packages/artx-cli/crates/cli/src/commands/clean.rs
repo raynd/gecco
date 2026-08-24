@@ -7,7 +7,6 @@
 //! artx clean typography          # Clean specific domain
 //! ```
 
-use crate::container::Container;
 use std::fs;
 
 use anyhow::{bail, Context, Result};
@@ -25,22 +24,8 @@ pub struct CleanOptions {
 }
 
 /// Executes the clean command.
-pub fn execute(_container: &Container, config: &Config, options: CleanOptions) -> Result<()> {
-    let domains_to_clean: Vec<(&String, &DomainConfig)> = if let Some(ref name) = options.domain {
-        match config.domains.get(name) {
-            Some(domain) => vec![(name, domain)],
-            None => {
-                let available: Vec<_> = config.domain_names();
-                bail!(
-                    "Unknown domain '{}'. Available: {}",
-                    name,
-                    available.join(", ")
-                );
-            }
-        }
-    } else {
-        config.domains.iter().collect()
-    };
+pub fn execute(config: &Config, options: CleanOptions) -> Result<()> {
+    let domains_to_clean = super::select_domains(config, &options.domain)?;
 
     if domains_to_clean.is_empty() {
         bail!("No domains configured in artx.config.yaml");

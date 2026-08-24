@@ -10,14 +10,11 @@
 use crate::container::Container;
 use anyhow::{bail, Context, Result};
 use artx_adapter_tokens_file::parse_file_with_source;
-use artx_adapter_tokens_scale::TypographyGenerator;
 use artx_domain_tokens::ast::TokenRegistry;
 use artx_port_inbound::TokenSource;
 use std::path::Path;
 
-use crate::config::{Config, DomainConfig, GenerateConfig};
-
-const MIN_TYPOGRAPHY_STEPS: usize = 8;
+use crate::config::{Config, DomainConfig};
 
 /// Validate command options.
 pub struct ValidateOptions {
@@ -30,22 +27,7 @@ pub struct ValidateOptions {
 
 /// Executes the validate command.
 pub fn execute(container: &Container, config: &Config, options: ValidateOptions) -> Result<()> {
-    let domains_to_validate: Vec<(&String, &DomainConfig)> = if let Some(ref name) = options.domain
-    {
-        match config.domains.get(name) {
-            Some(domain) => vec![(name, domain)],
-            None => {
-                let available: Vec<_> = config.domain_names();
-                bail!(
-                    "Unknown domain '{}'. Available: {}",
-                    name,
-                    available.join(", ")
-                );
-            }
-        }
-    } else {
-        config.domains.iter().collect()
-    };
+    let domains_to_validate = super::select_domains(config, &options.domain)?;
 
     if domains_to_validate.is_empty() {
         bail!("No domains configured in artx.config.yaml");
@@ -77,7 +59,7 @@ pub fn execute(container: &Container, config: &Config, options: ValidateOptions)
 /// Validates a single domain.
 fn validate_domain(container: &Container, name: &str, domain: &DomainConfig) -> Result<()> {
     if let Some(ref generate) = domain.generate {
-        validate_generate_config(name, generate)?;
+        crate::commands::build::generation::validate_generate_config(name, generate)?;
     }
 
     // Figma source: validate config completeness and perform a full fetch +
@@ -98,23 +80,7 @@ fn validate_domain(container: &Container, name: &str, domain: &DomainConfig) -> 
             );
         }
 
-        let options = artx_adapter_tokens_figma::FigmaSourceOptions {
-            collections: figma.collections.clone(),
-            scope_filter: figma.scope_filter.clone(),
-            mode_map: figma.mode_map.clone(),
-            published_only: figma.published_only,
-            base_url: figma.base_url.clone(),
-            types: figma
-                .types
-                .iter()
-                .map(|t| artx_adapter_tokens_figma::FigmaTypeMappingOption {
-                    scope: t.scope.clone(),
-                    domain_type: t.domain_type.clone(),
-                })
-                .collect(),
-            breakpoints_from: figma.breakpoints_from.clone(),
-            responsive_mode: figma.responsive_mode.clone(),
-        };
+        let options = figma.to_source_options();
 
         let mut parsed = artx_adapter_tokens_figma::fetch_and_transform(
             &figma.file_key,
@@ -122,7 +88,12 @@ fn validate_domain(container: &Container, name: &str, domain: &DomainConfig) -> 
             &options,
             figma.mode.as_deref(),
         )
-        .with_context(|| format!("Failed to fetch tokens from figma file '{}'", figma.file_key))?;
+        .with_context(|| {
+            format!(
+                "Failed to fetch tokens from figma file '{}'",
+                figma.file_key
+            )
+        })?;
         parsed
             .resolve_aliases()
             .context("Failed to resolve token references")?;
@@ -288,34 +259,4 @@ fn has_typography_root_type_with_font_group_yaml(root: &serde_yaml::Value) -> bo
         .unwrap_or(false);
     let has_font_group = map.contains_key(serde_yaml::Value::String("font".to_string()));
     root_is_typography && has_font_group
-}
-
-fn validate_generate_config(domain_name: &str, generate: &GenerateConfig) -> Result<()> {
-    if !matches!(generate.strategy.as_str(), "scale" | "modular-scale") {
-        bail!(
-            "Unsupported generation strategy for '{}': {}",
-            domain_name,
-            generate.strategy
-        );
-    }
-
-    if generate.steps.len() < MIN_TYPOGRAPHY_STEPS {
-        bail!(
-            "Typography generation requires at least {} steps; found {}",
-            MIN_TYPOGRAPHY_STEPS,
-            generate.steps.len()
-        );
-    }
-
-    let ratio = TypographyGenerator::preset_ratio(&generate.scale).or_else(|_| {
-        generate
-            .scale
-            .parse::<f64>()
-            .context("Scale must be a valid preset name or numeric ratio")
-    })?;
-    if ratio <= 0.0 {
-        bail!("Scale ratio must be greater than 0; found {}", ratio);
-    }
-
-    Ok(())
 }
