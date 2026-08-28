@@ -1,243 +1,163 @@
 # Plan — Figma → DTCG Normalization & Unified Breakpoint Resolution
 
-> **Status:** Active plan (next refactor)
-> **Created:** 2026-08-24
+> **Status:** Active plan (**revised 2026-08-27**: real Figma API only — all
+> fixture implementations removed; work now proceeds in the six steps below;
+> **2026-08-28**: step 3 landed — DTCG file-shape parity with storybook-dtcg;
+> `examples/storybook-figma-foundation` **consolidated into
+> `examples/storybook-figma` and deleted** — all example work below targets
+> storybook-figma; the naming-agnostic **viewport axis** config layer landed in
+> `crates/cli/src/config.rs` (consumer wiring = next session, tracked in
+> `.prompt/active-task.md`). All 2026-08-24→28 work is **committed to
+> `origin/main`**.)
+> **Created:** 2026-08-24 · **Revised:** 2026-08-27
 > **Owner:** Core maintainers
-> **Supersedes:** "Phase 10 (planning)" in the roadmap; the deferred CLI backlog
-> items (DTCG nested-serialization dedup, dead-code cleanup, `build_domain`
-> shadowing) remain optional and are out of scope here.
 
-## 1. Problem
+## 1. Problem (unchanged)
 
-The Figma inbound adapter (`artx-adapter-tokens-figma`) and the DTCG file adapter
-(`artx-adapter-tokens-file`) are **not equivalent** at the pipeline level:
+The Figma inbound adapter and the DTCG file adapter are **not equivalent** at
+the pipeline level:
 
-- **DTCG file path** — `source.type: file` with a `resolver:` document
-  (`*.resolver.json`, DTCG 2025.10). `resolver::resolve_responsive` composes a
-  base set plus per-viewport override files (`*.vp-N-*.json`), each tagged with
-  a `viewport` modifier context. This yields per-viewport scoped tokens, and
-  `build/viewport.rs` + the CSS renderer turn them into `@media (min-width: …)`
-  blocks. The result is the responsive `typography.css` in
-  `examples/storybook-dtcg/build/typography/css/typography.css`
-  (`--ds-fluid-*-vpl/vpm/vps/…` + media queries).
-- **Figma path** — `fetch_and_transform` returns a **single flat
-  `TokenRegistry`**. With `breakpoints_from` set, `build_responsive_tokens`
-  fans out one token _per Figma mode_ tagged `scope = <breakpoint>`. This is a
-  **mode-based fan-out, not a resolver-based composition**: it never produces a
-  `resolver.json` + per-viewport override files, and it does **not** flow
-  through `resolver::resolve_responsive`.
+- **DTCG file path** — `resolver::resolve_responsive` composes a base set plus
+  per-viewport override files, yielding scope-tagged tokens that `build/` + the
+  CSS renderer turn into `@media (min-width: …)` blocks (the responsive
+  `typography.css` in `examples/storybook-dtcg/build/`).
+- **Figma path** — fetch returns a **single-mode flat `TokenRegistry`**; the
+  two-stage materialize → re-ingest landed 2026-08-24, but the registry is
+  base-only (one token per variable at the default/selected mode), so only a
+  `base.json` is emitted — **no responsive output, no `@media`.**
 
-Two concrete gaps fall out of this:
+## 2. Goal (restated 2026-08-27)
 
-1. **No on-disk DTCG schema files from Figma.** The adapter returns an in-memory
-   `TokenRegistry` only. There is no `src/tokens/*.json` equivalent, so nothing
-   exists for documentation or reuse.
-2. **Breakpoint resolution is not unified.** The DTCG path resolves breakpoints
-   via the resolver document + `viewport_modifier`; the Figma path resolves them
-   via mode fan-out. Same intent, two mechanisms.
-
-A downstream symptom: the Figma examples (`storybook-figma`,
-`storybook-figma-foundation`) have **no committed `build/`** because they need
-`FIGMA_PAT`, so the manifest the Storybook stories import
-(`@build/<domain>/manifest/<domain>.manifest.json`) is missing and the stories
-render empty. `examples/storybook-dtcg` is the only example where "types and
-colors show in Storybook", because it is the only one with a committed
-`build/`.
-
-## 2. Goal
-
-Make the Figma adapter a **true drop-in for the file adapter** by normalizing
-Figma variables into **on-disk DTCG schema files** and then running the
-_existing_ DTCG pipeline (resolver → resolve → render) over them. One
-breakpoint-resolution mechanism (the DTCG resolver) serves both sources. The
-Storybook specimen UI (custom addons) becomes the default, not an exception.
-
-End-to-end Figma flow becomes:
-
-```text
-Figma REST API
-   -> inbound adapter (tokens-figma): fetch + normalize -> DTCG schema files
-   -> OUTBOUND DTCG-materialization adapter: write resolver.json + per-viewport
-      override files + a base breakpoints file into the tokens directory
-   -> INBOUND DTCG resolver (resolve_responsive): read those files back,
-      compose per-viewport, exactly as the file path does
-   -> resolve / evaluate / render (css, manifest, storybook, …) — unchanged
-```
+Finish the Figma adapter so that a `source.type: figma` domain, fetched from
+the **real Figma API** (PAT via `pat_env`; no offline/fixture path), normalizes
+variables and renders **DTCG schema JSON equal to `examples/storybook-dtcg`**'s
+hand-authored set (`<name>.resolver.json` + `<name>.vp-N-<label>.json` files),
+and the CSS renderer resolves **responsive CSS with `@media` queries exactly the
+same way** as that example. One breakpoint-resolution mechanism
+(`resolver::resolve_responsive`) serves both `file` and `figma` sources.
 
 ## 3. Confirmed decisions
 
-1. **Two-stage build.** `artx build` for a Figma domain: (a) fetch the API and
-   emit DTCG schema files into the domain's `source` token directory, then
-   (b) run the normal DTCG resolver pipeline over the emitted files.
-2. **New outbound adapter** materializes the DTCG files. Per the guardrail
-   "all I/O through adapters / CLI is the only composition root", the write
-   lives in a new `artx-adapter-render-dtcg` crate behind an outbound port,
-   orchestrated by the CLI — **not** inside the `tokens-figma` inbound adapter,
-   which stays free of filesystem writes beyond the API fetch.
-3. **Migrate to the resolver-based flow.** `breakpoints_from` mode-fan-out is
-   **removed outright** (not deprecated) — `breakpoints_from` and `responsive_mode`
-   are dropped from config. `examples/storybook-figma-foundation` is migrated to
-   emit + consume a resolver document like `storybook-dtcg`. Figma and manual
-   token workflows must be behaviorally identical downstream.
-4. **Secrets** in `.figma/api.md` are test credentials — no action required.
-5. **Custom specimen addons are the default.** `artx-create` scaffolds the
-   `.storybook/ui` specimen components + the `addons` list in every generated
-   project, and the Figma examples get a committed `build/` (recorded Figma
-   response fixture) so manifests/stories render without a live PAT.
+From the original plan (2026-08-24): two-stage build; new outbound
+`artx-adapter-render-dtcg` behind the `DtcgWriter` port; `breakpoints_from` /
+`responsive_mode` removed outright (resolver is the single mechanism); Figma and
+manual token workflows are behaviorally identical downstream.
 
-**Resolved decisions (2026-08-24):**
+**Revised decisions (2026-08-27):**
 
-- Default `tokens_dir` for a Figma domain: `<domain>/src/tokens/<domain>/`
-  (mirrors `examples/storybook-dtcg`'s `src/tokens/<domain>/`).
-- `breakpoints_from` / `responsive_mode`: **removed outright**, not deprecated.
-  No Figma-specific breakpoint path may remain — the resolver is the single
-  mechanism for both `file` and `figma` sources.
+1. **Real Figma API only — all fixture implementations removed.** The
+   `source.figma.fixture` config field (present in the JSON schema, example
+   config, and CI), the recorded response file under the Figma examples'
+   `src/fixtures/`, and the fixture-driven CI path are **gone**. A `figma`
+   domain always performs a live fetch; builds need `FIGMA_PAT` (or whatever
+   `pat_env` names). Scope note: Rust _unit tests_ keep their inline JSON
+   payload strings (test data, not a build path), and _committed generated
+   artifacts_ (`src/tokens/**`, `build/`) are allowed — that is exactly the
+   `examples/storybook-dtcg` precedent and is how committed builds render in
+   Storybook without a PAT at dev time.
+2. **Multi-mode semantics (no new config fields).** A multi-mode Figma
+   collection with **no** `mode:` selection is interpreted as a **viewport
+   axis**: the default mode yields the base values (`scope = None`) and each
+   additional mode yields one scope-tagged token (`scope = <canonical name via
+`mode_map``). A collection whose domain **sets** `mode:` (e.g. colors
+   light/dark) transforms statically at that theme, as today. Single-mode
+   collections are always static. The resolver model carries one modifier axis
+   (viewport), so a multi-mode collection _without_ `mode` can only mean
+   viewports.
+3. **Materialized file shape mirrors `examples/storybook-dtcg`.** The writer
+   emits `<name>.vp-0-base.json` (base = smallest/default viewport values),
+   one `<name>.vp-N-<label>.json` override file per additional viewport (N
+   ordered by breakpoint size), and `<name>.resolver.json` with
+   `sets.base → vp-0-base`, `modifiers.viewport.default = <smallest>` (empty
+   context — base carries it), one `$ref` per additional viewport, and
+   `resolutionOrder: [#/sets/base, #/modifiers/viewport]`. Re-ingest then goes
+   through the same resolver path a `file` source uses.
+4. **Breakpoint contract fix.** The 2026-08-24 change made
+   `viewport::load_breakpoints` read only project-wide `settings.breakpoints`,
+   which **silently regressed per-domain `source.breakpoints`** — and
+   `examples/storybook-dtcg` uses exactly that, so a fresh build of the parity
+   reference emits zero `@media` blocks. Restore precedence:
+   `settings.breakpoints` file → domain `source.breakpoints` file →
+   `generate.breakpoints`. The Figma example uses project-wide
+   `settings.breakpoints` pointing at its (committed, materialized-from-Figma)
+   breakpoints file.
 
-## 4. Design
+## 4. Design notes (from the original plan, still valid)
 
-### 4.1 New outbound port — `DtcgWriter`
+- `DtcgWriter` port + `artx-adapter-render-dtcg`: depends only on
+  `artx-port-outbound` + `artx-domain-tokens`; registered in the CLI container.
+- `tokens-figma` stays transport + normalization only (I/O-light); the CLI's
+  two-stage `source::ingest` orchestrates fetch → materialize → re-ingest.
+- Responsive axis values (viewport labels, ordering) come from the breakpoint
+  contract (decision 4), never per-domain token definitions.
 
-Add to `artx-port-outbound`:
+## 5. Steps (step-by-step tracker)
 
-```rust
-/// Outbound port — materialize a token registry as on-disk DTCG schema files.
-pub trait DtcgWriter: Send + Sync {
-     /// Write a registry as a resolver document + per-viewport override files
-     /// (+ a base breakpoints file when responsive) into `dir`.
-     fn write_responsive(
-          &self,
-          dir: &std::path::Path,
-          registry: &TokenRegistry,
-          viewports: &[String],
-     ) -> anyhow::Result<Vec<std::path::PathBuf>>;
-    fn name(&self) -> &'static str;
-}
-```
+| #   | Step                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Scope                                                                                                                | Status                                                             |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| 1   | **Remove all fixture implementations** — drop `fixture` from `schemas/config.schema.json`; remove the four `fixture:` lines + fixture prose from `examples/storybook-figma-foundation/artx.config.yaml`; delete `examples/storybook-figma-foundation/src/fixtures/`; rewrite that example's README (live API + `FIGMA_PAT` required); gate the CI `build-storybook-figma` job on a `FIGMA_PAT` secret (skips cleanly when absent); sync `.prompt/*`.                                                                                                                                                                                                                       | schema, example, CI, docs                                                                                            | ✅ 2026-08-27 (this pass)                                          |
+| 2   | **Responsive Figma transform** — in `tokens-figma` transform: multi-mode collection with no `mode:` → base token (default mode, `scope = None`) + one scope-tagged token per additional mode (`scope` = canonical name); `mode:` set → static single-theme transform (today's behavior). Update `fetch_and_transform` accordingly; keep the public multi-_theme_ helpers (`transform_all_modes`) for future one-domain-per-theme use, unwired. Tests: theme vs viewport discrimination via `mode`; deterministic ordering.                                                                                                                                                 | `crates/adapters/inbound/tokens-figma/src/transform.rs`, `lib.rs`                                                    | ✅ 2026-08-27 (engine + order plumbing; verified)                  |
+| 3   | **DTCG file-shape parity with `storybook-dtcg`** — extend `write_responsive` to take the domain file name; emit `<name>.vp-0-base.json`, `<name>.vp-N-<label>.json` (N by breakpoint order), `<name>.resolver.json` per decision 3; re-ingest via the resolver path (same branch `file` sources use). Parity test: a registry mirroring storybook-dtcg typography emits files structurally equal to the committed ones (golden-file / re-ingest equivalence; extend `crates/cli/tests/output_parity.rs`).                                                                                                                                                                  | `crates/adapters/outbound/render-dtcg/`, `crates/cli/src/commands/build/source.rs`                                   | ✅ 2026-08-28 (parity test in `output_parity.rs`; workspace 209/0) |
+| 4   | **Breakpoint contract + wire the Figma example end-to-end** — restore `source.breakpoints` fallback in `load_breakpoints` (✅ 2026-08-27, fixes the storybook-dtcg regression); point `examples/storybook-figma` (the consolidated example — foundation deleted 2026-08-28, its four domain blocks recovered from git) at project-wide `settings.breakpoints` + the new `settings.viewports` axis; run a **live** build with `FIGMA_PAT`; verify typography/spacing CSS contain `@media` blocks derived from the Figma breakpoint values; commit materialized `src/tokens/**` (generated `build/` is gitignored) so Storybook renders types/colors/spacing offline in dev. | `crates/cli/src/commands/build/{viewport,mod}.rs`, example config + artifacts, CI job (real run when secret present) | ⬜ next (config layer ✅ 2026-08-28)                               |
+| 5   | **Docs + prompt sync** — `docs/adapters/figma.mdx` (two-stage flow, live API only, mode semantics, no fixture); `docs/architecture/viewport-model.mdx` + `docs/tokens/dtcg.mdx` (one resolver mechanism for both sources); final `.prompt/*` sync.                                                                                                                                                                                                                                                                                                                                                                                                                         | `docs/src/content/docs/`, `.prompt/`                                                                                 | ⬜                                                                 |
+| 6   | **`artx-create` scaffold defaults** — generated projects get `.storybook/ui/{TypeSpecimen,ColorPalette,SpacingScale}` + the `addons` list + preview globals so Storybook shows types/colors out of the box.                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `packages/artx-create/`                                                                                              | ⬜                                                                 |
 
-New crate `artx-adapter-render-dtcg` implements `DtcgWriter` (writes JSON/YAML
-to disk via the existing `FileSink` or `std::fs`). Registration happens in
-`crates/cli/src/container.rs` alongside the other renderers, and the new crate
-is added to the workspace `members` list in
-`packages/artx-cli/Cargo.toml`.
-
-Boundary check: `artx-adapter-render-dtcg` depends only on
-`artx-port-outbound` + `artx-domain-tokens`. It is an outbound renderer/sink,
-not a source — no adapter→adapter edge.
-
-### 4.2 Figma adapter: fetch → DTCG emission
-
-- `tokens-figma` keeps its transport + normalization (type/scope mapping, name
-  normalization, alias→reference, mode selection) — unchanged.
-- The **responsive fan-out** (`build_responsive_tokens`, `breakpoints_from`,
-  `responsive_mode`) is **replaced** by DTCG file emission. The adapter's job
-  ends at a normalized `TokenRegistry`; a new CLI stage converts that registry
-  into resolver + override files via the `DtcgWriter`.
-- Per-viewport values (from Figma modes / `breakpoints_from`) are emitted as
-  separate override files mirroring `storybook-dtcg`:
-  `resolver.json` + `vp-0-base.json` … `vp-N-<label>.json`.
-- `types` (scope → domain-type mapping) stays — it drives which variables are
-  emitted and their DTCG `$type`.
-
-### 4.3 CLI orchestration — `build/source.rs` two-stage
-
-`source::ingest` for `SourceType::Figma` becomes:
-
-1. **Fetch + normalize** → in-memory `TokenRegistry` (existing
-   `fetch_and_transform`).
-2. **Materialize** → call the `DtcgWriter` to write the resolver + override +
-   breakpoints files into `domain.source.config`/`resolver` directory (a
-   new field, e.g. `source.figma.tokens_dir`, defaulting to a conventional
-   path under the domain).
-3. **Re-ingest as file** → route the emitted domain through
-   `resolver::resolve_responsive` (the same branch `parse_domain_source` already
-   uses), so breakpoint resolution, viewport ordering, and rendering are
-   identical to the file path.
-
-This keeps `build/mod.rs::build_domain`'s stage list intact:
-**generate → ingest → resolve → context → handlers → render**, with the Figma
-domain's ingest stage now doing fetch+materialize+re-ingest.
-
-### 4.4 Config changes (`crates/cli/src/config.rs`)
-
-- `FigmaSourceConfig`: add `tokens_dir: Option<String>` (where DTCG files are
-  written). **Remove `breakpoints_from` and `responsive_mode` outright** — the
-  resolver flow replaces mode-fan-out. `mode_map` / `mode` / `types` remain.
-- `RawFigmaSource`: drop the two fields; `resolve_domain` stops wiring them.
-- `schemas/config.schema.json`: add `tokens_dir`, drop `breakpoints_from` /
-  `responsive_mode`.
-- `artx validate` for Figma domains: still does a live fetch + type/scope
-  validation; add a check that `tokens_dir` is writable.
-
-**Behavioral goal — Figma and manual token workflows are identical.** After this
-work a `source.type: figma` domain is indistinguishable downstream from a
-`source.type: file` domain: both materialize DTCG schema files and resolve
-breakpoints through `resolver::resolve_responsive`. The only difference is that
-the Figma domain additionally fetches + normalizes from the API first. There is
-no Figma-specific breakpoint or naming path.
-
-### 4.5 Storybook default (custom addons)
-
-- `packages/artx-create` templates: scaffold `.storybook/ui/{TypeSpecimen,
- ColorPalette,SpacingScale}` + the `addons` list + `preview.tsx` globals
-  (`typographySpec`, `typographyTextBox`) in every generated project.
-- Commit a `build/` for the Figma examples using a **recorded Figma response
-  fixture** (check in a `fixtures/` response JSON) so `pnpm artx:build` and the
-  Storybook stories render types/colors/spacing without a live `FIGMA_PAT`.
-  Add a CI job that builds the Figma examples against the fixture.
-- Confirm `render-storybook` continues to emit manifest-driven stories; the
-  specimen UI (`.storybook/ui`) is what makes types/colors visible, and it
-  consumes the manifest — so a committed `build/` + default scaffold is what
-  closes the "only works in the dtcg example" gap.
-
-## 5. Work items
-
-| #   | Item                                                                                                                       | Crate / path                                             | Status |
-| --- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------ |
-| 1   | Add `DtcgWriter` outbound port                                                                                             | `crates/ports/outbound/src/lib.rs`                       | ⬜     |
-| 2   | Implement `artx-adapter-render-dtcg` (resolver + per-viewport override + breakpoints emission)                             | `crates/adapters/outbound/render-dtcg/`                  | ⬜     |
-| 3   | Register `DtcgWriter` in container; add crate to workspace `members`                                                       | `crates/cli/src/container.rs`, `Cargo.toml`              | ⬜     |
-| 4   | Two-stage `source::ingest` for Figma (fetch → materialize → re-ingest)                                                     | `crates/cli/src/commands/build/source.rs`                | ⬜     |
-| 5   | Config: add `tokens_dir`, **remove** `breakpoints_from`/`responsive_mode`                                                  | `crates/cli/src/config.rs`, `schemas/config.schema.json` | ⬜     |
-| 6   | Remove Figma mode-fan-out (`build_responsive_tokens`, responsive scope tagging)                                            | `crates/adapters/inbound/tokens-figma/src/transform.rs`  | ⬜     |
-| 7   | Migrate `examples/storybook-figma-foundation` to resolver flow + commit `build/`                                           | `examples/storybook-figma-foundation/`                   | ⬜     |
-| 8   | Recorded Figma response fixture + CI build for Figma examples                                                              | `examples/**/fixtures/`, `.github/workflows/ci.yml`      | ⬜     |
-| 9   | `artx-create` scaffold default `.storybook/ui` + addons + preview globals                                                  | `packages/artx-create/`                                  | ⬜     |
-| 10  | `artx validate` Figma branch: add `tokens_dir` writability check                                                           | `crates/cli/src/commands/validate.rs`                    | ⬜     |
-| 11  | Docs: update `adapters/figma.mdx`, `architecture/viewport-model.mdx`, `tokens/dtcg.mdx` for the two-stage flow             | `docs/src/content/docs/`                                 | ⬜     |
-| 12  | Tests: DTCG emission parity (Figma output == DTCG output for same inputs); resolver re-ingest; fixture-based example build | across crates + `tests/`                                 | ⬜     |
+Previously landed (all committed to `origin/main`, 2026-08-28): 2026-08-24 —
+`DtcgWriter` port; `artx-adapter-render-dtcg`; container registration +
+workspace member; two-stage Figma ingest (static path proven by round-trip
+tests); `tokens_dir` config + removal of `breakpoints_from`/
+`responsive_mode`; `validate` `tokens_dir` writability check. 2026-08-27 —
+fixture implementation removal (step 1); responsive Figma transform +
+breakpoint-order plumbing into build/ingest/validate/render (step 2);
+breakpoint-contract regression fix (`load_breakpoints` per-domain
+fallback). 2026-08-28 — `DtcgWriter::write_responsive` gains the domain
+file name; writer emits `<name>.vp-0-base.json` (static tokens + first
+viewport, viewport wins) / `<name>.vp-N-<viewport>.json` (N ≥ 1) /
+`<name>.resolver.json` (default = smallest, empty context); re-ingest
+reads the named files; in-process file-shape + re-ingest parity test
+against `examples/storybook-dtcg` typography in `crates/cli/tests/output_parity.rs`
+(step 3).
 
 ## 6. Invariants to hold
 
-- **Hexagonal boundaries unchanged.** New outbound crate depends only on
-  `artx-port-outbound` + `artx-domain-tokens`. No adapter→adapter edge.
-- **`tokens-figma` stays I/O-light** — transport only; no filesystem writes
-  beyond the API fetch.
-- **One breakpoint-resolution mechanism.** After this work, both `file` and
-  `figma` domains resolve breakpoints through `resolver::resolve_responsive`.
-  No dual path remains.
-- **Byte-stable output** — the emitted DTCG files, when re-ingested, must
-  produce the same CSS as the equivalent hand-authored DTCG files. Guard with
-  a parity test (extend `tests/output_parity.rs`).
-- **Domains zero-dependency; ports contracts-only; CLI sole composition root.**
-- Keep `.prompt` docs in sync as items land.
+- **Hexagonal boundaries unchanged.** `artx-adapter-render-dtcg` depends only
+  on ports + domain; no adapter→adapter edge. `tokens-figma` stays I/O-light
+  (transport only).
+- **One breakpoint-resolution mechanism.** Both `file` and `figma` domains
+  resolve through `resolver::resolve_responsive`; no dual path, no
+  Figma-specific breakpoint or naming logic.
+- **Breakpoint contract is project-wide.** `settings.breakpoints` (or the
+  restored per-domain fallback) is the single source of viewport names + pixel
+  thresholds for every domain; `@media` min-widths come only from it. The new
+  **viewport axis** (`settings.viewports`, `crates/cli/src/config.rs`) layers on
+  top of it: an ordered stop list is the single source of _order + canonical
+  names_ (position = identity; stop 0 = base, never a media query; source values
+  beat `min_width` literals), opt-in per project — no axis = legacy px-sorted
+  contract behavior, byte-identical.
+- **Byte-stable, source-agnostic downstream.** Given the same registry, the
+  emitted DTCG files and CSS are deterministic and identical to the `file`
+  path's; guarded by parity tests.
+- **No fixture/offline build path anywhere** in config, schema, adapters,
+  examples, or CI (decision 1).
+- Keep `.prompt` docs in sync as steps land.
 
-## 7. Definition of done
+## 7. Definition of done (revised)
 
-- `artx build <figma-domain>` emits DTCG schema files and produces responsive
-  CSS with `@media` blocks identical in shape to the file path.
-- `examples/storybook-figma-foundation` builds from a recorded fixture (no live
-  PAT), has a committed `build/`, and its Storybook stories render types,
-  colors, and spacing.
-- `artx create` generates a project whose Storybook shows types/colors out of
-  the box (specimen addons default).
-- `cargo test --workspace` green; `pnpm lint` clean; CI builds the Figma
-  examples from the fixture.
+- `artx build <figma-domain>` **with a live `FIGMA_PAT`** fetches, normalizes,
+  and writes DTCG schema files shaped like `examples/storybook-dtcg`'s, then
+  renders responsive CSS with `@media` blocks identical in shape to that
+  example's.
+- `examples/storybook-dtcg` still builds its responsive `@media` CSS (regression
+  fixed); a fresh build of it matches its committed output in shape.
+- `examples/storybook-figma` (the consolidated Figma example) has **committed**
+  materialized `src/tokens/**` (from a real-API run; generated `build/` is
+  gitignored + reproducible) and its Storybook stories render types, colors,
+  and spacing without a PAT at dev time.
+- No `fixture` references remain in schema, examples, CI, or docs.
+- `cargo test --workspace` green; `pnpm lint` clean; CI Figma job runs when a
+  `FIGMA_PAT` secret is configured.
 
-## 8. Resolved decisions
+## 8. Deferred (unchanged)
 
-- **`tokens_dir` default:** `<domain>/src/tokens/<domain>/` (mirrors
-  `examples/storybook-dtcg/src/tokens/<domain>/`).
-- **`breakpoints_from` / `responsive_mode`:** removed outright. The Figma and
-  manual-token workflows must behave identically downstream; there is no
-  Figma-specific breakpoint or naming path.
-- **Secrets** in `.figma/api.md` are test credentials — no action required.
+CLI backlog (DTCG nested-serialization dedup, dead-code cleanup), typography
+ergonomics, shared bare overlay primitives, additional framework render targets.

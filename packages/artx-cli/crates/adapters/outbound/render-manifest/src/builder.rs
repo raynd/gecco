@@ -28,7 +28,7 @@ const MANIFEST_VERSION: &str = "1";
 
 /// Assemble a [`Manifest`] from processed tokens and render context.
 ///
-/// Called by [`ManifestRenderer::render`]. Pure function — no I/O.
+/// Called by [`ManifestRenderer::render`](crate::ManifestRenderer). Pure function — no I/O.
 pub fn build_manifest(
     tokens: &ProcessedTokens,
     naming: &TokenNaming,

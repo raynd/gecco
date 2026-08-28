@@ -1,44 +1,81 @@
 ---
 title: Viewport Model
-description: How Artx separates internal viewport ordering from outbound viewport labels.
+description: How Artx decouples source viewport names from a canonical, order-first responsive axis.
 ---
 
-> **Status:** Stable Spec  
-> **Last verified:** 2026-07-10  
+> **Status:** Stable Spec
+> **Last verified:** 2026-08-19
 > **Owner:** Core maintainers
 
-Artx treats viewport handling as two different concerns:
+Artx treats viewport handling as three different concerns:
 
-1. **Internal order** — the sequence used for cascade, generation, and renderer traversal.
-2. **Outbound labels** — the names emitted into outputs and manifests.
+1. **Axis** — the project's responsive scale: an ordered list of stops
+   (smallest → largest), each declaring the names that map to it.
+2. **Internal order** — the sequence used for cascade, generation, and renderer traversal.
+3. **Outbound labels** — the names emitted into outputs and manifests.
 
-## Internal order
+## The naming-agnostic axis (`settings.viewports`)
 
-The runtime resolves ordered viewports from:
-
-- `generate.viewports`
-- `settings.viewport_order`
-- discovered viewport keys from token data
-- breakpoint ordering when explicit order is absent
-
-That order is stable for a build and is used to drive mobile-first output generation.
-
-## Outbound labels
-
-`settings.viewport_aliases` maps internal keys to emitted labels:
+Designers name breakpoints differently: one declares `xs/sm/md/lg`, another
+`vpxs/vpsm/.../vpxxl`. The axis decouples *names* from *meaning*: it is an
+**ordered** list of stops, and each stop lists every name that maps to it.
 
 ```yaml
 settings:
-  viewport_order: [xs, sm, md, lg, xl]
-  viewport_aliases:
-    xs: bp-xs
-    sm: bp-sm
+  viewports:                 # ordered small → large; position is identity
+    - names: [vps]           # stop 0 = base — implicit, never a media query
+    - names: [vpxs, xs]      # stop 1 — first name is the canonical label
+      min_width: "375px"     # optional; a breakpoints source may also supply it
 ```
 
-If no alias exists, the internal key is emitted unchanged.
+- **Position is identity.** Stop order comes from the list, never from values —
+  a source-declared `0px` cannot reorder stops.
+- **Stop 0 is the base.** It renders as bare `:root` and never emits
+  `@media (min-width: ...)`; a threshold declared or resolved for it is inert
+  for query emission (its value still surfaces as data, e.g. breakpoint tokens).
+- **Names are aliases.** Every source vocabulary — Figma modes, resolver context
+  keys, breakpoint variable names — resolves to exactly one stop. A name claimed
+  by two stops is a config error; a source token carrying a name that matches no
+  stop fails the build with an actionable message.
+- **`min_width`** is optional per stop: a value resolvable from the breakpoint
+  contract (file, Figma collection, or `generate.breakpoints`) wins; the literal
+  serves as fallback for stops ≥ 1 whose value is absent from every source.
+
+When no axis is declared, Artx falls back to the legacy contract-derived order
+(breakpoint keys sorted by ascending pixel threshold) — existing configs behave
+exactly as before. The axis is opt-in per project.
+
+## Internal order
+
+The runtime resolves the ordered viewport list from (first match wins):
+
+- `settings.viewports` — declared axis order, canonical labels
+- the breakpoint contract — keys sorted by ascending pixel threshold (legacy path)
+
+That order is stable for a build and drives mobile-first output: the first stop
+renders into `:root`, each later stop renders inside
+`@media (min-width: <threshold>)` when a threshold resolves for it.
+
+## Outbound labels
+
+The first name of each stop is the canonical label emitted into outputs and
+manifests. `settings.viewport_aliases` can still override a canonical label with a
+cosmetic output-only alias:
+
+```yaml
+settings:
+  viewports:
+    - names: [xs]
+    - names: [sm]
+  viewport_aliases:
+    xs: bp-xs
+```
+
+If no alias exists, the canonical label is emitted unchanged.
 
 ## Why this split matters
 
+- sources can name viewports arbitrarily (per designer, per Figma file); the axis unifies them
 - ordering can change without breaking consumer labels
 - labels can change without rewriting token source files
 - renderers stay deterministic while config stays consumer-friendly

@@ -1,8 +1,19 @@
 # Codebase & Architecture Summary
 
-> **Status:** current (2026-08-24). Two-domain hexagonal architecture is complete
+> **Status:** current (2026-08-28). Two-domain hexagonal architecture is complete
 > and compiler-enforced. Figma → DTCG normalization is the active refactor
-> (`plans/figma-dtcg-normalization.md`).
+> (`plans/figma-dtcg-normalization.md`), **in progress** (steps 1–3 landed):
+>
+> - the `DtcgWriter` port + `artx-adapter-render-dtcg` adapter, two-stage Figma
+>   ingest (live API fetch → materialize on-disk DTCG files → re-ingest through
+>   the resolver), and the `breakpoints_from`/`responsive_mode` removal are
+>   landed; **all fixture/offline paths removed 2026-08-27 (real Figma API
+>   only)**. The responsive mode→scope transform + breakpoint-order plumbing,
+>   the breakpoint-contract fix, and **DTCG file-shape parity with
+>   `storybook-dtcg`** (2026-08-28: writer emits `<name>.vp-0-base.json` /
+>   `<name>.vp-N-<viewport>.json` / `<name>.resolver.json`, named re-ingest,
+>   parity test vs the committed example) are landed; the live example build +
+>   committed artifacts and docs remain.
 
 ## 1 — System overview
 
@@ -62,6 +73,13 @@ output target (CSS/React/Handlebars).
 runs handlers → outbound renderers (`render-css`/`-scss`/`-js`/`-json`/
 `-manifest`/`-storybook`) → `sink-fs` persists.
 
+For `source.type: figma`, ingest is **two-stage**: fetch from the live Figma API
+(no offline/fixture path exists — a PAT is always required) → normalize into a
+`TokenRegistry` → **materialize on-disk DTCG schema files** via the outbound
+`render-dtcg` adapter (`DtcgWriter`) into `source.figma.tokens_dir` → re-ingest
+through the same file/resolver path a hand-authored token set uses, so `figma`
+and `file` sources share one breakpoint-resolution mechanism.
+
 `artx component` pipeline: parse config → `artx-adapter-components-json` reads a
 spec → `artx-domain-components` builds/validates the AST → `render-react` (TSX) /
 `render-hbs` (Handlebars + Zag.js) → `sink-fs` persists.
@@ -96,6 +114,7 @@ crates/
           ├── render-storybook/  → manifest-driven stories
           ├── render-react/      → component AST → TSX
           ├── render-hbs/        → component AST → Handlebars + Zag.js
+          ├── render-dtcg/       → DtcgWriter: registry → on-disk DTCG schema files
           └── sink-fs/           → filesystem writer
 ```
 
@@ -114,9 +133,12 @@ layer-first ordering.
 **Inbound ports:** `TokenSource` (→ `TokenRegistry`), `ComponentSpecSource`
 (→ component AST).
 
-**Outbound ports:** `TokenRenderer` (tokens → target format), `ComponentRenderer`
-(component AST → framework code), `FileSink` (persist artifacts), plus `TokenSink`/
-`TokenPublish`/`TokenReport` stubs.
+**Outbound ports:** `TokenRenderer` (tokens → target format), `DtcgWriter`
+(registry → on-disk DTCG 2025.10 schema files named after the domain's
+`output.filename`: `<name>.vp-0-base.json` + per-viewport overrides +
+`<name>.resolver.json`, mirroring a hand-authored set), `ComponentRenderer`
+(component AST → framework code), `FileSink` (persist artifacts), plus
+`TokenSink`/`TokenPublish`/`TokenReport` stubs.
 
 **Inbound adapters:** `tokens-file` (DTCG JSON/YAML + 2025.10 resolver),
 `tokens-preset` / `tokens-scale` (modular-scale generation), `tokens-figma`
@@ -124,9 +146,9 @@ layer-first ordering.
 domain value; downstream is source-agnostic.
 
 **Outbound adapters:** token renderers `render-css`/`-scss`/`-js`/`-json`/
-`-manifest`/`-storybook`; component code renderers `render-react` (TSX),
-`render-hbs` (Handlebars + Zag.js); persistence `sink-fs`. Adapters never depend
-on one another — only on ports.
+`-manifest`/`-storybook`; DTCG materialization `render-dtcg`; component code
+renderers `render-react` (TSX), `render-hbs` (Handlebars + Zag.js); persistence
+`sink-fs`. Adapters never depend on one another — only on ports.
 
 **Stable contracts:** manifest schema (versioned consumer contract), renderer/
 source traits (the extension seam), CLI config schema

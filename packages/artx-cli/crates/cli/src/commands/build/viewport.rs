@@ -5,31 +5,60 @@
 //! which reads a breakpoints token file via the `TokenSource` port.
 
 use std::collections::HashMap;
+use std::path::Path;
 
 use anyhow::{Context, Result};
 
-use crate::config::{DomainConfig, Settings};
+use crate::config::DomainConfig;
 use crate::container::Container;
-use artx_domain_tokens::ast::{collect_viewports, RenderToken, TokenValue};
+use artx_domain_tokens::ast::TokenValue;
 
-/// Loads breakpoint tokens for a domain, either from its `generate.breakpoints`
-/// (static) or from a `source.breakpoints` token file.
+/// Loads breakpoint tokens for a domain. Precedence:
+/// 1. **Project-wide** `settings.breakpoints` — the single source of truth
+///    shared by every domain (the preferred contract).
+/// 2. Per-domain `source.breakpoints` file — hand-authored sets (like the
+///    storybook-dtcg parity reference) pin their own breakpoints file.
+/// 3. Domain `generate.breakpoints` — a static preset for scale-based
+///    generation only (a separate concern, never the responsive axis).
+///
+/// The result is a `viewport-name → pixel threshold` map (e.g.
+/// `vpxs → 0px`, `vps → 576px`) consumed by [`project_viewport_order`] and
+/// the renderers' media queries.
 pub(crate) fn load_breakpoints(
     container: &Container,
+    config: &crate::config::Config,
     domain: &DomainConfig,
 ) -> Result<HashMap<String, String>> {
+    let source = container.get_tokens_file_source();
+
+    // Project-wide breakpoints take precedence — the single source of truth.
+    if let Some(path) = &config.settings.breakpoints {
+        return read_breakpoints_file(source.as_ref(), path);
+    }
+
+    // Per-domain fallback: a domain may pin its own breakpoints file.
+    if let Some(path) = &domain.source.breakpoints {
+        return read_breakpoints_file(source.as_ref(), path);
+    }
+
+    // Fall back to a domain's `generate.breakpoints` (a static preset for
+    // scale-based generation only), preserving the legacy behavior.
     if let Some(ref gen_config) = domain.generate {
         if let Some(ref breakpoints) = gen_config.breakpoints {
             return Ok(breakpoints.clone());
         }
     }
 
-    let Some(path) = domain.source.breakpoints.as_ref() else {
-        return Ok(HashMap::new());
-    };
+    Ok(HashMap::new())
+}
 
-    let source = container.get_tokens_file_source();
-    let mut resolved = artx_adapter_tokens_file::parse_file_with_source(source.as_ref(), path)
+/// Parses a DTCG breakpoints file (`breakpoint.<name>` tokens with length
+/// values) into an ordered-independent `name → threshold` map.
+fn read_breakpoints_file(
+    source: &dyn artx_port_inbound::TokenSource,
+    path: &Path,
+) -> Result<HashMap<String, String>> {
+    let mut resolved = artx_adapter_tokens_file::parse_file_with_source(source, path)
         .with_context(|| format!("Failed to parse breakpoints: {}", path.display()))?;
     resolved
         .resolve_aliases()
@@ -54,47 +83,21 @@ pub(crate) fn load_breakpoints(
         .collect())
 }
 
-/// Produces an ordered, de-duplicated viewport list for a domain.
+/// Resolves a project-wide viewport order from the breakpoints definition.
 ///
-/// Precedence: generation viewports, then `settings.viewport_order`, then
-/// breakpoints sorted by their parsed length, then any viewports discovered in
-/// the projected tokens.
-pub(crate) fn resolve_viewport_order(
-    settings: &Settings,
-    domain: &DomainConfig,
-    projected: &[RenderToken],
-    breakpoints: &HashMap<String, String>,
-) -> Vec<String> {
-    let mut ordered = Vec::new();
-
-    if let Some(gen) = &domain.generate {
-        if let Some(vps) = &gen.viewports {
-            ordered.extend(vps.clone());
-        }
-    }
-
-    for vp in &settings.viewport_order {
-        if !ordered.contains(vp) {
-            ordered.push(vp.clone());
-        }
-    }
-
-    if ordered.is_empty() && !breakpoints.is_empty() {
-        let mut pairs: Vec<(String, f64)> = breakpoints
-            .iter()
-            .map(|(name, value)| (name.clone(), parse_length_value(value)))
-            .collect();
-        pairs.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
-        ordered.extend(pairs.into_iter().map(|(name, _)| name));
-    }
-
-    for vp in collect_viewports(projected) {
-        if !ordered.contains(&vp) {
-            ordered.push(vp);
-        }
-    }
-
-    ordered
+/// The breakpoint file is the single source of truth for responsive axes, so
+/// this orders its keys by ascending pixel length. This intentionally does
+/// **not** fall back to a domain's own tokens: when multiple domains each
+/// define viewports that differ (e.g. Figma declares `vpxs/vps/…` while the
+/// design system uses `xs/md/lg`), every domain must resolve against this one
+/// order so responsive output is consistent across the whole build.
+pub(crate) fn project_viewport_order(breakpoints: &HashMap<String, String>) -> Vec<String> {
+    let mut pairs: Vec<(String, f64)> = breakpoints
+        .iter()
+        .map(|(name, value)| (name.clone(), parse_length_value(value)))
+        .collect();
+    pairs.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
+    pairs.into_iter().map(|(name, _)| name).collect()
 }
 
 /// Maps configured viewport aliases onto the resolved viewport order.
@@ -136,107 +139,6 @@ fn parse_length_value(value: &str) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::{GenerateConfig, NamingConfig, OutputConfig, SourceConfig, SourceType};
-
-    fn domain_with(breakpoints: HashMap<String, String>) -> DomainConfig {
-        DomainConfig {
-            generate: Some(GenerateConfig {
-                strategy: "modular-scale".to_string(),
-                scale: "golden-ratio".to_string(),
-                base_value: 1.0,
-                base_unit: "rem".to_string(),
-                steps: Default::default(),
-                font_family: None,
-                viewports: None,
-                responsive: None,
-                breakpoints: Some(breakpoints),
-            }),
-            source: SourceConfig {
-                source_type: SourceType::File,
-                config: None,
-                scales: None,
-                breakpoints: None,
-                overrides: vec![],
-                resolver: None,
-                viewport_modifier: "viewport".to_string(),
-                figma: None,
-            },
-            output: OutputConfig {
-                directory: std::path::PathBuf::from("./build"),
-                filename: "x".to_string(),
-                formats: vec![],
-                paths: HashMap::new(),
-            },
-            naming: NamingConfig {
-                static_pattern: None,
-                working_pattern: None,
-            },
-            subject: "x".to_string(),
-        }
-    }
-
-    fn settings(viewport_order: &[&str]) -> Settings {
-        Settings {
-            prefix: "ds".to_string(),
-            output: Some(std::path::PathBuf::from("./build")),
-            viewport_order: viewport_order.iter().map(|s| s.to_string()).collect(),
-            viewport_aliases: HashMap::new(),
-        }
-    }
-
-    #[test]
-    fn resolve_viewport_order_prefers_generation_then_settings() {
-        let domain = domain_with(HashMap::new());
-        let settings = settings(&["md", "lg"]);
-        let projected: Vec<RenderToken> = Vec::new();
-
-        // generate.viewports wins, settings fills the rest, no dedup of overlaps.
-        let mut domain = domain;
-        domain.generate.as_mut().unwrap().viewports =
-            Some(vec!["sm".to_string(), "md".to_string()]);
-
-        let order = resolve_viewport_order(&settings, &domain, &projected, &HashMap::new());
-        assert_eq!(order, vec!["sm", "md", "lg"]);
-    }
-
-    #[test]
-    fn resolve_viewport_order_deduplicates() {
-        let domain = domain_with(HashMap::new());
-        let settings = settings(&["sm", "md", "lg"]);
-        let projected: Vec<RenderToken> = Vec::new();
-
-        // generate viewports duplicate a settings entry; dedup keeps first order.
-        let mut domain = domain;
-        domain.generate.as_mut().unwrap().viewports =
-            Some(vec!["sm".to_string(), "md".to_string(), "lg".to_string()]);
-
-        let order = resolve_viewport_order(&settings, &domain, &projected, &HashMap::new());
-        assert_eq!(order, vec!["sm", "md", "lg"]);
-    }
-
-    #[test]
-    fn resolve_viewport_order_sorts_by_breakpoint_length_when_no_viewports() {
-        let mut breakpoints = HashMap::new();
-        breakpoints.insert("lg".to_string(), "1024px".to_string());
-        breakpoints.insert("sm".to_string(), "375px".to_string());
-        breakpoints.insert("md".to_string(), "768px".to_string());
-
-        let domain = domain_with(breakpoints);
-        let settings = settings(&[]);
-        let projected: Vec<RenderToken> = Vec::new();
-
-        // No generate/settings viewports → sort breakpoints by parsed length.
-        let order = resolve_viewport_order(&settings, &domain, &projected, &breakpoints_map());
-        assert_eq!(order, vec!["sm", "md", "lg"]);
-    }
-
-    fn breakpoints_map() -> HashMap<String, String> {
-        let mut m = HashMap::new();
-        m.insert("lg".to_string(), "1024px".to_string());
-        m.insert("sm".to_string(), "375px".to_string());
-        m.insert("md".to_string(), "768px".to_string());
-        m
-    }
 
     #[test]
     fn parse_length_value_handles_px_rem_em_and_unparseable() {

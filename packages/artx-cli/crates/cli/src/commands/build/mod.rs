@@ -86,9 +86,23 @@ fn build_domain(
         generation::run_generation(gen_config, target, sink)?;
     }
 
-    // 2. Ingest: Figma fetch or file/resolver parse (+ overrides).
+    // 2. Ingest: Figma fetch + DTCG materialization + re-ingest, or
+    //    file/resolver parse (+ overrides).
+    //
+    // The breakpoint contract is the single source of truth for the responsive
+    // axis, so its mobile-first viewport order is computed *before* ingest: the
+    // resolver re-read and the DTCG materializer both need it to order viewports
+    // exactly like the `@media` output below.
+    let breakpoints = viewport::load_breakpoints(container, config, domain)?;
+    let viewport_order = viewport::project_viewport_order(&breakpoints);
+
     let source = container.get_tokens_file_source();
-    let mut resolved = source::ingest(source.as_ref(), domain)?;
+    let mut resolved = source::ingest(
+        source.as_ref(),
+        domain,
+        container.dtcg_writer(),
+        &viewport_order,
+    )?;
 
     // 3. Resolve aliases and evaluate expressions.
     resolved
@@ -103,12 +117,10 @@ fn build_domain(
         domain.naming.working_pattern.as_deref(),
     );
 
-    // 4. Build the render context.
-    let breakpoints = viewport::load_breakpoints(container, domain)?;
-
-    // The render context is fully constructed here; only the responsive fields
-    // (viewport order + aliases) need the projected registry, so they are
-    // filled in after projection below.
+    // 4. Build the render context. The breakpoints map and the project-wide
+    // viewport order were loaded before ingest (the responsive axis is shared by
+    // every stage, not just render); the responsive fields that need them are
+    // finalized after projection below.
     let mut context = RenderContext {
         prefix: config.settings.prefix.clone(),
         subject: domain.subject.clone(),
@@ -152,13 +164,11 @@ fn build_domain(
         return Ok(());
     }
 
-    // Finalize the responsive context now that tokens are projected.
-    context.viewports = viewport::resolve_viewport_order(
-        &config.settings,
-        domain,
-        &projected,
-        &context.breakpoints,
-    );
+    // Finalize the responsive context. The viewport order is the same
+    // project-wide (breakpoint-derived) order used at ingest, so every stage —
+    // resolver re-read, DTCG materializer, and `@media` output — stays on one
+    // breakpoint contract even when Figma collections define extra viewports.
+    context.viewports = viewport_order;
     context.viewport_aliases =
         viewport::resolve_viewport_aliases(&config.settings.viewport_aliases, &context.viewports);
     if name == "typography" {

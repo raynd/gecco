@@ -36,7 +36,7 @@ pub fn execute(container: &Container, config: &Config, options: ValidateOptions)
     let mut all_valid = true;
 
     for (name, domain) in domains_to_validate {
-        match validate_domain(container, name, domain) {
+        match validate_domain(container, config, name, domain) {
             Ok(()) => {
                 if !options.quiet {
                     println!("✓ {} is valid", name);
@@ -57,7 +57,12 @@ pub fn execute(container: &Container, config: &Config, options: ValidateOptions)
 }
 
 /// Validates a single domain.
-fn validate_domain(container: &Container, name: &str, domain: &DomainConfig) -> Result<()> {
+fn validate_domain(
+    container: &Container,
+    config: &Config,
+    name: &str,
+    domain: &DomainConfig,
+) -> Result<()> {
     if let Some(ref generate) = domain.generate {
         crate::commands::build::generation::validate_generate_config(name, generate)?;
     }
@@ -82,6 +87,18 @@ fn validate_domain(container: &Container, name: &str, domain: &DomainConfig) -> 
 
         let options = figma.to_source_options();
 
+        // Ensure the DTCG materialization target directory exists and is
+        // writable — `artx build` writes normalized DTCG schema files here
+        // before re-ingesting them, so a read-only or unresolvable path is a
+        // build-time failure we can surface at validate time.
+        if let Err(e) = ensure_writable_dir(&figma.tokens_dir) {
+            bail!(
+                "Domain '{}': source.figma.tokens_dir '{}' is not writable: {}",
+                name,
+                figma.tokens_dir.display(),
+                e
+            );
+        }
         let mut parsed = artx_adapter_tokens_figma::fetch_and_transform(
             &figma.file_key,
             &figma.pat_env,
@@ -112,9 +129,16 @@ fn validate_domain(container: &Container, name: &str, domain: &DomainConfig) -> 
                 resolver_path.display()
             );
         }
+        // The breakpoint contract (project-wide, with the per-domain fallback) is
+        // the single source of truth for the responsive axis; resolve in its
+        // mobile-first order so validation matches the build's cascade.
+        let breakpoints =
+            crate::commands::build::viewport::load_breakpoints(container, config, domain)?;
+        let viewport_order = crate::commands::build::viewport::project_viewport_order(&breakpoints);
         let mut parsed = artx_adapter_tokens_file::resolver::resolve_responsive(
             resolver_path,
             &domain.source.viewport_modifier,
+            &viewport_order,
         )
         .with_context(|| format!("Failed to resolve {}", resolver_path.display()))?;
         parsed
@@ -234,6 +258,25 @@ fn validate_typography_root_type_safety(path: &Path) -> Result<()> {
     }
 
     Ok(())
+}
+
+/// Ensures `dir` exists and is writable, creating it (and parents) as needed.
+///
+/// Used by `artx validate` for Figma domains so a read-only or unresolvable
+/// `source.figma.tokens_dir` is caught before `artx build` fails mid-run.
+fn ensure_writable_dir(dir: &Path) -> std::io::Result<()> {
+    if dir.exists() {
+        // Probe writability without clobbering existing materialized files.
+        std::fs::write(dir.join(".artx-write-probe"), b"")
+            .and_then(|()| std::fs::remove_file(dir.join(".artx-write-probe")))
+            .map(|()| ())
+    } else {
+        std::fs::create_dir_all(dir)?;
+        let probe = dir.join(".artx-write-probe");
+        std::fs::write(&probe, b"")?;
+        std::fs::remove_file(&probe)?;
+        Ok(())
+    }
 }
 
 fn has_typography_root_type_with_font_group_json(root: &serde_json::Value) -> bool {

@@ -16,6 +16,7 @@ members = [
     "crates/adapters/outbound/render-js",
     "crates/adapters/outbound/render-json",
     "crates/adapters/outbound/render-manifest",
+    "crates/adapters/outbound/render-dtcg",
     "crates/adapters/outbound/render-storybook",
     "crates/adapters/outbound/render-react",
     "crates/adapters/outbound/render-hbs",

@@ -19,6 +19,7 @@ artx-adapter-render-scss = { path = "../adapters/outbound/render-scss" }
 artx-adapter-render-js = { path = "../adapters/outbound/render-js" }
 artx-adapter-render-json = { path = "../adapters/outbound/render-json" }
 artx-adapter-render-manifest = { path = "../adapters/outbound/render-manifest" }
+artx-adapter-render-dtcg = { path = "../adapters/outbound/render-dtcg" }
 artx-adapter-render-storybook = { path = "../adapters/outbound/render-storybook" }
 artx-adapter-components-json = { path = "../adapters/inbound/components-json" }
 artx-adapter-render-react = { path = "../adapters/outbound/render-react" }

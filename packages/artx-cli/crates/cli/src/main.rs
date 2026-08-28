@@ -22,18 +22,14 @@
 //! └─────────────────┘     └───────────────────┘     └──────────────────┘
 //! ```
 
-mod commands;
-mod config;
-mod container;
-mod handlers;
-mod output;
-
+use artx_cli::{commands, config, container}; // the `artx-cli` package name is `artx-cli`, so the
+                                             // library crate resolves as `artx_cli` even though both
+                                             // share this directory. Shared modules live in lib.rs;
+                                             // main.rs only imports them (no local re-declaration).
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-
-use crate::config::Config;
 
 /// Artx — Design system CLI for token generation.
 #[derive(Parser)]
@@ -192,7 +188,7 @@ fn main() -> ExitCode {
 /// loading `artx.config.yaml` once and dispatching to the command's `execute`.
 fn run_configured<F>(action: F) -> anyhow::Result<()>
 where
-    F: FnOnce(&Config) -> anyhow::Result<()>,
+    F: FnOnce(&config::Config) -> anyhow::Result<()>,
 {
     let config = config::load()?;
     action(&config)

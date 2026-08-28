@@ -58,9 +58,8 @@ domains:
 | `collections` | No | Allow-list of Figma variable collection names to include as top-level tokens (empty = all). Singular `collection` is also accepted. See [Collections and alias inlining](#collections-and-alias-inlining). |
 | `scope_filter` | No | Allow-list of Figma variable scopes (e.g. `FONT_SIZE`, `GAP`, `CORNER_RADIUS`) to include (empty = all). |
 | `types` | No | Explicit scope → domain-type mappings (Phase 9). See [Responsive foundation domains](#responsive-foundation-domains). |
-| `breakpoints_from` | No | Name of the Figma collection whose modes define viewport breakpoints. When set, activates responsive token fan-out. See [Responsive foundation domains](#responsive-foundation-domains). |
-| `responsive_mode` | No | Reserved for future multi-axis responsive modes. Leave unset for standard breakpoint fan-out. |
-| `mode_map` | No | Maps raw Figma mode names (e.g. `"Mode 1"`) to canonical theme/breakpoint identifiers (e.g. `"light"` or `"vpm"`). Unmapped names fall back to a deterministic kebab-case normalization of the raw name. |
+| `tokens_dir` | No | Directory (relative to the config base) where the normalized DTCG schema files are written before the file/resolver ingest path reads them back. Defaults to `src/tokens/<domain>/`. See [Two-stage flow](#two-stage-flow-fetch--materialize--re-ingest). |
+| `mode_map` | No | Maps raw Figma mode names (e.g. `"Mode 1"`) to canonical theme identifiers (e.g. `"light"`). Unmapped names fall back to a deterministic kebab-case normalization of the raw name. |
 | `published_only` | No | When `true`, fetches `/variables/published` instead of `/variables/local` (default `false`). |
 | `mode` | No | Canonical mode name to select for this build (e.g. `"dark"`). Omit to use each collection's own default mode. |
 | `base_url` | No | Overrides the Figma REST API base URL — useful for enterprise/proxy Figma deployments or pointing at a test server. Empty uses the public `https://api.figma.com/v1` default. Trailing slashes are trimmed automatically. |
@@ -184,12 +183,21 @@ change with no other effect on output shape — see
 ## Example
 
 [`examples/storybook-figma`](https://github.com/raynd/artx/tree/main/examples/storybook-figma)
-is a full parity example: an exact copy of
-[`examples/storybook-dtcg`](/examples/storybook/) where only the `colors`
-domain's `source` is switched to `type: figma`. `typography` and `spacing`
-remain file-based and unchanged, demonstrating that the Figma adapter is a
-drop-in replacement for the file adapter at the pipeline level — same output
-formats, same manifest schema, same Storybook story/UI components.
+sources **all** foundation domains from the live Figma API:
+
+| Domain | Collection | Responsive |
+|---|---|---|
+| colors | Color Semantic | No (light/dark modes) |
+| typography | Typography | Yes (viewport modes → breakpoints) |
+| spacing | Spacing | Yes (viewport modes → breakpoints) |
+| breakpoints | Breakpoints | No (single-mode dimension values) |
+
+Each Figma domain follows the two-stage flow below: it materializes DTCG 2025.10
+schema files under `src/tokens/<domain>/`, then re-ingests them through the file
+path — so its rendered output is shape-identical to a hand-authored
+[`examples/storybook-dtcg`](/adapters/dtcg) domain with the same tokens. The
+build requires `FIGMA_PAT`; generated DTCG files are committed so the Storybook
+also renders offline.
 
 ## Responsive Foundation Domains
 
@@ -197,16 +205,27 @@ The adapter supports sourcing responsive domains (typography, spacing) directly
 from Figma, with no local token files. This requires Figma collections whose
 **modes** represent viewport breakpoints (e.g. modes `VPS`, `VPM`, `VPL`).
 
-### How it works
+### Two-stage flow (fetch → materialize → re-ingest)
 
-The adapter replicates the DTCG resolver model used by file-based responsive
-domains: for each mode in the collection it emits one `ResolvedToken` tagged
-with `scope = <canonical_breakpoint_label>`. The render pipeline maps
-`scope = "vpm"` → `RenderScope::Responsive { viewport: "vpm" }`, producing
-identical CSS custom properties and `@media` queries to the file-based path.
+A Figma domain is a **drop-in for the file adapter**. `artx build` runs three
+stages:
 
-Collections with a **single mode** are treated as static (`scope = None`) —
-no fan-out occurs. Only multi-mode collections activate the responsive path.
+1. **Fetch + normalize** — the inbound Figma adapter fetches the variables and
+   normalizes them (type/scope mapping, name normalization, alias→reference,
+   mode selection) into a `TokenRegistry`.
+2. **Materialize** — an outbound `DtcgWriter` writes the registry to on-disk
+   DTCG 2025.10 schema files (a resolver document + per-viewport override files,
+   plus a base file) under `source.figma.tokens_dir`.
+3. **Re-ingest** — the emitted files are read back through
+   `resolver::resolve_responsive`, the *same* path a hand-authored `file`
+   domain uses. Breakpoint resolution, viewport ordering, and rendering are
+   identical for `file` and `figma` sources.
+
+A static registry (no responsive tokens) yields a single `base.json`; a
+responsive registry yields a `resolver.json` composing per-viewport override
+files. The result: `figma` and `file` domains are indistinguishable downstream —
+the only difference is that a Figma domain additionally fetches + normalizes
+from the API first.
 
 ### Configuration
 
@@ -218,18 +237,16 @@ domains:
       figma:
         file_key: "your-file-key"
         pat_env: "FIGMA_PAT"
-        collection: "Typography"     # singular alias for collections: ["..."]
+        collection: "Typography"      # singular alias for collections: ["..."]
         types:
           - scope: "FONT_SIZE"
             domain_type: "fontSize"
           - scope: "FONT_FAMILY"
             domain_type: "fontFamily"
-        breakpoints_from: "Breakpoints"   # collection whose modes = viewports
+        tokens_dir: ./src/tokens/typography   # default; DTCG files are written here
         mode_map:
-          "VPS": "vps"
-          "VPM": "vpm"
-          "VPL": "vpl"
-          "VPXL": "vpxl"
+          "Light": "light"
+          "Dark": "dark"
     output:
       directory: typography
       formats: [css, manifest]
@@ -244,29 +261,29 @@ any listed `scope` are silently skipped (no error). Supported `domain_type`
 values: `color`, `fontSize`, `spacing`, `fontFamily`, `dimension`,
 `borderRadius`, `lineHeight`, `viewport`.
 
-**`breakpoints_from`** — name of the Figma collection to use as the
-breakpoint reference. The adapter resolves this collection's modes into the
-fan-out axis; the actual pixel values for those breakpoints are read from
-variables in the same collection when you configure a `breakpoints` domain.
+**`tokens_dir`** — where the normalized DTCG schema files are written before
+the file/resolver ingest path reads them back. Defaults to
+`src/tokens/<domain>/` (mirroring the hand-authored DTCG examples), so the
+emitted `resolver.json` + per-viewport override files live alongside a
+hand-authored token set and can be inspected, diffed, or checked in.
 
-**`mode_map`** — maps raw Figma mode names to canonical breakpoint labels
-used in `naming` templates (`{viewport}`) and CSS media queries. Unmapped
-names fall back to kebab-cased raw names.
+**`mode_map`** — maps raw Figma mode names to canonical theme labels used when
+selecting a mode (e.g. light/dark). Unmapped names fall back to kebab-cased raw
+names. The per-breakpoint responsive axis is introduced by the DTCG resolver
+over the materialized files, not by the adapter.
+
+### Reconciling mixed naming conventions
+
+Figma files frequently use *different* names for breakpoints and viewports —
+one designer declares `xs/sm/md/lg`, another `vpxs/vpsm/...`. The project-level
+[`settings.viewports`](/architecture/viewport-model) axis maps every vocabulary
+(Figma modes, resolver contexts, breakpoint variables) onto one canonical,
+ordered scale. Without an axis, mismatched names still build — but their media
+queries are skipped silently, so if your `@media` output looks wrong, check the
+axis first.
 
 ### Agnostic collection discovery
 
 Collection lookup is fuzzy: exact name match first, then case-insensitive
 symbols-stripped match. This means `"color primitives"` finds a Figma
 collection named `"Color Primitives"` without requiring an exact spelling.
-
-### Full foundation example
-
-[`examples/storybook-figma-foundation`](https://github.com/raynd/artx/tree/main/examples/storybook-figma-foundation)
-sources all four foundation domains from Figma:
-
-| Domain | Collection | Responsive |
-|---|---|---|
-| colors | Color Semantic | No (light/dark modes) |
-| typography | Typography | Yes (VPS/VPM/VPL/VPXL → breakpoints) |
-| spacing | Spacing | Yes (VPS/VPM/VPL/VPXL → breakpoints) |
-| breakpoints | Breakpoints | No (single-mode dimension values) |

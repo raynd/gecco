@@ -3,8 +3,9 @@
 //! These traits define how the system emits data to the outside world.
 
 use anyhow::Result;
-use artx_domain_tokens::{ProcessedTokens, TokenNaming};
+use artx_domain_tokens::{ProcessedTokens, TokenNaming, TokenRegistry};
 use std::collections::HashMap;
+use std::path::Path;
 
 /// Context passed to renderers alongside computed tokens.
 #[derive(Debug, Clone)]
@@ -83,4 +84,50 @@ pub trait ComponentRenderer {
     fn output_subdir(&self) -> &str {
         "components"
     }
+}
+
+/// Outbound port — materialize a token registry as on-disk DTCG 2025.10 schema files.
+///
+/// This is the seam that makes a Figma-sourced domain indistinguishable
+/// downstream from a file-based domain: the inbound adapter normalizes an
+/// external source into a `TokenRegistry`, and this port writes it back to
+/// disk as DTCG schema files (a resolver document + per-viewport override
+/// files, plus a base file for static tokens). The normal `file` ingest
+/// path then reads those files back through `resolver::resolve_responsive`,
+/// so `figma` and `file` sources share a single breakpoint-resolution path.
+///
+/// Implementations must be pure with respect to the registry: the emitted
+/// files, when re-parsed, must reproduce the same token values and
+/// per-viewport structure as the input registry.
+pub trait DtcgWriter: Send + Sync {
+    /// Materialize `registry` into DTCG schema files under `dir`, named
+    /// after the domain's output filename.
+    ///
+    /// `name` prefixes every emitted file (the domain's `output.filename`,
+    /// e.g. `typography`), mirroring a hand-authored token set such as
+    /// `<name>.vp-0-base.json` + `<name>.vp-N-<viewport>.json` +
+    /// `<name>.resolver.json`, so materialized and hand-authored domains
+    /// share one file shape.
+    ///
+    /// `viewports` is the ordered, de-duplicated (mobile-first) list of
+    /// responsive breakpoints to emit as resolver modifier contexts. The
+    /// first viewport's values merge into the base file (the complete
+    /// mobile-first state); each additional viewport gets one override
+    /// file. When the registry carries no responsive tokens (all
+    /// `scope = None`), `viewports` is empty and a single base file is
+    /// written instead of a resolver document.
+    ///
+    /// Returns the paths written (resolver document, per-viewport override
+    /// files, and/or the base file), in a deterministic order, so callers
+    /// can log what was emitted.
+    fn write_responsive(
+        &self,
+        dir: &Path,
+        name: &str,
+        registry: &TokenRegistry,
+        viewports: &[String],
+    ) -> Result<Vec<std::path::PathBuf>>;
+
+    /// Human-readable writer name.
+    fn name(&self) -> &'static str;
 }

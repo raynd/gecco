@@ -30,7 +30,7 @@
 //! ```
 
 use anyhow::Result;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use artx_domain_tokens::ast::{project_registry_tokens, RenderScope, RenderToken};
 use artx_domain_tokens::resolve::naming::NamingContext;
@@ -109,6 +109,11 @@ fn render_css(tokens: &[RenderToken], naming: &TokenNaming, context: &RenderCont
     let mut responsive_names_ordered: Vec<&str> = Vec::new();
     let mut responsive_by_name: HashMap<&str, Vec<&RenderToken>> = HashMap::new();
     let mut properties_by_name: HashMap<&str, Vec<&str>> = HashMap::new();
+    // The (name, property) pairs actually defined per viewport. Media blocks
+    // re-point working vars only for these, so a token first defined at a
+    // larger viewport never creates dangling `var()` references in smaller
+    // blocks — it simply keeps its inherited (or absent) value until defined.
+    let mut presence_by_viewport: HashMap<&str, HashSet<(&str, &str)>> = HashMap::new();
     for token in tokens
         .iter()
         .filter(|token| matches!(token.scope, RenderScope::Responsive { .. }))
@@ -125,6 +130,13 @@ fn render_css(tokens: &[RenderToken], naming: &TokenNaming, context: &RenderCont
         if !properties.contains(&token.property.as_str()) {
             properties.push(&token.property);
         }
+
+        if let RenderScope::Responsive { viewport } = &token.scope {
+            presence_by_viewport
+                .entry(viewport.as_str())
+                .or_default()
+                .insert((token.name.as_str(), token.property.as_str()));
+        }
     }
 
     if !responsive_names_ordered.is_empty() {
@@ -136,6 +148,13 @@ fn render_css(tokens: &[RenderToken], naming: &TokenNaming, context: &RenderCont
                 let group = &name_tokens[0].group;
 
                 for property in &properties_by_name[name] {
+                    if !presence_by_viewport
+                        .get(first_vp.as_str())
+                        .map(|set| set.contains(&(*name, *property)))
+                        .unwrap_or(false)
+                    {
+                        continue;
+                    }
                     let static_ctx = NamingContext {
                         prefix: &context.prefix,
                         subject: &context.subject,
@@ -161,42 +180,54 @@ fn render_css(tokens: &[RenderToken], naming: &TokenNaming, context: &RenderCont
         }
 
         for vp in context.viewports.iter().skip(1) {
-            if let Some(min_width) = context.breakpoints.get(vp) {
-                let vp_out = context.output_viewport(vp);
-                output.push_str(&format!("\n@media (min-width: {}) {{\n", min_width));
-                output.push_str("  :root {\n");
-                for name in &responsive_names_ordered {
-                    let name_tokens = &responsive_by_name[name];
-                    let group = &name_tokens[0].group;
+            // The first viewport is the mobile-first base (always emitted above).
+            // A project-wide breakpoint contract may omit some viewports; only
+            // emit a media query when that viewport has a pixel threshold, so we
+            // never produce an empty `@media` block for a gap in the source.
+            let Some(min_width) = context.breakpoints.get(vp) else {
+                continue;
+            };
+            let vp_out = context.output_viewport(vp);
+            output.push_str(&format!("\n@media (min-width: {}) {{\n", min_width));
+            output.push_str("  :root {\n");
+            for name in &responsive_names_ordered {
+                let name_tokens = &responsive_by_name[name];
+                let group = &name_tokens[0].group;
 
-                    for property in &properties_by_name[name] {
-                        let static_ctx = NamingContext {
-                            prefix: &context.prefix,
-                            subject: &context.subject,
-                            group,
-                            name,
-                            property,
-                            viewport: vp_out,
-                        };
-                        let working_ctx = NamingContext {
-                            prefix: &context.prefix,
-                            subject: &context.subject,
-                            group,
-                            name,
-                            property,
-                            viewport: vp_out,
-                        };
-                        let static_name = naming.format_static(&static_ctx);
-                        let working_name = naming.format_working(&working_ctx);
-                        output.push_str(&format!(
-                            "    --{}: var(--{});\n",
-                            working_name, static_name
-                        ));
+                for property in &properties_by_name[name] {
+                    if !presence_by_viewport
+                        .get(vp.as_str())
+                        .map(|set| set.contains(&(*name, *property)))
+                        .unwrap_or(false)
+                    {
+                        continue;
                     }
+                    let static_ctx = NamingContext {
+                        prefix: &context.prefix,
+                        subject: &context.subject,
+                        group,
+                        name,
+                        property,
+                        viewport: vp_out,
+                    };
+                    let working_ctx = NamingContext {
+                        prefix: &context.prefix,
+                        subject: &context.subject,
+                        group,
+                        name,
+                        property,
+                        viewport: vp_out,
+                    };
+                    let static_name = naming.format_static(&static_ctx);
+                    let working_name = naming.format_working(&working_ctx);
+                    output.push_str(&format!(
+                        "    --{}: var(--{});\n",
+                        working_name, static_name
+                    ));
                 }
-                output.push_str("  }\n");
-                output.push_str("}\n");
             }
+            output.push_str("    }\n");
+            output.push_str("}\n");
         }
     }
 

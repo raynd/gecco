@@ -9,11 +9,29 @@
 //!
 //! Artx consumes such a document by treating one modifier as the *viewport
 //! axis*. For every context of that modifier we walk the `resolutionOrder`,
-//! merge the referenced sources (base set + this viewport's override files),
-//! and tag the resulting tokens with `scope = <context>`. Concatenating all
-//! contexts yields a single responsive [`TokenRegistry`] that flows through
-//! the normal render pipeline (per-viewport CSS custom properties + media
-//! queries) with no special-casing downstream.
+//! merge the referenced sources, and tag the resulting tokens with
+//! `scope = <context>`. Concatenating all contexts yields a single responsive
+//! [`TokenRegistry`] that flows through the normal render pipeline (per-
+//! viewport CSS custom properties + media queries) with no special-casing
+//! downstream.
+//!
+//! ## Mobile-first cascade (transitive inheritance)
+//!
+//! When a non-empty `viewport_order` is provided, contexts are composed in
+//! **ascending viewport order** (mobile-first): for context `V` the effective
+//! token set is the merge of the base sources plus the sources of **every
+//! context `C <= V`** — last definition wins. A token value therefore carries
+//! forward: a value set at an earlier viewport persists through all later
+//! viewports until redefined, and a token first defined at a larger viewport
+//! simply does not exist for smaller ones. This is the same inheritance CSS
+//! media queries provide natively, computed once here so every renderer
+//! (CSS/SCSS/JS/JSON/manifest) sees it.
+//!
+//! The order comes from the project-wide breakpoint contract (callers pass
+//! `project_viewport_order` output); contexts not listed are appended in a
+//! deterministic alphabetical tail. An **empty** `viewport_order` preserves
+//! the legacy independent-context semantics: each context merges only base +
+//! its own sources.
 //!
 //! Supported reference objects:
 //! - Local file `{ "$ref": "tokens/base.json" }` (relative to the resolver).
@@ -26,8 +44,8 @@ use std::path::{Path, PathBuf};
 use anyhow::{anyhow, bail, Context, Result};
 use serde_json::Value;
 
-use artx_domain_tokens::resolve::overrides::merge_all;
 use artx_domain_tokens::ast::TokenRegistry;
+use artx_domain_tokens::resolve::overrides::merge_all;
 
 use crate::parse_string;
 
@@ -62,9 +80,9 @@ impl ResolverDoc {
     fn require_version(&self) -> Result<()> {
         match self.root.get("version").and_then(Value::as_str) {
             Some(SUPPORTED_VERSION) => Ok(()),
-            Some(other) => bail!(
-                "Unsupported resolver version '{other}'; expected '{SUPPORTED_VERSION}'"
-            ),
+            Some(other) => {
+                bail!("Unsupported resolver version '{other}'; expected '{SUPPORTED_VERSION}'")
+            }
             None => bail!("Resolver document is missing required 'version' ({SUPPORTED_VERSION})"),
         }
     }
@@ -96,7 +114,20 @@ impl ResolverDoc {
 /// `viewport_modifier` names the modifier whose contexts are enumerated to
 /// produce per-viewport values. Every other modifier contributes its
 /// `default` context (a single, static selection).
-pub fn resolve_responsive(resolver_path: &Path, viewport_modifier: &str) -> Result<TokenRegistry> {
+///
+/// `viewport_order` is the ascending (mobile-first) order of viewport names,
+/// derived from the project-wide breakpoint contract.
+///
+/// - Non-empty: transitive mobile-first cascade (see module docs) — for
+///   context `V` every context at or below `V` in this order contributes its
+///   sources, so values carry forward.
+/// - Empty: legacy semantics — each context merges base + its own sources
+///   only, with no cross-context carry.
+pub fn resolve_responsive(
+    resolver_path: &Path,
+    viewport_modifier: &str,
+    viewport_order: &[String],
+) -> Result<TokenRegistry> {
     let doc = ResolverDoc::load(resolver_path)?;
     doc.require_version()?;
 
@@ -113,12 +144,36 @@ pub fn resolve_responsive(resolver_path: &Path, viewport_modifier: &str) -> Resu
         bail!("Modifier '{viewport_modifier}' has zero contexts");
     }
 
+    // Ascending context order: contract-ordered first, the remainder in a
+    // deterministic (alphabetical) tail.
+    let mut ordered: Vec<&String> = viewport_order
+        .iter()
+        .filter(|name| contexts.contains_key(*name))
+        .collect();
+    let mut unordered: Vec<&String> = contexts
+        .keys()
+        .filter(|name| !viewport_order.contains(*name))
+        .collect();
+    unordered.sort();
+    ordered.extend(unordered);
+
     let mut tokens = Vec::new();
 
-    for context_name in contexts.keys() {
-        let registry = resolve_context(&doc, order, viewport_modifier, context_name)?;
+    for (index, context_name) in ordered.iter().enumerate() {
+        // With an ordering contract: fold every context at or below this one
+        // (transitive mobile-first inheritance). Without one: independent.
+        let chain: Vec<&str> = if viewport_order.is_empty() {
+            vec![context_name.as_str()]
+        } else {
+            ordered[..=index]
+                .iter()
+                .copied()
+                .map(String::as_str)
+                .collect()
+        };
+        let registry = resolve_context(&doc, order, viewport_modifier, &chain)?;
         for mut token in registry.tokens {
-            token.scope = Some(context_name.clone());
+            token.scope = Some((*context_name).clone());
             tokens.push(token);
         }
     }
@@ -129,31 +184,37 @@ pub fn resolve_responsive(resolver_path: &Path, viewport_modifier: &str) -> Resu
     })
 }
 
-/// Build the merged registry for a single viewport context by walking the
+/// Build the merged registry for a viewport context by walking the
 /// `resolutionOrder` (last source wins on conflict).
+///
+/// For the viewport modifier, `context_chain` is the **ascending chain of
+/// every context at or below the target** (mobile-first); each contributes
+/// its sources in order, so values carry forward transitively. Other
+/// modifiers contribute their `default` context as a single selection.
 fn resolve_context(
     doc: &ResolverDoc,
     order: &[Value],
     viewport_modifier: &str,
-    context_name: &str,
+    context_chain: &[&str],
 ) -> Result<TokenRegistry> {
     let mut sources: Vec<Value> = Vec::new();
 
     for item in order {
-        let reference = item
-            .get("$ref")
-            .and_then(Value::as_str)
-            .ok_or_else(|| anyhow!("resolutionOrder items must be reference objects with '$ref'"))?;
+        let reference = item.get("$ref").and_then(Value::as_str).ok_or_else(|| {
+            anyhow!("resolutionOrder items must be reference objects with '$ref'")
+        })?;
 
         if let Some(set_name) = reference.strip_prefix("#/sets/") {
             collect_set_sources(doc, set_name, &mut sources)?;
         } else if let Some(mod_name) = reference.strip_prefix("#/modifiers/") {
-            let selected = if mod_name == viewport_modifier {
-                context_name.to_string()
+            if mod_name == viewport_modifier {
+                for context in context_chain {
+                    collect_modifier_sources(doc, mod_name, context, &mut sources)?;
+                }
             } else {
-                default_context(doc, mod_name)?
-            };
-            collect_modifier_sources(doc, mod_name, &selected, &mut sources)?;
+                let selected = default_context(doc, mod_name)?;
+                collect_modifier_sources(doc, mod_name, &selected, &mut sources)?;
+            }
         } else if reference.starts_with('#') {
             bail!(
                 "resolutionOrder '$ref' must target '#/sets/…' or '#/modifiers/…', found '{reference}'"
@@ -243,10 +304,7 @@ fn load_source(doc: &ResolverDoc, source: &Value) -> Result<TokenRegistry> {
         let path = doc.base_dir.join(reference);
         let content = std::fs::read_to_string(&path)
             .with_context(|| format!("Failed to read referenced tokens: {}", path.display()))?;
-        let format = path
-            .extension()
-            .and_then(|e| e.to_str())
-            .unwrap_or("json");
+        let format = path.extension().and_then(|e| e.to_str()).unwrap_or("json");
         return parse_string(&content, format)
             .with_context(|| format!("Failed to parse referenced tokens: {}", path.display()));
     }
@@ -303,7 +361,8 @@ mod tests {
             }"##,
         );
 
-        let registry = resolve_responsive(&dir.join("resolver.json"), "viewport").unwrap();
+        // No ordering contract (empty): legacy independent-context semantics.
+        let registry = resolve_responsive(&dir.join("resolver.json"), "viewport", &[]).unwrap();
 
         // One token per context.
         assert_eq!(registry.tokens.len(), 2);
@@ -320,8 +379,12 @@ mod tests {
             .unwrap();
 
         assert_eq!(mobile.path, "type.body.size");
-        assert!(matches!(&mobile.value, artx_domain_tokens::ast::TokenValue::Dimension(d) if d.value == 1.0));
-        assert!(matches!(&desktop.value, artx_domain_tokens::ast::TokenValue::Dimension(d) if d.value == 1.25));
+        assert!(
+            matches!(&mobile.value, artx_domain_tokens::ast::TokenValue::Dimension(d) if d.value == 1.0)
+        );
+        assert!(
+            matches!(&desktop.value, artx_domain_tokens::ast::TokenValue::Dimension(d) if d.value == 1.25)
+        );
 
         let _ = fs::remove_dir_all(&dir);
     }
@@ -369,7 +432,8 @@ mod tests {
             }"##,
         );
 
-        let registry = resolve_responsive(&dir.join("resolver.json"), "viewport").unwrap();
+        // No ordering contract (empty): legacy independent-context semantics.
+        let registry = resolve_responsive(&dir.join("resolver.json"), "viewport", &[]).unwrap();
 
         let gap = |scope: &str| {
             registry
@@ -388,6 +452,128 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 
+    /// Mobile-first cascade with an ordering contract: a value set at one
+    /// context carries forward through later contexts until redefined (the
+    /// `vp1=1, vp2=2, vp3 unset → vp4 = 2` case), and a token first defined
+    /// at a larger context does not exist for smaller ones.
+    #[test]
+    fn cascades_values_transitively_in_viewport_order() {
+        let dir =
+            std::env::temp_dir().join(format!("artx-resolver-cascade-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+
+        write(
+            &dir,
+            "base.json",
+            r#"{ "type": { "x": { "$type": "dimension", "$value": "1rem" }, "y": { "$type": "number", "$value": 0.5 } } }"#,
+        );
+        // `x` is redefined at small; absent from medium/large (unset).
+        write(
+            &dir,
+            "small.json",
+            r#"{ "type": { "x": { "$type": "dimension", "$value": "2rem" } } }"#,
+        );
+        // `z` is first defined here (never in base) — must not exist at small.
+        write(
+            &dir,
+            "medium.json",
+            r#"{ "type": { "z": { "$type": "number", "$value": 3 } } }"#,
+        );
+        write(&dir, "large.json", r#"{}"#);
+        write(
+            &dir,
+            "resolver.json",
+            r##"{
+              "version": "2025.10",
+              "sets": { "base": { "sources": [{ "$ref": "base.json" }] } },
+              "modifiers": {
+                "viewport": {
+                  "default": "small",
+                  "contexts": {
+                    "large": [{ "$ref": "large.json" }],
+                    "medium": [{ "$ref": "medium.json" }],
+                    "small": [{ "$ref": "small.json" }]
+                  }
+                }
+              },
+              "resolutionOrder": [
+                { "$ref": "#/sets/base" },
+                { "$ref": "#/modifiers/viewport" }
+              ]
+            }"##,
+        );
+
+        // Contract-ordered (mobile-first), even though the JSON map is not.
+        let registry = resolve_responsive(
+            &dir.join("resolver.json"),
+            "viewport",
+            &["small".into(), "medium".into(), "large".into()],
+        )
+        .unwrap();
+
+        let dim = |t: &artx_domain_tokens::ast::ResolvedToken| match &t.value {
+            artx_domain_tokens::ast::TokenValue::Dimension(d) => d.value,
+            _ => panic!("expected dimension, got {:?}", t.value),
+        };
+        let num = |t: &artx_domain_tokens::ast::ResolvedToken| match &t.value {
+            artx_domain_tokens::ast::TokenValue::Number(n) => *n,
+            _ => panic!("expected number, got {:?}", t.value),
+        };
+
+        // `x`: redefined at small, then *inherited* (unset) at medium + large.
+        let x = |scope: &str| {
+            registry
+                .tokens
+                .iter()
+                .find(|t| t.path == "type.x" && t.scope.as_deref() == Some(scope))
+                .map(dim)
+        };
+        assert_eq!(x("small"), Some(2.0));
+        assert_eq!(
+            x("medium"),
+            Some(2.0),
+            "unset at medium must inherit from small"
+        );
+        assert_eq!(
+            x("large"),
+            Some(2.0),
+            "unset at large must inherit the carried value"
+        );
+
+        // `y`: base-only token stays present (at its base value) in every context.
+        for scope in ["small", "medium", "large"] {
+            let y = registry
+                .tokens
+                .iter()
+                .find(|t| t.path == "type.y" && t.scope.as_deref() == Some(scope))
+                .map(num);
+            assert_eq!(y, Some(0.5), "base-only token missing at {scope}");
+        }
+
+        // `z`: first defined at medium — absent below, carried above.
+        let z = |scope: &str| {
+            registry
+                .tokens
+                .iter()
+                .find(|t| t.path == "type.z" && t.scope.as_deref() == Some(scope))
+                .map(num)
+        };
+        assert_eq!(
+            z("small"),
+            None,
+            "token must not exist below its first definition"
+        );
+        assert_eq!(z("medium"), Some(3.0));
+        assert_eq!(
+            z("large"),
+            Some(3.0),
+            "token must carry forward after first definition"
+        );
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn rejects_wrong_version() {
         let dir = std::env::temp_dir().join(format!("artx-resolver-ver-{}", std::process::id()));
@@ -399,7 +585,7 @@ mod tests {
             r#"{ "version": "1", "resolutionOrder": [] }"#,
         );
 
-        let err = resolve_responsive(&dir.join("resolver.json"), "viewport").unwrap_err();
+        let err = resolve_responsive(&dir.join("resolver.json"), "viewport", &[]).unwrap_err();
         assert!(err.to_string().contains("Unsupported resolver version"));
 
         let _ = fs::remove_dir_all(&dir);

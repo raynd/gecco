@@ -4,6 +4,7 @@
 //! the CLI to switch adapters without changing business logic in commands.
 
 use artx_adapter_render_css::CssRenderer;
+use artx_adapter_render_dtcg::DtcgFileWriter;
 use artx_adapter_render_js::JsRenderer;
 use artx_adapter_render_json::JsonRenderer;
 use artx_adapter_render_manifest::ManifestRenderer;
@@ -13,7 +14,7 @@ use artx_adapter_sink_fs::FileSystemSink;
 use artx_adapter_tokens_figma::FigmaAdapter;
 use artx_adapter_tokens_file::DtcgAdapter;
 use artx_port_inbound::TokenSource;
-use artx_port_outbound::{FileSink, TokenRenderer};
+use artx_port_outbound::{DtcgWriter, FileSink, TokenRenderer};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -24,6 +25,7 @@ pub struct Container {
     sources: HashMap<String, Arc<dyn TokenSource>>,
     renderers: HashMap<String, Box<dyn TokenRenderer>>,
     sinks: HashMap<String, Arc<dyn FileSink>>,
+    dtcg_writer: Box<dyn DtcgWriter>,
     handlers: artx_domain_tokens::handlers::DomainRegistry,
 }
 
@@ -76,8 +78,16 @@ impl Container {
             sources,
             renderers,
             sinks,
+            dtcg_writer: Box::new(DtcgFileWriter),
             handlers: initialize_handlers(),
         }
+    }
+
+    /// Returns the DTCG schema-file writer used to materialize Figma-sourced
+    /// domains into on-disk DTCG schema files before they flow through the
+    /// file/resolver ingest path.
+    pub fn dtcg_writer(&self) -> &dyn DtcgWriter {
+        &*self.dtcg_writer
     }
 
     /// Returns the source adapter for file-based tokens (DTCG).

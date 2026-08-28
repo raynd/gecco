@@ -12,6 +12,10 @@
 //!
 //! settings:
 //!   prefix: "ds"
+//!   viewports:               # optional naming-agnostic responsive axis (ordered small → large)
+//!     - names: [vps]         # stop 0 = base — rendered as :root, never a media query
+//!     - names: [vpxs, xs]    # first name = canonical output label; any listed name resolves here
+//!
 //!
 //! domains:
 //!   typography:
@@ -32,7 +36,7 @@
 //!     subject: type
 //! ```
 
-use anyhow::{Context, Result};
+use anyhow::{bail, Context, Result};
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -57,8 +61,21 @@ struct RawConfig {
 struct RawSettings {
     prefix: Option<String>,
     output: Option<PathBuf>,
-    viewport_order: Option<Vec<String>>,
     viewport_aliases: Option<HashMap<String, String>>,
+    /// Naming-agnostic responsive axis (ordered small → large).
+    viewports: Option<Vec<RawViewport>>,
+    /// Project-wide breakpoints definition file (relative to the config
+    /// base). When set, it is the single source of truth for breakpoint names
+    /// and pixel thresholds shared by every domain — even domains sourced from
+    /// Figma derive their responsive axis from this, not from per-domain tokens.
+    breakpoints: Option<PathBuf>,
+}
+
+/// Raw form of one stop on the responsive axis (`settings.viewports`).
+#[derive(Debug, Clone, Deserialize)]
+struct RawViewport {
+    names: Vec<String>,
+    min_width: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -116,7 +133,7 @@ struct RawFigmaSource {
     /// Optional canonical mode/theme name (e.g. "light"/"dark") to select for
     /// this domain. When omitted, the collection default mode is used.
     mode: Option<String>,
-    /// Optional Figma REST API base URL override (proxy/enterprise endpoint
+    /// Figma REST API base URL override (proxy/enterprise endpoint
     /// or test server). Defaults to the public Figma API when omitted.
     base_url: Option<String>,
 
@@ -125,28 +142,31 @@ struct RawFigmaSource {
     /// usable with `collections`; `collection` is a singular convenience
     /// alias that is appended to `collections` during resolution.
     collection: Option<String>,
-    /// Explicit scope → domain-type mappings for the domain.
-    /// Each entry maps a Figma variable scope (e.g. "FONT_SIZE") to an Artx
-    /// DTCG domain type (e.g. "fontSize").  When omitted, the Phase 1–6
-    /// scope-driven defaults apply.
+    /// Explicit type mappings for the domain. Each entry maps a Figma variable
+    /// scope (e.g. "FONT_SIZE") and/or a normalized-path name pattern
+    /// (e.g. `*font-size`) to an Artx DTCG domain type (e.g. "fontSize").
+    /// When omitted, the Phase 1–6 scope-driven defaults apply.
     #[serde(default)]
     types: Vec<RawFigmaTypeMapping>,
-    /// Name of the Figma collection that holds breakpoint/viewport values
-    /// (e.g. "Breakpoints"). When set, variables in this domain are linked
-    /// to breakpoint dimensions and emitted as responsive tokens.
-    breakpoints_from: Option<String>,
-    /// Hint for the renderer layer: "breakpoint" (default when
-    /// `breakpoints_from` is set) or "viewport". Currently informational;
-    /// future renderers may vary output shape based on this flag.
-    responsive_mode: Option<String>,
+    /// Directory (relative to the config base) where the Figma adapter's
+    /// normalized DTCG schema files are written before the file/resolver
+    /// ingest path reads them back. Defaults to `src/tokens/<domain>/`
+    /// when omitted.
+    tokens_dir: Option<String>,
 }
 
 /// Raw `types` entry in the Figma source block — maps a Figma variable scope
-/// to an Artx DTCG domain type.
+/// and/or normalized-path name pattern to an Artx DTCG domain type.
 #[derive(Debug, Deserialize, Clone)]
 pub struct RawFigmaTypeMapping {
     /// Figma variable scope (e.g. "FONT_SIZE", "GAP", "CORNER_RADIUS").
-    pub scope: String,
+    /// Optional when `name` is given (name patterns are the discriminator for
+    /// `ALL_SCOPES` variables).
+    pub scope: Option<String>,
+    /// Normalized-path tail pattern (e.g. `*font-size`): dot-separated
+    /// segments, `*` matches any single segment. See
+    /// `artx_adapter_tokens_figma::transform::FigmaTypeMapping`.
+    pub name: Option<String>,
     /// Target Artx/DTCG domain type (e.g. "fontSize", "spacing", "viewport").
     pub domain_type: String,
 }
@@ -189,8 +209,100 @@ pub struct Settings {
     pub prefix: String,
     #[allow(dead_code)]
     pub output: Option<PathBuf>,
-    pub viewport_order: Vec<String>,
+    /// Naming-agnostic responsive axis (ordered small → large).
+    /// An empty scale means "no axis declared" — legacy contract-derived behavior.
+    pub viewports: ViewportScale,
     pub viewport_aliases: HashMap<String, String>,
+    /// Project-wide breakpoints token file (absolute path). The single source
+    /// of truth for breakpoint names + pixel thresholds; consumed by
+    /// `viewport::load_breakpoints` to drive every domain's responsive axis.
+    pub breakpoints: Option<std::path::PathBuf>,
+}
+
+/// One stop on the canonical responsive axis.
+#[derive(Debug, Clone)]
+pub struct Viewport {
+    /// Every name that maps to this stop (Figma mode label, resolver context
+    /// key, or breakpoint variable name). The first is the canonical label that
+    /// gets emitted into outputs.
+    pub names: Vec<String>,
+    /// Optional explicit threshold (e.g. `"576px"`). A value resolvable from the
+    /// breakpoint contract wins; this literal only fills stops ≥ 1 when no source
+    /// supplies a value for the stop.
+    pub min_width: Option<String>,
+}
+
+/// The project's canonical responsive axis — an ordered list of stops, smallest
+/// → largest (stop 0 = the base). Position is identity; names are aliases, so
+/// sources may use any designer's vocabulary (`sm/md/…` vs `vpxs/vpsm/…`).
+/// An empty scale means "no axis declared" and preserves the legacy
+/// contract-derived behavior. See `docs/src/content/docs/architecture/viewport-model.mdx`.
+#[derive(Debug, Clone, Default)]
+pub struct ViewportScale {
+    pub stops: Vec<Viewport>,
+}
+
+impl ViewportScale {
+    /// Resolves a known name (from any source vocabulary) to its stop index.
+    pub fn resolve(&self, name: &str) -> Option<usize> {
+        self.stops
+            .iter()
+            .position(|stop| stop.names.iter().any(|candidate| candidate == name))
+    }
+
+    pub fn len(&self) -> usize {
+        self.stops.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.stops.is_empty()
+    }
+
+    /// The canonical (emitted) label of a stop: its first listed name.
+    pub fn canonical(&self, index: usize) -> &str {
+        &self.stops[index].names[0]
+    }
+
+    /// All canonical labels in declared (mobile-first) order.
+    pub fn labels(&self) -> Vec<String> {
+        self.stops
+            .iter()
+            .map(|stop| stop.names[0].clone())
+            .collect()
+    }
+
+    /// Validates raw stops: each stop needs ≥ 1 name; a name may be claimed by
+    /// at most one stop (a duplicate would make resolution ambiguous).
+    fn from_raw(stops: Vec<RawViewport>) -> Result<Self> {
+        let mut seen: HashMap<String, usize> = HashMap::new();
+        for (index, stop) in stops.iter().enumerate() {
+            if stop.names.is_empty() {
+                bail!(
+                    "settings.viewports[{}]: every stop needs at least one name",
+                    index
+                );
+            }
+            for name in &stop.names {
+                if let Some(other) = seen.get(name).copied() {
+                    bail!(
+                        "settings.viewports: name '{}' is claimed by both stop {} and stop {} — a name must map to exactly one stop",
+                        name, other, index
+                    );
+                } else {
+                    seen.insert(name.clone(), index);
+                }
+            }
+        }
+        Ok(Self {
+            stops: stops
+                .into_iter()
+                .map(|raw| Viewport {
+                    names: raw.names,
+                    min_width: raw.min_width,
+                })
+                .collect(),
+        })
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -268,23 +380,24 @@ pub struct FigmaSourceConfig {
     /// default (see `artx_adapter_tokens_figma::client::DEFAULT_BASE_URL`).
     pub base_url: String,
 
-    // ─── Phase 9: agnostic collection discovery ──────────────────────────────
-    /// Explicit scope → domain-type mappings. When non-empty, only variables
-    /// matching one of these scopes are emitted and they are assigned the
-    /// given domain type. Empty means use Phase 1–6 scope defaults.
+    // ─── Phase 9: agnostic collection discovery ──────────────────────
+    /// Explicit type mappings (scope and/or path-name pattern → domain type).
+    /// When non-empty, only variables matching one of these entries are
+    /// emitted and they are assigned the given domain type. Empty means use
+    /// Phase 1–6 scope defaults.
     pub types: Vec<FigmaTypeMapping>,
-    /// Name of the collection that supplies breakpoint/viewport values.
-    /// When set, responsive variable extraction is enabled for this domain.
-    pub breakpoints_from: Option<String>,
-    /// Renderer hint: "breakpoint" or "viewport". Defaults to "breakpoint"
-    /// when `breakpoints_from` is set.
-    pub responsive_mode: Option<String>,
+    /// Absolute directory where the Figma adapter's normalized DTCG schema
+    /// files are written before the file/resolver ingest path reads them.
+    /// Pre-resolved from the config base in `resolve_domain`.
+    pub tokens_dir: std::path::PathBuf,
 }
 
-/// Resolved scope → domain-type mapping entry (Phase 9).
+/// Resolved type-mapping entry (Phase 9). See
+/// `artx_adapter_tokens_figma::transform::FigmaTypeMapping` for semantics.
 #[derive(Debug, Clone)]
 pub struct FigmaTypeMapping {
-    pub scope: String,
+    pub scope: Option<String>,
+    pub name: Option<String>,
     pub domain_type: String,
 }
 
@@ -303,13 +416,12 @@ impl FigmaSourceConfig {
             types: self
                 .types
                 .iter()
-                .map(|t| artx_adapter_tokens_figma::FigmaTypeMappingOption {
+                .map(|t| artx_adapter_tokens_figma::transform::FigmaTypeMapping {
                     scope: t.scope.clone(),
+                    name: t.name.clone(),
                     domain_type: t.domain_type.clone(),
                 })
                 .collect(),
-            breakpoints_from: self.breakpoints_from.clone(),
-            responsive_mode: self.responsive_mode.clone(),
         }
     }
 }
@@ -395,16 +507,23 @@ fn resolve(raw: RawConfig, base_dir: &Path) -> Result<Config> {
             .settings
             .as_ref()
             .and_then(|s| s.output.as_ref().map(|p| base_dir.join(p))),
-        viewport_order: raw
-            .settings
-            .as_ref()
-            .and_then(|s| s.viewport_order.clone())
-            .unwrap_or_default(),
         viewport_aliases: raw
             .settings
             .as_ref()
             .and_then(|s| s.viewport_aliases.clone())
             .unwrap_or_default(),
+        viewports: ViewportScale::from_raw(
+            raw.settings
+                .as_ref()
+                .and_then(|s| s.viewports.clone())
+                .unwrap_or_default(),
+        )?,
+        // Project-wide breakpoints file (relative → absolute). Drives every
+        // domain's responsive axis; see `viewport::load_breakpoints`.
+        breakpoints: raw
+            .settings
+            .as_ref()
+            .and_then(|s| s.breakpoints.as_ref().map(|p| base_dir.join(p))),
     };
 
     let mut domains = HashMap::new();
@@ -473,11 +592,16 @@ fn resolve_domain(
                     .into_iter()
                     .map(|t| FigmaTypeMapping {
                         scope: t.scope,
+                        name: t.name,
                         domain_type: t.domain_type,
                     })
                     .collect(),
-                breakpoints_from: raw_figma.breakpoints_from,
-                responsive_mode: raw_figma.responsive_mode,
+                // Default `tokens_dir` to `src/tokens/<domain>/` (mirrors the
+                // hand-authored DTCG examples); absolute values are used as-is.
+                tokens_dir: raw_figma
+                    .tokens_dir
+                    .map(|p| base_dir.join(p))
+                    .unwrap_or_else(|| base_dir.join("src").join("tokens").join(name)),
             })
         }
         (SourceType::Figma, None) => {
@@ -608,7 +732,11 @@ version: 1
 settings:
   prefix: ds
   output: ./build
-  viewport_order: [xs, sm, md]
+  viewports:
+    - names: [xs]
+    - names: [sm, bp-sm]
+    - names: [md]
+      min_width: "768px"
   viewport_aliases:
     xs: bp-xs
     sm: bp-sm
@@ -633,7 +761,11 @@ domains:
 
         let config = resolve(raw, Path::new("/repo")).expect("config should resolve");
         assert_eq!(config.version, 1);
-        assert_eq!(config.settings.viewport_order, vec!["xs", "sm", "md"]);
+        // The axis: declared order (position = identity) and canonical labels.
+        assert_eq!(config.settings.viewports.labels(), vec!["xs", "sm", "md"]);
+        assert_eq!(config.settings.viewports.resolve("bp-sm"), Some(1));
+        assert_eq!(config.settings.viewports.resolve("md"), Some(2));
+        assert_eq!(config.settings.viewports.resolve("nope"), None);
         assert_eq!(
             config
                 .settings
@@ -668,6 +800,39 @@ domains:
                 PathBuf::from("/repo/tokens/typography.desktop.tokens.yaml"),
                 PathBuf::from("/repo/tokens/typography.wide.tokens.yaml"),
             ]
+        );
+    }
+
+    #[test]
+    fn viewport_scale_rejects_duplicate_names() {
+        let raw: RawConfig = serde_yaml::from_str(
+            r#"
+settings:
+  viewports:
+    - names: [sm]
+    - names: [md, sm]
+domains: {}
+"#,
+        )
+        .expect("config should parse");
+
+        let err = resolve(raw, Path::new("/repo")).expect_err("duplicate name must fail");
+        let message = err.to_string();
+        assert!(message.contains("'sm'"), "unexpected error: {message}");
+        assert!(message.contains("stop 0"), "unexpected error: {message}");
+        assert!(message.contains("stop 1"), "unexpected error: {message}");
+    }
+
+    #[test]
+    fn viewport_scale_requires_at_least_one_name() {
+        let raw: RawConfig =
+            serde_yaml::from_str("settings:\n  viewports:\n    - names: []\ndomains: {}\n")
+                .expect("config should parse");
+
+        let err = resolve(raw, Path::new("/repo")).expect_err("empty stop must fail");
+        assert!(
+            err.to_string().contains("at least one name"),
+            "unexpected error: {err}"
         );
     }
 
@@ -784,8 +949,6 @@ domains:
             domain_type: "fontSize"
           - scope: "LINE_HEIGHT"
             domain_type: "dimension"
-        breakpoints_from: "Breakpoints"
-        responsive_mode: "breakpoint"
     output:
       directory: typography
       formats: [css]
@@ -803,12 +966,10 @@ domains:
         // `collection` singular is merged into `collections`
         assert_eq!(figma.collections, vec!["Typography"]);
         assert_eq!(figma.types.len(), 2);
-        assert_eq!(figma.types[0].scope, "FONT_SIZE");
+        assert_eq!(figma.types[0].scope.as_deref(), Some("FONT_SIZE"));
         assert_eq!(figma.types[0].domain_type, "fontSize");
-        assert_eq!(figma.types[1].scope, "LINE_HEIGHT");
+        assert_eq!(figma.types[1].scope.as_deref(), Some("LINE_HEIGHT"));
         assert_eq!(figma.types[1].domain_type, "dimension");
-        assert_eq!(figma.breakpoints_from.as_deref(), Some("Breakpoints"));
-        assert_eq!(figma.responsive_mode.as_deref(), Some("breakpoint"));
     }
 
     #[test]
@@ -845,9 +1006,7 @@ domains:
         assert_eq!(figma.collections, vec!["Color Semantic"]);
         assert_eq!(figma.scope_filter, vec!["COLOR"]);
         assert_eq!(figma.mode.as_deref(), Some("light"));
-        // Phase 9 fields default to empty/None
+        // Phase 9 fields default to empty
         assert!(figma.types.is_empty());
-        assert!(figma.breakpoints_from.is_none());
-        assert!(figma.responsive_mode.is_none());
     }
 }

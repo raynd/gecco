@@ -3,8 +3,8 @@ title: Configuration
 description: Reference for the current artx.config.yaml format.
 ---
 
-> **Status:** Stable Spec  
-> **Last verified:** 2026-07-10  
+> **Status:** Stable Spec
+> **Last verified:** 2026-07-10
 > **Owner:** Core maintainers
 
 Artx reads `artx.config.yaml` and builds one or more domains.
@@ -20,7 +20,12 @@ version: 1
 settings:
   prefix: "ds"
   output: ./build
-  viewport_order: [xs, sm, md, lg, xl]
+  viewports:                   # ordered small → large; stop 0 = base (no media query)
+    - names: [xs]
+    - names: [sm]
+    - names: [md]
+    - names: [lg]
+    - names: [xl]
   viewport_aliases:
     xs: bp-xs
     sm: bp-sm
@@ -80,7 +85,7 @@ domains:
 |---|---|---|
 | `prefix` | No | Global token prefix (default `ds`) |
 | `output` | No | Shared output root used by domain directories |
-| `viewport_order` | No | Preferred viewport order for responsive cascade |
+| `viewports` | No | Naming-agnostic responsive axis: ordered stops (smallest → largest), each with accepted names + optional `min_width` (see [Viewport Model](/architecture/viewport-model)) |
 | `viewport_aliases` | No | Internal-to-output viewport labels (for example `xs -> bp-xs`) |
 
 ## Evaluation order

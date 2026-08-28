@@ -47,8 +47,8 @@ pub struct FigmaAdapter;
 
 impl TokenSource for FigmaAdapter {
     fn parse(&self, input: &str) -> Result<TokenRegistry> {
-        let response: types::FigmaVariablesResponse = serde_json::from_str(input)
-            .context("failed to parse figma variables API response")?;
+        let response: types::FigmaVariablesResponse =
+            serde_json::from_str(input).context("failed to parse figma variables API response")?;
 
         transform::FigmaTransformer::new(&response).transform()
     }
@@ -75,32 +75,22 @@ pub struct FigmaSourceOptions {
     /// [`client::DEFAULT_BASE_URL`].
     pub base_url: String,
 
-    // ─── Phase 9: agnostic collection discovery ───────────────────────────────
-    /// Explicit (scope, domain_type) mappings. When non-empty only variables
-    /// matching a listed scope are emitted, assigned the mapped domain type.
-    /// Empty means use Phase 1–6 scope-driven defaults.
-    pub types: Vec<FigmaTypeMappingOption>,
-    /// Name of the collection that provides breakpoint dimension values.
-    /// When set, responsive token extraction is enabled for this domain.
-    pub breakpoints_from: Option<String>,
-    /// Renderer hint: "breakpoint" (default when `breakpoints_from` is set)
-    /// or "viewport".
-    pub responsive_mode: Option<String>,
-}
-
-/// Scope → domain-type mapping entry supplied via `source.figma.types`.
-#[derive(Debug, Clone)]
-pub struct FigmaTypeMappingOption {
-    pub scope: String,
-    pub domain_type: String,
+    // ─── Phase 9: agnostic collection discovery ─────────────
+    /// Explicit type mappings (scope and/or normalized-path name pattern →
+    /// domain type; see [`transform::FigmaTypeMapping`]). When non-empty only
+    /// variables matching an entry are emitted. Empty means use Phase 1–6
+    /// scope-driven defaults.
+    pub types: Vec<transform::FigmaTypeMapping>,
 }
 
 /// End-to-end pipeline entry point for the CLI/config layer (Phase 4):
 /// authenticate + fetch the raw variables payload, then transform it into a
-/// single [`TokenRegistry`]. When `mode` is `Some(canonical_name)`, uses
-/// [`transform::FigmaTransformer::transform_for_mode`]; otherwise falls back
-/// to each variable's collection default mode (equivalent to
-/// [`FigmaAdapter::parse`]).
+/// single [`TokenRegistry`]. When `mode` is `Some(canonical_name)` it selects
+/// that theme via [`transform::FigmaTransformer::transform_for_mode`];
+/// otherwise ([`transform::FigmaTransformer::transform_responsive`]) multi-mode
+/// collections become the responsive viewport axis (one scope-tagged token per
+/// mode with a value) and single-mode collections stay static — the caller is
+/// expected to order the viewports with the breakpoint contract.
 pub fn fetch_and_transform(
     file_key: &str,
     pat_env: &str,
@@ -111,7 +101,7 @@ pub fn fetch_and_transform(
     let transformer = build_transformer(&response, options);
     match mode {
         Some(name) => transformer.transform_for_mode(name),
-        None => transformer.transform(),
+        None => transformer.transform_responsive(),
     }
 }
 
@@ -144,30 +134,24 @@ fn fetch_response(
     let raw = client
         .fetch_variables_raw()
         .context("failed to fetch figma variables")?;
-    serde_json::from_str(&raw).context("failed to parse figma variables API response")
+
+    let response: types::FigmaVariablesResponse =
+        serde_json::from_str(&raw).context("failed to parse figma variables API response")?;
+    Ok(response)
 }
 
 fn build_transformer<'a>(
     response: &'a types::FigmaVariablesResponse,
     options: &FigmaSourceOptions,
 ) -> FigmaTransformer<'a> {
-    let type_mappings: Vec<(String, String)> = options
-        .types
-        .iter()
-        .map(|t| (t.scope.clone(), t.domain_type.clone()))
-        .collect();
-
     FigmaTransformer::with_options(
         response,
         &options.mode_map,
         &options.collections,
         &options.scope_filter,
     )
-    .with_type_mappings(type_mappings)
-    .with_breakpoints_from(options.breakpoints_from.clone())
-    .with_responsive_mode(options.responsive_mode.clone())
+    .with_type_mappings(options.types.clone())
 }
-
 
 #[cfg(test)]
 mod tests {

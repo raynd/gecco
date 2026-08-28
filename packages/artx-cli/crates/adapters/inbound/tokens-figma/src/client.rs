@@ -22,6 +22,8 @@ pub struct FigmaClientConfig {
 
 impl FigmaClientConfig {
     pub fn validate(&self) -> Result<()> {
+        // A live fetch requires a token; the adapter no longer supports
+        // offline fixtures, so the PAT is always mandatory.
         if self.token.trim().is_empty() {
             return Err(FigmaError::Config { field: "token" }.into());
         }
@@ -70,7 +72,21 @@ impl FigmaClient {
         published_only: bool,
         base_url: String,
     ) -> Result<Self> {
-        let token = std::env::var(pat_env).map_err(|_| FigmaError::Config { field: "pat_env" })?;
+        let token = match std::env::var(pat_env) {
+            Ok(value) if value.trim().is_empty() => {
+                return Err(FigmaError::PatEmpty {
+                    name: pat_env.to_string(),
+                }
+                .into())
+            }
+            Ok(value) => value,
+            Err(_) => {
+                return Err(FigmaError::PatEnvNotSet {
+                    name: pat_env.to_string(),
+                }
+                .into())
+            }
+        };
         Self::new(FigmaClientConfig {
             token,
             file_key,

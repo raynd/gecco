@@ -197,6 +197,70 @@
           },
           "minItems": 1,
           "uniqueItems": true
+        },
+        "figma": {
+          "type": "object",
+          "description": "Figma source settings. Required when `type` is `figma`. The adapter fetches Figma variables, normalizes them into on-disk DTCG schema files under `tokens_dir`, then re-ingests them through the DTCG resolver — the same breakpoint-resolution path as a `file` source.",
+          "required": ["file_key", "pat_env"],
+          "properties": {
+            "file_key": {
+              "type": "string",
+              "description": "Figma file key (from the file URL)."
+            },
+            "pat_env": {
+              "type": "string",
+              "description": "Name of the environment variable holding the Figma Personal Access Token."
+            },
+            "collections": {
+              "type": "array",
+              "description": "Optional allow-list of Figma variable collection names; empty means all.",
+              "items": { "type": "string" }
+            },
+            "collection": {
+              "type": "string",
+              "description": "Singular convenience alias, appended to `collections`."
+            },
+            "scope_filter": {
+              "type": "array",
+              "description": "Optional allow-list of Figma variable scopes; empty means all.",
+              "items": { "type": "string" }
+            },
+            "mode_map": {
+              "type": "object",
+              "description": "Raw Figma mode name to canonical name (e.g. `Light` to `light`), used to select a theme.",
+              "additionalProperties": { "type": "string" }
+            },
+            "mode": {
+              "type": "string",
+              "description": "Canonical mode/theme to select for this domain. When omitted, the collection default mode is used."
+            },
+            "published_only": {
+              "type": "boolean",
+              "description": "Fetch the `variables/published` endpoint instead of `variables/local`."
+            },
+            "base_url": {
+              "type": "string",
+              "description": "Figma REST API base URL override. Empty uses the public Figma API."
+            },
+            "types": {
+              "type": "array",
+              "description": "Explicit scope to domain-type mappings. When non-empty, only variables matching a listed scope are emitted.",
+              "items": {
+                "type": "object",
+                "required": ["scope", "domain_type"],
+                "properties": {
+                  "scope": { "type": "string" },
+                  "domain_type": { "type": "string" }
+                },
+                "additionalProperties": false
+              }
+            },
+            "tokens_dir": {
+              "type": "string",
+              "description": "Directory (relative to the config base) where the normalized DTCG schema files are written before the file/resolver ingest path reads them. Defaults to `src/tokens/<domain>/` when omitted."
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
