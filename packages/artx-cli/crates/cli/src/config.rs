@@ -213,9 +213,10 @@ pub struct Settings {
     /// An empty scale means "no axis declared" — legacy contract-derived behavior.
     pub viewports: ViewportScale,
     pub viewport_aliases: HashMap<String, String>,
-    /// Project-wide breakpoints token file (absolute path). The single source
-    /// of truth for breakpoint names + pixel thresholds; consumed by
-    /// `viewport::load_breakpoints` to drive every domain's responsive axis.
+    /// Project-wide breakpoints token file (absolute path). The breakpoint
+    /// contract for projects without a `breakpoints` domain (a declared
+    /// domain's registry takes precedence — see `viewport::load_breakpoints`);
+    /// drives every domain's responsive axis.
     pub breakpoints: Option<std::path::PathBuf>,
 }
 
@@ -518,8 +519,9 @@ fn resolve(raw: RawConfig, base_dir: &Path) -> Result<Config> {
                 .and_then(|s| s.viewports.clone())
                 .unwrap_or_default(),
         )?,
-        // Project-wide breakpoints file (relative → absolute). Drives every
-        // domain's responsive axis; see `viewport::load_breakpoints`.
+        // Project-wide breakpoints file (relative → absolute). The contract
+        // fallback when no `breakpoints` domain is declared; see
+        // `viewport::load_breakpoints`.
         breakpoints: raw
             .settings
             .as_ref()

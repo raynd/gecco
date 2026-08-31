@@ -644,14 +644,14 @@ impl<'a> FigmaTransformer<'a> {
                 .as_f64()
                 .map(|n| {
                     TokenValue::Dimension(DimensionValue {
-                        value: n,
+                        value: round_figma_value(n),
                         unit: DEFAULT_DIMENSION_UNIT.to_string(),
                     })
                 })
                 .ok_or_else(|| anyhow!("invalid numeric value for '{}'", variable.name)),
             TokenType::Number => raw
                 .as_f64()
-                .map(TokenValue::Number)
+                .map(|n| TokenValue::Number(round_figma_value(n)))
                 .ok_or_else(|| anyhow!("invalid numeric value for '{}'", variable.name)),
             TokenType::FontFamily => raw
                 .as_str()
@@ -701,6 +701,16 @@ impl<'a> FigmaTransformer<'a> {
 /// `ALL_SCOPES`, we fall back to `FontFamily` since that is the only
 /// supported STRING sub-type; callers that want finer control should use
 /// `type_mappings` to specify the intended `domain_type` explicitly.
+/// Figma stores numeric variable values as float32 internally, and the REST
+/// API returns the exact float32-as-float64 expansion — e.g. a 0.2px
+/// letter-spacing arrives as `0.20000000298023224`. Round to 4 decimals
+/// (1/10000 of a unit: below visual resolution, yet finer than any
+/// designer-entered precision) so materialized DTCG files and rendered output
+/// carry clean values, on par with a hand-authored set.
+fn round_figma_value(n: f64) -> f64 {
+    (n * 10_000.0).round() / 10_000.0
+}
+
 fn map_token_type(resolved_type: &str, scopes: &[String]) -> Option<TokenType> {
     let has_all_scopes = scopes.iter().any(|s| s == "ALL_SCOPES");
     match resolved_type {

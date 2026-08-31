@@ -1,53 +1,26 @@
 settings:
   prefix: "ds"
   output: ./build
+  viewports:
+    - names: [vpxs]
+    - names: [vpsm]
+    - names: [vpmd]
+    - names: [vplg]
+    - names: [vpxl]
+    - names: [vpxxl]
 
 domains:
-  # ─────────────────────────────────────────────────────────────────
-  # Responsive typography — DTCG file/mode approach (resolver)
-  # Base (vps) + per-viewport override files composed via a DTCG 2025.10
-  # resolver document. No artx-specific `generate` block or $extensions:
-  # responsiveness is expressed purely through separate token files, the
-  # DTCG-recommended alternative to embedding conditions in a token value.
-  # ─────────────────────────────────────────────────────────────────
-  typography:
-    source:
-      type: file
-      resolver: ./src/tokens/typography/typography.resolver.json
-      viewport_modifier: viewport
-      breakpoints: ./src/tokens/breakpoints/breakpoints.json
-    output:
-      directory: typography
-      filename: typography
-      formats: [css, manifest]
-    naming:
-      static: "{prefix}-fluid-{name}-{property}-{viewport}"
-      working: "{prefix}-fluid-{name}-{property}"
-    subject: fluid
-
-  # ─────────────────────────────────────────────────────────────────
-  # Colors — sourced live from Figma Variables (inbound adapter), not a
-  # local file. This is the only domain that differs from
-  # examples/storybook-dtcg: everything downstream (naming, output
-  # formats, manifest/story generation) is identical, demonstrating that
-  # the Figma inbound adapter is a drop-in replacement for the file
-  # inbound adapter at the pipeline level.
-  #
-  # Requires FIGMA_PAT to be set in the environment (see README.md).
-  # ─────────────────────────────────────────────────────────────────
   colors:
     source:
       type: figma
       figma:
         file_key: "mKha9WPkMOTMdTieDrhLIL"
         pat_env: "FIGMA_PAT"
-        # Only the semantic light/dark tokens are emitted as top-level
-        # tokens; primitive aliases they reference are transparently
-        # inlined by the adapter (their own collection does not need to be
-        # allow-listed).
         collections: ["Color Semantic"]
-        mode_map: { "Light": "light", "Dark": "dark" }
-        mode: light # canonical mode selected for this build
+        mode_map:
+          "Light": "light"
+          "Dark": "dark"
+        mode: light
     output:
       directory: colors
       filename: colors
@@ -57,19 +30,43 @@ domains:
       working: "{prefix}-color-{name}-{property}"
     subject: color
 
-  # ─────────────────────────────────────────────────────────────────
-  # Responsive spacing — DTCG file/mode approach (resolver)
-  # Base (vps) + per-viewport scaled override files composed via a DTCG
-  # 2025.10 resolver document. Same file/mode pattern as responsive
-  # typography: responsiveness lives in separate token files, not in a
-  # token value or an $extensions block.
-  # ─────────────────────────────────────────────────────────────────
+  typography:
+    source:
+      type: figma
+      figma:
+        file_key: "mKha9WPkMOTMdTieDrhLIL"
+        pat_env: "FIGMA_PAT"
+        collection: "Typography"
+        mode_map:
+          "VPXS": "vpxs"
+          "VPSM": "vpsm"
+          "VPMD": "vpmd"
+          "VPLG": "vplg"
+          "VPXL": "vpxl"
+          "VPXXL": "vpxxl"
+    output:
+      directory: typography
+      filename: typography
+      formats: [css, manifest]
+    naming:
+      static: "{prefix}-fluid-{name}-{property}-{viewport}"
+      working: "{prefix}-fluid-{name}-{property}"
+    subject: fluid
+
   spacing:
     source:
-      type: file
-      resolver: ./src/tokens/spacing/spacing.resolver.json
-      viewport_modifier: viewport
-      breakpoints: ./src/tokens/breakpoints/breakpoints.json
+      type: figma
+      figma:
+        file_key: "mKha9WPkMOTMdTieDrhLIL"
+        pat_env: "FIGMA_PAT"
+        collection: "Spacing"
+        mode_map:
+          "VPXS": "vpxs"
+          "VPSM": "vpsm"
+          "VPMD": "vpmd"
+          "VPLG": "vplg"
+          "VPXL": "vpxl"
+          "VPXXL": "vpxxl"
     output:
       directory: spacing
       filename: spacing
@@ -78,3 +75,19 @@ domains:
       static: "{prefix}-space-{name}-{property}-{viewport}"
       working: "{prefix}-space-{name}-{property}"
     subject: space
+
+  breakpoints:
+    source:
+      type: figma
+      figma:
+        file_key: "mKha9WPkMOTMdTieDrhLIL"
+        pat_env: "FIGMA_PAT"
+        collection: "Breakpoints"
+    output:
+      directory: breakpoints
+      filename: breakpoints
+      formats: [css, manifest]
+    naming:
+      static: "{prefix}-bp-{name}-{property}"
+      working: "{prefix}-bp-{name}-{property}"
+    subject: breakpoint

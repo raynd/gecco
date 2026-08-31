@@ -1,58 +1,511 @@
 {
+  "$description": "Auto-generated DTCG schema — base tokens.",
   "$schema": "https://www.designtokens.org/dtcg/schema.json",
-  "$description": "Responsive spacing — mobile-first base (vps). DTCG file/mode responsive via resolver.",
-  "spacing": {
-    "1": {
-      "$type": "dimension",
-      "$value": "0.2125rem"
+  "button": {
+    "border": {
+      "default": {
+        "$description": "figma:button/border/default",
+        "$type": "dimension",
+        "$value": "1px"
+      },
+      "large": {
+        "$description": "figma:button/border/large",
+        "$type": "dimension",
+        "$value": "1px"
+      },
+      "small": {
+        "$description": "figma:button/border/small",
+        "$type": "dimension",
+        "$value": "1px"
+      },
+      "tiny": {
+        "$description": "figma:button/border/tiny",
+        "$type": "dimension",
+        "$value": "1px"
+      }
     },
-    "2": {
-      "$type": "dimension",
-      "$value": "0.425rem"
+    "icon-button": {
+      "default": {
+        "$description": "figma:button/icon-button/default",
+        "$type": "dimension",
+        "$value": "30px"
+      },
+      "large": {
+        "$description": "figma:button/icon-button/large",
+        "$type": "dimension",
+        "$value": "38px"
+      },
+      "small": {
+        "$description": "figma:button/icon-button/small",
+        "$type": "dimension",
+        "$value": "24px"
+      },
+      "tiny": {
+        "$description": "figma:button/icon-button/tiny",
+        "$type": "dimension",
+        "$value": "20px"
+      }
     },
-    "3": {
-      "$type": "dimension",
-      "$value": "0.6375rem"
+    "icon-gap": {
+      "default": {
+        "$description": "figma:button/icon-gap/default",
+        "$type": "dimension",
+        "$value": "3px"
+      },
+      "large": {
+        "$description": "figma:button/icon-gap/large",
+        "$type": "dimension",
+        "$value": "4px"
+      },
+      "small": {
+        "$description": "figma:button/icon-gap/small",
+        "$type": "dimension",
+        "$value": "2px"
+      },
+      "tiny": {
+        "$description": "figma:button/icon-gap/tiny",
+        "$type": "dimension",
+        "$value": "2px"
+      }
     },
-    "4": {
-      "$type": "dimension",
-      "$value": "0.85rem"
+    "icon-optical": {
+      "default": {
+        "$description": "figma:button/icon-optical/default",
+        "$type": "dimension",
+        "$value": "10px"
+      },
+      "large": {
+        "$description": "figma:button/icon-optical/large",
+        "$type": "dimension",
+        "$value": "13px"
+      },
+      "small": {
+        "$description": "figma:button/icon-optical/small",
+        "$type": "dimension",
+        "$value": "9px"
+      },
+      "tiny": {
+        "$description": "figma:button/icon-optical/tiny",
+        "$type": "dimension",
+        "$value": "7px"
+      }
     },
-    "5": {
-      "$type": "dimension",
-      "$value": "1.0625rem"
+    "icon-pad-left": {
+      "default": {
+        "$description": "figma:button/icon-pad-left/default",
+        "$type": "dimension",
+        "$value": "8px"
+      },
+      "large": {
+        "$description": "figma:button/icon-pad-left/large",
+        "$type": "dimension",
+        "$value": "14px"
+      },
+      "small": {
+        "$description": "figma:button/icon-pad-left/small",
+        "$type": "dimension",
+        "$value": "6px"
+      },
+      "tiny": {
+        "$description": "figma:button/icon-pad-left/tiny",
+        "$type": "dimension",
+        "$value": "3px"
+      }
     },
-    "6": {
-      "$type": "dimension",
-      "$value": "1.275rem"
+    "icon-size": {
+      "default": {
+        "$description": "figma:button/icon-size/default",
+        "$type": "dimension",
+        "$value": "14px"
+      },
+      "large": {
+        "$description": "figma:button/icon-size/large",
+        "$type": "dimension",
+        "$value": "16px"
+      },
+      "small": {
+        "$description": "figma:button/icon-size/small",
+        "$type": "dimension",
+        "$value": "12px"
+      },
+      "tiny": {
+        "$description": "figma:button/icon-size/tiny",
+        "$type": "dimension",
+        "$value": "10px"
+      }
     },
-    "8": {
-      "$type": "dimension",
-      "$value": "1.7rem"
+    "icon-trim": {
+      "default": {
+        "$description": "figma:button/icon-trim/default",
+        "$type": "dimension",
+        "$value": "3px"
+      },
+      "large": {
+        "$description": "figma:button/icon-trim/large",
+        "$type": "dimension",
+        "$value": "3px"
+      },
+      "small": {
+        "$description": "figma:button/icon-trim/small",
+        "$type": "dimension",
+        "$value": "2px"
+      },
+      "tiny": {
+        "$description": "figma:button/icon-trim/tiny",
+        "$type": "dimension",
+        "$value": "2px"
+      }
     },
-    "10": {
-      "$type": "dimension",
-      "$value": "2.125rem"
+    "pad-bottom": {
+      "default": {
+        "$description": "figma:button/pad-bottom/default",
+        "$type": "dimension",
+        "$value": "3px"
+      },
+      "large": {
+        "$description": "figma:button/pad-bottom/large",
+        "$type": "dimension",
+        "$value": "5px"
+      },
+      "small": {
+        "$description": "figma:button/pad-bottom/small",
+        "$type": "dimension",
+        "$value": "3px"
+      },
+      "tiny": {
+        "$description": "figma:button/pad-bottom/tiny",
+        "$type": "dimension",
+        "$value": "1px"
+      }
     },
-    "12": {
-      "$type": "dimension",
-      "$value": "2.55rem"
+    "pad-left": {
+      "default": {
+        "$description": "figma:button/pad-left/default",
+        "$type": "dimension",
+        "$value": "10px"
+      },
+      "large": {
+        "$description": "figma:button/pad-left/large",
+        "$type": "dimension",
+        "$value": "12px"
+      },
+      "small": {
+        "$description": "figma:button/pad-left/small",
+        "$type": "dimension",
+        "$value": "6px"
+      },
+      "tiny": {
+        "$description": "figma:button/pad-left/tiny",
+        "$type": "dimension",
+        "$value": "4px"
+      }
     },
-    "16": {
-      "$type": "dimension",
-      "$value": "3.4rem"
+    "pad-right": {
+      "default": {
+        "$description": "figma:button/pad-right/default",
+        "$type": "dimension",
+        "$value": "10px"
+      },
+      "large": {
+        "$description": "figma:button/pad-right/large",
+        "$type": "dimension",
+        "$value": "12px"
+      },
+      "small": {
+        "$description": "figma:button/pad-right/small",
+        "$type": "dimension",
+        "$value": "6px"
+      },
+      "tiny": {
+        "$description": "figma:button/pad-right/tiny",
+        "$type": "dimension",
+        "$value": "4px"
+      }
     },
-    "20": {
-      "$type": "dimension",
-      "$value": "4.25rem"
+    "pad-top": {
+      "default": {
+        "$description": "figma:button/pad-top/default",
+        "$type": "dimension",
+        "$value": "4px"
+      },
+      "large": {
+        "$description": "figma:button/pad-top/large",
+        "$type": "dimension",
+        "$value": "6px"
+      },
+      "small": {
+        "$description": "figma:button/pad-top/small",
+        "$type": "dimension",
+        "$value": "4px"
+      },
+      "tiny": {
+        "$description": "figma:button/pad-top/tiny",
+        "$type": "dimension",
+        "$value": "2px"
+      }
     },
-    "24": {
+    "radius": {
+      "default": {
+        "$description": "figma:button/radius/default",
+        "$type": "dimension",
+        "$value": "5px"
+      },
+      "large": {
+        "$description": "figma:button/radius/large",
+        "$type": "dimension",
+        "$value": "6px"
+      },
+      "small": {
+        "$description": "figma:button/radius/small",
+        "$type": "dimension",
+        "$value": "4px"
+      },
+      "tiny": {
+        "$description": "figma:button/radius/tiny",
+        "$type": "dimension",
+        "$value": "3px"
+      }
+    }
+  },
+  "card": {
+    "footer-gap": {
+      "$description": "figma:card/footer-gap",
       "$type": "dimension",
-      "$value": "5.1rem"
+      "$value": "{space.base}"
     },
-    "32": {
+    "gap": {
+      "$description": "figma:card/gap",
       "$type": "dimension",
-      "$value": "6.8rem"
+      "$value": "{space.large}"
+    },
+    "header-gap": {
+      "$description": "figma:card/header-gap",
+      "$type": "dimension",
+      "$value": "{space.small}"
+    },
+    "inner-radius": {
+      "$description": "figma:card/inner-radius",
+      "$type": "dimension",
+      "$value": "6px"
+    },
+    "media-height": {
+      "$description": "figma:card/media-height",
+      "$type": "dimension",
+      "$value": "140px"
+    },
+    "padding-bottom": {
+      "$description": "figma:card/padding-bottom",
+      "$type": "dimension",
+      "$value": "{space.large}"
+    },
+    "padding-compact": {
+      "$description": "figma:card/padding-compact",
+      "$type": "dimension",
+      "$value": "{space.base}"
+    },
+    "padding-top": {
+      "$description": "figma:card/padding-top",
+      "$type": "dimension",
+      "$value": "{space.large}"
+    },
+    "padding-x": {
+      "$description": "figma:card/padding-x",
+      "$type": "dimension",
+      "$value": "{space.comfortable}"
+    },
+    "radius": {
+      "$description": "figma:card/radius",
+      "$type": "dimension",
+      "$value": "10px"
+    }
+  },
+  "grid": {
+    "columns": {
+      "cards": {
+        "$description": "figma:grid/columns/cards",
+        "$type": "dimension",
+        "$value": "1px"
+      },
+      "features": {
+        "$description": "figma:grid/columns/features",
+        "$type": "dimension",
+        "$value": "1px"
+      },
+      "gallery": {
+        "$description": "figma:grid/columns/gallery",
+        "$type": "dimension",
+        "$value": "2px"
+      }
+    },
+    "gap": {
+      "default": {
+        "$description": "figma:grid/gap/default",
+        "$type": "dimension",
+        "$value": "16px"
+      },
+      "dense": {
+        "$description": "figma:grid/gap/dense",
+        "$type": "dimension",
+        "$value": "8px"
+      },
+      "loose": {
+        "$description": "figma:grid/gap/loose",
+        "$type": "dimension",
+        "$value": "24px"
+      },
+      "row": {
+        "$description": "figma:grid/gap/row",
+        "$type": "dimension",
+        "$value": "16px"
+      },
+      "row-dense": {
+        "$description": "figma:grid/gap/row-dense",
+        "$type": "dimension",
+        "$value": "8px"
+      },
+      "row-loose": {
+        "$description": "figma:grid/gap/row-loose",
+        "$type": "dimension",
+        "$value": "24px"
+      }
+    },
+    "margin": {
+      "inline": {
+        "$description": "figma:grid/margin/inline",
+        "$type": "dimension",
+        "$value": "16px"
+      }
+    },
+    "section": {
+      "gap": {
+        "$description": "figma:grid/section/gap",
+        "$type": "dimension",
+        "$value": "48px"
+      },
+      "padding-block": {
+        "$description": "figma:grid/section/padding-block",
+        "$type": "dimension",
+        "$value": "40px"
+      }
+    },
+    "width": {
+      "base": {
+        "$description": "figma:grid/width/base",
+        "$type": "dimension",
+        "$value": "343px"
+      },
+      "full": {
+        "$description": "figma:grid/width/full",
+        "$type": "dimension",
+        "$value": "375px"
+      },
+      "outbreak": {
+        "$description": "figma:grid/width/outbreak",
+        "$type": "dimension",
+        "$value": "375px"
+      },
+      "read": {
+        "$description": "figma:grid/width/read",
+        "$type": "dimension",
+        "$value": "320px"
+      },
+      "tiny": {
+        "$description": "figma:grid/width/tiny",
+        "$type": "dimension",
+        "$value": "280px"
+      },
+      "wide": {
+        "$description": "figma:grid/width/wide",
+        "$type": "dimension",
+        "$value": "343px"
+      }
+    }
+  },
+  "space": {
+    "2xl": {
+      "$description": "figma:space/2xl",
+      "$type": "dimension",
+      "$value": "32px"
+    },
+    "3xl": {
+      "$description": "figma:space/3xl",
+      "$type": "dimension",
+      "$value": "40px"
+    },
+    "4xl": {
+      "$description": "figma:space/4xl",
+      "$type": "dimension",
+      "$value": "48px"
+    },
+    "5xl": {
+      "$description": "figma:space/5xl",
+      "$type": "dimension",
+      "$value": "56px"
+    },
+    "base": {
+      "$description": "figma:space/base",
+      "$type": "dimension",
+      "$value": "8px"
+    },
+    "comfortable": {
+      "$description": "figma:space/comfortable",
+      "$type": "dimension",
+      "$value": "12px"
+    },
+    "compact": {
+      "$description": "figma:space/compact",
+      "$type": "dimension",
+      "$value": "6px"
+    },
+    "hairline": {
+      "$description": "figma:space/hairline",
+      "$type": "dimension",
+      "$value": "1px"
+    },
+    "large": {
+      "$description": "figma:space/large",
+      "$type": "dimension",
+      "$value": "16px"
+    },
+    "medium": {
+      "$description": "figma:space/medium",
+      "$type": "dimension",
+      "$value": "10px"
+    },
+    "micro": {
+      "$description": "figma:space/micro",
+      "$type": "dimension",
+      "$value": "2px"
+    },
+    "nano": {
+      "$description": "figma:space/nano",
+      "$type": "dimension",
+      "$value": "2px"
+    },
+    "none": {
+      "$description": "figma:space/none",
+      "$type": "dimension",
+      "$value": "0px"
+    },
+    "small": {
+      "$description": "figma:space/small",
+      "$type": "dimension",
+      "$value": "4px"
+    },
+    "spacious": {
+      "$description": "figma:space/spacious",
+      "$type": "dimension",
+      "$value": "20px"
+    },
+    "tiny": {
+      "$description": "figma:space/tiny",
+      "$type": "dimension",
+      "$value": "4px"
+    },
+    "xl": {
+      "$description": "figma:space/xl",
+      "$type": "dimension",
+      "$value": "24px"
     }
   }
 }

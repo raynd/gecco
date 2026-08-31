@@ -52,14 +52,17 @@
           "type": "string",
           "description": "Optional shared output root. Domain directories are resolved relative to this root."
         },
-        "viewport_order": {
+        "viewports": {
           "type": "array",
-          "description": "Preferred viewport order for responsive output naming/cascade.",
+          "description": "Naming-agnostic responsive axis — an ordered list of stops (smallest to largest). Position is identity (never value-derived); stop 0 is the base, rendered as bare `:root` and never a media query. Each stop lists every source name that maps to it; the first name is the canonical label emitted into outputs. A name claimed by two stops is a config error. Omitted or empty, the legacy contract-derived order (breakpoint keys sorted by ascending pixel threshold) applies.",
           "items": {
-            "$ref": "#/definitions/viewportName"
+            "$ref": "#/definitions/viewportStop"
           },
-          "minItems": 1,
-          "uniqueItems": true
+          "minItems": 1
+        },
+        "breakpoints": {
+          "type": "string",
+          "description": "Path to the project-wide breakpoints definition file — the single source of truth shared by every domain's responsive axis. A present-but-invalid file fails the build; a missing file warns and the build continues without a breakpoint contract."
         },
         "viewport_aliases": {
           "type": "object",
@@ -313,6 +316,27 @@
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$",
       "description": "Consumer-defined viewport key (e.g. xs, md, vpm, bp-xl)."
+    },
+    "viewportStop": {
+      "type": "object",
+      "description": "One stop on the canonical responsive axis.",
+      "required": ["names"],
+      "properties": {
+        "names": {
+          "type": "array",
+          "description": "Every name that maps to this stop (Figma mode label, resolver context key, or breakpoint variable name). The first is the canonical label that gets emitted into outputs.",
+          "items": {
+            "$ref": "#/definitions/viewportName"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "min_width": {
+          "$ref": "#/definitions/lengthString",
+          "description": "Optional explicit threshold (e.g. `576px`). A value resolvable from the breakpoint contract wins; this literal only fills stops 1 and up when no source supplies a value for the stop."
+        }
+      },
+      "additionalProperties": false
     },
     "lengthString": {
       "type": "string",

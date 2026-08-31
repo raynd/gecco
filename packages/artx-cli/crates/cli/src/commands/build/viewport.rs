@@ -2,54 +2,207 @@
 //!
 //! Builds the `RenderContext` pieces a domain needs: breakpoints, the ordered
 //! viewport list, and viewport → alias mappings. Pure except `load_breakpoints`,
-//! which reads a breakpoints token file via the `TokenSource` port.
+//! which consumes an in-build contract (a `breakpoints` domain's registry) or
+//! reads a breakpoints token file via the `TokenSource` port.
 
 use std::collections::HashMap;
 use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::{bail, Context, Result};
 
-use crate::config::DomainConfig;
+use crate::config::{DomainConfig, ViewportScale};
 use crate::container::Container;
-use artx_domain_tokens::ast::TokenValue;
+use artx_domain_tokens::ast::{project_registry_tokens, RenderScope, TokenRegistry, TokenValue};
 
 /// Loads breakpoint tokens for a domain. Precedence:
-/// 1. **Project-wide** `settings.breakpoints` — the single source of truth
-///    shared by every domain (the preferred contract).
-/// 2. Per-domain `source.breakpoints` file — hand-authored sets (like the
-///    storybook-dtcg parity reference) pin their own breakpoints file.
-/// 3. Domain `generate.breakpoints` — a static preset for scale-based
+/// 1. **In-build contract** — a project that declares a `breakpoints` domain
+///    sources the contract from that domain's registry, ingested in the same
+///    build by the orchestrator and passed here as `contract`. One source of
+///    truth (the domain's source, e.g. the Figma API), no file pointer, no
+///    build-order dependency.
+/// 2. **Project-wide** `settings.breakpoints` — a breakpoints token file
+///    shared by every domain. A *missing* file is a warning, not an error
+///    (axis `min_width` literals, if declared, fill the gaps); a
+///    present-but-invalid file still fails the build.
+/// 3. Per-domain `source.breakpoints` file — hand-authored sets (like the
+///    storybook-dtcg parity reference) pin their own breakpoints file; a
+///    missing pinned file is a hard error.
+/// 4. Domain `generate.breakpoints` — a static preset for scale-based
 ///    generation only (a separate concern, never the responsive axis).
 ///
 /// The result is a `viewport-name → pixel threshold` map (e.g.
 /// `vpxs → 0px`, `vps → 576px`) consumed by [`project_viewport_order`] and
-/// the renderers' media queries.
+/// the renderers' media queries. When the project declares a viewport axis
+/// (`settings.viewports`), the map is funneled through [`apply_axis`] before
+/// being returned, so every consumer sees the axis's canonical labels.
 pub(crate) fn load_breakpoints(
     container: &Container,
     config: &crate::config::Config,
     domain: &DomainConfig,
+    contract: Option<&HashMap<String, String>>,
 ) -> Result<HashMap<String, String>> {
     let source = container.get_tokens_file_source();
 
-    // Project-wide breakpoints take precedence — the single source of truth.
-    if let Some(path) = &config.settings.breakpoints {
-        return read_breakpoints_file(source.as_ref(), path);
-    }
+    let mut map = HashMap::new();
 
-    // Per-domain fallback: a domain may pin its own breakpoints file.
-    if let Some(path) = &domain.source.breakpoints {
-        return read_breakpoints_file(source.as_ref(), path);
-    }
-
-    // Fall back to a domain's `generate.breakpoints` (a static preset for
-    // scale-based generation only), preserving the legacy behavior.
-    if let Some(ref gen_config) = domain.generate {
+    if let Some(contract) = contract {
+        // In-build contract from the `breakpoints` domain's registry — the
+        // preferred source: same build, same source as the values themselves.
+        map = contract.clone();
+    } else if let Some(path) = &config.settings.breakpoints {
+        // Project-wide breakpoints take precedence over the per-domain and
+        // generate fallbacks — the single source of truth when no
+        // `breakpoints` domain is declared.
+        if path.exists() {
+            map = read_breakpoints_file(source.as_ref(), path)?;
+        } else {
+            eprintln!(
+                "⚠ Project-wide breakpoints file '{}' not found — continuing without a breakpoint contract (axis `min_width` literals, if declared, fill the gaps)",
+                path.display()
+            );
+        }
+    } else if let Some(path) = &domain.source.breakpoints {
+        // Per-domain fallback: a domain may pin its own breakpoints file.
+        // Unlike the project-wide file, a pinned file is expected to exist.
+        map = read_breakpoints_file(source.as_ref(), path)?;
+    } else if let Some(ref gen_config) = domain.generate {
+        // Fall back to a domain's `generate.breakpoints` (a static preset for
+        // scale-based generation only), preserving the legacy behavior.
         if let Some(ref breakpoints) = gen_config.breakpoints {
-            return Ok(breakpoints.clone());
+            map = breakpoints.clone();
         }
     }
 
-    Ok(HashMap::new())
+    // A declared axis canonicalizes the map onto its stops; without one the
+    // map is returned unchanged (legacy contract-derived behavior).
+    apply_axis(&config.settings.viewports, map)
+}
+
+/// Applies the project's canonical viewport axis (if declared) to a loaded
+/// breakpoints map, unifying whatever source vocabulary it carries.
+///
+/// - Every key is resolved to the stop that claims it and renamed to that
+///   stop's canonical label (its first listed name), so downstream consumers
+///   — the `@media` emission, the resolver cascade, the DTCG materializer —
+///   all see one vocabulary. Keys no stop claims are dropped with a warning.
+/// - Where two source names claim one stop, the stop's canonical name wins
+///   over its aliases; among aliases the alphabetically first wins
+///   (deterministic under sorted iteration).
+/// - A stop ≥ 1 that ends up with no surviving value is filled from its
+///   `min_width` literal; a non-length literal there is a hard error — it is
+///   the one place a hand-typed threshold may reach a media query, so a typo
+///   must not silently emit `@media (min-width: …garbage…)`. Source values
+///   pass through unmodified (legacy behavior).
+/// - Stop 0's entry, if any, is kept but inert and never filled: the base
+///   never emits a media query (renderers only query stops ≥ 1), so its
+///   threshold merely survives as data (e.g. breakpoint tokens).
+/// - An empty scale (no axis declared) returns the map unchanged — the
+///   legacy contract-derived behavior is preserved byte-identically.
+pub(crate) fn apply_axis(
+    scale: &ViewportScale,
+    map: HashMap<String, String>,
+) -> Result<HashMap<String, String>> {
+    if scale.is_empty() {
+        return Ok(map);
+    }
+
+    let mut canonical = HashMap::new();
+
+    // Rename source names onto the axis. Sorted iteration keeps the
+    // canonical-beats-alias rule deterministic.
+    let mut names: Vec<&String> = map.keys().collect();
+    names.sort();
+    for name in names {
+        let value = map.get(name).expect("key just collected").clone();
+        match scale.resolve(name) {
+            Some(stop) => {
+                let label = scale.canonical(stop);
+                // The canonical name's own value wins unconditionally; an
+                // alias only fills the stop if nothing claimed it yet.
+                if label == name || !canonical.contains_key(label) {
+                    canonical.insert(label.to_string(), value);
+                }
+            }
+            None => {
+                eprintln!(
+                    "⚠ breakpoints: name '{name}' is not claimed by any settings.viewports stop — dropping it (add it to a stop's `names` to keep it)"
+                );
+            }
+        }
+    }
+
+    // Fill gaps: a stop ≥ 1 with no surviving value takes its `min_width`
+    // literal. Stop 0 is the base and never a query, so it is never filled.
+    for (index, stop) in scale.stops.iter().enumerate() {
+        if index == 0 {
+            continue;
+        }
+        let label = scale.canonical(index).to_string();
+        if canonical.contains_key(&label) {
+            continue;
+        }
+        let Some(literal) = stop.min_width.as_deref() else {
+            continue;
+        };
+        if parse_length_value(literal) == f64::MAX {
+            bail!(
+                "settings.viewports[{index}]: stop '{label}' has no source breakpoint value and its min_width '{literal}' is not a CSS length (expected e.g. \"576px\")"
+            );
+        }
+        canonical.insert(label, literal.to_string());
+    }
+
+    Ok(canonical)
+}
+
+/// Canonicalizes a registry's responsive scopes onto the declared viewport
+/// axis, and fails the build when a scope no stop claims.
+///
+/// A token's responsive scope is whatever the renderers see: an explicit
+/// `scope` (set by the DTCG resolver or the Figma transform) or, failing
+/// that, the viewport segment embedded in its path. Every such scope must
+/// resolve to a stop; the token's `scope` field is then pinned to the stop's
+/// canonical label so media queries, static suffixes, and manifests all use
+/// the axis vocabulary. The path itself is never rewritten — path-based
+/// references must keep resolving — and an explicit scope outranks the path
+/// in projection, so pinning the field is sufficient.
+///
+/// Callers must only invoke this when an axis is declared; with an empty
+/// scale it is a no-op, preserving the legacy pass-through.
+pub(crate) fn normalize_scopes(
+    registry: &mut TokenRegistry,
+    scale: &ViewportScale,
+    domain_label: &str,
+) -> Result<()> {
+    if scale.is_empty() {
+        return Ok(());
+    }
+
+    // Project once and zip: the projection is the single source of truth for
+    // what scope a token carries (explicit field, else path segment).
+    let projected = project_registry_tokens(registry);
+    for (token, rendered) in registry.tokens.iter_mut().zip(projected.iter()) {
+        let Some(viewport) = (match &rendered.scope {
+            RenderScope::Responsive { viewport } => Some(viewport.as_str()),
+            RenderScope::Static => None,
+        }) else {
+            continue;
+        };
+
+        let Some(stop) = scale.resolve(viewport) else {
+            bail!(
+                "Domain '{domain_label}': token '{}' carries responsive scope '{viewport}', which no settings.viewports stop claims — add '{viewport}' to a stop's `names`",
+                token.path
+            );
+        };
+
+        let label = scale.canonical(stop);
+        if label != viewport {
+            token.scope = Some(label.to_string());
+        }
+    }
+
+    Ok(())
 }
 
 /// Parses a DTCG breakpoints file (`breakpoint.<name>` tokens with length
@@ -67,7 +220,17 @@ fn read_breakpoints_file(
         .evaluate_expressions()
         .context("Failed to evaluate breakpoint token expressions")?;
 
-    Ok(resolved
+    Ok(breakpoints_from_registry(&resolved))
+}
+
+/// Builds a `name → threshold` map from a resolved registry's
+/// `breakpoint.<name>` tokens (dimension, string, or number values).
+///
+/// Shared by the file-based contract readers and the in-build contract (a
+/// `breakpoints` domain's own registry) so the whole contract machinery has
+/// one name-derivation rule.
+pub(crate) fn breakpoints_from_registry(registry: &TokenRegistry) -> HashMap<String, String> {
+    registry
         .tokens
         .iter()
         .filter_map(|token| {
@@ -80,7 +243,7 @@ fn read_breakpoints_file(
             };
             Some((name.to_string(), value))
         })
-        .collect())
+        .collect()
 }
 
 /// Resolves a project-wide viewport order from the breakpoints definition.
@@ -139,6 +302,22 @@ fn parse_length_value(value: &str) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use artx_domain_tokens::ast::ResolvedToken;
+
+    #[test]
+    fn breakpoints_from_registry_maps_breakpoint_tokens_only() {
+        let mut registry = TokenRegistry::new();
+        registry.tokens.push(dim_token("breakpoint.vpxs", None));
+        registry.tokens.push(dim_token("breakpoint.vpsm", None));
+        registry.tokens.push(dim_token("spacing.gap", None));
+
+        let map = breakpoints_from_registry(&registry);
+
+        assert_eq!(map.get("vpxs").map(String::as_str), Some("1rem"));
+        assert_eq!(map.get("vpsm").map(String::as_str), Some("1rem"));
+        assert!(!map.contains_key("spacing.gap"));
+        assert_eq!(map.len(), 2);
+    }
 
     #[test]
     fn parse_length_value_handles_px_rem_em_and_unparseable() {
@@ -164,5 +343,198 @@ mod tests {
         assert_eq!(aliases.get("sm").map(String::as_str), Some("vps"));
         assert_eq!(aliases.get("lg").map(String::as_str), Some("vpl"));
         assert!(!aliases.contains_key("md"));
+    }
+
+    fn scale(stops: &[(&[&str], Option<&str>)]) -> ViewportScale {
+        use crate::config::Viewport;
+        ViewportScale {
+            stops: stops
+                .iter()
+                .map(|(names, min_width)| Viewport {
+                    names: names.iter().map(|s| s.to_string()).collect(),
+                    min_width: min_width.map(|s| s.to_string()),
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn apply_axis_no_axis_leaves_map_unchanged() {
+        let mut map = HashMap::new();
+        map.insert("sm".to_string(), "576px".to_string());
+        map.insert("weird".to_string(), "1px".to_string());
+
+        let result = apply_axis(&ViewportScale::default(), map).unwrap();
+
+        assert_eq!(result.get("sm").map(String::as_str), Some("576px"));
+        assert_eq!(result.get("weird").map(String::as_str), Some("1px"));
+    }
+
+    #[test]
+    fn apply_axis_renames_to_canonical_and_drops_unclaimed() {
+        let scale = scale(&[
+            (&["vps"], None),
+            (&["vpxs", "xs"], Some("375px")),
+            (&["vpm", "md"], Some("768px")),
+        ]);
+        let mut map = HashMap::new();
+        map.insert("xs".to_string(), "375px".to_string());
+        map.insert("md".to_string(), "768px".to_string());
+        map.insert("vps".to_string(), "0px".to_string());
+        map.insert("bogus".to_string(), "1px".to_string());
+
+        let result = apply_axis(&scale, map).unwrap();
+
+        assert_eq!(
+            result.len(),
+            3,
+            "unclaimed 'bogus' must be dropped: {result:?}"
+        );
+        assert_eq!(result.get("vps").map(String::as_str), Some("0px"));
+        assert_eq!(result.get("vpxs").map(String::as_str), Some("375px"));
+        assert_eq!(result.get("vpm").map(String::as_str), Some("768px"));
+        assert!(!result.contains_key("xs"));
+        assert!(!result.contains_key("md"));
+        assert!(!result.contains_key("bogus"));
+    }
+
+    #[test]
+    fn apply_axis_fills_stops_from_min_width_and_keeps_stop_zero_inert() {
+        let scale = scale(&[
+            (&["vps"], Some("5px")), // stop 0 — a literal must NOT be filled in
+            (&["vpxs"], Some("375px")),
+            (&["vpm"], None), // no literal, no source value → absent, not an error
+        ]);
+        let mut map = HashMap::new();
+        map.insert("vps".to_string(), "0px".to_string());
+
+        let result = apply_axis(&scale, map).unwrap();
+
+        assert_eq!(
+            result.get("vps").map(String::as_str),
+            Some("0px"),
+            "stop 0 keeps its source value"
+        );
+        assert_eq!(
+            result.get("vpxs").map(String::as_str),
+            Some("375px"),
+            "stop ≥ 1 filled from literal"
+        );
+        assert!(
+            !result.contains_key("vpm"),
+            "gap without a literal stays absent (the caller warns)"
+        );
+    }
+
+    #[test]
+    fn apply_axis_prefers_canonical_value_over_alias() {
+        let scale = scale(&[(&["vpxs", "xs"], None)]);
+        let mut map = HashMap::new();
+        map.insert("xs".to_string(), "375px".to_string());
+        map.insert("vpxs".to_string(), "500px".to_string());
+
+        let result = apply_axis(&scale, map).unwrap();
+
+        assert_eq!(result.get("vpxs").map(String::as_str), Some("500px"));
+    }
+
+    #[test]
+    fn apply_axis_rejects_non_length_min_width_literal() {
+        let scale = scale(&[(&["vps"], None), (&["vpxs"], Some("weird"))]);
+        let mut map = HashMap::new();
+        map.insert("vps".to_string(), "0px".to_string());
+
+        let err = apply_axis(&scale, map).unwrap_err().to_string();
+        assert!(err.contains("min_width"), "{err}");
+        assert!(err.contains("weird"), "{err}");
+    }
+
+    fn dim_token(path: &str, scope: Option<&str>) -> ResolvedToken {
+        use artx_domain_tokens::ast::{DimensionValue, TokenType};
+        ResolvedToken {
+            path: path.to_string(),
+            name: path.rsplit('.').next().unwrap_or(path).to_string(),
+            token_type: TokenType::Dimension,
+            value: TokenValue::Dimension(DimensionValue {
+                value: 1.0,
+                unit: "rem".to_string(),
+            }),
+            scope: scope.map(|s| s.to_string()),
+            description: None,
+        }
+    }
+
+    #[test]
+    fn normalize_scopes_renames_to_canonical_label() {
+        let scale = scale(&[(&["vpxs"], None), (&["vps", "sm"], None)]);
+        let mut registry = TokenRegistry::new();
+        registry
+            .tokens
+            .push(dim_token("typography.h1.size", Some("sm")));
+
+        normalize_scopes(&mut registry, &scale, "typography").unwrap();
+
+        assert_eq!(
+            registry.tokens[0].scope.as_deref(),
+            Some("vps"),
+            "scope must be pinned to the stop's canonical label"
+        );
+        assert_eq!(
+            registry.tokens[0].path, "typography.h1.size",
+            "the path must never be rewritten"
+        );
+    }
+
+    #[test]
+    fn normalize_scopes_renames_path_embedded_viewports() {
+        // A token whose viewport lives in its path (the scale generator's
+        // shape: group.name.viewport.property) carries an effective scope the
+        // renderers see even with `scope = None` — the axis must canonicalize
+        // that too, by pinning the field (which outranks the path).
+        let scale = scale(&[(&["vpxs"], None), (&["vps", "sm"], None)]);
+        let mut registry = TokenRegistry::new();
+        registry
+            .tokens
+            .push(dim_token("font.h1.sm.font-size", None));
+
+        normalize_scopes(&mut registry, &scale, "typography").unwrap();
+
+        assert_eq!(registry.tokens[0].scope.as_deref(), Some("vps"));
+        assert_eq!(registry.tokens[0].path, "font.h1.sm.font-size");
+    }
+
+    #[test]
+    fn normalize_scopes_fails_on_unclaimed_scope() {
+        let scale = scale(&[(&["vpxs"], None), (&["vps"], None)]);
+        let mut registry = TokenRegistry::new();
+        registry
+            .tokens
+            .push(dim_token("typography.h1.size", Some("md")));
+
+        let err = normalize_scopes(&mut registry, &scale, "typography")
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("typography"), "names the domain: {err}");
+        assert!(
+            err.contains("typography.h1.size"),
+            "names the token path: {err}"
+        );
+        assert!(err.contains("md"), "names the offending scope: {err}");
+        assert!(
+            err.contains("settings.viewports"),
+            "points at the fix: {err}"
+        );
+    }
+
+    #[test]
+    fn normalize_scopes_is_a_noop_without_an_axis() {
+        let mut registry = TokenRegistry::new();
+        registry
+            .tokens
+            .push(dim_token("typography.h1.size", Some("anything")));
+
+        normalize_scopes(&mut registry, &ViewportScale::default(), "typography").unwrap();
+
+        assert_eq!(registry.tokens[0].scope.as_deref(), Some("anything"));
     }
 }

@@ -7,12 +7,14 @@
 //! artx validate typography       # Validate specific domain
 //! ```
 
+use std::collections::HashMap;
+use std::path::Path;
+
 use crate::container::Container;
 use anyhow::{bail, Context, Result};
 use artx_adapter_tokens_file::parse_file_with_source;
 use artx_domain_tokens::ast::TokenRegistry;
 use artx_port_inbound::TokenSource;
-use std::path::Path;
 
 use crate::config::{Config, DomainConfig};
 
@@ -27,16 +29,29 @@ pub struct ValidateOptions {
 
 /// Executes the validate command.
 pub fn execute(container: &Container, config: &Config, options: ValidateOptions) -> Result<()> {
-    let domains_to_validate = super::select_domains(config, &options.domain)?;
+    let mut domains_to_validate = super::select_domains(config, &options.domain)?;
 
     if domains_to_validate.is_empty() {
         bail!("No domains configured in artx.config.yaml");
     }
 
+    // `config.domains` is a HashMap — sort for a deterministic message order.
+    domains_to_validate.sort_by(|a, b| a.0.cmp(b.0));
+
+    // Same project-wide breakpoint contract as `build` (a declared
+    // `breakpoints` domain's registry), so validation matches the build.
+    let contract = crate::commands::build::load_contract(container, config);
+
     let mut all_valid = true;
 
     for (name, domain) in domains_to_validate {
-        match validate_domain(container, config, name, domain) {
+        match validate_domain(
+            container,
+            config,
+            name,
+            domain,
+            contract.as_ref().map(|c| &c.map),
+        ) {
             Ok(()) => {
                 if !options.quiet {
                     println!("✓ {} is valid", name);
@@ -62,6 +77,7 @@ fn validate_domain(
     config: &Config,
     name: &str,
     domain: &DomainConfig,
+    contract: Option<&HashMap<String, String>>,
 ) -> Result<()> {
     if let Some(ref generate) = domain.generate {
         crate::commands::build::generation::validate_generate_config(name, generate)?;
@@ -132,9 +148,16 @@ fn validate_domain(
         // The breakpoint contract (project-wide, with the per-domain fallback) is
         // the single source of truth for the responsive axis; resolve in its
         // mobile-first order so validation matches the build's cascade.
-        let breakpoints =
-            crate::commands::build::viewport::load_breakpoints(container, config, domain)?;
-        let viewport_order = crate::commands::build::viewport::project_viewport_order(&breakpoints);
+        let breakpoints = crate::commands::build::viewport::load_breakpoints(
+            container, config, domain, contract,
+        )?;
+        // A declared axis is the single source of order + canonical names;
+        // without one the legacy contract-derived px-sort applies.
+        let viewport_order = if config.settings.viewports.is_empty() {
+            crate::commands::build::viewport::project_viewport_order(&breakpoints)
+        } else {
+            config.settings.viewports.labels()
+        };
         let mut parsed = artx_adapter_tokens_file::resolver::resolve_responsive(
             resolver_path,
             &domain.source.viewport_modifier,

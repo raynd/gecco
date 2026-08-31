@@ -25,11 +25,14 @@ pub struct CleanOptions {
 
 /// Executes the clean command.
 pub fn execute(config: &Config, options: CleanOptions) -> Result<()> {
-    let domains_to_clean = super::select_domains(config, &options.domain)?;
+    let mut domains_to_clean = super::select_domains(config, &options.domain)?;
 
     if domains_to_clean.is_empty() {
         bail!("No domains configured in artx.config.yaml");
     }
+
+    // `config.domains` is a HashMap — sort for a deterministic message order.
+    domains_to_clean.sort_by(|a, b| a.0.cmp(b.0));
 
     for (name, domain) in domains_to_clean {
         clean_domain(name, domain, &options)?;

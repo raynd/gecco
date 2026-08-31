@@ -3,8 +3,8 @@ title: DTCG Specification
 description: How Artx uses the W3C DTCG token format.
 ---
 
-> **Status:** Stable Spec  
-> **Last verified:** 2026-07-10  
+> **Status:** Stable Spec
+> **Last verified:** 2026-08-31
 > **Owner:** Core maintainers
 
 Artx aligns with the W3C DTCG format and treats JSON/YAML as input authoring formats for the same canonical model.
@@ -60,10 +60,30 @@ Common fields:
 
 ## Config note
 
-Current config uses file-based sources:
+A domain's `source` is either file-based or Figma-sourced:
 
 ```yaml
 source:
   type: file
   config: ./tokens/typography.tokens.yaml
 ```
+
+```
+source:
+  type: figma
+  figma:
+    file_key: "..."
+    pat_env: "FIGMA_PAT"
+```
+
+Both share one responsive-resolution mechanism: a `figma` source is fetched
+from the live Figma API, normalized, and **materialized to on-disk DTCG schema
+files** (`<name>.vp-0-base.json` + per-viewport override files +
+`<name>.resolver.json`) before being re-ingested through the same 2025.10
+resolver path (`resolver::resolve_responsive`) a `file` source uses. There is
+no Figma-specific breakpoint or naming path downstream — once the registry is
+built, `figma` and `file` domains are indistinguishable.
+
+A project-wide responsive axis (`settings.viewports`) and breakpoint contract
+(`settings.breakpoints`) can unify any source vocabulary; see the [viewport
+model](/architecture/viewport-model).

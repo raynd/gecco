@@ -184,4 +184,230 @@ colors:
             "dry-run must not write output files, but found {out_file:?}"
         );
     }
+
+    /// Responsive fixture: a breakpoints file + path-embedded viewport tokens
+    /// (the scale generator's `group.name.viewport.property` shape).
+    ///
+    /// `swapped` breaks the file's pixel values' monotonicity (sm=768px,
+    /// md=576px) so an axis order and a value-sorted order diverge — the axis
+    /// must win.
+    fn setup_responsive_workdir(with_axis: bool, swapped: bool) -> PathBuf {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let id = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("artx-axis-it-{}-{}", std::process::id(), id));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("tokens")).unwrap();
+
+        let breakpoints = if swapped {
+            r###"
+breakpoint:
+  sm:
+    $type: dimension
+    $value: "768px"
+  md:
+    $type: dimension
+    $value: "576px"
+"###
+        } else {
+            r###"
+breakpoint:
+  sm:
+    $type: dimension
+    $value: "576px"
+  md:
+    $type: dimension
+    $value: "768px"
+  lg:
+    $type: dimension
+    $value: "1024px"
+"###
+        };
+        std::fs::write(dir.join("tokens/breakpoints.yaml"), breakpoints).unwrap();
+
+        std::fs::write(
+            dir.join("tokens/typography.yaml"),
+            r###"
+typography:
+  h1:
+    sm:
+      font-size:
+        $type: dimension
+        $value: "2rem"
+    md:
+      font-size:
+        $type: dimension
+        $value: "3rem"
+  h2:
+    sm:
+      font-size:
+        $type: dimension
+        $value: "1.5rem"
+"###,
+        )
+        .unwrap();
+
+        let viewports = if with_axis {
+            if swapped {
+                "  viewports:\n    - names: [vpxs]\n    - names: [vps, sm]\n    - names: [vpm, md]\n"
+            } else {
+                "  viewports:\n    - names: [sm]\n    - names: [md]\n    - names: [lg]\n"
+            }
+        } else {
+            ""
+        };
+        std::fs::write(
+            dir.join("artx.config.yaml"),
+            format!(
+                r###"
+settings:
+  prefix: "ds"
+  output: ./build
+{viewports}  breakpoints: ./tokens/breakpoints.yaml
+
+domains:
+  typography:
+    source:
+      type: file
+      config: ./tokens/typography.yaml
+    output:
+      directory: typography
+      filename: typography
+      formats: [css]
+    naming:
+      static: "{{prefix}}-type-{{name}}-{{property}}-{{viewport}}"
+      working: "{{prefix}}-type-{{name}}-{{property}}"
+    subject: type
+"###
+            ),
+        )
+        .unwrap();
+
+        dir
+    }
+
+    /// The axis's declared order must beat the file's (deliberately swapped)
+    /// pixel values, source names must be canonicalized onto the axis's
+    /// vocabulary in the emitted output, and the base stop must never emit a
+    /// media query.
+    #[test]
+    fn axis_order_beats_value_order_and_canonicalizes_names() {
+        let dir = setup_responsive_workdir(true, true);
+        let out = build_dry_run(&dir, "typography", "css").expect("build responsive css");
+
+        // Axis order (vpxs → vps → vpm) wins over the file's px values
+        // (576 < 768 would sort vpm first without the axis): the 768px block
+        // (vps) precedes the 576px block (vpm).
+        let pos_vps = out
+            .find("(min-width: 768px)")
+            .unwrap_or_else(|| panic!("missing 768px media query:\n{out}"));
+        let pos_vpm = out
+            .find("(min-width: 576px)")
+            .unwrap_or_else(|| panic!("missing 576px media query:\n{out}"));
+        assert!(
+            pos_vps < pos_vpm,
+            "axis order must be declared order, not px-sorted:\n{out}"
+        );
+
+        // Source names are emitted via the axis's canonical labels…
+        assert!(
+            out.contains("--ds-type-h1-font-size-vps: 2rem;"),
+            "source name 'sm' must be canonicalized to 'vps':\n{out}"
+        );
+        assert!(
+            out.contains("--ds-type-h1-font-size-vpm: 3rem;"),
+            "source name 'md' must be canonicalized to 'vpm':\n{out}"
+        );
+        // …and the raw source names never leak into the output.
+        assert!(
+            !out.contains("-sm"),
+            "raw source name must not be emitted:\n{out}"
+        );
+        assert!(
+            !out.contains("-md"),
+            "raw source name must not be emitted:\n{out}"
+        );
+
+        // The base stop (vpxs) is never a media query.
+        assert!(
+            !out.contains("vpxs"),
+            "the base stop must not appear in media queries or suffixes:\n{out}"
+        );
+    }
+
+    /// Opt-in promise: a project whose axis simply mirrors the legacy
+    /// contract (same names, same value order) must render byte-identically
+    /// to the same project without an axis.
+    #[test]
+    fn axis_mirroring_legacy_contract_is_byte_identical() {
+        let without = setup_responsive_workdir(false, false);
+        let with = setup_responsive_workdir(true, false);
+
+        let legacy = build_dry_run(&without, "typography", "css").expect("no-axis build");
+        let axis = build_dry_run(&with, "typography", "css").expect("axis build");
+
+        assert_eq!(
+            legacy, axis,
+            "an axis mirroring the legacy contract must not change output"
+        );
+    }
+
+    /// An unclaimed responsive scope fails the build with an actionable
+    /// message (the axis is the single authority on token scopes).
+    #[test]
+    fn unclaimed_scope_fails_the_build() {
+        let dir = setup_responsive_workdir(true, true);
+        let artx_binary = artx_binary_path();
+        let mut cmd = Command::new(&artx_binary);
+        cmd.arg("build")
+            .arg("typography")
+            .arg("--format")
+            .arg("css")
+            .arg("--dry-run")
+            .current_dir(&dir);
+
+        // The fixture's tokens carry scopes `sm`/`md`; add a token whose scope
+        // no stop claims.
+        let config_path = dir.join("artx.config.yaml");
+        let config = std::fs::read_to_string(&config_path).unwrap();
+        std::fs::write(
+            &config_path,
+            config.replace(
+                "    - names: [vpxs]",
+                "    - names: [vpxs]\n    - names: [vqqq]",
+            ),
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("tokens/typography.yaml"),
+            r###"
+typography:
+  h1:
+    sm:
+      font-size:
+        $type: dimension
+        $value: "2rem"
+  orphan:
+    vzzz:
+      font-size:
+        $type: dimension
+        $value: "4rem"
+"###,
+        )
+        .unwrap();
+
+        let output = cmd.output().expect("run build");
+        assert!(
+            !output.status.success(),
+            "build must fail for an unclaimed scope"
+        );
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            stderr.contains("vzzz"),
+            "error names the offending scope: {stderr}"
+        );
+        assert!(
+            stderr.contains("settings.viewports"),
+            "error points at the fix: {stderr}"
+        );
+    }
 }

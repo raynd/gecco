@@ -83,7 +83,19 @@ impl ScaleGenerator {
         let viewports = self.config.viewports.clone().unwrap_or_default();
         let responsive = self.config.responsive.clone().unwrap_or_default();
 
-        for (step_name, step_num) in &self.config.steps {
+        // Steps live in a `HashMap`, whose iteration order is random per
+        // process; the generated file is written in token order, so sort the
+        // step names to keep every artifact (generated file, CSS, manifest)
+        // byte-stable across runs.
+        let mut step_names: Vec<&String> = self.config.steps.keys().collect();
+        step_names.sort();
+
+        for step_name in step_names {
+            let step_num = self
+                .config
+                .steps
+                .get(step_name)
+                .expect("key just collected");
             // Get font size for this step at base viewport (no multiplier)
             let base_size = self.compute_font_size(*step_num);
 

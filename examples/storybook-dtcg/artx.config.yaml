@@ -3,13 +3,6 @@ settings:
   output: ./build
 
 domains:
-  # ─────────────────────────────────────────────────────────────────
-  # Responsive typography — DTCG file/mode approach (resolver)
-  # Base (vps) + per-viewport override files composed via a DTCG 2025.10
-  # resolver document. No artx-specific `generate` block or $extensions:
-  # responsiveness is expressed purely through separate token files, the
-  # DTCG-recommended alternative to embedding conditions in a token value.
-  # ─────────────────────────────────────────────────────────────────
   typography:
     source:
       type: file
@@ -25,9 +18,6 @@ domains:
       working: "{prefix}-fluid-{name}-{property}"
     subject: fluid
 
-  # ─────────────────────────────────────────────────────────────────
-  # Colors — Luxury ink/gold/neutral palette
-  # ─────────────────────────────────────────────────────────────────
   colors:
     source:
       type: file
@@ -41,13 +31,6 @@ domains:
       working: "{prefix}-color-{name}-{property}"
     subject: color
 
-  # ─────────────────────────────────────────────────────────────────
-  # Responsive spacing — DTCG file/mode approach (resolver)
-  # Base (vps) + per-viewport scaled override files composed via a DTCG
-  # 2025.10 resolver document. Same file/mode pattern as responsive
-  # typography: responsiveness lives in separate token files, not in a
-  # token value or an $extensions block.
-  # ─────────────────────────────────────────────────────────────────
   spacing:
     source:
       type: file
