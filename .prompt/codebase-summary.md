@@ -1,19 +1,22 @@
 # Codebase & Architecture Summary
 
-> **Status:** current (2026-08-28). Two-domain hexagonal architecture is complete
-> and compiler-enforced. Figma → DTCG normalization is the active refactor
-> (`plans/figma-dtcg-normalization.md`), **in progress** (steps 1–3 landed):
+> **Status:** current (2026-08-31). Two-domain hexagonal architecture is
+> complete and compiler-enforced. The **Figma → DTCG normalization refactor is
+> complete** (`plans/figma-dtcg-normalization.md`):
 >
 > - the `DtcgWriter` port + `artx-adapter-render-dtcg` adapter, two-stage Figma
 >   ingest (live API fetch → materialize on-disk DTCG files → re-ingest through
->   the resolver), and the `breakpoints_from`/`responsive_mode` removal are
->   landed; **all fixture/offline paths removed 2026-08-27 (real Figma API
->   only)**. The responsive mode→scope transform + breakpoint-order plumbing,
->   the breakpoint-contract fix, and **DTCG file-shape parity with
->   `storybook-dtcg`** (2026-08-28: writer emits `<name>.vp-0-base.json` /
->   `<name>.vp-N-<viewport>.json` / `<name>.resolver.json`, named re-ingest,
->   parity test vs the committed example) are landed; the live example build +
->   committed artifacts and docs remain.
+>   the resolver; **all fixture/offline paths removed 2026-08-27 — real Figma
+>   API only**), responsive mode→scope fan-out, and **DTCG file-shape parity
+>   with `storybook-dtcg`** (writer emits `<name>.vp-0-base.json` /
+>   `<name>.vp-N-<viewport>.json` / `<name>.resolver.json`; parity-tested)
+>   are landed; the **live `examples/storybook-figma` round-trip was verified
+>   2026-08-31** (committed materialized artifacts).
+> - The **breakpoint contract** is a declared `breakpoints` domain: the build
+>   ingests it up-front and its registry supplies viewport names + thresholds
+>   (file/generate sources are fallbacks). The naming-agnostic **viewport axis**
+>   (`settings.viewports`) is fully wired through materialize → re-ingest →
+>   `normalize_scopes` → render.
 
 ## 1 — System overview
 
@@ -75,10 +78,18 @@ runs handlers → outbound renderers (`render-css`/`-scss`/`-js`/`-json`/
 
 For `source.type: figma`, ingest is **two-stage**: fetch from the live Figma API
 (no offline/fixture path exists — a PAT is always required) → normalize into a
-`TokenRegistry` → **materialize on-disk DTCG schema files** via the outbound
-`render-dtcg` adapter (`DtcgWriter`) into `source.figma.tokens_dir` → re-ingest
-through the same file/resolver path a hand-authored token set uses, so `figma`
-and `file` sources share one breakpoint-resolution mechanism.
+`TokenRegistry` (multi-mode collections fan out to one scope-tagged token per
+mode; `mode:` selects a static theme) → **materialize on-disk DTCG schema
+files** via the outbound `render-dtcg` adapter (`DtcgWriter`) into
+`source.figma.tokens_dir` → re-ingest through the same file/resolver path a
+hand-authored token set uses, so `figma` and `file` sources share one
+breakpoint-resolution mechanism.
+
+The **breakpoint contract** feeds every stage: when the config declares a
+`breakpoints` domain, the build ingests it up-front and its registry is the
+single source of viewport names + pixel thresholds (fallbacks: the
+`settings.breakpoints` file → `source.breakpoints` → `generate.breakpoints`);
+a declared viewport axis then canonicalizes names and orders the cascade.
 
 `artx component` pipeline: parse config → `artx-adapter-components-json` reads a
 spec → `artx-domain-components` builds/validates the AST → `render-react` (TSX) /

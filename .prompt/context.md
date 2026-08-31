@@ -1,18 +1,14 @@
 # Project Context & AI Coding Guidelines
 
 > **Purpose:** Deep project onboarding context for coding agents.
-> **Version:** v1.8.0
-> **Last updated:** 2026-08-28 (Figma → DTCG normalization: steps 1–3 landed —
-> fixture removal, responsive Figma transform + breakpoint-order plumbing,
-> **DTCG file-shape parity** — `write_responsive` takes the domain name and emits
-> `<name>.vp-0-base.json` / `<name>.vp-N-<viewport>.json` /
-> `<name>.resolver.json`, with named re-ingest + parity test; **all
-> fixture/offline paths removed — `figma` domains fetch the real Figma API only**.
-> This session: `storybook-figma-foundation` **consolidated into
-> `examples/storybook-figma` (deleted)**, the naming-agnostic **viewport axis**
-> config layer landed in `config.rs` (`Settings.viewports`; consumer wiring is
-> next session), docs/CI synced. Everything committed + pushed to `origin/main`.
-> See `active-task.md` → RESUME CHECKPOINT for the exact next-session work list.)
+> **Version:** v1.9.0
+> **Last updated:** 2026-08-31 (Figma → DTCG normalization **complete**:
+> live round-trip verified in `examples/storybook-figma`; breakpoint contract
+> sourced from the declared `breakpoints` domain registry — the figma example
+> carries no `settings.breakpoints` pointer; viewport axis fully wired from
+> config through materialize → re-ingest → normalize → render. Next:
+> materialized-file naming rename, scope-based figma typing, addons package.
+> See `active-task.md` → RESUME CHECKPOINT for the exact next-session list.)
 
 ## 1) Project in one sentence
 
@@ -22,20 +18,29 @@ scaffolder (`artx-create`) and docs surfaces for usage and architecture.
 
 ## 2) Current state
 
-All work through the CLI refactor is shipped. The active refactor is **Figma → DTCG
-normalization** (`plans/figma-dtcg-normalization.md`), **in progress, steps 1–3
-landed**: a new outbound `artx-adapter-render-dtcg` (`DtcgWriter` port)
-materializes a normalized `TokenRegistry` to on-disk DTCG schema files shaped
-like a hand-authored set (`<name>.vp-0-base.json` = static tokens + first
-viewport; `<name>.vp-N-<viewport>.json`; `<name>.resolver.json`), and the `figma`
-ingest path is now two-stage (fetch → materialize → re-ingest through
-`resolver::resolve_responsive`). The Figma mode-fan-out
-(`breakpoints_from`/`responsive_mode`) is removed, and **all fixture/offline paths
-are gone: `figma` domains always fetch the real Figma API** (PAT via
-`source.figma.pat_env`; no offline build exists or is planned). Remaining:
-the viewport-axis consumer wiring, the `storybook-figma` config migration
-(four Figma domains + axis), the live example build + committed artifacts,
-and docs tail (steps 4–6).
+The **Figma → DTCG normalization refactor is complete**
+(`plans/figma-dtcg-normalization.md`). A `source.type: figma` domain fetches
+the **real Figma API** (PAT via `source.figma.pat_env`; no offline/fixture path
+exists), normalizes to a `TokenRegistry`, **materializes on-disk DTCG schema
+files** via the `DtcgWriter` port (`artx-adapter-render-dtcg`:
+`<name>.vp-0-base.json` + per-viewport `<name>.vp-N-<viewport>.json` +
+`<name>.resolver.json`), and re-ingests through the same
+`resolver::resolve_responsive` path a hand-authored `file` source uses — so
+figma and file domains are pipeline-level drop-in replacements with
+byte-identical downstream output (parity-tested). Multi-mode collections fan
+out to one scope-tagged token per mode (viewports); a domain with `mode:`
+transforms statically at that theme; single-mode collections are always
+static. The live `examples/storybook-figma` round-trip was verified
+2026-08-31 (committed materialized `src/tokens/**`).
+
+The **breakpoint contract** is a declared `breakpoints` domain: the build
+ingests it up-front and its registry is the single source of viewport names +
+pixel thresholds (fallbacks: `settings.breakpoints` file → per-domain
+`source.breakpoints` → `generate.breakpoints`). The **viewport axis**
+(`settings.viewports` — ordered stops; position = order, first name =
+canonical label, stop 0 = base never a media query) is the naming-agnostic
+source of order + canonical names when declared. Spec:
+`docs/src/content/docs/architecture/viewport-model.mdx`.
 
 Two independent domains (tokens, components) are processed through shared port
 infrastructure. All hexagonal boundaries are enforced at compile time.
@@ -66,8 +71,12 @@ renderers). Storybook is manifest-driven (no hardcoded token values); the
   - `crates/ports/{inbound,outbound}/`
   - `crates/adapters/inbound/{tokens-file,tokens-preset,tokens-scale,tokens-figma,components-json}/`
   - `crates/adapters/outbound/{render-css,render-scss,render-js,render-json,render-manifest,render-storybook,render-react,render-hbs,render-dtcg,sink-fs}/`
-- `examples/storybook-dtcg/` — parity reference (hand-authored DTCG + resolver; generated `build/` is gitignored + reproducible via `pnpm artx:build`; its responsive CSS is the shape Figma output must match)
-- `examples/storybook-figma/` — live Figma source (all foundation domains, once migrated; `FIGMA_PAT`; commits generated DTCG artifacts), `examples/storybook-dtcg/` (hand-authored file/resolver tokens), `examples/storybook-modular-scale/` (modular-scale generation) — three source pipelines over one storybook setup (`storybook-figma-foundation` was consolidated into `storybook-figma` and deleted 2026-08-28)
+- `examples/storybook-figma/` — live Figma source (colors/typography/spacing/
+  breakpoints; `FIGMA_PAT`; commits materialized DTCG artifacts; live-verified
+  2026-08-31)
+- `examples/storybook-dtcg/` — hand-authored file/resolver tokens; the parity
+  reference (generated `build/` is gitignored + reproducible via `pnpm artx:build`)
+- `examples/storybook-modular-scale/` — modular-scale generation
 - `docs/` — Astro/Starlight docs app (single source of truth)
 - `packages/artx-create/` — scaffolder CLI + templates
 - `.prompt/` — planning context (this file, `codebase-summary.md`, `active-task.md`, `plans/`)
@@ -100,9 +109,11 @@ Config file: `artx.config.yaml` (`version: 1`).
 - `output.formats`: `css`, `scss`, `js`, `json`, `manifest`, `storybook`.
 - breakpoints/viewports flow through the render context; the DTCG resolver
   (`resolver::resolve_responsive`) is the single breakpoint-resolution mechanism.
-- The optional **viewport axis** (`settings.viewports` — ordered stops; position
-  = order, first name = canonical label, stop 0 = base never a media query) is
-  the naming-agnostic source of truth when declared; without it, legacy
+- **Breakpoint contract:** a domain named `breakpoints` is the project-wide
+  contract (ingested up-front in `build/mod.rs::load_contract`; soft-fails to
+  the file/generate fallbacks when its source is unreachable).
+- The optional **viewport axis** (`settings.viewports`) is the naming-agnostic
+  source of order + canonical names when declared; without it, legacy
   contract-derived px-sort behavior applies. Spec:
   `docs/src/content/docs/architecture/viewport-model.mdx`.
 
@@ -113,6 +124,7 @@ Config file: `artx.config.yaml` (`version: 1`).
 - `crates/domain/tokens/src/lib.rs` — DTCG model
 - `crates/adapters/inbound/tokens-file/src/lib.rs` + `resolver.rs` — parsing + DTCG 2025.10 responsive resolver
 - `crates/adapters/inbound/tokens-figma/src/{lib,transform}.rs` — Figma adapter
+- `crates/adapters/outbound/render-dtcg/src/lib.rs` — DTCG materialization (`DtcgWriter`)
 - `crates/adapters/outbound/render-manifest/src/lib.rs` — manifest contract
 - `crates/adapters/outbound/render-storybook/src/lib.rs` — Storybook generation
 
@@ -126,15 +138,15 @@ Config file: `artx.config.yaml` (`version: 1`).
 
 - `crates/cli/src/main.rs` — command router (`run_configured` helper)
 - `crates/cli/src/lib.rs` — Container setup + DI
-- `crates/cli/src/commands/build/{mod,generation,source,viewport}.rs` — build pipeline
-- `crates/cli/src/config.rs` — config model + `FigmaSourceConfig`
+- `crates/cli/src/commands/build/{mod,generation,source,viewport}.rs` — build pipeline (`mod.rs` = orchestration + `load_contract`; `viewport.rs` = contract/axis/scopes)
+- `crates/cli/src/config.rs` — config model + `FigmaSourceConfig` + `ViewportScale`
 
 **Planning context:**
 
 - `.prompt/context.md` — this file
 - `.prompt/codebase-summary.md` — architecture + crate map + SDLC
 - `.prompt/active-task.md` — roadmap + tracker
-- `.prompt/plans/figma-dtcg-normalization.md` — active refactor plan
+- `.prompt/plans/figma-dtcg-normalization.md` — completed refactor (decisions + invariants)
 
 ## 7) Validation commands (fast path)
 
@@ -165,29 +177,26 @@ cd examples/storybook-figma && FIGMA_PAT=... pnpm artx:build
 - **CLI is the only composition root** — all DI via `Container` in `crates/cli/src/container.rs`.
 - **Ports are zero-implementation** — implementations live in adapter crates.
 - **Manifest must exist for Storybook** — token config requires `formats: [css, manifest, storybook]`.
-- **Docs stay current** — keep `.prompt/` + `docs/` in sync with code changes.
-- Keep examples in sync — `examples/` use current CLI/rendering; update configs when outputs change.
-- **2026-08-24 audit:** Figma removal is clean — no dangling refs to removed fields
-  (`breakpoints_from`, `responsive_mode`); `cargo test --workspace` green.
-  **Then a blocking gap (plan step 2):** no caller produced a multi-viewport
-  (`scope`-tagged) `TokenRegistry` from Figma modes — fixed: the transform fans
-  out one scoped token per mode, and materialization now writes the full
-  mobile-first set (named `vp-0-base.json` + per-viewport overrides + resolver,
-  plan step 3).
+- **Docs stay current** — keep `.prompt/` + `docs/` in sync with code changes (the change policy in `codebase-summary.md` §6).
+- **Keep examples in sync** — `examples/` use current CLI/rendering; update configs when outputs change.
 - **`figma` domains are live-only** — the fixture/offline path was removed
   2026-08-27; a missing `FIGMA_PAT` fails the build by design.
   `fetch_and_transform_all_modes`/`transform_all_modes` remain as public
   multi-_theme_ API (future one-domain-per-theme), unwired from the CLI.
-- **`viewport::load_breakpoints` precedence (plan step 4 half, fixed):**
-  project-wide `settings.breakpoints` → per-domain `source.breakpoints` file
-  (used by `examples/storybook-dtcg`) → `generate.breakpoints`. The per-domain
-  fallback was silently dropped on 2026-08-24 and restored 2026-08-27; a fresh
-  build of the parity reference again emits its `@media` blocks.
+- **`viewport::load_breakpoints` precedence:** in-build contract from a
+  declared `breakpoints` domain registry (computed up-front in
+  `build/mod.rs::load_contract`) → project-wide `settings.breakpoints` file
+  (missing = warning, invalid = error) → per-domain `source.breakpoints`
+  (missing = error; used by `examples/storybook-dtcg`) → `generate.breakpoints`.
+  The result is then funneled through `apply_axis` when `settings.viewports`
+  is declared.
 - **Materialized DTCG files are named after the domain's `output.filename`** —
-  `<name>.vp-0-base.json` / `<name>.vp-N-<viewport>.json` (N ≥ 1, mobile-first;
-  label = canonical viewport name) / `<name>.resolver.json`. Re-ingest derives
-  the same names through `artx-adapter-render-dtcg`'s pub naming functions;
-  don't hardcode file names in the CLI.
+  `<name>.vp-0-base.json` / `<name>.vp-N-<viewport>.json` (N ≥ 1,
+  mobile-first; label = canonical viewport name) / `<name>.resolver.json`.
+  Re-ingest derives the same names through `artx-adapter-render-dtcg`'s pub
+  naming functions; don't hardcode file names in the CLI. (A rename to
+  `<name>.<viewport>.json` is a pending user ask — see `active-task.md`;
+  the writer does **not** clean stale override files on re-materialize.)
 - **The viewport axis is opt-in and naming-agnostic** — `settings.viewports`
   unifies arbitrary source vocabularies (Figma modes, resolver contexts,
   breakpoint variables) onto one ordered scale. Design rules (spec in
@@ -196,11 +205,14 @@ cd examples/storybook-figma && FIGMA_PAT=... pnpm artx:build
   source-resolved threshold beats a stop's `min_width` literal; a token scope
   claimed by no stop must fail the build (silent `:root`-only output was the
   bug), while a breakpoint-contract name matching no stop is warned + dropped.
-  Config layer landed in `config.rs` 2026-08-28; consumer wiring pending
-  (see `active-task.md`).
+  Fully wired 2026-08-31 (config → materialize → re-ingest → `normalize_scopes`
+  → render; integration test `axis_mirroring_legacy_contract_is_byte_identical`).
 - **Figma multi-mode collections are viewports unless `mode:` selects a theme** —
   the resolver model carries one modifier axis; don't reintroduce Figma-specific
   breakpoint paths.
+- **Domain build order is sorted, not config order** — `config.domains` is a
+  `HashMap`; `build`/`validate`/`clean` sort names for determinism. Don't
+  rely on declaration order in config.
 
 ## 9) Release and CI
 

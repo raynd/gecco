@@ -1,15 +1,15 @@
 # Plan — Figma → DTCG Normalization & Unified Breakpoint Resolution
 
-> **Status:** Active plan (**revised 2026-08-27**: real Figma API only — all
-> fixture implementations removed; work now proceeds in the six steps below;
-> **2026-08-28**: step 3 landed — DTCG file-shape parity with storybook-dtcg;
-> `examples/storybook-figma-foundation` **consolidated into
-> `examples/storybook-figma` and deleted** — all example work below targets
-> storybook-figma; the naming-agnostic **viewport axis** config layer landed in
-> `crates/cli/src/config.rs` (consumer wiring = next session, tracked in
-> `.prompt/active-task.md`). All 2026-08-24→28 work is **committed to
-> `origin/main`**.)
-> **Created:** 2026-08-24 · **Revised:** 2026-08-27
+> **Status:** **COMPLETE (2026-08-31)** — all steps landed; the live
+> `examples/storybook-figma` round-trip is verified and its materialized
+> `src/tokens/**` is committed (`e3a7cd1`). **Final deviation (user decision
+> 2026-08-31):** the breakpoint contract is sourced from the declared
+> `breakpoints` domain **registry, in-build** — the figma example carries no
+> `settings.breakpoints` pointer and no `min_width` literals; the file/generate
+> sources remain as fallbacks for projects without such a domain. Follow-ups
+> (materialized-file naming rename, scope-based typing, step 6) moved to
+> `.prompt/active-task.md`. This file is kept for its decisions + invariants.
+> **Created:** 2026-08-24 · **Revised:** 2026-08-27, completed 2026-08-31
 > **Owner:** Core maintainers
 
 ## 1. Problem (unchanged)
@@ -93,30 +93,20 @@ manual token workflows are behaviorally identical downstream.
 
 ## 5. Steps (step-by-step tracker)
 
-| #   | Step                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Scope                                                                                                                | Status                                                             |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| 1   | **Remove all fixture implementations** — drop `fixture` from `schemas/config.schema.json`; remove the four `fixture:` lines + fixture prose from `examples/storybook-figma-foundation/artx.config.yaml`; delete `examples/storybook-figma-foundation/src/fixtures/`; rewrite that example's README (live API + `FIGMA_PAT` required); gate the CI `build-storybook-figma` job on a `FIGMA_PAT` secret (skips cleanly when absent); sync `.prompt/*`.                                                                                                                                                                                                                       | schema, example, CI, docs                                                                                            | ✅ 2026-08-27 (this pass)                                          |
-| 2   | **Responsive Figma transform** — in `tokens-figma` transform: multi-mode collection with no `mode:` → base token (default mode, `scope = None`) + one scope-tagged token per additional mode (`scope` = canonical name); `mode:` set → static single-theme transform (today's behavior). Update `fetch_and_transform` accordingly; keep the public multi-_theme_ helpers (`transform_all_modes`) for future one-domain-per-theme use, unwired. Tests: theme vs viewport discrimination via `mode`; deterministic ordering.                                                                                                                                                 | `crates/adapters/inbound/tokens-figma/src/transform.rs`, `lib.rs`                                                    | ✅ 2026-08-27 (engine + order plumbing; verified)                  |
-| 3   | **DTCG file-shape parity with `storybook-dtcg`** — extend `write_responsive` to take the domain file name; emit `<name>.vp-0-base.json`, `<name>.vp-N-<label>.json` (N by breakpoint order), `<name>.resolver.json` per decision 3; re-ingest via the resolver path (same branch `file` sources use). Parity test: a registry mirroring storybook-dtcg typography emits files structurally equal to the committed ones (golden-file / re-ingest equivalence; extend `crates/cli/tests/output_parity.rs`).                                                                                                                                                                  | `crates/adapters/outbound/render-dtcg/`, `crates/cli/src/commands/build/source.rs`                                   | ✅ 2026-08-28 (parity test in `output_parity.rs`; workspace 209/0) |
-| 4   | **Breakpoint contract + wire the Figma example end-to-end** — restore `source.breakpoints` fallback in `load_breakpoints` (✅ 2026-08-27, fixes the storybook-dtcg regression); point `examples/storybook-figma` (the consolidated example — foundation deleted 2026-08-28, its four domain blocks recovered from git) at project-wide `settings.breakpoints` + the new `settings.viewports` axis; run a **live** build with `FIGMA_PAT`; verify typography/spacing CSS contain `@media` blocks derived from the Figma breakpoint values; commit materialized `src/tokens/**` (generated `build/` is gitignored) so Storybook renders types/colors/spacing offline in dev. | `crates/cli/src/commands/build/{viewport,mod}.rs`, example config + artifacts, CI job (real run when secret present) | ⬜ next (config layer ✅ 2026-08-28)                               |
-| 5   | **Docs + prompt sync** — `docs/adapters/figma.mdx` (two-stage flow, live API only, mode semantics, no fixture); `docs/architecture/viewport-model.mdx` + `docs/tokens/dtcg.mdx` (one resolver mechanism for both sources); final `.prompt/*` sync.                                                                                                                                                                                                                                                                                                                                                                                                                         | `docs/src/content/docs/`, `.prompt/`                                                                                 | ⬜                                                                 |
-| 6   | **`artx-create` scaffold defaults** — generated projects get `.storybook/ui/{TypeSpecimen,ColorPalette,SpacingScale}` + the `addons` list + preview globals so Storybook shows types/colors out of the box.                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `packages/artx-create/`                                                                                              | ⬜                                                                 |
+| #   | Step                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Scope                                                                                                                | Status                                                             |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| 1   | **Remove all fixture implementations** — drop `fixture` from `schemas/config.schema.json`; remove the four `fixture:` lines + fixture prose from `examples/storybook-figma-foundation/artx.config.yaml`; delete `examples/storybook-figma-foundation/src/fixtures/`; rewrite that example's README (live API + `FIGMA_PAT` required); gate the CI `build-storybook-figma` job on a `FIGMA_PAT` secret (skips cleanly when absent); sync `.prompt/*`.                                                                       | schema, example, CI, docs                                                                                            | ✅ 2026-08-27 (this pass)                                          |
+| 2   | **Responsive Figma transform** — in `tokens-figma` transform: multi-mode collection with no `mode:` → base token (default mode, `scope = None`) + one scope-tagged token per additional mode (`scope` = canonical name); `mode:` set → static single-theme transform (today's behavior). Update `fetch_and_transform` accordingly; keep the public multi-_theme_ helpers (`transform_all_modes`) for future one-domain-per-theme use, unwired. Tests: theme vs viewport discrimination via `mode`; deterministic ordering. | `crates/adapters/inbound/tokens-figma/src/transform.rs`, `lib.rs`                                                    | ✅ 2026-08-27 (engine + order plumbing; verified)                  |
+| 3   | **DTCG file-shape parity with `storybook-dtcg`** — extend `write_responsive` to take the domain file name; emit `<name>.vp-0-base.json`, `<name>.vp-N-<label>.json` (N by breakpoint order), `<name>.resolver.json` per decision 3; re-ingest via the resolver path (same branch `file` sources use). Parity test: a registry mirroring storybook-dtcg typography emits files structurally equal to the committed ones (golden-file / re-ingest equivalence; extend `crates/cli/tests/output_parity.rs`).                  | `crates/adapters/outbound/render-dtcg/`, `crates/cli/src/commands/build/source.rs`                                   | ✅ 2026-08-28 (parity test in `output_parity.rs`; workspace 209/0) |
+| 4   | **Breakpoint contract + wire the Figma example end-to-end** — restored the per-domain fallback (✅ 2026-08-27), wired the example to the axis + contract (2026-08-31: **deviated — the `breakpoints` domain registry is the contract**, no file pointer), ran the **live** build with `FIGMA_PAT`, verified the `@media` blocks (480/640/768/1024/1440px), committed materialized `src/tokens/**`.                                                                                                                         | `crates/cli/src/commands/build/{viewport,mod}.rs`, example config + artifacts, CI job (real run when secret present) | ✅ 2026-08-31                                                      |
+| 5   | **Docs + prompt sync** — `docs/adapters/figma.mdx`, `architecture/viewport-model.mdx`, `tokens/dtcg.mdx`, `cli/configuration.mdx` updated for the two-stage flow + axis; final `.prompt/*` sync landed 2026-08-31 (the contract **deviation** still needs a docs pass — `active-task.md` next-session #3).                                                                                                                                                                                                                 | `docs/src/content/docs/`, `.prompt/`                                                                                 | ✅ 2026-08-31                                                      |
+| 6   | **`artx-create` scaffold defaults** — generated projects get `.storybook/ui/{TypeSpecimen,ColorPalette,SpacingScale}` + the `addons` list + preview globals. **Superseded in scope by the S2 addons package** (`.prompt/active-task.md`).                                                                                                                                                                                                                                                                                  | `packages/artx-create/`                                                                                              | ⬜ moved to active-task                                            |
 
-Previously landed (all committed to `origin/main`, 2026-08-28): 2026-08-24 —
-`DtcgWriter` port; `artx-adapter-render-dtcg`; container registration +
-workspace member; two-stage Figma ingest (static path proven by round-trip
-tests); `tokens_dir` config + removal of `breakpoints_from`/
-`responsive_mode`; `validate` `tokens_dir` writability check. 2026-08-27 —
-fixture implementation removal (step 1); responsive Figma transform +
-breakpoint-order plumbing into build/ingest/validate/render (step 2);
-breakpoint-contract regression fix (`load_breakpoints` per-domain
-fallback). 2026-08-28 — `DtcgWriter::write_responsive` gains the domain
-file name; writer emits `<name>.vp-0-base.json` (static tokens + first
-viewport, viewport wins) / `<name>.vp-N-<viewport>.json` (N ≥ 1) /
-`<name>.resolver.json` (default = smallest, empty context); re-ingest
-reads the named files; in-process file-shape + re-ingest parity test
-against `examples/storybook-dtcg` typography in `crates/cli/tests/output_parity.rs`
-(step 3).
+Pre-2026-08-28 landings (all committed): `DtcgWriter` port + adapter +
+two-stage static ingest + `tokens_dir` config + `breakpoints_from`/
+`responsive_mode` removal + `validate` writability check (08-24); fixture
+removal + responsive transform + contract regression fix (08-27); file-shape
+parity (step 3, 08-28).
 
 ## 6. Invariants to hold
 
@@ -126,17 +116,22 @@ against `examples/storybook-dtcg` typography in `crates/cli/tests/output_parity.
 - **One breakpoint-resolution mechanism.** Both `file` and `figma` domains
   resolve through `resolver::resolve_responsive`; no dual path, no
   Figma-specific breakpoint or naming logic.
-- **Breakpoint contract is project-wide.** `settings.breakpoints` (or the
-  restored per-domain fallback) is the single source of viewport names + pixel
-  thresholds for every domain; `@media` min-widths come only from it. The new
-  **viewport axis** (`settings.viewports`, `crates/cli/src/config.rs`) layers on
-  top of it: an ordered stop list is the single source of _order + canonical
-  names_ (position = identity; stop 0 = base, never a media query; source values
-  beat `min_width` literals), opt-in per project — no axis = legacy px-sorted
+- **Breakpoint contract is project-wide.** A declared `breakpoints` domain is
+  the single source of viewport names + pixel thresholds (ingested up-front;
+  its registry feeds every domain in the same build — no config file pointer,
+  no build-order dependency, no stale-file risk). The `settings.breakpoints`
+  file → `source.breakpoints` → `generate.breakpoints` chain is the fallback
+  for projects without such a domain; `@media` min-widths come only from the
+  contract. The **viewport axis** (`settings.viewports`) layers on top: an
+  ordered stop list is the single source of _order + canonical names_
+  (position = identity; stop 0 = base, never a media query; source values beat
+  `min_width` literals), opt-in per project — no axis = legacy px-sorted
   contract behavior, byte-identical.
 - **Byte-stable, source-agnostic downstream.** Given the same registry, the
   emitted DTCG files and CSS are deterministic and identical to the `file`
-  path's; guarded by parity tests.
+  path's; guarded by parity tests. Domain build order is sorted in
+  `build`/`validate`/`clean` (`config.domains` is a `HashMap`) — never rely on
+  config declaration order.
 - **No fixture/offline build path anywhere** in config, schema, adapters,
   examples, or CI (decision 1).
 - Keep `.prompt` docs in sync as steps land.
