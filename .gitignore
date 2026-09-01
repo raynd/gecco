@@ -1,6 +1,9 @@
 # Dependencies
 node_modules/
 
+# pnpm local content-addressable store (machine-local package cache)
+.pnpm-store/
+
 # Build outputs
 dist/
 build/
