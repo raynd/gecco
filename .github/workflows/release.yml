@@ -137,7 +137,7 @@ jobs:
         run: |
           VERSION=${GITHUB_REF#refs/tags/v}
           cd packages/artx-cli
-          npm version $VERSION --no-git-tag-version --allow-same-version
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
 
       - name: Publish to GitHub Packages
         working-directory: packages/artx-cli
@@ -183,7 +183,7 @@ jobs:
         run: |
           VERSION=${GITHUB_REF#refs/tags/v}
           cd packages/artx-create
-          npm version $VERSION --no-git-tag-version --allow-same-version
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
 
       - name: Publish to GitHub Packages
         working-directory: packages/artx-create
@@ -223,7 +223,7 @@ jobs:
         run: |
           VERSION=${GITHUB_REF#refs/tags/v}
           cd packages/artx-storybook-addons
-          npm version $VERSION --no-git-tag-version --allow-same-version
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
 
       - name: Publish to GitHub Packages
         working-directory: packages/artx-storybook-addons
