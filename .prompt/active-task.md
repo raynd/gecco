@@ -29,8 +29,9 @@ the spacing handler; negative values remain invalid.
 ### Later (intentionally sparse)
 
 - Multi-theme output (one domain per theme) via the public `transform_all_modes` API.
-- Additional component render targets (Angular, Solid, Nunjucks-style SSR
-  HTML, Mitosis-JSX intermediate) — see `.prompt/skills.md` vision section.
+- Additional component render targets under consideration (Angular, Solid,
+  possibly a Mitosis-style compile approach) — see `.prompt/skills.md`
+  vision section; none decided yet.
 - Publish/report outbound ports (`TokenPublish`, `TokenReport`).
 - CLI backlog: DTCG nested-serialization dedup, `#[allow(dead_code)]` cleanup.
 - Typography ergonomics: validate scale names at generation; dynamic scale metadata in Storybook.

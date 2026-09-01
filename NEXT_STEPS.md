@@ -73,12 +73,13 @@ Refactor the following adapters to clean code standards and introduce full test 
 
 - Implement a headless component architecture that strictly separates functional logic from the presentational layer.
 - Leverage existing Figma components as the source of truth for visual representation.
-- **Multi-target component generation:** extend the component domain toward a
-  Mitosis-style tech-agnostic compile step — one spec/AST (optionally
-  MDX-authored) compiles to multiple targets through the existing
-  `ComponentRenderer` port. Beyond today's React (TSX) and Handlebars+Zag.js:
-  Angular, Solid, Nunjucks-style server-rendered HTML, and/or a Mitosis-JSX
-  intermediate.
+- **Multi-target component generation:** extend the component domain toward
+  a tech-agnostic compile step — one spec/AST compiles to multiple targets
+  through the existing `ComponentRenderer` port. Beyond today's React (TSX)
+  and Handlebars+Zag.js: Angular and Solid are candidates under
+  consideration. A Mitosis-style approach (e.g. MDX authoring, a
+  Mitosis-JSX intermediate) is one idea being explored, not a fixed
+  decision — evaluate alternatives before committing.
 
 ### Automated Testing & AI Generation Harness
 

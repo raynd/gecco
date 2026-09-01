@@ -47,12 +47,15 @@ represent a design system," not just "does a component look right."
 - Token-driven architecture: resolve colors/spacing/type through the
   manifest — never hardcode values.
 - **Tech-agnostic component modeling:** the component AST/spec is the
-  contract, not any one framework. Follow the direction demonstrated by
-  tools like Mitosis — one spec (potentially MDX-authored) compiles to many
-  targets. Today: React (TSX) and Handlebars + Zag.js. Planned: Angular,
-  Solid, Nunjucks-style server-rendered HTML, and/or a Mitosis-JSX
-  intermediate. When adding component-spec fields, ask "does this stay
-  meaningful across all of those?" before shipping it.
+  contract, not any one framework. The general direction is demonstrated by
+  tools like Mitosis (one spec compiles to many targets) — but no specific
+  tool or intermediate format is committed to yet; treat "Mitosis," "MDX
+  authoring," and "Mitosis-JSX intermediate" below as one candidate shape,
+  not a fixed decision. Today's real targets: React (TSX) and
+  Handlebars + Zag.js. Exploring, not yet decided: Angular, Solid, and/or a
+  Nunjucks-style server-rendered HTML target. When adding component-spec
+  fields, ask "does this stay meaningful across other possible targets?"
+  before shipping it.
 - DTCG alignment (see Rust Developer role) applies to schema decisions too —
   a designer-facing token feature still needs a DTCG-shaped representation.
 - Composition over configuration: prefer several small, composed specimens
@@ -108,11 +111,13 @@ is a **tech-agnostic design-system compiler**: pluggable inbound adapters
 (Figma and manual/file today; more sources later) normalize into one
 DTCG-grounded domain model, which pluggable outbound renderers turn into
 whatever a consumer needs (CSS today; CSS-in-JS and other JSON shapes
-planned) — and, on the component side, a single spec/AST (Mitosis-style,
-potentially MDX-authored) compiles to multiple targets (React/TSX and
-Handlebars+Zag.js today; Angular, Solid, Nunjucks-style SSR HTML, and/or a
-Mitosis-JSX intermediate planned). Every new adapter/renderer should reinforce
-this — not special-case around it.
+planned) — and, on the component side, a single spec/AST compiles to
+multiple targets (React/TSX and Handlebars+Zag.js today; Angular and Solid
+under consideration). A Mitosis-style compile approach (potentially
+MDX-authored, potentially a Mitosis-JSX intermediate) is one candidate idea
+for how to get there, **not a decided implementation** — evaluate
+alternatives when this work actually starts. Every new adapter/renderer
+should reinforce the tech-agnostic direction — not special-case around it.
 
 ## Cross-cutting principles (every role)
 

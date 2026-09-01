@@ -33,9 +33,10 @@ tech-agnostic design-system compiler. Inbound adapters (Figma, file today)
 converge on one DTCG-grounded domain model; outbound renderers turn it into
 whatever a consumer needs (CSS today; CSS-in-JS/other JSON shapes planned).
 Component generation is meant to grow the same way — one spec/AST compiling
-to multiple targets (Mitosis-style), not one framework hardcoded into the
-domain. See `.prompt/skills.md` ("Vision this project is building toward")
-and `.notes/ai-native-vision.md` for the full picture.
+to multiple targets, not one framework hardcoded into the domain. A
+Mitosis-style compile approach is one candidate idea for that, not a decided
+implementation. See `.prompt/skills.md` ("Vision this project is building
+toward") and `.notes/ai-native-vision.md` for the full picture.
 
 ## 2 — Hexagonal principles (must preserve)
 
