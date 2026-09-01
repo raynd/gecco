@@ -1,38 +1,8 @@
 # Codebase & Architecture Summary
 
-> **Status:** current (2026-08-31). Two-domain hexagonal architecture is
-> complete and compiler-enforced. The **Figma → DTCG normalization refactor is
-> complete** (`plans/figma-dtcg-normalization.md`):
->
-> - the `DtcgWriter` port + `artx-adapter-render-dtcg` adapter, two-stage Figma
->   ingest (live API fetch → materialize on-disk DTCG files → re-ingest through
->   the resolver; **all fixture/offline paths removed 2026-08-27 — real Figma
->   API only**), responsive mode→scope fan-out, and **DTCG file-shape parity
->   with `storybook-dtcg`** (writer emits `<name>.base.json` for static
->   registries or `<name>.<viewport>.json` per responsive context, plus
->   `<name>.resolver.json`; parity-tested)
->   are landed; the **live `examples/storybook-figma` round-trip was verified
->   2026-08-31** (committed materialized artifacts).
-> - The **breakpoint contract** is a declared `breakpoints` domain: the build
->   ingests it up-front and its registry supplies viewport names + thresholds
->   (file/generate sources are fallbacks). The naming-agnostic **viewport axis**
->   (`settings.viewports`) is fully wired through materialize → re-ingest →
->   `normalize_scopes` → render.
-> - Figma variable token types are inferred from their semantic `scopes` first,
->   with generic `resolvedType` retained as a fallback for unavailable, unknown,
->   or ambiguous scopes; variable names are never type heuristics.
-> - Shared, manifest-driven Storybook specimens are packaged as
->   `@raynd/artx-storybook-addons` with React 18/19 peer compatibility and no
->   Storybook runtime dependency. All example stories consume its stable
->   component and manifest-type exports. Its importable grid and text-box-fit
->   controls are wired into every Storybook preview.
-> - Spacing dimensions are non-negative: `0px` is a valid spacing token
->   (including Figma `spacing/none`); negative values remain invalid.
-> - TypeScript apps use one pinned Biome 2.5.11 policy. Shared rules live in
->   `biome.base.json`; local configs define package boundaries, and root lint
->   orchestrates their local commands. The modern Storybooks type-check
->   generated `@build/*` manifest imports before materialization, while runtime
->   still requires the real generated artifacts.
+> Deep architecture reference. For current status/history, see
+> [`active-task.md`](./active-task.md); for the condensed onboarding jump-in,
+> see [`context.md`](./context.md).
 
 ## 1 — System overview
 

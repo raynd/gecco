@@ -13,7 +13,11 @@ _Before executing code implementations, clean up existing internal memos to esta
 
 ### Memos & Knowledge Base
 
-- Audit and organize draft memos in `notes/` into structured tracking documents.
+- [x] Audit and organize draft memos in `notes/` into structured tracking
+      documents — see `.notes/README.md` (memos consolidated, superseded
+      drafts dropped) and `.prompt/README.md` (AI-facing context split from
+      human-facing strategy, plus a new `.prompt/skills.md` for role-based
+      best practices).
 
 ### Documentation Architecture
 

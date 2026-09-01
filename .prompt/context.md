@@ -1,17 +1,8 @@
 # Project Context & AI Coding Guidelines
 
-> **Purpose:** Deep project onboarding context for coding agents.
-> **Version:** v1.11.0
-> **Last updated:** 2026-09-01 (Figma → DTCG normalization **complete**:
-> live round-trip verified in `examples/storybook-figma`; breakpoint contract
-> sourced from the declared `breakpoints` domain registry — the figma example
-> carries no `settings.breakpoints` pointer; viewport axis fully wired from
-> config through materialize → re-ingest → normalize → render. Shared
-> Storybook specimens now live in `@raynd/artx-storybook-addons`, with React
-> 18/19-compatible consumers in every example. The package also supplies the
-> grid and text-box-fit inspection controls; zero-valued spacing tokens such
-> as Figma's `spacing/none` are valid. TypeScript tooling uses one pinned,
-> shared Biome policy with package-local lint entry points.)
+> Short, precise onboarding context for coding agents. For current status and
+> recent history, see [`active-task.md`](./active-task.md). For role-based
+> best practices, see [`skills.md`](./skills.md).
 
 ## 1) Project in one sentence
 
@@ -21,29 +12,20 @@ scaffolder (`artx-create`) and docs surfaces for usage and architecture.
 
 ## 2) Current state
 
-The **Figma → DTCG normalization refactor is complete**
-(`plans/figma-dtcg-normalization.md`). A `source.type: figma` domain fetches
-the **real Figma API** (PAT via `source.figma.pat_env`; no offline/fixture path
-exists), normalizes to a `TokenRegistry`, **materializes on-disk DTCG schema
-files** via the `DtcgWriter` port (`artx-adapter-render-dtcg`): static domains
-write `<name>.base.json`; responsive domains write `<name>.<viewport>.json`
-per resolver context plus `<name>.resolver.json`, then re-ingest through the same
-`resolver::resolve_responsive` path a hand-authored `file` source uses — so
-figma and file domains are pipeline-level drop-in replacements with
-byte-identical downstream output (parity-tested). Multi-mode collections fan
-out to one scope-tagged token per mode (viewports); a domain with `mode:`
-transforms statically at that theme; single-mode collections are always
-static. The live `examples/storybook-figma` round-trip was verified
-2026-08-31 (committed materialized `src/tokens/**`).
+A `source.type: figma` domain fetches the **real Figma API** (PAT via
+`source.figma.pat_env`; no offline/fixture path exists), normalizes to a
+`TokenRegistry`, **materializes on-disk DTCG schema files** via the
+`DtcgWriter` port (`artx-adapter-render-dtcg`), then re-ingests through the
+same resolver path a hand-authored `file` source uses — figma and file
+domains are pipeline-level drop-in replacements with byte-identical
+downstream output (parity-tested). Full decisions/invariants for this refactor:
+`plans/figma-dtcg-normalization.md` (complete, kept for reference).
 
-The **breakpoint contract** is a declared `breakpoints` domain: the build
-ingests it up-front and its registry is the single source of viewport names +
-pixel thresholds (fallbacks: `settings.breakpoints` file → per-domain
-`source.breakpoints` → `generate.breakpoints`). The **viewport axis**
-(`settings.viewports` — ordered stops; position = order, first name =
-canonical label, stop 0 = base never a media query) is the naming-agnostic
-source of order + canonical names when declared. Spec:
-`docs-developer/src/content/docs/architecture/viewport-model.mdx`.
+The **breakpoint contract** (declared `breakpoints` domain) and the optional
+**viewport axis** (`settings.viewports`) drive all responsive resolution —
+see §8 for the exact precedence/rules and
+`docs-developer/src/content/docs/architecture/viewport-model.mdx` for the
+spec.
 
 Two independent domains (tokens, components) are processed through shared port
 infrastructure. All hexagonal boundaries are enforced at compile time.
@@ -89,7 +71,9 @@ renderers). Storybook is manifest-driven (no hardcoded token values); the
   dependency)
 - `biome.base.json` — shared Biome policy; each TypeScript app owns a thin
   `biome.json` and a local `lint` command, while root lint orchestrates them
-- `.prompt/` — planning context (this file, `codebase-summary.md`, `active-task.md`, `plans/`)
+- `.prompt/` — AI jump-in context (this file, `codebase-summary.md`,
+  `skills.md`, `active-task.md`, `plans/`; see `.prompt/README.md`)
+- `.notes/` — human-facing strategy/vision memos (longer-form; see `.notes/README.md`)
 
 ## 4) Architecture model (must preserve)
 
@@ -151,12 +135,8 @@ Config file: `artx.config.yaml` (`version: 1`).
 - `crates/cli/src/commands/build/{mod,generation,source,viewport}.rs` — build pipeline (`mod.rs` = orchestration + `load_contract`; `viewport.rs` = contract/axis/scopes)
 - `crates/cli/src/config.rs` — config model + `FigmaSourceConfig` + `ViewportScale`
 
-**Planning context:**
-
-- `.prompt/context.md` — this file
-- `.prompt/codebase-summary.md` — architecture + crate map + SDLC
-- `.prompt/active-task.md` — roadmap + tracker
-- `.prompt/plans/figma-dtcg-normalization.md` — completed refactor (decisions + invariants)
+**Planning context:** see `.prompt/README.md` for the full index (context,
+codebase-summary, skills, active-task, plans).
 
 ## 7) Validation commands (fast path)
 
@@ -257,3 +237,4 @@ cd examples/storybook-figma && FIGMA_PAT=... pnpm artx:build
 - Hexagonal architecture is law — Cargo.toml dependency order enforces it; no shortcuts.
 - Don't describe storybook/manifest as future work (both are current state).
 - Keep `.prompt/context.md`, `codebase-summary.md`, and `active-task.md` in sync with code.
+- Apply the matching role/principles from `.prompt/skills.md` for the area you're touching.
