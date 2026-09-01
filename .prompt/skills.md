@@ -97,8 +97,7 @@ previews, manifest-typed stories), not just the docs sites.
 
 ## Role: Technical Writer / Docs Maintainer
 
-Applies to `docs-consumer/`, `docs-developer/`, `.prompt/`, `.notes/`,
-`NEXT_STEPS.md`.
+Applies to `docs-consumer/`, `docs-developer/`, `.prompt/`, `.notes/`.
 
 - Match the reader: `docs-consumer` = "how do I use ARTX"; `docs-developer` =
   "how/why does it work this way" (architecture, ADRs, rustdoc);
@@ -114,7 +113,8 @@ Applies to `docs-consumer/`, `docs-developer/`, `.prompt/`, `.notes/`,
 ## Vision this project is building toward
 
 Not yet built — stated here so day-to-day decisions don't foreclose it (full
-version: `.notes/ai-native-vision.md`, `NEXT_STEPS.md`). ARTX's target shape
+version: `.notes/ai-native-vision.md`, `.notes/README.md` Roadmap). ARTX's
+target shape
 is a **tech-agnostic design-system compiler**: pluggable inbound adapters
 (Figma and manual/file today; more sources later) normalize into one
 DTCG-grounded domain model, which pluggable outbound renderers turn into

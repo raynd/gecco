@@ -23,11 +23,20 @@ does not depend on a materialized file or YAML domain order.
 
 You need a Figma **Personal Access Token (PAT)** with access to the source
 file referenced in `artx.config.yaml` (`file_key`). There is no offline or
-fixture path — `figma` domains always perform a live fetch:
+fixture path — `figma` domains always perform a live fetch.
 
-```bash
-export FIGMA_PAT="figd_..."
-```
+Two ways to make the token available:
+
+- **Local dev (recommended):** copy the repo-root `.env.example` to `.env`
+  and set `FIGMA_PAT` there. `artx` auto-loads `.env` at startup (searched
+  in the current directory and its ancestors) — no `export` needed. `.env`
+  is gitignored; never commit it.
+- **Or export it directly** (also works, and always takes precedence over
+  `.env` if both are set):
+
+  ```bash
+  export FIGMA_PAT="figd_..."
+  ```
 
 The PAT is never written to config or logs — only the environment variable
 name (`pat_env: "FIGMA_PAT"`) is stored in `artx.config.yaml`.
@@ -36,7 +45,6 @@ name (`pat_env: "FIGMA_PAT"`) is stored in `artx.config.yaml`.
 
 ```bash
 pnpm install
-export FIGMA_PAT="figd_..."
 
 # Build all domains — fetches from Figma, materializes src/tokens/**,
 # regenerates build/ (CSS + manifest per domain)
@@ -60,16 +68,17 @@ the committed tokens + a PAT.
 ## Troubleshooting
 
 - `validate`/`build` fails with a PAT-related error: confirm `FIGMA_PAT` is
-  exported in the current shell and the token has access to the file.
+  set (via `.env` or exported in the current shell) and the token has
+  access to the file.
 - `Failed to resolve token references`: a `collections` allow-list is
   excluding a collection whose variables are aliased _and_ the adapter
   version predates alias-inlining support — update
   `artx-adapter-tokens-figma` or widen the allow-list.
 - `⚠ Breakpoint contract unavailable`: the `breakpoints` domain could not be
   fetched, generated, or resolved. Ensure its source is available (for this
-  example, export `FIGMA_PAT`); projects without a declared domain can use the
-  documented `settings.breakpoints`, `source.breakpoints`, or
-  `generate.breakpoints` fallbacks.
+  example, `FIGMA_PAT` via `.env` or exported); projects without a declared
+  domain can use the documented `settings.breakpoints`,
+  `source.breakpoints`, or `generate.breakpoints` fallbacks.
 - `⚠ breakpoints: name '...' is not claimed by any settings.viewports stop`:
   a breakpoint variable name matches no axis stop — add it to a stop's
   `names` in `settings.viewports`.

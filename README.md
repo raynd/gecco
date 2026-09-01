@@ -74,6 +74,15 @@ pnpm install
 pnpm build-storybook
 ```
 
+### Environment variables
+
+Copy `.env.example` to `.env` (gitignored) and fill in real values — `artx`
+auto-loads `.env` at startup (searched in the current directory and its
+ancestors), without ever overriding a variable already set in the
+environment (CI secrets always win). Currently used for `FIGMA_PAT` (see
+[the Figma adapter docs](docs-consumer/src/content/docs/adapters/figma.mdx)
+for setup/rotation).
+
 ## Documentation
 
 Documentation is split by audience — see

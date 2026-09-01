@@ -1,9 +1,10 @@
 # AI-Native Design System Vision
 
 > **Status:** aspirational / long-term. Nothing here is scheduled work — see
-> `NEXT_STEPS.md` for what's actually planned. This is a condensed English
-> summary of the original strategic memo (kept in git history); repetitive
-> diagram restatements were trimmed, the core thesis and roadmap were kept.
+> the Roadmap in `.notes/README.md` for what's actually planned. This is a
+> condensed English summary of the original strategic memo (kept in git
+> history); repetitive diagram restatements were trimmed, the core thesis
+> and roadmap were kept.
 
 ## Thesis
 

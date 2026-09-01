@@ -67,13 +67,21 @@ domains:
 ## PAT Setup and Rotation
 
 1. Generate a Personal Access Token in Figma: **Settings → Security → Personal access tokens**. Scope it to the file(s) you need; Figma PATs are account-wide but only files you have access to are readable.
-2. Export it as the environment variable named in `pat_env` (never commit it to config or version control):
+2. Make it available as the environment variable named in `pat_env` (never commit it to config or version control). Two ways to do this:
+
+   - **Local dev (recommended):** copy `.env.example` (repo root) to `.env` and set the value there. `artx` auto-loads `.env` at startup (searched in the current directory and its ancestors, via [`dotenvy`](https://docs.rs/dotenvy)) — no `export` needed. `.env` is gitignored; never commit it.
+   - **CI/production, or to override `.env` locally:** export the variable directly in the shell/CI environment (e.g. a GitHub Actions secret). A variable already set in the environment always takes precedence over `.env` — `artx` never overwrites it.
 
    ```bash
+   # Local dev, one-time:
+   cp .env.example .env
+   # then edit .env and set FIGMA_PAT=figd_...
+
+   # Or, without .env:
    export FIGMA_PAT="figd_..."
    ```
 
-3. To rotate: generate a new token in Figma, update the environment variable (CI secret, `.env`, shell profile, etc.), revoke the old token in Figma. No config change is required since only the *variable name* is stored, not the token value.
+3. To rotate: generate a new token in Figma, update wherever the value lives (`.env`, CI secret, shell profile), revoke the old token in Figma. No config change is required since only the *variable name* is stored, not the token value.
 4. `artx validate` performs a live connectivity + PAT-presence check without writing output — use it to confirm a rotated token still works:
 
    ```bash

@@ -174,6 +174,15 @@ enum Command {
 }
 
 fn main() -> ExitCode {
+    // Best-effort local-dev convenience: load a `.env` file (searched in the
+    // current directory and its ancestors) into the process environment,
+    // e.g. for `FIGMA_PAT` (see `source.figma.pat_env`). Never overrides a
+    // variable that's already set, so CI/production secrets (exported by
+    // the shell or injected by CI, e.g. `FIGMA_PAT: ${{ secrets.FIGMA_PAT }}`)
+    // always take precedence. Silently does nothing if no `.env` is found —
+    // that's the common case and not an error.
+    let _ = dotenvy::dotenv();
+
     let container = container::Container::new();
     match run(&container) {
         Ok(()) => ExitCode::SUCCESS,

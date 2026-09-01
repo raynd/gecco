@@ -7,34 +7,93 @@ for the short, precise context AI coding agents load, see `.prompt/` instead.
 | --- | --- | --- |
 | [`architecture-and-documentation-strategy.md`](./architecture-and-documentation-strategy.md) | How should ARTX's docs and architecture model evolve (Starlight, rustdoc, ADRs, diagrams-as-code)? | Partially implemented — see status box in the file |
 | [`ai-native-vision.md`](./ai-native-vision.md) | Where could ARTX go long-term as a design-system compiler with an AI/agent-facing capability layer? | Aspirational — not started |
+| [`figma-api-reference.md`](./figma-api-reference.md) | What Figma REST API endpoints, `jq` filters, and Figma→DTCG field mappings does the Figma inbound adapter rely on? | Working reference, kept in sync with the adapter as needed |
 
 ## Relationship to other docs
 
-- **`NEXT_STEPS.md`** (repo root) is the authoritative, actionable roadmap
-  (Phase 0–4). The memos here are the deeper *why* behind roadmap items;
-  `NEXT_STEPS.md` is the *what/when*. Read the roadmap first, come here for
-  rationale.
+- **The roadmap below** is the authoritative, actionable plan (Phase 0–4),
+  formerly kept in a separate root-level `NEXT_STEPS.md` — merged in here
+  2026-09-01 since it was fully duplicative of this section and having two
+  roadmap files invited drift. The memos in this folder are the deeper
+  *why* behind roadmap items; the roadmap is the *what/when*.
 - **`docs-developer/.../decisions/`** holds accepted architecture decisions
   (ADRs) once a proposal in these memos is actually adopted. A memo idea
   graduates into an ADR when it's decided, not before.
 - **`.prompt/`** is the condensed, AI-oriented counterpart of this folder.
 
-## NEXT_STEPS.md summary (Phase 0–4)
+## Roadmap (Phase 0–4)
 
-- **Phase 0 — Docs prerequisites:** consolidate these memos (this pass);
-  consumer/developer/API docs split is done (ADR 0001, rustdoc symlinked into
-  `docs-developer`).
-- **Phase 1 — Repo hygiene:** finish scoping Biome per-package only (root
-  Biome config removal), add example domain configs.
-- **Phase 2 — Core quality:** Rust clean-code pass + test coverage increase;
-  same for TS packages; adapter-by-adapter clean-code + test pass (Figma,
-  Storybook, then framework renderers).
-- **Phase 3 — Headless architecture & AI harness:** headless component
-  engine (logic/presentation split), Playwright visual regression against
-  Figma, MCP server component-capability rules, end-to-end
-  Figma → component-library generation harness.
-- **Phase 4 — Application accelerators:** framework-agnostic starter kits
-  (content/editorial, e-commerce, dashboards).
+**Core assumptions:** the Figma adapter is operational and correctly
+renders responsive styles (Storybook reflects exact design token values).
+The architecture vision is a framework-agnostic ecosystem — eventual
+outputs for Next.js, Nuxt, SolidJS, Angular, templating engines (Twig,
+Nunjucks, Handlebars), and CMS platforms (e.g. AEM).
+
+### Phase 0 — Prerequisite setup & documentation — done
+
+- [x] Consolidate draft memos into structured tracking docs — this file,
+      plus `.prompt/README.md` (AI-facing context split from human-facing
+      strategy) and `.prompt/skills.md` (role-based best practices).
+- [x] Split documentation by audience: **consumer docs**
+      (`docs-consumer/`, `@raynd/artx-docs-consumer` — overview, setup,
+      usage guides) and **developer docs** (`docs-developer/`,
+      `@raynd/artx-docs-developer` — architecture, ADRs, contributor
+      workflows, Mermaid diagrams). See ADR
+      `docs-developer/.../decisions/0001-two-documentation-apps.mdx`.
+- [x] **API documentation:** rustdoc, generated via `pnpm --filter
+      @raynd/artx-docs-developer run rustdoc` (`cargo doc --workspace
+      --no-deps`) into `packages/artx-cli/target/doc`, linked (not copied)
+      into the developer docs at `/rustdoc/` via a symlink.
+
+### Phase 1 — Repository hygiene & governance
+
+- [ ] **Remove root Biome configuration:** rescope Biome strictly to
+      individual JS/TS packages (no cross-package/root-wide config).
+- [ ] **Domain configuration examples:** comprehensive example configs
+      demonstrating per-domain setups.
+
+### Phase 2 — Core engineering & quality assurance
+
+- **Rust ecosystem:**
+  - [ ] Clean-code refactor pass across crates.
+  - [ ] Increase unit/integration test coverage.
+  - [ ] Design a stable abstraction layer/contracts standardizing data
+        between DTCG, Figma inbound/outbound adapters, and internal
+        representations.
+- **JS/TS ecosystem:**
+  - [ ] Refactor packages to clean-code standards; add comprehensive unit
+        tests.
+- **Framework & platform adapters** (clean-code refactor + full test
+  suites):
+  - [ ] Core adapters: Figma, Storybook.
+  - [ ] Framework adapters: React, Vue, Angular, Svelte, Lit, Solid.
+
+### Phase 3 — Headless architecture & AI harnessing
+
+- **Headless component engine:** strictly separate functional logic from
+  the presentational layer; use existing Figma components as the source of
+  truth for visual representation.
+- **Multi-target component generation:** extend the component domain
+  toward a tech-agnostic compile step — one spec/AST compiles to multiple
+  targets through the existing `ComponentRenderer` port. Beyond today's
+  React (TSX) and Handlebars+Zag.js: Angular and Solid are candidates under
+  consideration. A Mitosis-style approach (e.g. MDX authoring, a
+  Mitosis-JSX intermediate) is one idea being explored, not a fixed
+  decision — evaluate alternatives before committing.
+- **Visual regression testing:** Playwright, comparing output against
+  Figma sources.
+- **MCP server integration:** explicit component-capability rules so AI
+  agents understand each component's intent and boundaries.
+- **Autonomous library harness:** end-to-end workflow to auto-generate and
+  validate entire frontend component libraries from Figma definitions.
+
+### Phase 4 — Application accelerators
+
+Framework-agnostic kickstarter templates and application accelerators for:
+
+- [ ] Content & editorial applications.
+- [ ] E-commerce solutions.
+- [ ] Dashboards & enterprise applications.
 
 ## Archived / superseded
 
@@ -44,3 +103,6 @@ for the short, precise context AI coding agents load, see `.prompt/` instead.
   (confirmed by diff), and the file listing is superseded by
   `docs-developer/src/content/docs/architecture/crates.mdx`. Both are still
   recoverable from git history if needed.
+- Root-level `NEXT_STEPS.md` was merged into the "Roadmap" section above
+  (2026-09-01) and removed — its content is fully preserved here, nothing
+  was dropped.
