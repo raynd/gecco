@@ -67,6 +67,24 @@ After a domain value is constructed, all downstream processing is
 **source-agnostic** — stable regardless of input origin (YAML/JSON/Figma) or
 output target (CSS/React/Handlebars).
 
+**Domain-driven modeling (why the domain code looks the way it does):**
+hexagonal architecture is the *structural* pattern (dependency direction);
+domain-driven design is how each domain's *content* is decided. Each domain
+is its own bounded context with its own vocabulary — tokens and components
+never share types, and design decisions start from "what domain concept is
+this?" before "what port/adapter exposes it?":
+
+- **Tokens domain vocabulary:** `TokenRegistry` (aggregate root), `Token` +
+  its value types (`ColorValue`, `DimensionValue`, `TypographyValue`, etc. —
+  value objects), and one `DomainHandler` per token category (`ColorsHandler`,
+  `SpacingHandler`, `TypographyHandler` — domain services that own that
+  category's validation/metadata/derived values).
+- **Components domain vocabulary:** `Component`, `Property`, `State`, `Slot`
+  — an entirely separate model; it does not reuse or reference token types.
+- A new capability becomes a new domain concept first (e.g. a new token
+  category → a new `DomainHandler`), not a field or branch bolted onto a
+  renderer/adapter to work around a missing domain concept.
+
 ## 3 — CLI runtime flow
 
 `artx build` token pipeline: parse config → inbound `TokenSource` adapter builds a

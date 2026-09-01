@@ -12,6 +12,14 @@ Applies to `packages/artx-cli/**`.
 - Hexagonal boundaries are non-negotiable: domains stay pure (zero I/O, zero
   external deps); ports are trait-only; adapters depend only on ports; never
   widen a domain's dependency graph to make one adapter's job easier.
+- **Design decisions are domain-driven.** Hexagonal architecture decides
+  *where* code goes (dependency direction); domain-driven design decides
+  *what the domain models*. Before writing an adapter/port change, ask "is
+  this actually a new domain concept?" — new token categories are new
+  `DomainHandler`s, new component capabilities are new domain types, not
+  fields bolted onto a renderer. Tokens and components are separate bounded
+  contexts with separate vocabularies; don't let one borrow the other's
+  types to save a definition.
 - SOLID: single responsibility per adapter/module; depend on port traits,
   not concrete adapters; add capability via a new adapter (open), not by
   editing a domain (closed).
@@ -122,6 +130,9 @@ should reinforce the tech-agnostic direction — not special-case around it.
 ## Cross-cutting principles (every role)
 
 - Hexagonal architecture / ports & adapters.
+- Domain-driven design — model the problem domain's vocabulary first;
+  structure (hexagonal) and vocabulary (DDD) are complementary, not
+  substitutes for each other.
 - Separation of concerns.
 - KISS — the simplest design that satisfies today's actual requirement.
 - SOLID, applied at crate/module/component granularity.
