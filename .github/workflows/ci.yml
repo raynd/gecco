@@ -131,11 +131,31 @@ jobs:
           path: examples/storybook-dtcg/storybook-static/
           retention-days: 7
 
+  check-figma-secret:
+    name: Check Figma secret
+    # The `secrets` context can't be referenced in a job-level `if:` directly
+    # (it's only available at the step level), so a step here evaluates it
+    # into a job output that build-storybook-figma's `if:` can read via `needs`.
+    runs-on: ubuntu-latest
+    outputs:
+      has-figma-pat: ${{ steps.check.outputs.has-figma-pat }}
+    steps:
+      - id: check
+        env:
+          FIGMA_PAT: ${{ secrets.FIGMA_PAT }}
+        run: |
+          if [ -n "$FIGMA_PAT" ]; then
+            echo "has-figma-pat=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has-figma-pat=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build-storybook-figma:
     name: Build Storybook (Figma)
     # Figma domains fetch the live API only — no offline/fixture path exists.
     # Requires the FIGMA_PAT repository secret; skipped when it is not set.
-    if: ${{ secrets.FIGMA_PAT != '' }}
+    needs: check-figma-secret
+    if: needs.check-figma-secret.outputs.has-figma-pat == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
