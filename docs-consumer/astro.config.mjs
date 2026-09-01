@@ -11,7 +11,7 @@ export default defineConfig({
       description: 'Developer documentation for the Artx design token compiler',
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/raynd/artx' }],
       editLink: {
-        baseUrl: 'https://github.com/raynd/artx/edit/main/docs/',
+        baseUrl: 'https://github.com/raynd/artx/edit/main/docs-consumer/',
       },
       sidebar: [
         {
@@ -19,7 +19,6 @@ export default defineConfig({
           items: [
             { label: 'Vision', slug: 'platform/vision' },
             { label: 'Roadmap', slug: 'platform/roadmap' },
-            { label: 'Documentation Taxonomy', slug: 'documentation/taxonomy' },
           ],
         },
         {
@@ -68,26 +67,12 @@ export default defineConfig({
           items: [{ label: 'Storybook Integration', slug: 'examples/storybook' }],
         },
         {
-          label: 'Architecture & Runtime',
+          label: 'Developer Docs',
           items: [
-            { label: 'Overview', slug: 'architecture/overview' },
-            { label: 'Hexagonal Architecture', slug: 'architecture/hexagonal' },
-            { label: 'Viewport Model', slug: 'architecture/viewport-model' },
-            { label: 'Crate Structure', slug: 'architecture/crates' },
-            { label: 'DTCG Domain Model', slug: 'api/domain-models' },
-            { label: 'Scale Computation', slug: 'api/typography-computation' },
-            { label: 'Token Naming', slug: 'api/token-naming' },
-            { label: 'Domain Errors', slug: 'api/domain-errors' },
-            { label: 'Renderer Port', slug: 'api/ports' },
-          ],
-        },
-        {
-          label: 'Contributing',
-          items: [
-            { label: 'Development Setup', slug: 'contributing/development' },
-            { label: 'Code Conventions', slug: 'contributing/conventions' },
-            { label: 'Testing', slug: 'contributing/testing' },
-            { label: 'Rust Guide', slug: 'contributing/rust-guide' },
+            {
+              label: 'Architecture, ADRs & Rustdoc ↗',
+              link: 'https://raynd.github.io/artx-developer',
+            },
           ],
         },
       ],

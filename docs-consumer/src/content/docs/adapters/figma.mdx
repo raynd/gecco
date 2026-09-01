@@ -289,7 +289,7 @@ over the materialized files, not by the adapter.
 
 Figma files frequently use *different* names for breakpoints and viewports —
 one designer declares `xs/sm/md/lg`, another `vpxs/vpsm/...`. The project-level
-[`settings.viewports`](/architecture/viewport-model) axis maps every vocabulary
+[`settings.viewports`](https://raynd.github.io/artx-developer/architecture/viewport-model) axis maps every vocabulary
 (Figma modes, resolver contexts, breakpoint variables) onto one canonical,
 ordered scale. Without an axis, mismatched names still build — but their media
 queries are skipped silently, so if your `@media` output looks wrong, check the

@@ -19,7 +19,7 @@
     "format": "biome format --write .",
     "lint": "biome check . && pnpm lint:packages && pnpm lint:examples",
     "lint:examples": "pnpm --dir examples/storybook-dtcg lint && pnpm --dir examples/storybook-figma lint && pnpm --dir examples/storybook-modular-scale lint",
-    "lint:packages": "pnpm --filter @raynd/artx-docs lint && pnpm --filter @raynd/artx-create lint && pnpm --filter @raynd/artx-storybook-addons lint",
+    "lint:packages": "pnpm --filter @raynd/artx-docs-consumer lint && pnpm --filter @raynd/artx-docs-developer lint && pnpm --filter @raynd/artx-create lint && pnpm --filter @raynd/artx-storybook-addons lint",
     "lint:fix": "biome check --write .",
     "postinstall": "husky",
     "prepare": "husky",

@@ -1,0 +1,55 @@
+---
+title: ADR Process
+description: How Architecture Decision Records are written and maintained for Artx.
+---
+
+> **Status:** Stable Spec
+> **Last verified:** 2026-09-01
+> **Owner:** Core maintainers
+
+Architecture Decision Records (ADRs) capture significant, hard-to-reverse
+engineering decisions — and, importantly, *why* an alternative was rejected.
+They exist so future contributors (and AI agents working on this codebase)
+don't have to reverse-engineer intent from a diff.
+
+## When to write one
+
+Write an ADR when a decision:
+
+- changes a public contract (CLI flags, config schema, manifest format)
+- introduces or removes a workspace crate, dependency, or tool
+- affects the domain model, port boundaries, or hexagonal architecture
+- would be expensive to reverse once other code depends on it
+
+Small implementation details, refactors, or anything easily reversible do
+**not** need an ADR — use a regular commit message or code comment instead.
+
+## Format
+
+Each ADR is a Markdown file under `decisions/`, numbered sequentially
+(`0001-`, `0002-`, ...), with this structure:
+
+```md
+---
+title: NNNN — Short imperative title
+description: One-sentence summary.
+---
+
+## Status
+Accepted | Superseded by ADR-000X | Deprecated
+
+## Context
+What problem forced this decision? What constraints applied?
+
+## Decision
+What was decided, stated plainly.
+
+## Alternatives considered
+What else was evaluated, and why it was rejected.
+
+## Consequences
+What becomes easier or harder as a result.
+```
+
+ADRs are immutable once accepted — if a decision changes, write a new ADR
+that supersedes the old one rather than editing history.

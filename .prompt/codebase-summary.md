@@ -47,7 +47,8 @@ independent domains:
 
 Core products: `packages/artx-cli` (Rust engine + CLI), `packages/artx-typography`
 (modular-scale presets), `packages/artx-create` (TS scaffolder),
-`packages/artx-storybook-addons` (shared specimens), `docs/` (Astro/Starlight),
+`packages/artx-storybook-addons` (shared specimens), `docs-consumer/` +
+`docs-developer/` (Astro/Starlight, split by audience — see ADR 0001),
 `examples/storybook-*` (consumers).
 
 Primary lifecycle: **ingest** (inbound adapters) → **construct** a pure domain
@@ -198,7 +199,8 @@ runs crate build/test gates plus type-checked Storybook builds for DTCG, Figma
 package workflows + platform binary strategy.
 
 **Documentation:** `.prompt/codebase-summary.md` is the internal source of truth;
-`docs/` pages are maintained from these references; `.prompt/context.md` and
+`docs-consumer/` (usage) and `docs-developer/` (architecture, ADRs, rustdoc)
+pages are maintained from these references; `.prompt/context.md` and
 `active-task.md` provide LLM task grounding.
 
 **Quality:** deterministic output, explicit contracts over implicit behavior,

@@ -3,7 +3,8 @@ packages:
   - "packages/artx-create"
   - "packages/artx-storybook-addons"
   - "packages/artx-typography/scales/*"
-  - "docs"
+  - "docs-consumer"
+  - "docs-developer"
   - '!examples/**'
 allowBuilds:
   "@biomejs/biome": set this to true or false

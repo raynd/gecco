@@ -91,16 +91,22 @@ pnpm format
 
 ## Documentation
 
-### Starlight Docs
+Artx has two documentation apps:
 
-Main documentation site at `/docs`:
+- **Consumer docs** (`docs-consumer/`) — how to use Artx: installation,
+  configuration, token authoring, renderers.
+  ```bash
+  pnpm --filter @raynd/artx-docs-consumer build
+  pnpm --filter @raynd/artx-docs-consumer dev   # Live preview
+  ```
+- **Developer docs** (`docs-developer/`, this site) — architecture, ADRs,
+  contributing guides, and generated rustdoc API reference.
+  ```bash
+  pnpm --filter @raynd/artx-docs-developer build
+  pnpm --filter @raynd/artx-docs-developer dev   # Live preview
+  ```
 
-```bash
-pnpm --filter @raynd/artx-docs build
-pnpm --filter @raynd/artx-docs dev   # Live preview
-```
-
-Located in `docs/src/content/docs/`
+See [ADR 0001](/decisions/0001-two-documentation-apps/) for why the docs are split this way.
 
 ### Writing Guides
 

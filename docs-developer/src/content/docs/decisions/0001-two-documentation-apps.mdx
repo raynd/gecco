@@ -1,0 +1,86 @@
+---
+title: 0001 — Split Consumer and Developer Documentation
+description: Why Artx documentation is split into two Starlight apps instead of one, and why rustdoc is linked rather than copied.
+---
+
+## Status
+
+Accepted — 2026-09-01
+
+## Context
+
+Artx documentation lived in a single Astro Starlight app (`docs/`). As the
+project grew, that app started mixing two audiences in one sidebar:
+
+- people **using** the `artx` CLI (installation, config, token authoring,
+  renderers), and
+- people **contributing to** or **embedding** Artx internals (hexagonal
+  architecture, crate structure, domain model, ADRs, conventions).
+
+The `documentation/taxonomy.mdx` chapter map already listed "Architecture &
+Runtime" and "Contributing" as stable chapters sitting next to
+"Getting Started" and "Token Authoring" — same sidebar, same audience
+assumption, even though the reader intent is completely different. This made
+the consumer sidebar longer than necessary for a first-time user, and buried
+engineering content behind consumer-oriented navigation.
+
+Separately, `cargo doc` already produces a full Rust API reference into
+`packages/artx-cli/target/doc`, but nothing linked or surfaced it anywhere.
+
+## Decision
+
+Split documentation into two independent Starlight apps:
+
+- **`docs-consumer/`** (`@raynd/artx-docs-consumer`) — installation,
+  configuration, token authoring, renderer/consumer integrations, examples.
+  Answers *"how do I use Artx?"*
+- **`docs-developer/`** (`@raynd/artx-docs-developer`, this site) —
+  architecture, crate structure, ADRs, contributing guides, and a generated
+  rustdoc API reference. Answers *"how does Artx work, and why?"*
+
+Both are full Starlight apps (not one app with two content collections) so
+each gets its own sidebar, own accent color (visual "which app am I in?"
+signal), and can be deployed/versioned independently later.
+
+Rustdoc is **not copied** into the developer docs. `cargo doc` already writes
+a self-contained static site to `packages/artx-cli/target/doc` (regenerated
+on every `cargo doc` run, already gitignored via the workspace `target/`
+rule). Copying that output into `docs-developer/public/rustdoc` would create
+a second, easily stale copy. Instead, `docs-developer/package.json` exposes:
+
+```bash
+pnpm run rustdoc        # cargo doc --workspace --no-deps
+pnpm run rustdoc:link   # ln -sfn ../../packages/artx-cli/target/doc public/rustdoc
+pnpm run build          # runs both, then astro build
+```
+
+`rustdoc:link` (re)creates a symlink rather than copying files, so the
+`/rustdoc/` route always reflects the current `cargo doc` output with no
+separate sync step — running `cargo doc` again is immediately visible.
+
+## Alternatives considered
+
+- **One app, `docs/site/` + `docs/engineering/` as Markdown-only.** Rejected:
+  moving the already-deployed consumer site to a nested path churns its live
+  URL and CI/workspace references for no reader benefit, and plain Markdown
+  (no Starlight) loses search, theming, and sidebar navigation that
+  contributors also benefit from.
+- **Copying rustdoc output into the developer docs at build time.** Rejected
+  per the user's own reasoning: rustdoc is regenerated frequently ("ongoing"),
+  so a copy step immediately risks staleness; a symlink stays live with zero
+  extra sync logic.
+- **mdBook for developer docs.** Rejected: fragments tooling (a third
+  doc framework alongside two Starlight apps) for no capability Starlight
+  doesn't already provide (MDX, component islands, search).
+
+## Consequences
+
+- Consumer sidebar is shorter and audience-focused; no architecture/API
+  content to scroll past to find "Installation".
+- Contributors get a dedicated home for ADRs, diagrams, and internals that
+  can grow (Structurizr models, more ADRs) without bloating consumer nav.
+- Two Astro apps to maintain (two `package.json`/`astro.config.mjs`/Biome
+  configs) instead of one — accepted as a small, mechanical cost.
+- Cross-links from consumer docs into architecture/API pages must use fully
+  qualified URLs to the developer docs site instead of root-relative paths,
+  since the two apps deploy to different origins/bases.

@@ -237,7 +237,8 @@ pub struct Viewport {
 /// → largest (stop 0 = the base). Position is identity; names are aliases, so
 /// sources may use any designer's vocabulary (`sm/md/…` vs `vpxs/vpsm/…`).
 /// An empty scale means "no axis declared" and preserves the legacy
-/// contract-derived behavior. See `docs/src/content/docs/architecture/viewport-model.mdx`.
+/// contract-derived behavior. See
+/// `docs-developer/src/content/docs/architecture/viewport-model.mdx`.
 #[derive(Debug, Clone, Default)]
 pub struct ViewportScale {
     pub stops: Vec<Viewport>,

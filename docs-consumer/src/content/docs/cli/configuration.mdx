@@ -85,7 +85,7 @@ domains:
 |---|---|---|
 | `prefix` | No | Global token prefix (default `ds`) |
 | `output` | No | Shared output root used by domain directories |
-| `viewports` | No | Naming-agnostic responsive axis: ordered stops (smallest → largest), each with accepted names + optional `min_width` (see [Viewport Model](/architecture/viewport-model)) |
+| `viewports` | No | Naming-agnostic responsive axis: ordered stops (smallest → largest), each with accepted names + optional `min_width` (see [Viewport Model](https://raynd.github.io/artx-developer/architecture/viewport-model)) |
 | `viewport_aliases` | No | Internal-to-output viewport labels (for example `xs -> bp-xs`) |
 | `breakpoints` | No | Legacy project-wide breakpoint file fallback. A declared `breakpoints` domain takes precedence. |
 
@@ -248,7 +248,7 @@ viewport keys in consumer code.
 If you need different consumer-facing labels, configure `settings.viewport_aliases`.
 Example: internal `xs`/`sm` can be emitted as `bp-xs`/`bp-sm` in generated outputs.
 
-See also: [Viewport Model](/architecture/viewport-model/).
+See also: [Viewport Model](https://raynd.github.io/artx-developer/architecture/viewport-model/).
 
 ## Schema
 

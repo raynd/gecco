@@ -1,0 +1,90 @@
+---
+title: Architecture Overview
+description: Hexagonal, multi-domain design with pure domains and adapter-driven I/O.
+---
+
+import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+
+> **Status:** Stable Spec  
+> **Last verified:** 2026-08-11  
+> **Owner:** Core maintainers
+
+Artx is a hexagonal, multi-domain engine for design tokens and component specifications. Domains stay pure; I/O happens through ports and adapters.
+
+## Core principles
+
+<CardGrid>
+  <Card title="Pure domains" icon="open-book">
+    `artx-domain-tokens` and `artx-domain-components` contain all business logic and validation.
+  </Card>
+  <Card title="Port contracts" icon="puzzle">
+    Input (`TokenSource`) and output (`TokenRenderer`) are defined in `artx-port-inbound/outbound`.
+  </Card>
+  <Card title="Format adapters" icon="seti:rust">
+    JSON, YAML, CSS, SCSS, JS, JSON, React, Handlebars—each in its own adapter crate.
+  </Card>
+  <Card title="Composable generation" icon="document">
+    Scale and preset generation via `artx-adapter-tokens-preset` before token processing.
+  </Card>
+</CardGrid>
+
+## Token processing pipeline
+
+```mermaid
+flowchart TD
+    CLI["CLI Composition Root<br/><code>artx-cli</code>"]
+    Preset["artx-adapter-tokens-preset<br/>(scale/preset generation)"]
+    File["artx-adapter-tokens-file<br/>(JSON/YAML parsing)"]
+    Domain["artx-domain-tokens<br/>(resolve → ResolvedTokenBatch)"]
+    Render["Renderer adapters (TokenRenderer)<br/>render-css · render-scss · render-js · render-json · render-manifest · ..."]
+    Sink["artx-adapter-sink-fs<br/>(filesystem writer)"]
+
+    CLI -->|optional| Preset
+    Preset -->|generated token file| File
+    CLI --> File
+    File --> Domain
+    Domain --> Render
+    Render --> Sink
+```
+
+<Aside type="tip" title="Diagram roadmap">
+  This diagram is hand-maintained Mermaid, rendered client-side via
+  [`astro-mermaid`](https://github.com/joesaby/astro-mermaid). The planned
+  next step is a single [Structurizr](https://structurizr.com/) DSL model
+  (`workspace.dsl`) describing crates/ports/adapters as C4 elements, exported
+  via `structurizr-cli export -format mermaid` so system-level diagrams
+  regenerate from one source of truth instead of being redrawn by hand
+  whenever a crate is added or renamed.
+</Aside>
+
+
+## Component pipeline (planned)
+
+```text
+spec file → parse → validate → render → output file
+(JSON)      (components-json) (domain-components) (render-react/hbs) (sink-fs)
+```
+
+## Build flow
+
+**Current (tokens):**
+```text
+file → parse → resolve → render → write
+```
+
+**With generation:**
+```text
+generate → file → parse → resolve → render → write
+```
+
+**Future (components):**
+```text
+spec → parse → validate → render → write
+```
+
+## Format support
+
+- **Input:** JSON, YAML, generated presets
+- **Output:** CSS, SCSS, JavaScript, JSON, manifest, Storybook, (planned: React TSX, Handlebars)
+
+Domains stay independent of formats by routing all I/O through adapter boundaries.

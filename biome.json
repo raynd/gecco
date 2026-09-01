@@ -13,7 +13,8 @@
       "!**/*.min.js",
       "!**/*.min.css",
       "!examples",
-      "!docs",
+      "!docs-consumer",
+      "!docs-developer",
       "!packages/artx-create",
       "!packages/artx-storybook-addons"
     ]

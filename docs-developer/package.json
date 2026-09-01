@@ -1,0 +1,26 @@
+{
+  "name": "@raynd/artx-docs-developer",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm run rustdoc:link && astro dev",
+    "start": "astro dev",
+    "build": "pnpm run rustdoc && pnpm run rustdoc:link && astro build",
+    "lint": "biome check .",
+    "preview": "astro preview",
+    "astro": "astro",
+    "rustdoc": "cargo doc --workspace --no-deps --manifest-path ../packages/artx-cli/Cargo.toml",
+    "rustdoc:link": "mkdir -p public && ln -sfn ../../packages/artx-cli/target/doc public/rustdoc"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.40.0",
+    "astro": "^6.4.5",
+    "astro-mermaid": "^2.1.0",
+    "mermaid": "^11.17.2",
+    "sharp": "^0.34.5"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.11"
+  }
+}

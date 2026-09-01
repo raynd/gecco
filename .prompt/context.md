@@ -43,7 +43,7 @@ pixel thresholds (fallbacks: `settings.breakpoints` file → per-domain
 (`settings.viewports` — ordered stops; position = order, first name =
 canonical label, stop 0 = base never a media query) is the naming-agnostic
 source of order + canonical names when declared. Spec:
-`docs/src/content/docs/architecture/viewport-model.mdx`.
+`docs-developer/src/content/docs/architecture/viewport-model.mdx`.
 
 Two independent domains (tokens, components) are processed through shared port
 infrastructure. All hexagonal boundaries are enforced at compile time.
@@ -80,7 +80,9 @@ renderers). Storybook is manifest-driven (no hardcoded token values); the
 - `examples/storybook-dtcg/` — hand-authored file/resolver tokens; the parity
   reference (generated `build/` is gitignored + reproducible via `pnpm artx:build`)
 - `examples/storybook-modular-scale/` — modular-scale generation
-- `docs/` — Astro/Starlight docs app (single source of truth)
+- `docs-consumer/` — Astro/Starlight consumer docs app (usage-facing)
+- `docs-developer/` — Astro/Starlight developer docs app (architecture, ADRs,
+  contributing, generated rustdoc under `/rustdoc/`)
 - `packages/artx-create/` — scaffolder CLI + templates
 - `packages/artx-storybook-addons/` — React 18/19-compatible, manifest-driven
   Storybook specimens and importable inspection controls (no Storybook runtime
@@ -123,7 +125,7 @@ Config file: `artx.config.yaml` (`version: 1`).
 - The optional **viewport axis** (`settings.viewports`) is the naming-agnostic
   source of order + canonical names when declared; without it, legacy
   contract-derived px-sort behavior applies. Spec:
-  `docs/src/content/docs/architecture/viewport-model.mdx`.
+  `docs-developer/src/content/docs/architecture/viewport-model.mdx`.
 
 ## 6) Best first files
 
@@ -201,7 +203,7 @@ cd examples/storybook-figma && FIGMA_PAT=... pnpm artx:build
   package's local `lint` script. Shared rules belong in `biome.base.json`;
   root lint delegates to nested package configs because Biome does not permit
   one scan to cross configuration roots.
-- **Docs stay current** — keep `.prompt/` + `docs/` in sync with code changes (the change policy in `codebase-summary.md` §6).
+- **Docs stay current** — keep `.prompt/` + `docs-consumer/`/`docs-developer/` in sync with code changes (the change policy in `codebase-summary.md` §6).
 - **Keep examples in sync** — `examples/` use current CLI/rendering; update configs when outputs change.
 - **`figma` domains are live-only** — the fixture/offline path was removed
   2026-08-27; a missing `FIGMA_PAT` fails the build by design.
@@ -228,7 +230,7 @@ cd examples/storybook-figma && FIGMA_PAT=... pnpm artx:build
 - **The viewport axis is opt-in and naming-agnostic** — `settings.viewports`
   unifies arbitrary source vocabularies (Figma modes, resolver contexts,
   breakpoint variables) onto one ordered scale. Design rules (spec in
-  `docs/.../viewport-model.mdx`): position = identity (never value-sort); stop 0
+  `docs-developer/.../viewport-model.mdx`): position = identity (never value-sort); stop 0
   is the base — never emitted as a media query, even if it resolves to `0px`;
   source-resolved threshold beats a stop's `min_width` literal; a token scope
   claimed by no stop must fail the build (silent `:root`-only output was the

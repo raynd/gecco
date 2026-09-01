@@ -17,11 +17,19 @@ _Before executing code implementations, clean up existing internal memos to esta
 
 ### Documentation Architecture
 
-Establish two distinct documentation pathways alongside existing API docs:
+Two distinct documentation pathways now exist alongside API docs, split by
+audience (see `docs-developer/.../decisions/0001-two-documentation-apps.mdx`):
 
-1. **Consumer Documentation:** Overview of ArtX, core capabilities, setup, and usage guides.
-2. **Developer Guide:** Internal architecture rules, contributor workflows, and maintenance guides.
-3. **API Documentation:** Rustdoc is already generated and located at `packages/artx-cli/target/doc`.
+1. **Consumer Documentation** (`docs-consumer/`, `@raynd/artx-docs-consumer`) —
+   overview of ArtX, core capabilities, setup, and usage guides.
+2. **Developer Guide** (`docs-developer/`, `@raynd/artx-docs-developer`) —
+   internal architecture, ADRs, contributor workflows, and maintenance
+   guides, plus Mermaid diagrams (Structurizr-based auto-generation planned
+   as a follow-up).
+3. **API Documentation:** Rustdoc, generated via `pnpm --filter
+   @raynd/artx-docs-developer run rustdoc` (`cargo doc --workspace
+   --no-deps`) into `packages/artx-cli/target/doc`, and linked (not copied)
+   into the developer docs at `/rustdoc/` via a symlink.
 
 ---
 
