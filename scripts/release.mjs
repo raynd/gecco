@@ -19,7 +19,7 @@ import * as readline from 'node:readline';
 const PROJECT_ROOT = path.resolve(import.meta.dirname, '..');
 
 /**
- * Package files to update
+ * package.json files to update (JSON `"version": "..."` field)
  */
 const PACKAGE_FILES = [
   'package.json',
@@ -27,6 +27,16 @@ const PACKAGE_FILES = [
   'packages/artx-create/package.json',
   'packages/artx-storybook-addons/package.json',
 ];
+
+/**
+ * Cargo.toml files to update (TOML `version = "..."` field). Only the CLI
+ * binary crate matters here: its version is compiled into the binary via
+ * clap's `version` field (`artx --version`), so it must track the npm
+ * package version the binary is distributed under. The rest of the Rust
+ * workspace crates are internal-only (never published to crates.io) and
+ * intentionally not bumped.
+ */
+const CARGO_FILES = ['packages/artx-cli/crates/cli/Cargo.toml'];
 
 /**
  * Parse version string into [major, minor, patch]
@@ -78,7 +88,7 @@ function getCurrentVersion() {
 }
 
 /**
- * Update version in all package files
+ * Update version in all package.json and Cargo.toml files
  */
 function updateVersions(newVersion) {
   console.log(`\n📝 Updating versions to ${newVersion}...`);
@@ -89,6 +99,22 @@ function updateVersions(newVersion) {
 
     const oldVersionPattern = /"version":\s*"[^"]+"/;
     const newVersionLine = `"version": "${newVersion}"`;
+
+    if (!oldVersionPattern.test(content)) {
+      throw new Error(`Could not find version field in ${file}`);
+    }
+
+    content = content.replace(oldVersionPattern, newVersionLine);
+    writeFileSync(filePath, content, 'utf-8');
+    console.log(`  ✓ ${file}`);
+  }
+
+  for (const file of CARGO_FILES) {
+    const filePath = path.join(PROJECT_ROOT, file);
+    let content = readFileSync(filePath, 'utf-8');
+
+    const oldVersionPattern = /^version = "[^"]+"/m;
+    const newVersionLine = `version = "${newVersion}"`;
 
     if (!oldVersionPattern.test(content)) {
       throw new Error(`Could not find version field in ${file}`);
@@ -290,10 +316,17 @@ async function release() {
     // Update versions
     updateVersions(newVersion);
 
+    // Refresh Cargo.lock so the bumped crate version is reflected there too
+    // (cargo build/test elsewhere never use --locked, so this isn't strictly
+    // required for builds to succeed, but keeps the lockfile honest).
+    console.log('\n🔄 Refreshing Cargo.lock...');
+    exec('cargo check -p artx-cli', { cwd: path.join(PROJECT_ROOT, 'packages/artx-cli') });
+    console.log('  ✓ Cargo.lock refreshed');
+
     // Create commit
     console.log('\n📌 Creating release commit...');
     exec(
-      'git add packages/artx-cli/package.json packages/artx-create/package.json packages/artx-storybook-addons/package.json package.json',
+      'git add packages/artx-cli/package.json packages/artx-create/package.json packages/artx-storybook-addons/package.json package.json packages/artx-cli/crates/cli/Cargo.toml packages/artx-cli/Cargo.lock',
     );
     exec(`git commit -m "chore: bump version to ${newVersion}"`);
     console.log('  ✓ Commit created');
