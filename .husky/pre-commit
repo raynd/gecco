@@ -13,7 +13,18 @@ pnpm --silent biome check . --error-on-warnings || {
 echo "✅ Linting passed"
 echo ""
 
-# Step 2: Run Rust tests
+# Step 2: Lint GitHub Actions workflow files, only when one is staged
+if git diff --cached --name-only | grep -q '^\.github/workflows/.*\.ya\?ml$'; then
+  echo "📝 Linting GitHub Actions workflows (actionlint)..."
+  sh scripts/lint-workflows.sh $(git diff --cached --name-only -- '.github/workflows/*.yml' '.github/workflows/*.yaml') || {
+    echo "❌ Workflow linting failed"
+    exit 1
+  }
+  echo "✅ Workflow linting passed"
+  echo ""
+fi
+
+# Step 3: Run Rust tests
 echo "🧪 Running Rust tests (cargo test --workspace)..."
 cd packages/artx-cli
 cargo test --workspace --quiet || {

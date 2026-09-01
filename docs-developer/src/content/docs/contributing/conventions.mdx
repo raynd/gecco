@@ -150,18 +150,24 @@ feat(api)!: rename TokenSet to TokenCollection
 
 ## Pre-commit Hooks
 
-The project uses [husky](https://typicode.github.io/husky/) and [lint-staged](https://github.com/lint-staged/lint-staged) for pre-commit validation.
+The project uses [husky](https://typicode.github.io/husky/) for git hooks and
+[commitlint](https://commitlint.js.org/) for commit message validation.
 
 ### What Runs on Commit
 
-1. **lint-staged** — Runs Biome on staged TypeScript/JavaScript/JSON files
-2. **commitlint** — Validates commit message format
+1. **Biome** — `biome check .` across the whole repo (root config delegates to
+   each package's own `biome.json`)
+2. **actionlint** — only when a `.github/workflows/*.yml` file is staged;
+   skipped locally if actionlint isn't installed (CI always runs it)
+3. **`cargo test --workspace`** — full Rust test suite
+4. **commitlint** (`commit-msg` hook) — validates the commit message format
 
 ### Linting Tools
 
 | Tool | Scope | Configuration |
 |------|-------|---------------|
-| [Biome](https://biomejs.dev/) | TypeScript, JavaScript, JSON | `biome.json` |
+| [Biome](https://biomejs.dev/) | TypeScript, JavaScript, JSON | `biome.json` (per package, extending `biome.base.json`) |
+| [actionlint](https://github.com/rhysd/actionlint) | `.github/workflows/*.yml` | No config file; run via `pnpm lint:workflows` or the CI `lint-workflows` job. No official npm package — install locally with `brew install actionlint` or `go install github.com/rhysd/actionlint/cmd/actionlint@latest` |
 | `cargo fmt` | Rust | Default rustfmt |
 | `cargo clippy` | Rust | Default clippy |
 
