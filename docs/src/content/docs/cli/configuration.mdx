@@ -4,7 +4,7 @@ description: Reference for the current artx.config.yaml format.
 ---
 
 > **Status:** Stable Spec
-> **Last verified:** 2026-07-10
+> **Last verified:** 2026-09-01
 > **Owner:** Core maintainers
 
 Artx reads `artx.config.yaml` and builds one or more domains.
@@ -87,6 +87,36 @@ domains:
 | `output` | No | Shared output root used by domain directories |
 | `viewports` | No | Naming-agnostic responsive axis: ordered stops (smallest → largest), each with accepted names + optional `min_width` (see [Viewport Model](/architecture/viewport-model)) |
 | `viewport_aliases` | No | Internal-to-output viewport labels (for example `xs -> bp-xs`) |
+| `breakpoints` | No | Legacy project-wide breakpoint file fallback. A declared `breakpoints` domain takes precedence. |
+
+## Breakpoint contract
+
+Declare a `breakpoints` domain to define the project-wide viewport contract.
+The build ingests this domain first and derives every domain's viewport names
+and pixel thresholds from its resolved `breakpoint.<name>` tokens:
+
+```yaml
+domains:
+  breakpoints:
+    source:
+      type: file
+      config: ./tokens/breakpoints.json
+    output:
+      directory: breakpoints
+      filename: breakpoints
+      formats: [css, manifest]
+    subject: breakpoint
+```
+
+The contract is independent of YAML domain order and source type; for example,
+the `breakpoints` domain may fetch a live Figma collection. Do not point
+`settings.breakpoints` back at materialized output from this domain.
+
+Projects without a declared `breakpoints` domain use this compatibility order:
+
+1. `settings.breakpoints`
+2. `source.breakpoints`
+3. `generate.breakpoints`
 
 ## Evaluation order
 
@@ -112,7 +142,7 @@ This keeps the config file declarative while the runtime owns ordering and label
 | `viewport_modifier` | No | Resolver modifier whose `contexts` form the viewport axis (default `viewport`). |
 | `overrides` | No | Ordered token override files merged onto `config` (last wins) |
 | `scales` | No | Optional scales file path (legacy/optional workflows) |
-| `breakpoints` | No | Optional breakpoints file path |
+| `breakpoints` | No | Domain-local breakpoint file fallback when no project `breakpoints` domain or `settings.breakpoints` file supplies the contract. |
 | `figma` | Conditional | Figma source options, required when `type: figma`. See [Figma Adapter](/adapters/figma/) for the full field reference. |
 
 ## DTCG resolver (file-based responsive)
@@ -211,8 +241,9 @@ Viewport keys are intentionally consumer-defined. You can use:
 - `vpxs, vps, vpm, vpl, vpxl, vpxxl`
 - or any consistent custom naming.
 
-The compiler resolves order from configured viewports/breakpoints and applies that
-order to responsive rendering. Avoid hardcoding specific viewport keys in consumer code.
+The compiler resolves order from the declared `settings.viewports` axis or, when
+no axis is declared, the project breakpoint contract. Avoid hardcoding specific
+viewport keys in consumer code.
 
 If you need different consumer-facing labels, configure `settings.viewport_aliases`.
 Example: internal `xs`/`sm` can be emitted as `bp-xs`/`bp-sm` in generated outputs.

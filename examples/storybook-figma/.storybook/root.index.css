@@ -37,12 +37,9 @@
   --app-filter-interactive-hover-brightness: 1.12;
   --app-filter-interactive-active-brightness: 0.9;
 
-  --app-shadow-card-elevated:
-    0 1px 3px rgba(10, 10, 20, 0.08),
-    0 4px 16px rgba(10, 10, 20, 0.06);
+  --app-shadow-card-elevated: 0 1px 3px rgba(10, 10, 20, 0.08), 0 4px 16px rgba(10, 10, 20, 0.06);
   --app-shadow-card-elevated-hover:
-    0 4px 12px rgba(10, 10, 20, 0.1),
-    0 12px 32px rgba(10, 10, 20, 0.08);
+    0 4px 12px rgba(10, 10, 20, 0.1), 0 12px 32px rgba(10, 10, 20, 0.08);
 
   --app-story-max-sm: 360px;
   --app-story-max-md: 400px;

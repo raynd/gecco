@@ -12,24 +12,27 @@
  *
  * Run `artx build` to regenerate the manifest from the resolver + token files.
  */
-import type { Meta, StoryObj } from '@storybook/react';
 
 import responsiveManifest from '@build/responsive/manifest/responsive.manifest.json';
+import {
+  isTextBoxFitEnabled,
+  TypeSpecimen,
+  type TypeSpecimenManifest,
+} from '@raynd/artx-storybook-addons';
+import type { Meta, StoryObj } from '@storybook/react';
 import { typographyControlsConfig } from './controls.config';
-import { TypeSpecimen } from '../DesignTokens/TypeSpecimen';
-import type { TypeSpecimenManifest } from '../DesignTokens/TypeSpecimen';
 
 const manifest = responsiveManifest as unknown as TypeSpecimenManifest;
 
 const meta = {
-	title: 'Foundation/Responsive Typography',
-	component: TypeSpecimen,
-	...typographyControlsConfig,
-	parameters: {
-		...typographyControlsConfig.parameters,
-		docs: {
-			description: {
-				component: `
+  title: 'Foundation/Responsive Typography',
+  component: TypeSpecimen,
+  ...typographyControlsConfig,
+  parameters: {
+    ...typographyControlsConfig.parameters,
+    docs: {
+      description: {
+        component: `
 Responsive typography composed from **separate DTCG token files** via a
 **DTCG 2025.10 resolver** document — the standards-based alternative to
 embedding responsive logic in a single token.
@@ -43,21 +46,22 @@ embedding responsive logic in a single token.
 All values are read from \`build/responsive/manifest/responsive.manifest.json\`.
 Run \`artx build\` to regenerate from \`tokens/typography/\` source files.
 				`,
-			},
-		},
-	},
+      },
+    },
+  },
 } satisfies Meta<typeof TypeSpecimen>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const ResolverSpecimen: Story = {
-	name: 'Resolver Specimen',
-	render: (_, context) => (
-		<TypeSpecimen
-			manifest={manifest}
-			showSpecValues={context.globals.typographySpec !== 'hide'}
-			enableTextBoxTrim={context.globals.typographyTextBox === 'on'}
-		/>
-	),
+  name: 'Resolver Specimen',
+  args: { manifest },
+  render: (_, context) => (
+    <TypeSpecimen
+      manifest={manifest}
+      showSpecValues={context.globals.typographySpec !== 'hide'}
+      enableTextBoxTrim={isTextBoxFitEnabled(context.globals.typographyTextBox)}
+    />
+  ),
 };

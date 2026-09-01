@@ -78,12 +78,17 @@ source:
 
 Both share one responsive-resolution mechanism: a `figma` source is fetched
 from the live Figma API, normalized, and **materialized to on-disk DTCG schema
-files** (`<name>.vp-0-base.json` + per-viewport override files +
-`<name>.resolver.json`) before being re-ingested through the same 2025.10
-resolver path (`resolver::resolve_responsive`) a `file` source uses. There is
-no Figma-specific breakpoint or naming path downstream — once the registry is
-built, `figma` and `file` domains are indistinguishable.
+files** before being re-ingested through the same 2025.10 resolver path
+(`resolver::resolve_responsive`) a `file` source uses. A static registry
+materializes as `<name>.base.json`; a responsive registry materializes as one
+`<name>.<viewport>.json` file per resolver context plus
+`<name>.resolver.json`. There is no Figma-specific breakpoint or naming path
+downstream — once the registry is built, `figma` and `file` domains are
+indistinguishable.
 
-A project-wide responsive axis (`settings.viewports`) and breakpoint contract
-(`settings.breakpoints`) can unify any source vocabulary; see the [viewport
-model](/architecture/viewport-model).
+A project-wide responsive axis (`settings.viewports`) and a declared
+`breakpoints` domain unify any source vocabulary. The build uses that domain's
+registry as the breakpoint contract; `settings.breakpoints`,
+`source.breakpoints`, and `generate.breakpoints` remain compatibility
+fallbacks for projects without it. See the
+[viewport model](/architecture/viewport-model).

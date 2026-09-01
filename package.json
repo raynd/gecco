@@ -9,14 +9,17 @@
   },
   "type": "module",
   "scripts": {
-    "build": "pnpm build:cli && pnpm build:create",
+    "build": "pnpm build:cli && pnpm build:create && pnpm build:storybook-addons",
     "build:all": "pnpm build && pnpm build:create && pnpm build:cli",
     "build:cli": "pnpm --filter @raynd/artx-cli build",
     "build:create": "pnpm --filter @raynd/artx-create build",
+    "build:storybook-addons": "pnpm --filter @raynd/artx-storybook-addons build",
     "clean": "rm -rf node_modules packages/*/node_modules packages/artx-cli/target",
     "cli": "cargo run --manifest-path packages/artx-cli/Cargo.toml --",
     "format": "biome format --write .",
-    "lint": "biome check .",
+    "lint": "biome check . && pnpm lint:packages && pnpm lint:examples",
+    "lint:examples": "pnpm --dir examples/storybook-dtcg lint && pnpm --dir examples/storybook-figma lint && pnpm --dir examples/storybook-modular-scale lint",
+    "lint:packages": "pnpm --filter @raynd/artx-docs lint && pnpm --filter @raynd/artx-create lint && pnpm --filter @raynd/artx-storybook-addons lint",
     "lint:fix": "biome check --write .",
     "postinstall": "husky",
     "prepare": "husky",
@@ -26,7 +29,7 @@
     "test:cli": "pnpm --filter @raynd/artx-cli test"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.0",
+    "@biomejs/biome": "2.5.11",
     "@commitlint/cli": "^21.0.2",
     "@commitlint/config-conventional": "^21.0.2",
     "husky": "^9.1.7",

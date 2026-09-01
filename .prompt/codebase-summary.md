@@ -8,8 +8,9 @@
 >   ingest (live API fetch → materialize on-disk DTCG files → re-ingest through
 >   the resolver; **all fixture/offline paths removed 2026-08-27 — real Figma
 >   API only**), responsive mode→scope fan-out, and **DTCG file-shape parity
->   with `storybook-dtcg`** (writer emits `<name>.vp-0-base.json` /
->   `<name>.vp-N-<viewport>.json` / `<name>.resolver.json`; parity-tested)
+>   with `storybook-dtcg`** (writer emits `<name>.base.json` for static
+>   registries or `<name>.<viewport>.json` per responsive context, plus
+>   `<name>.resolver.json`; parity-tested)
 >   are landed; the **live `examples/storybook-figma` round-trip was verified
 >   2026-08-31** (committed materialized artifacts).
 > - The **breakpoint contract** is a declared `breakpoints` domain: the build
@@ -17,6 +18,21 @@
 >   (file/generate sources are fallbacks). The naming-agnostic **viewport axis**
 >   (`settings.viewports`) is fully wired through materialize → re-ingest →
 >   `normalize_scopes` → render.
+> - Figma variable token types are inferred from their semantic `scopes` first,
+>   with generic `resolvedType` retained as a fallback for unavailable, unknown,
+>   or ambiguous scopes; variable names are never type heuristics.
+> - Shared, manifest-driven Storybook specimens are packaged as
+>   `@raynd/artx-storybook-addons` with React 18/19 peer compatibility and no
+>   Storybook runtime dependency. All example stories consume its stable
+>   component and manifest-type exports. Its importable grid and text-box-fit
+>   controls are wired into every Storybook preview.
+> - Spacing dimensions are non-negative: `0px` is a valid spacing token
+>   (including Figma `spacing/none`); negative values remain invalid.
+> - TypeScript apps use one pinned Biome 2.5.11 policy. Shared rules live in
+>   `biome.base.json`; local configs define package boundaries, and root lint
+>   orchestrates their local commands. The modern Storybooks type-check
+>   generated `@build/*` manifest imports before materialization, while runtime
+>   still requires the real generated artifacts.
 
 ## 1 — System overview
 
@@ -30,8 +46,9 @@ independent domains:
    (React/TSX, Handlebars + Zag.js), driven by the same hexagonal engine.
 
 Core products: `packages/artx-cli` (Rust engine + CLI), `packages/artx-typography`
-(modular-scale presets), `packages/artx-create` (TS scaffolder), `docs/`
-(Astro/Starlight), `examples/storybook-*` (consumers).
+(modular-scale presets), `packages/artx-create` (TS scaffolder),
+`packages/artx-storybook-addons` (shared specimens), `docs/` (Astro/Starlight),
+`examples/storybook-*` (consumers).
 
 Primary lifecycle: **ingest** (inbound adapters) → **construct** a pure domain
 value → **process** source-agnostically (resolve, evaluate, validate) → **render +
@@ -146,8 +163,9 @@ layer-first ordering.
 
 **Outbound ports:** `TokenRenderer` (tokens → target format), `DtcgWriter`
 (registry → on-disk DTCG 2025.10 schema files named after the domain's
-`output.filename`: `<name>.vp-0-base.json` + per-viewport overrides +
-`<name>.resolver.json`, mirroring a hand-authored set), `ComponentRenderer`
+`output.filename`: static `<name>.base.json` or responsive
+`<name>.<viewport>.json` files + `<name>.resolver.json`, mirroring a
+hand-authored set), `ComponentRenderer`
 (component AST → framework code), `FileSink` (persist artifacts), plus
 `TokenSink`/`TokenPublish`/`TokenReport` stubs.
 
@@ -167,24 +185,26 @@ source traits (the extension seam), CLI config schema
 `modifiers` + `resolutionOrder` — the single breakpoint-resolution mechanism).
 
 **Consumer surfaces:** Storybook examples consume generated CSS + manifest data;
-the `.storybook/ui` specimen components (`TypeSpecimen`, `ColorPalette`,
-`SpacingScale`) make types/colors/spacing visible and are manifest-driven (no
-hardcoded token values). Grid-overlay and text-box-trim are consumer-side
-inspection controls — they don't change renderer contracts.
+the `@raynd/artx-storybook-addons` specimen package (`TypeSpecimen`,
+`ColorPalette`, `SpacingScale`) makes types/colors/spacing visible and is
+manifest-driven (no hardcoded token values). Grid-overlay and text-box-trim are
+consumer-side inspection controls — they don't change renderer contracts.
 
 ## 6 — SDLC and operations
 
 **Build/validation:** local dev runs `build` + format/lint + targeted tests; CI
-runs crate build/test gates + Storybook example build verification; release runs
-npm package workflows + platform binary strategy.
+runs crate build/test gates plus type-checked Storybook builds for DTCG, Figma
+(when its live API secret is available), and modular scale; release runs npm
+package workflows + platform binary strategy.
 
 **Documentation:** `.prompt/codebase-summary.md` is the internal source of truth;
 `docs/` pages are maintained from these references; `.prompt/context.md` and
 `active-task.md` provide LLM task grounding.
 
 **Quality:** deterministic output, explicit contracts over implicit behavior,
-targeted tests at crate boundaries, no architecture drift between docs, prompts,
-and implemented behavior.
+one shared Biome policy for every TypeScript package, targeted tests at crate
+boundaries, no architecture drift between docs, prompts, and implemented
+behavior.
 
 **Change policy:** any change to ports/adapters, pipeline stages, output
 contracts, CI/release behavior, or crate topology / the naming convention must

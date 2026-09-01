@@ -6,28 +6,28 @@
       "contexts": {
         "vplg": [
           {
-            "$ref": "spacing.vp-3-vplg.json"
+            "$ref": "spacing.vplg.json"
           }
         ],
         "vpmd": [
           {
-            "$ref": "spacing.vp-2-vpmd.json"
+            "$ref": "spacing.vpmd.json"
           }
         ],
         "vpsm": [
           {
-            "$ref": "spacing.vp-1-vpsm.json"
+            "$ref": "spacing.vpsm.json"
           }
         ],
         "vpxl": [
           {
-            "$ref": "spacing.vp-4-vpxl.json"
+            "$ref": "spacing.vpxl.json"
           }
         ],
         "vpxs": [],
         "vpxxl": [
           {
-            "$ref": "spacing.vp-5-vpxxl.json"
+            "$ref": "spacing.vpxxl.json"
           }
         ]
       },
@@ -46,7 +46,7 @@
     "base": {
       "sources": [
         {
-          "$ref": "spacing.vp-0-base.json"
+          "$ref": "spacing.vpxs.json"
         }
       ]
     }

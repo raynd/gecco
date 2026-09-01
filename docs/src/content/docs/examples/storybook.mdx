@@ -205,7 +205,7 @@ Stories import the manifest JSON and pass it to generic display components.
 ```ts
 // Foundation/Typography story
 import typographyManifest from '@build/typography/manifest/typography.manifest.json';
-import { TypeSpecimen } from '../DesignTokens/TypeSpecimen';
+import { TypeSpecimen } from '@raynd/artx-storybook-addons';
 import type { Manifest } from '@packages/types/manifest';
 
 export const GoldenRatioScale: Story = {
@@ -230,6 +230,38 @@ The `TypeSpecimen` component reads the manifest and uses CSS variables for rende
   </div>
 ))}
 ```
+
+### Inspection controls
+
+`@raynd/artx-storybook-addons` also exports Storybook-version-agnostic toolbar
+descriptors and a canvas overlay. Configure them in the consumer preview:
+
+```tsx
+import {
+  parseVerticalGridSize,
+  typographyTextBoxGlobalType,
+  verticalGridGlobalType,
+  VerticalGridOverlay,
+} from '@raynd/artx-storybook-addons';
+
+const preview: Preview = {
+  globalTypes: {
+    typographyTextBox: typographyTextBoxGlobalType,
+    verticalGrid: verticalGridGlobalType,
+  },
+  decorators: [
+    (Story, context) => (
+      <VerticalGridOverlay size={parseVerticalGridSize(context.globals.verticalGrid)}>
+        <Story />
+      </VerticalGridOverlay>
+    ),
+  ],
+};
+```
+
+Use `isTextBoxFitEnabled(context.globals.typographyTextBox)` when passing the
+text-box-fit state to `TypeSpecimen`. The package owns the reusable controls;
+each Storybook consumer owns its preview configuration.
 
 ---
 

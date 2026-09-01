@@ -105,8 +105,8 @@ pub trait DtcgWriter: Send + Sync {
     ///
     /// `name` prefixes every emitted file (the domain's `output.filename`,
     /// e.g. `typography`), mirroring a hand-authored token set such as
-    /// `<name>.vp-0-base.json` + `<name>.vp-N-<viewport>.json` +
-    /// `<name>.resolver.json`, so materialized and hand-authored domains
+    /// `<name>.base.json` (static) or `<name>.<viewport>.json` (responsive)
+    /// plus `<name>.resolver.json`, so materialized and hand-authored domains
     /// share one file shape.
     ///
     /// `viewports` is the ordered, de-duplicated (mobile-first) list of

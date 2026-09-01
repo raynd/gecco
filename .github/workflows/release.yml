@@ -190,3 +190,43 @@ jobs:
         run: npm publish || echo "⚠️ Publish failed (version may already exist)"
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  publish-storybook-addons:
+    name: Publish @raynd/artx-storybook-addons to GitHub Packages
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@raynd"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - name: Install dependencies
+        run: pnpm install
+        env:
+          ARTX_SKIP_POSTINSTALL: "1"
+
+      - name: Build
+        working-directory: packages/artx-storybook-addons
+        run: pnpm build
+
+      - name: Update version from tag
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          cd packages/artx-storybook-addons
+          npm version $VERSION --no-git-tag-version --allow-same-version
+
+      - name: Publish to GitHub Packages
+        working-directory: packages/artx-storybook-addons
+        run: npm publish || echo "⚠️ Publish failed (version may already exist)"
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

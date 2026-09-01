@@ -12,8 +12,8 @@
 //! ```text
 //! <dir>/
 //!   <name>.resolver.json        # DTCG 2025.10 resolver (version + sets + modifiers)
-//!   <name>.vp-0-base.json       # mobile-first base: static tokens + first viewport values
-//!   <name>.vp-N-<viewport>.json # one override file per additional viewport (N ≥ 1)
+//!   <name>.base.json            # static registry
+//!   <name>.<viewport>.json      # mobile-first base + per-viewport overrides
 //! ```
 //!
 //! The base file is the complete mobile-first state: every static
@@ -39,16 +39,15 @@ use std::fs;
 /// DTCG schema version emitted by this writer.
 const DTCG_VERSION: &str = "2025.10";
 
-/// Base file name: the mobile-first state (static tokens + first viewport).
-pub fn base_file_name(name: &str) -> String {
-    format!("{name}.vp-0-base.json")
+/// File name for a registry with no responsive viewports.
+pub fn static_file_name(name: &str) -> String {
+    format!("{name}.base.json")
 }
 
-/// Override file name for the viewport at `index` (mobile-first; ≥ 1, since
-/// index 0's values live in the base file). The label is the canonical
-/// viewport name.
-pub fn override_file_name(name: &str, index: usize, viewport: &str) -> String {
-    format!("{name}.vp-{index}-{viewport}.json")
+/// File name for a responsive viewport. The first viewport's file is the
+/// mobile-first base; every later viewport file is an override.
+pub fn viewport_file_name(name: &str, viewport: &str) -> String {
+    format!("{name}.{viewport}.json")
 }
 
 /// Resolver document file name.
@@ -112,23 +111,28 @@ impl DtcgWriter for DtcgFileWriter {
             }
         }
 
-        let base_path = dir.join(base_file_name(name));
+        let base_name = viewports
+            .first()
+            .map(|viewport| viewport_file_name(name, viewport))
+            .unwrap_or_else(|| static_file_name(name));
+        let base_path = dir.join(base_name);
         let base_content = build_file(&base_nodes, None)?;
         write_file(&base_path, &base_content)?;
         written.push(base_path);
 
         // Static-only registry: a single base file, no resolver document.
         if viewports.is_empty() {
+            cleanup_stale_generated_files(dir, name, &written)?;
             return Ok(written);
         }
 
-        // One override file per *additional* viewport (mobile-first, N ≥ 1).
-        // The first viewport's values already live in the base file.
+        // One override file per additional viewport. The first viewport's
+        // values already live in its mobile-first base file.
         for (index, viewport) in viewports.iter().enumerate() {
             if index == 0 {
                 continue;
             }
-            let path = dir.join(override_file_name(name, index, viewport));
+            let path = dir.join(viewport_file_name(name, viewport));
             let content = build_file(
                 &collect_value_nodes(registry, Some(viewport)),
                 Some(viewport),
@@ -142,6 +146,8 @@ impl DtcgWriter for DtcgFileWriter {
         let resolver_path = dir.join(resolver_file_name(name));
         write_file(&resolver_path, &resolver)?;
         written.push(resolver_path);
+
+        cleanup_stale_generated_files(dir, name, &written)?;
 
         Ok(written)
     }
@@ -295,7 +301,7 @@ fn build_resolver(name: &str, viewports: &[String]) -> String {
         let refs: Vec<serde_json::Value> = if index == 0 {
             Vec::new()
         } else {
-            vec![serde_json::json!({ "$ref": override_file_name(name, index, viewport) })]
+            vec![serde_json::json!({ "$ref": viewport_file_name(name, viewport) })]
         };
         contexts.insert(viewport.clone(), serde_json::Value::Array(refs));
     }
@@ -306,7 +312,7 @@ fn build_resolver(name: &str, viewports: &[String]) -> String {
        "$description": format!("Auto-generated DTCG 2025.10 resolver — per-viewport responsive composition for '{name}'."),
        "sets": {
          "base": {
-           "sources": [{ "$ref": base_file_name(name) }]
+           "sources": [{ "$ref": viewport_file_name(name, &viewports[0]) }]
          }
        },
        "modifiers": {
@@ -329,6 +335,52 @@ fn write_file(path: &Path, content: &str) -> Result<PathBuf> {
     fs::write(path, content)
         .with_context(|| format!("Failed to write DTCG file {}", path.display()))?;
     Ok(path.to_path_buf())
+}
+
+/// Removes prior materializations for this domain that are not part of the
+/// current write. Ownership is determined by the writer's generated
+/// description marker, so a hand-authored JSON file in the same directory is
+/// never removed solely because it shares the domain filename prefix.
+fn cleanup_stale_generated_files(dir: &Path, name: &str, written: &[PathBuf]) -> Result<()> {
+    let prefix = format!("{name}.");
+    for entry in fs::read_dir(dir)
+        .with_context(|| format!("Failed to inspect DTCG output dir {}", dir.display()))?
+    {
+        let entry = entry
+            .with_context(|| format!("Failed to inspect DTCG output dir {}", dir.display()))?;
+        let path = entry.path();
+        if written.contains(&path) || !is_stale_generated_file(&path, &prefix) {
+            continue;
+        }
+
+        fs::remove_file(&path)
+            .with_context(|| format!("Failed to remove stale DTCG file {}", path.display()))?;
+    }
+
+    Ok(())
+}
+
+/// Identifies generated DTCG JSON by its filename prefix and durable
+/// description marker. Invalid or hand-authored JSON is intentionally left
+/// untouched because it is not proven to be writer-owned.
+fn is_stale_generated_file(path: &Path, prefix: &str) -> bool {
+    let Some(file_name) = path.file_name().and_then(|name| name.to_str()) else {
+        return false;
+    };
+    if !file_name.starts_with(prefix) || !file_name.ends_with(".json") {
+        return false;
+    }
+
+    let Ok(content) = fs::read_to_string(path) else {
+        return false;
+    };
+    let Ok(document) = serde_json::from_str::<serde_json::Value>(&content) else {
+        return false;
+    };
+    document
+        .get("$description")
+        .and_then(serde_json::Value::as_str)
+        .is_some_and(|description| description.starts_with("Auto-generated DTCG "))
 }
 
 /// Converts a `TokenType` to its DTCG `$type` string.
@@ -447,7 +499,7 @@ mod tests {
             .write_responsive(&dir, "tokens", &registry, &[])
             .unwrap();
         assert_eq!(written.len(), 1);
-        assert_eq!(written[0].file_name().unwrap(), "tokens.vp-0-base.json");
+        assert_eq!(written[0].file_name().unwrap(), "tokens.base.json");
 
         let content = fs::read_to_string(written[0].as_path()).unwrap();
         assert!(content.contains("\"$type\": \"number\""));
@@ -481,16 +533,16 @@ mod tests {
             .unwrap();
 
         // The first viewport merges into the base file; only additional
-        // viewports get override files. N counts from the base (vp-0).
+        // viewports get override files.
         let names: Vec<_> = written
             .iter()
             .map(|p| p.file_name().unwrap().to_string_lossy().to_string())
             .collect();
-        assert!(names.contains(&"tokens.vp-0-base.json".to_string()));
-        assert!(names.contains(&"tokens.vp-1-vpm.json".to_string()));
+        assert!(names.contains(&"tokens.vps.json".to_string()));
+        assert!(names.contains(&"tokens.vpm.json".to_string()));
         assert!(names.contains(&"tokens.resolver.json".to_string()));
 
-        let base = fs::read_to_string(dir.join("tokens.vp-0-base.json")).unwrap();
+        let base = fs::read_to_string(dir.join("tokens.vps.json")).unwrap();
         // The base carries the first viewport's value even though no static
         // token exists at that path.
         assert!(base.contains("0.85rem"));
@@ -554,6 +606,63 @@ mod tests {
         };
         assert_dim(vps, 0.85);
         assert_dim(vpm, 1.0);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rematerializing_removes_stale_generated_files_only() {
+        let dir = std::env::temp_dir().join(format!("artx-dtcg-cleanup-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+
+        let writer = DtcgFileWriter;
+        let responsive = TokenRegistry {
+            tokens: vec![
+                token("type.body.fontSize", Some("vps"), dim(0.85)),
+                token("type.body.fontSize", Some("vpm"), dim(1.0)),
+                token("type.body.fontSize", Some("vpl"), dim(1.15)),
+            ],
+            metadata: HashMap::new(),
+        };
+        writer
+            .write_responsive(
+                &dir,
+                "tokens",
+                &responsive,
+                &["vps".to_string(), "vpm".to_string(), "vpl".to_string()],
+            )
+            .unwrap();
+
+        // A legacy indexed writer file is writer-owned and should be removed.
+        fs::write(
+            dir.join("tokens.vp-4-legacy.json"),
+            r#"{"$description":"Auto-generated DTCG schema — legacy override."}"#,
+        )
+        .unwrap();
+        // A hand-authored sibling must survive even though it shares the prefix.
+        let manual = dir.join("tokens.custom.json");
+        fs::write(
+            &manual,
+            r#"{"$description":"Hand-authored supplementary token set."}"#,
+        )
+        .unwrap();
+
+        let static_registry = TokenRegistry {
+            tokens: vec![token("colors.ink.500", None, TokenValue::Number(42.0))],
+            metadata: HashMap::new(),
+        };
+        writer
+            .write_responsive(&dir, "tokens", &static_registry, &[])
+            .unwrap();
+
+        assert!(dir.join("tokens.base.json").exists());
+        assert!(!dir.join("tokens.resolver.json").exists());
+        assert!(!dir.join("tokens.vps.json").exists());
+        assert!(!dir.join("tokens.vpm.json").exists());
+        assert!(!dir.join("tokens.vpl.json").exists());
+        assert!(!dir.join("tokens.vp-4-legacy.json").exists());
+        assert!(manual.exists());
 
         let _ = fs::remove_dir_all(&dir);
     }

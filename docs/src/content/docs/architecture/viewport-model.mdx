@@ -4,15 +4,51 @@ description: How Artx decouples source viewport names from a canonical, order-fi
 ---
 
 > **Status:** Stable Spec
-> **Last verified:** 2026-08-19
+> **Last verified:** 2026-09-01
 > **Owner:** Core maintainers
 
-Artx treats viewport handling as three different concerns:
+Artx treats viewport handling as four different concerns:
 
-1. **Axis** — the project's responsive scale: an ordered list of stops
+1. **Breakpoint contract** — project-wide viewport names and pixel thresholds.
+2. **Axis** — the project's responsive scale: an ordered list of stops
    (smallest → largest), each declaring the names that map to it.
-2. **Internal order** — the sequence used for cascade, generation, and renderer traversal.
-3. **Outbound labels** — the names emitted into outputs and manifests.
+3. **Internal order** — the sequence used for cascade, generation, and renderer traversal.
+4. **Outbound labels** — the names emitted into outputs and manifests.
+
+## Breakpoint contract (`domains.breakpoints`)
+
+A domain named `breakpoints` is the preferred project-wide breakpoint contract.
+Artx ingests it once, before all other domains, and derives the contract from
+its resolved `breakpoint.<name>` tokens. That registry supplies viewport names
+and pixel thresholds to every domain in the same build, whether it is file-,
+generated-, or Figma-sourced.
+
+```yaml
+domains:
+  breakpoints:
+    source:
+      type: file
+      config: ./tokens/breakpoints.json
+    output:
+      directory: breakpoints
+      filename: breakpoints
+      formats: [css, manifest]
+    subject: breakpoint
+```
+
+The source can instead be a Figma `Breakpoints` collection. The important
+contract is the domain name and its `breakpoint.<name>` token paths, not the
+input format or the order in which domains appear in YAML.
+
+Projects without a declared `breakpoints` domain retain the legacy fallback
+precedence:
+
+1. `settings.breakpoints` project-wide file
+2. `source.breakpoints` domain-local file
+3. `generate.breakpoints` domain generation map
+
+`settings.breakpoints` remains supported for migration, but it is not needed
+when the `breakpoints` domain is declared.
 
 ## The naming-agnostic axis (`settings.viewports`)
 
@@ -38,8 +74,9 @@ settings:
   by two stops is a config error; a source token carrying a name that matches no
   stop fails the build with an actionable message.
 - **`min_width`** is optional per stop: a value resolvable from the breakpoint
-  contract (file, Figma collection, or `generate.breakpoints`) wins; the literal
-  serves as fallback for stops ≥ 1 whose value is absent from every source.
+  contract (preferably the declared `breakpoints` domain registry) wins; the
+  literal serves as fallback for stops ≥ 1 whose value is absent from every
+  source.
 
 When no axis is declared, Artx falls back to the legacy contract-derived order
 (breakpoint keys sorted by ascending pixel threshold) — existing configs behave

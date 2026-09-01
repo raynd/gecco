@@ -1,15 +1,18 @@
-import type { Meta, StoryObj } from "@storybook/react";
-import type { TypeSpecimenManifest } from "@storybook-ui/TypeSpecimen";
-import { TypeSpecimen } from "@storybook-ui/TypeSpecimen";
-import { argTypes } from "./controls.config";
-import responsiveManifest from "@build/typography/manifest/typography.manifest.json";
+import responsiveManifest from '@build/typography/manifest/typography.manifest.json';
+import {
+  isTextBoxFitEnabled,
+  TypeSpecimen,
+  type TypeSpecimenManifest,
+} from '@raynd/artx-storybook-addons';
+import type { Meta, StoryObj } from '@storybook/react';
+import { argTypes } from './controls.config';
 
 const manifest = responsiveManifest as unknown as TypeSpecimenManifest;
 
 const meta = {
-  title: "Foundation/Typography",
+  title: 'Foundation/Typography',
   component: TypeSpecimen,
-  tags: ["!autodocs"],
+  tags: ['!autodocs'],
   argTypes,
   args: {
     manifest,
@@ -20,12 +23,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Typescales: Story = {
-  name: "Typescales",
+  name: 'Typescales',
   render: (args, context) => (
     <TypeSpecimen
       {...args}
-      showSpecValues={context.globals.typographySpec !== "hide"}
-      enableTextBoxTrim={context.globals.typographyTextBox === "on"}
+      showSpecValues={context.globals.typographySpec !== 'hide'}
+      enableTextBoxTrim={isTextBoxFitEnabled(context.globals.typographyTextBox)}
     />
   ),
 };

@@ -4,7 +4,7 @@ description: Fetch Figma Variables live and transform them into the same normali
 ---
 
 > **Status:** Stable Spec
-> **Last verified:** 2026-08-18
+> **Last verified:** 2026-09-01
 > **Owner:** Core maintainers
 
 The `artx-adapter-tokens-figma` crate is Artx's Figma input adapter. It fetches
@@ -41,7 +41,7 @@ domains:
         mode_map: {}               # optional: e.g. {"Mode 1":"light","Mode 2":"dark"}
         published_only: false      # optional: local vs published variables endpoint
         mode: null                 # optional: canonical theme to select (e.g. "light"/"dark");
-                                    # omit to use each collection's own default mode
+                                    # omit to emit multi-mode collections as viewport values
         base_url: ""               # optional: override the Figma REST API base URL
                                     # (proxy/enterprise endpoint or test server); empty
                                     # uses the public https://api.figma.com/v1 default
@@ -93,14 +93,21 @@ generic "request failed" text.
 
 ## Supported Scopes and Types
 
-Type mapping is **scope/resolvedType-driven**, not based on variable naming
-heuristics:
+Type mapping is **scope-first**, with `resolvedType` as the fallback; variable
+names are never used as type heuristics:
 
-| Figma `resolvedType` | Figma `scopes` | Domain `TokenType` |
-|---|---|---|
-| `COLOR` | any | `Color` |
-| `FLOAT` | any | `Dimension` |
-| `STRING` | includes `FONT_FAMILY` or `ALL_SCOPES` | `FontFamily` |
+| Figma `scopes` | Domain `TokenType` |
+|---|---|
+| `FONT_FAMILY` | `FontFamily` |
+| `FONT_WEIGHT` | `FontWeight` |
+| `LINE_HEIGHT`, `LETTER_SPACING`, `OPACITY` | `Number` |
+| `FONT_SIZE`, `GAP`, `CORNER_RADIUS`, `WIDTH_HEIGHT`, `STROKE_FLOAT`, `EFFECT_FLOAT`, `PARAGRAPH_SPACING`, `PARAGRAPH_INDENT` | `Dimension` |
+
+When no recognized scope applies—or a variable deliberately has recognized
+scopes that imply incompatible types—the adapter falls back to its generic
+Figma type: `COLOR` becomes `Color`, `FLOAT` becomes `Dimension`, and `STRING`
+with `FONT_FAMILY` or `ALL_SCOPES` becomes `FontFamily`. `ALL_SCOPES` is a
+wildcard, not a semantic type.
 
 `ALL_SCOPES` is Figma's wildcard — a variable with `ALL_SCOPES` is treated as
 compatible with any requested scope in `types` mappings (subject to
@@ -160,8 +167,10 @@ handled entirely inside this adapter:
   (e.g. a single-mode `Spacing` collection) deterministically fall back to
   that collection's own default mode, so the output registry is always
   complete.
-- Omitting `mode` uses each collection's own default mode (equivalent
-  behavior to the file-based adapter, which has no concept of themes).
+- Omitting `mode` treats each multi-mode collection as a viewport axis: the
+  adapter emits one scope-tagged value per mode and the DTCG resolver applies
+  their mobile-first cascade. Single-mode collections remain static and use
+  their default value.
 
 Switching `mode: light` to `mode: dark` and rebuilding is a one-line config
 change with no other effect on output shape — see
@@ -196,8 +205,10 @@ Each Figma domain follows the two-stage flow below: it materializes DTCG 2025.10
 schema files under `src/tokens/<domain>/`, then re-ingests them through the file
 path — so its rendered output is shape-identical to a hand-authored
 [`examples/storybook-dtcg`](/adapters/dtcg) domain with the same tokens. The
-build requires `FIGMA_PAT`; generated DTCG files are committed so the Storybook
-also renders offline.
+build ingests the `breakpoints` domain first and uses its resolved registry as
+the project-wide viewport contract. No `settings.breakpoints` pointer is
+needed. Generated DTCG files are committed so the Storybook also renders
+offline.
 
 ## Responsive Foundation Domains
 
@@ -221,10 +232,12 @@ stages:
    domain uses. Breakpoint resolution, viewport ordering, and rendering are
    identical for `file` and `figma` sources.
 
-A static registry (no responsive tokens) yields a single `base.json`; a
-responsive registry yields a `resolver.json` composing per-viewport override
-files. The result: `figma` and `file` domains are indistinguishable downstream —
-the only difference is that a Figma domain additionally fetches + normalizes
+A static registry (no responsive tokens) yields `<name>.base.json`; a
+responsive registry yields one `<name>.<viewport>.json` file per resolver
+context plus `<name>.resolver.json`. Re-materializing cleans stale,
+auto-generated files for that domain without deleting hand-authored sibling
+files. The result: `figma` and `file` domains are indistinguishable downstream
+— the only difference is that a Figma domain additionally fetches + normalizes
 from the API first.
 
 ### Configuration
@@ -258,8 +271,8 @@ domains:
 
 **`types`** — explicit scope → domain-type mappings. Variables not matching
 any listed `scope` are silently skipped (no error). Supported `domain_type`
-values: `color`, `fontSize`, `spacing`, `fontFamily`, `dimension`,
-`borderRadius`, `lineHeight`, `viewport`.
+values: `color`, `fontSize`, `spacing`, `fontFamily`, `fontWeight`,
+`dimension`, `borderRadius`, `lineHeight`, `letterSpacing`, `viewport`.
 
 **`tokens_dir`** — where the normalized DTCG schema files are written before
 the file/resolver ingest path reads them back. Defaults to

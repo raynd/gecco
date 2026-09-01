@@ -356,30 +356,8 @@ mod dtcg_file_shape_parity {
         }
     }
 
-    /// Maps a materialized DTCG file name to its viewport slot (`vp-0`, `vp-1`,
-    /// …) so a hand-chosen short label (`typography.vp-1-xs.json`) and the
-    /// writer's canonical viewport name (`typography.vp-1-vpxs.json`) compare
-    /// equal. References that are not viewport files pass through unchanged.
-    fn viewport_slot(file_name: &str) -> Option<String> {
-        let marker = ".vp-";
-        let start = file_name.rfind(marker)?;
-        let rest = &file_name[start + marker.len()..];
-        let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
-        if digits.is_empty() {
-            return None;
-        }
-        let remainder = &rest[digits.len()..];
-        // The index must be followed by a label ("1-xs.json") or the end of the
-        // file name (a base file like "0-base.json" qualifies via its dash).
-        if !remainder.is_empty() && !remainder.starts_with('-') {
-            return None;
-        }
-        Some(format!("vp-{digits}"))
-    }
-
     /// Normalizes a resolver document for structural comparison: drops prose
-    /// metadata (`$description`/`description`/`name`) and collapses each file
-    /// `$ref` to its viewport slot.
+    /// metadata (`$description`/`description`/`name`).
     fn normalize_resolver(value: serde_json::Value) -> serde_json::Value {
         match value {
             serde_json::Value::Object(map) => serde_json::Value::Object(
@@ -387,16 +365,7 @@ mod dtcg_file_shape_parity {
                     .filter(|(key, _)| {
                         !matches!(key.as_str(), "$description" | "description" | "name")
                     })
-                    .map(|(key, value)| {
-                        let value = if key == "$ref" && value.is_string() {
-                            viewport_slot(value.as_str().unwrap())
-                                .map(serde_json::Value::String)
-                                .unwrap_or(value)
-                        } else {
-                            normalize_resolver(value)
-                        };
-                        (key, value)
-                    })
+                    .map(|(key, value)| (key, normalize_resolver(value)))
                     .collect(),
             ),
             serde_json::Value::Array(items) => {
@@ -606,7 +575,10 @@ mod dtcg_file_shape_parity {
             .and_then(serde_json::Value::as_str)
             .expect("committed base set must reference a file");
         assert_eq!(
-            normalize(&out_dir.join(artx_adapter_render_dtcg::base_file_name(NAME))),
+            normalize(&out_dir.join(artx_adapter_render_dtcg::viewport_file_name(
+                NAME,
+                &viewports[0],
+            ))),
             normalize(&tokens_dir.join(committed_base_ref)),
             "base file must structurally match the committed one"
         );
@@ -638,9 +610,8 @@ mod dtcg_file_shape_parity {
                 .get("$ref")
                 .and_then(serde_json::Value::as_str)
                 .expect("context source must be a file reference");
-            let written_path = out_dir.join(artx_adapter_render_dtcg::override_file_name(
-                NAME, index, context,
-            ));
+            let written_path =
+                out_dir.join(artx_adapter_render_dtcg::viewport_file_name(NAME, context));
             assert!(
                 written_path.exists(),
                 "writer did not emit {}",
@@ -653,8 +624,7 @@ mod dtcg_file_shape_parity {
             );
         }
 
-        // Resolver parity: identical structure once prose metadata is dropped and
-        // the hand-chosen file labels are normalized to viewport slots.
+        // Resolver parity: identical structure once prose metadata is dropped.
         assert_eq!(
             normalize_resolver(load(
                 &out_dir.join(artx_adapter_render_dtcg::resolver_file_name(NAME))

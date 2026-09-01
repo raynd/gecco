@@ -1,13 +1,12 @@
-import type { Meta, StoryObj } from "@storybook/react";
-import type { ColorPaletteManifest } from "@storybook-ui/ColorPalette";
-import { colorsControlsConfig } from "./controls.config";
-import { ColorPalette } from "@storybook-ui/ColorPalette";
-import colorsManifest from "@build/colors/manifest/colors.manifest.json";
+import colorsManifest from '@build/colors/manifest/colors.manifest.json';
+import { ColorPalette, type ColorPaletteManifest } from '@raynd/artx-storybook-addons';
+import type { Meta, StoryObj } from '@storybook/react';
+import { colorsControlsConfig } from './controls.config';
 
 const manifest = colorsManifest as unknown as ColorPaletteManifest;
 
 const meta = {
-  title: "Foundation/Colors",
+  title: 'Foundation/Colors',
   component: ColorPalette,
   ...colorsControlsConfig,
   parameters: {
@@ -33,6 +32,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Palette: Story = {
-  name: "Color Palette",
+  name: 'Color Palette',
   args: { manifest },
 };

@@ -1,14 +1,17 @@
 # Project Context & AI Coding Guidelines
 
 > **Purpose:** Deep project onboarding context for coding agents.
-> **Version:** v1.9.0
-> **Last updated:** 2026-08-31 (Figma → DTCG normalization **complete**:
+> **Version:** v1.11.0
+> **Last updated:** 2026-09-01 (Figma → DTCG normalization **complete**:
 > live round-trip verified in `examples/storybook-figma`; breakpoint contract
 > sourced from the declared `breakpoints` domain registry — the figma example
 > carries no `settings.breakpoints` pointer; viewport axis fully wired from
-> config through materialize → re-ingest → normalize → render. Next:
-> materialized-file naming rename, scope-based figma typing, addons package.
-> See `active-task.md` → RESUME CHECKPOINT for the exact next-session list.)
+> config through materialize → re-ingest → normalize → render. Shared
+> Storybook specimens now live in `@raynd/artx-storybook-addons`, with React
+> 18/19-compatible consumers in every example. The package also supplies the
+> grid and text-box-fit inspection controls; zero-valued spacing tokens such
+> as Figma's `spacing/none` are valid. TypeScript tooling uses one pinned,
+> shared Biome policy with package-local lint entry points.)
 
 ## 1) Project in one sentence
 
@@ -22,9 +25,9 @@ The **Figma → DTCG normalization refactor is complete**
 (`plans/figma-dtcg-normalization.md`). A `source.type: figma` domain fetches
 the **real Figma API** (PAT via `source.figma.pat_env`; no offline/fixture path
 exists), normalizes to a `TokenRegistry`, **materializes on-disk DTCG schema
-files** via the `DtcgWriter` port (`artx-adapter-render-dtcg`:
-`<name>.vp-0-base.json` + per-viewport `<name>.vp-N-<viewport>.json` +
-`<name>.resolver.json`), and re-ingests through the same
+files** via the `DtcgWriter` port (`artx-adapter-render-dtcg`): static domains
+write `<name>.base.json`; responsive domains write `<name>.<viewport>.json`
+per resolver context plus `<name>.resolver.json`, then re-ingest through the same
 `resolver::resolve_responsive` path a hand-authored `file` source uses — so
 figma and file domains are pipeline-level drop-in replacements with
 byte-identical downstream output (parity-tested). Multi-mode collections fan
@@ -60,8 +63,8 @@ infrastructure. All hexagonal boundaries are enforced at compile time.
 
 Output formats: CSS, SCSS, JavaScript, JSON, Manifest, Storybook (+ component
 renderers). Storybook is manifest-driven (no hardcoded token values); the
-`.storybook/ui` specimen components (`TypeSpecimen`, `ColorPalette`,
-`SpacingScale`) make types/colors/spacing visible.
+`@raynd/artx-storybook-addons` specimen package (`TypeSpecimen`,
+`ColorPalette`, `SpacingScale`) makes types/colors/spacing visible.
 
 ## 3) Repo map (high-value only)
 
@@ -79,6 +82,11 @@ renderers). Storybook is manifest-driven (no hardcoded token values); the
 - `examples/storybook-modular-scale/` — modular-scale generation
 - `docs/` — Astro/Starlight docs app (single source of truth)
 - `packages/artx-create/` — scaffolder CLI + templates
+- `packages/artx-storybook-addons/` — React 18/19-compatible, manifest-driven
+  Storybook specimens and importable inspection controls (no Storybook runtime
+  dependency)
+- `biome.base.json` — shared Biome policy; each TypeScript app owns a thin
+  `biome.json` and a local `lint` command, while root lint orchestrates them
 - `.prompt/` — planning context (this file, `codebase-summary.md`, `active-task.md`, `plans/`)
 
 ## 4) Architecture model (must preserve)
@@ -157,6 +165,14 @@ cd packages/artx-cli && cargo test --workspace
 # Linting
 pnpm lint
 
+# Standalone Storybook type checks
+cd examples/storybook-dtcg && pnpm typecheck
+cd examples/storybook-figma && pnpm typecheck
+cd examples/storybook-modular-scale && pnpm typecheck
+
+# Shared Storybook specimen package
+pnpm --filter @raynd/artx-storybook-addons build
+
 # Component domain example
 cd packages/artx-cli && cargo test -p artx-domain-components
 
@@ -177,6 +193,14 @@ cd examples/storybook-figma && FIGMA_PAT=... pnpm artx:build
 - **CLI is the only composition root** — all DI via `Container` in `crates/cli/src/container.rs`.
 - **Ports are zero-implementation** — implementations live in adapter crates.
 - **Manifest must exist for Storybook** — token config requires `formats: [css, manifest, storybook]`.
+- **Generated manifest imports:** DTCG/Figma Storybook TypeScript resolves
+  `@build/*` through its local `tsconfig` and has a declaration fallback while
+  the ignored output is absent. Runtime Storybook still requires
+  `pnpm artx:build` to materialize the actual manifest and CSS.
+- **Biome owns TypeScript linting:** use the pinned 2.5.11 dependency and each
+  package's local `lint` script. Shared rules belong in `biome.base.json`;
+  root lint delegates to nested package configs because Biome does not permit
+  one scan to cross configuration roots.
 - **Docs stay current** — keep `.prompt/` + `docs/` in sync with code changes (the change policy in `codebase-summary.md` §6).
 - **Keep examples in sync** — `examples/` use current CLI/rendering; update configs when outputs change.
 - **`figma` domains are live-only** — the fixture/offline path was removed
@@ -190,13 +214,17 @@ cd examples/storybook-figma && FIGMA_PAT=... pnpm artx:build
   (missing = error; used by `examples/storybook-dtcg`) → `generate.breakpoints`.
   The result is then funneled through `apply_axis` when `settings.viewports`
   is declared.
-- **Materialized DTCG files are named after the domain's `output.filename`** —
-  `<name>.vp-0-base.json` / `<name>.vp-N-<viewport>.json` (N ≥ 1,
-  mobile-first; label = canonical viewport name) / `<name>.resolver.json`.
-  Re-ingest derives the same names through `artx-adapter-render-dtcg`'s pub
-  naming functions; don't hardcode file names in the CLI. (A rename to
-  `<name>.<viewport>.json` is a pending user ask — see `active-task.md`;
-  the writer does **not** clean stale override files on re-materialize.)
+- **Materialized DTCG files are named after the domain's `output.filename`.**
+  Static registries write `<name>.base.json`; responsive registries write one
+  `<name>.<viewport>.json` file per canonical viewport plus
+  `<name>.resolver.json`. Re-ingest derives the same names through
+  `artx-adapter-render-dtcg`'s public naming functions; don't hardcode file
+  names in the CLI. Re-materialization removes stale, writer-owned files for
+  the same domain without deleting hand-authored siblings.
+- **Figma token types are scope-first.** Recognized Figma scopes infer the
+  domain primitive type (`FONT_FAMILY`, `FONT_WEIGHT`, numeric typography and
+  layout scopes); generic `resolvedType` remains the fallback for unavailable,
+  unknown, or ambiguous scopes. No variable-name heuristics are used.
 - **The viewport axis is opt-in and naming-agnostic** — `settings.viewports`
   unifies arbitrary source vocabularies (Figma modes, resolver contexts,
   breakpoint variables) onto one ordered scale. Design rules (spec in
@@ -217,6 +245,9 @@ cd examples/storybook-figma && FIGMA_PAT=... pnpm artx:build
 ## 9) Release and CI
 
 - Main CI: `.github/workflows/ci.yml`; Release: `.github/workflows/release.yml`.
+- CI type-checks and builds DTCG, Figma (when `FIGMA_PAT` is available), and
+  modular-scale Storybook examples independently. Each standalone example keeps
+  its own lockfile and installs its own dependencies for its build job.
 - Tagging `v*` triggers the release build/publish flow.
 
 ## 10) Guardrails

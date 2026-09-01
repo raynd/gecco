@@ -15,8 +15,9 @@ files** under `src/tokens/<domain>/` (the committed artifacts you see in this
 repo), then re-ingested through the same 2025.10 resolver path a hand-authored
 `file` source uses — so these domains are pipeline-level drop-in replacements
 for file domains. The responsive domains' `@media` thresholds come from the
-materialized `breakpoints` file via project-wide `settings.breakpoints`,
-unified by the naming-agnostic `settings.viewports` axis.
+`breakpoints` domain's in-build registry, unified by the naming-agnostic
+`settings.viewports` axis. The contract is loaded before domain builds, so it
+does not depend on a materialized file or YAML domain order.
 
 ## Prerequisites
 
@@ -64,10 +65,11 @@ the committed tokens + a PAT.
   excluding a collection whose variables are aliased _and_ the adapter
   version predates alias-inlining support — update
   `artx-adapter-tokens-figma` or widen the allow-list.
-- `⚠ Project-wide breakpoints file ... not found`: expected on a fresh
-  clone — the `breakpoints` domain materializes that file mid-build, in a
-  non-deterministic domain order. The axis `min_width` literals supply the
-  thresholds for domains that build before it, so output stays deterministic.
+- `⚠ Breakpoint contract unavailable`: the `breakpoints` domain could not be
+  fetched, generated, or resolved. Ensure its source is available (for this
+  example, export `FIGMA_PAT`); projects without a declared domain can use the
+  documented `settings.breakpoints`, `source.breakpoints`, or
+  `generate.breakpoints` fallbacks.
 - `⚠ breakpoints: name '...' is not claimed by any settings.viewports stop`:
   a breakpoint variable name matches no axis stop — add it to a stop's
   `names` in `settings.viewports`.

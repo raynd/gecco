@@ -30,11 +30,11 @@ impl SpacingHandler {
         Vec::new()
     }
 
-    /// Validate spacing value is positive.
+    /// Validate spacing value is non-negative.
     fn validate_spacing_value(value: f64, name: &str) -> anyhow::Result<()> {
-        if value <= 0.0 {
+        if value < 0.0 {
             return Err(anyhow::anyhow!(
-                "Spacing value for '{}' must be positive, got: {}",
+                "Spacing value for '{}' must be non-negative, got: {}",
                 name,
                 value
             ));
@@ -182,6 +182,7 @@ mod tests {
 
     #[test]
     fn test_validate_spacing_value_valid() {
+        assert!(SpacingHandler::validate_spacing_value(0.0, "none").is_ok());
         assert!(SpacingHandler::validate_spacing_value(0.25, "xs").is_ok());
         assert!(SpacingHandler::validate_spacing_value(1.0, "md").is_ok());
         assert!(SpacingHandler::validate_spacing_value(500.0, "huge").is_ok());
@@ -189,7 +190,6 @@ mod tests {
 
     #[test]
     fn test_validate_spacing_value_invalid() {
-        assert!(SpacingHandler::validate_spacing_value(0.0, "zero").is_err());
         assert!(SpacingHandler::validate_spacing_value(-1.0, "negative").is_err());
         assert!(SpacingHandler::validate_spacing_value(1001.0, "too_large").is_err());
     }
@@ -244,12 +244,12 @@ mod tests {
     }
 
     #[test]
-    fn test_validation_invalid_value() {
+    fn test_validation_allows_zero_value() {
         let processed = processed_with_tokens(
             "spacing",
             vec![ResolvedToken {
-                path: "space.invalid.value".to_string(),
-                name: "invalid".to_string(),
+                path: "space.none.value".to_string(),
+                name: "none".to_string(),
                 token_type: TokenType::Dimension,
                 value: TokenValue::Dimension(DimensionValue {
                     value: 0.0,
@@ -260,7 +260,7 @@ mod tests {
             }],
         );
         let handler = SpacingHandler;
-        assert!(handler.validate(&processed).is_err());
+        assert!(handler.validate(&processed).is_ok());
     }
 
     #[test]
@@ -284,12 +284,12 @@ mod tests {
     }
 
     #[test]
-    fn test_validation_invalid_multiplier() {
+    fn test_validation_allows_responsive_zero_value() {
         let processed = processed_with_tokens(
             "spacing",
             vec![ResolvedToken {
-                path: "space.bad.value".to_string(),
-                name: "bad".to_string(),
+                path: "space.none.value".to_string(),
+                name: "none".to_string(),
                 token_type: TokenType::Dimension,
                 value: TokenValue::Dimension(DimensionValue {
                     value: 0.0,
@@ -300,6 +300,6 @@ mod tests {
             }],
         );
         let handler = SpacingHandler;
-        assert!(handler.validate(&processed).is_err());
+        assert!(handler.validate(&processed).is_ok());
     }
 }

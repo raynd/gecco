@@ -1,0 +1,23 @@
+export interface ColorPaletteManifestValue {
+  value: string;
+}
+
+export interface ColorPaletteManifestProperty {
+  cssVar?: string;
+  values: Record<string, ColorPaletteManifestValue>;
+}
+
+export interface ColorPaletteManifestToken {
+  name: string;
+  properties: Record<string, ColorPaletteManifestProperty>;
+}
+
+export interface ColorPaletteManifestGroup {
+  name: string;
+  tokens: ColorPaletteManifestToken[];
+}
+
+export interface ColorPaletteManifest {
+  artxVersion: string;
+  groups: ColorPaletteManifestGroup[];
+}

@@ -1,6 +1,7 @@
 packages:
   - "packages/artx-cli"
   - "packages/artx-create"
+  - "packages/artx-storybook-addons"
   - "packages/artx-typography/scales/*"
   - "docs"
   - '!examples/**'

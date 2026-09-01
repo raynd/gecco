@@ -25,6 +25,7 @@ const PACKAGE_FILES = [
   'package.json',
   'packages/artx-cli/package.json',
   'packages/artx-create/package.json',
+  'packages/artx-storybook-addons/package.json',
 ];
 
 /**
@@ -291,7 +292,9 @@ async function release() {
 
     // Create commit
     console.log('\n📌 Creating release commit...');
-    exec('git add packages/artx-cli/package.json packages/artx-create/package.json package.json');
+    exec(
+      'git add packages/artx-cli/package.json packages/artx-create/package.json packages/artx-storybook-addons/package.json package.json',
+    );
     exec(`git commit -m "chore: bump version to ${newVersion}"`);
     console.log('  ✓ Commit created');
 

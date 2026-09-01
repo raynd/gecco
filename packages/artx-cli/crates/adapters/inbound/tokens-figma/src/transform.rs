@@ -45,8 +45,8 @@
 use crate::types::{FigmaVariable, FigmaVariablesResponse};
 use anyhow::{anyhow, Result};
 use artx_domain_tokens::ast::{
-    ColorValue, DimensionValue, FontFamilyValue, ResolvedToken, TokenRegistry, TokenType,
-    TokenValue,
+    ColorValue, DimensionValue, FontFamilyValue, FontWeightValue, ResolvedToken, TokenRegistry,
+    TokenType, TokenValue,
 };
 use std::collections::HashMap;
 
@@ -657,6 +657,8 @@ impl<'a> FigmaTransformer<'a> {
                 .as_str()
                 .map(|s| TokenValue::FontFamily(FontFamilyValue::Single(s.to_string())))
                 .ok_or_else(|| anyhow!("invalid font family value for '{}'", variable.name)),
+            TokenType::FontWeight => parse_font_weight(raw)
+                .ok_or_else(|| anyhow!("invalid font weight value for '{}'", variable.name)),
             other => Err(anyhow!(
                 "internal error: unexpected mapped token type {:?} for '{}'",
                 other,
@@ -694,25 +696,52 @@ impl<'a> FigmaTransformer<'a> {
 
 /// Maps a Figma `resolvedType` + `scopes` pair to a domain [`TokenType`].
 ///
-/// Scope is the authoritative signal per the integration plan — naming
-/// heuristics are intentionally not used.
+/// Figma scopes are authoritative whenever they identify exactly one supported
+/// semantic type. Variables may deliberately be assigned to multiple Figma
+/// property scopes; when those scopes imply different token types, their
+/// generic `resolvedType` remains the safe fallback instead of selecting an
+/// arbitrary scope based on API ordering. Naming heuristics are intentionally
+/// not used.
 ///
-/// `ALL_SCOPES` is treated as a Figma wildcard: for STRING variables with
-/// `ALL_SCOPES`, we fall back to `FontFamily` since that is the only
-/// supported STRING sub-type; callers that want finer control should use
-/// `type_mappings` to specify the intended `domain_type` explicitly.
-/// Figma stores numeric variable values as float32 internally, and the REST
-/// API returns the exact float32-as-float64 expansion — e.g. a 0.2px
-/// letter-spacing arrives as `0.20000000298023224`. Round to 4 decimals
-/// (1/10000 of a unit: below visual resolution, yet finer than any
-/// designer-entered precision) so materialized DTCG files and rendered output
-/// carry clean values, on par with a hand-authored set.
-fn round_figma_value(n: f64) -> f64 {
-    (n * 10_000.0).round() / 10_000.0
+/// `ALL_SCOPES` has no semantic meaning of its own, so it always falls back to
+/// `resolvedType`. A `STRING` variable with that wildcard keeps the established
+/// `FontFamily` fallback; callers that need a more precise mapping can use
+/// `type_mappings`.
+fn map_token_type(resolved_type: &str, scopes: &[String]) -> Option<TokenType> {
+    let mut scoped_type = None;
+    for scope in scopes {
+        let Some(candidate) = token_type_from_scope(scope) else {
+            continue;
+        };
+
+        match scoped_type {
+            None => scoped_type = Some(candidate),
+            Some(current) if current == candidate => {}
+            Some(_) => return resolved_type_to_token_type(resolved_type, scopes),
+        }
+    }
+
+    scoped_type.or_else(|| resolved_type_to_token_type(resolved_type, scopes))
 }
 
-fn map_token_type(resolved_type: &str, scopes: &[String]) -> Option<TokenType> {
-    let has_all_scopes = scopes.iter().any(|s| s == "ALL_SCOPES");
+/// Maps the Figma scopes that have an unambiguous equivalent in the domain's
+/// primitive token model. Unknown scopes fall through to `resolvedType`.
+fn token_type_from_scope(scope: &str) -> Option<TokenType> {
+    match scope {
+        "FONT_FAMILY" => Some(TokenType::FontFamily),
+        "FONT_WEIGHT" => Some(TokenType::FontWeight),
+        "LINE_HEIGHT" | "LETTER_SPACING" | "OPACITY" => Some(TokenType::Number),
+        "FONT_SIZE" | "GAP" | "CORNER_RADIUS" | "WIDTH_HEIGHT" | "STROKE_FLOAT"
+        | "EFFECT_FLOAT" | "PARAGRAPH_SPACING" | "PARAGRAPH_INDENT" => Some(TokenType::Dimension),
+        _ => None,
+    }
+}
+
+/// Maps Figma's generic primitive type when scopes are unavailable, unknown,
+/// or semantically ambiguous.
+fn resolved_type_to_token_type(resolved_type: &str, scopes: &[String]) -> Option<TokenType> {
+    let has_all_scopes = scopes.iter().any(|scope| scope == "ALL_SCOPES");
+
     match resolved_type {
         "COLOR" => Some(TokenType::Color),
         "FLOAT" => Some(TokenType::Dimension),
@@ -723,6 +752,31 @@ fn map_token_type(resolved_type: &str, scopes: &[String]) -> Option<TokenType> {
     }
 }
 
+/// Parses Figma's string or integer font-weight variable value.
+fn parse_font_weight(raw: &serde_json::Value) -> Option<TokenValue> {
+    let numeric = raw.as_f64().and_then(|value| {
+        ((0.0..=f64::from(u16::MAX)).contains(&value) && value.fract() == 0.0)
+            .then_some(value as u16)
+    });
+
+    numeric
+        .map(|value| TokenValue::FontWeight(FontWeightValue::Number(value)))
+        .or_else(|| {
+            raw.as_str()
+                .map(|value| TokenValue::FontWeight(FontWeightValue::Named(value.to_string())))
+        })
+}
+
+/// Figma stores numeric variable values as float32 internally, and the REST
+/// API returns the exact float32-as-float64 expansion — e.g. a 0.2px
+/// letter-spacing arrives as `0.20000000298023224`. Round to 4 decimals
+/// (1/10000 of a unit: below visual resolution, yet finer than any
+/// designer-entered precision) so materialized DTCG files and rendered output
+/// carry clean values, on par with a hand-authored set.
+fn round_figma_value(n: f64) -> f64 {
+    (n * 10_000.0).round() / 10_000.0
+}
+
 /// Returns `true` when a Figma `resolved_type` is compatible with a
 /// requested `domain_type`. Used when a variable has `ALL_SCOPES` (wildcard)
 /// to avoid matching e.g. a COLOR variable to a `"fontSize"` domain_type.
@@ -730,6 +784,7 @@ fn resolved_type_compatible(resolved_type: &str, domain_type: &str) -> bool {
     match domain_type {
         "color" => resolved_type == "COLOR",
         "fontFamily" => resolved_type == "STRING",
+        "fontWeight" => matches!(resolved_type, "FLOAT" | "STRING"),
         // All numeric types map to FLOAT
         _ => resolved_type == "FLOAT",
     }
@@ -768,6 +823,7 @@ fn name_matches_pattern(path: &str, pattern: &str) -> bool {
 ///   unit metadata; a line-height of 1.5 is a *ratio* (unitless), not 1.5px.
 ///   Unit strategy (px/rem/…) is a separate, downstream concern.
 /// - `"fontFamily"` → `TokenType::FontFamily`
+/// - `"fontWeight"` → `TokenType::FontWeight`
 fn domain_type_to_token_type(domain_type: &str) -> Option<TokenType> {
     match domain_type {
         "color" => Some(TokenType::Color),
@@ -776,6 +832,7 @@ fn domain_type_to_token_type(domain_type: &str) -> Option<TokenType> {
         }
         "lineHeight" | "letterSpacing" => Some(TokenType::Number),
         "fontFamily" => Some(TokenType::FontFamily),
+        "fontWeight" => Some(TokenType::FontWeight),
         _ => None,
     }
 }
@@ -1064,6 +1121,136 @@ mod tests {
             TokenValue::FontFamily(FontFamilyValue::Single(s)) => assert_eq!(s, "Inter"),
             other => panic!("expected font family value, got {:?}", other),
         }
+    }
+
+    #[test]
+    fn infers_supported_token_types_from_scopes() {
+        let resp = response(
+            vec![],
+            vec![
+                (
+                    "VariableID:line-height",
+                    variable(
+                        "VariableID:line-height",
+                        "Typography/Line Height",
+                        "FLOAT",
+                        &["LINE_HEIGHT"],
+                        "collection-1",
+                        vec![("mode-1", json!(1.5))],
+                    ),
+                ),
+                (
+                    "VariableID:opacity",
+                    variable(
+                        "VariableID:opacity",
+                        "Effects/Disabled Opacity",
+                        "FLOAT",
+                        &["OPACITY"],
+                        "collection-1",
+                        vec![("mode-1", json!(0.38))],
+                    ),
+                ),
+                (
+                    "VariableID:font-weight-name",
+                    variable(
+                        "VariableID:font-weight-name",
+                        "Typography/Weight Regular",
+                        "STRING",
+                        &["FONT_WEIGHT"],
+                        "collection-1",
+                        vec![("mode-1", json!("Regular"))],
+                    ),
+                ),
+                (
+                    "VariableID:font-weight-number",
+                    variable(
+                        "VariableID:font-weight-number",
+                        "Typography/Weight Bold",
+                        "FLOAT",
+                        &["FONT_WEIGHT"],
+                        "collection-1",
+                        vec![("mode-1", json!(700))],
+                    ),
+                ),
+            ],
+        );
+
+        let registry = FigmaTransformer::new(&resp).transform().unwrap();
+
+        let line_height = registry
+            .tokens
+            .iter()
+            .find(|token| token.path == "typography.line-height")
+            .unwrap();
+        assert_eq!(line_height.token_type, TokenType::Number);
+        assert!(matches!(line_height.value, TokenValue::Number(1.5)));
+
+        let opacity = registry
+            .tokens
+            .iter()
+            .find(|token| token.path == "effects.disabled-opacity")
+            .unwrap();
+        assert_eq!(opacity.token_type, TokenType::Number);
+        assert!(matches!(opacity.value, TokenValue::Number(0.38)));
+
+        let named_weight = registry
+            .tokens
+            .iter()
+            .find(|token| token.path == "typography.weight-regular")
+            .unwrap();
+        assert_eq!(named_weight.token_type, TokenType::FontWeight);
+        assert!(matches!(
+            &named_weight.value,
+            TokenValue::FontWeight(FontWeightValue::Named(value)) if value == "Regular"
+        ));
+
+        let numeric_weight = registry
+            .tokens
+            .iter()
+            .find(|token| token.path == "typography.weight-bold")
+            .unwrap();
+        assert_eq!(numeric_weight.token_type, TokenType::FontWeight);
+        assert!(matches!(
+            numeric_weight.value,
+            TokenValue::FontWeight(FontWeightValue::Number(700))
+        ));
+    }
+
+    #[test]
+    fn falls_back_to_resolved_type_for_unknown_or_ambiguous_scopes() {
+        let resp = response(
+            vec![],
+            vec![
+                (
+                    "VariableID:unknown-scope",
+                    variable(
+                        "VariableID:unknown-scope",
+                        "Layout/Content",
+                        "FLOAT",
+                        &["TEXT_CONTENT"],
+                        "collection-1",
+                        vec![("mode-1", json!(24))],
+                    ),
+                ),
+                (
+                    "VariableID:ambiguous-scopes",
+                    variable(
+                        "VariableID:ambiguous-scopes",
+                        "Typography/Shared Size",
+                        "FLOAT",
+                        &["FONT_SIZE", "LINE_HEIGHT"],
+                        "collection-1",
+                        vec![("mode-1", json!(16))],
+                    ),
+                ),
+            ],
+        );
+
+        let registry = FigmaTransformer::new(&resp).transform().unwrap();
+        assert!(registry
+            .tokens
+            .iter()
+            .all(|token| token.token_type == TokenType::Dimension));
     }
 
     #[test]

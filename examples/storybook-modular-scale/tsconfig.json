@@ -1,53 +1,61 @@
 {
-	"compilerOptions": {
-		"target": "ES2020",
-		"useDefineForClassFields": true,
-		"lib": ["ES2020", "DOM", "DOM.Iterable"],
-		"module": "ESNext",
-		"skipLibCheck": true,
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
 
-		/* Bundler mode */
-		"moduleResolution": "bundler",
-		"allowImportingTsExtensions": true,
-		"resolveJsonModule": true,
-		"isolatedModules": true,
-		"noEmit": true,
-		"jsx": "react-jsx",
+    /* Bundler mode */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
 
-		/* Linting */
-		"strict": true,
-		"noUnusedLocals": true,
-		"noUnusedParameters": true,
-		"noFallthroughCasesInSwitch": true,
+    /* Linting */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
 
-		/* Types */
-		"types": [],
+    /* Types */
+    "types": [],
 
-		/* Plugins */
-		"plugins": [
-			{
-				"name": "typescript-plugin-css-modules",
-				"options": {
-					"classnameTransform": "dashes",
-					"customMatcher": "\\.module\\.scss$"
-					//"dotenvOptions": {},
-					//"postcssOptions": {},
-					//"rendererOptions": {}
-				}
-			}
-		],
+    /* Plugins */
+    "plugins": [
+      {
+        "name": "typescript-plugin-css-modules",
+        "options": {
+          "classnameTransform": "dashes",
+          "customMatcher": "\\.module\\.scss$"
+          //"dotenvOptions": {},
+          //"postcssOptions": {},
+          //"rendererOptions": {}
+        }
+      }
+    ],
 
-		/* Base Url */
-		"baseUrl": ".",
+    /* Base Url */
+    "baseUrl": ".",
 
-		/* Aliases */
-		"paths": {
-			"@/*": ["./*"],
-			"@components/*": ["./components/*"],
-			"@build/*": ["./build/*"]
-		}
-	},
+    /* Aliases */
+    "paths": {
+      "@/*": ["./*"],
+      "@components/*": ["./components/*"],
+      "@build/*": ["./build/*"]
+    }
+  },
 
-	"include": ["components", "docs", "styles", "utils", ".storybook", "vite-env.d.ts", "custom.d.ts"],
-	"references": [{ "path": "./tsconfig.node.json" }]
+  "include": [
+    "components",
+    "docs",
+    "styles",
+    "utils",
+    ".storybook",
+    "vite-env.d.ts",
+    "custom.d.ts"
+  ],
+  "references": [{ "path": "./tsconfig.node.json" }]
 }

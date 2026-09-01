@@ -86,9 +86,9 @@ pub(crate) fn materialize_and_reingest(
         .ok_or_else(|| anyhow::anyhow!("Figma domain is missing source.figma.tokens_dir"))?;
 
     // 2. Materialize to DTCG schema files named after the domain's output
-    //    filename (shaped like a hand-authored token set: `<name>.vp-0-base.json`
-    //    + per-viewport overrides + `<name>.resolver.json`). The per-viewport
-    //    override files are ordered by the breakpoint contract (mobile-first)
+    //    filename (shaped like a hand-authored token set: `<name>.<viewport>.json`
+    //    + `<name>.resolver.json`). The per-viewport files are ordered by the
+    //    breakpoint contract (mobile-first)
     //    so they line up with the `@media` output; only viewports that actually
     //    carry tokens are emitted, and any uncontracted ones keep their registry
     //    (appearance) order at the end.
@@ -117,9 +117,9 @@ fn materialized_name(domain: &DomainConfig) -> &str {
 
 /// Phase 3: re-ingest a materialized Figma domain from the emitted DTCG files.
 ///
-/// A static registry yields a single `<name>.vp-0-base.json`; a responsive
-/// registry additionally yields a `<name>.resolver.json` that composes the
-/// per-viewport override files. Both are read through the same DTCG resolver /
+/// A static registry yields a single `<name>.base.json`; a responsive registry
+/// additionally yields a `<name>.resolver.json` that composes the
+/// `<name>.<viewport>.json` files. Both are read through the same DTCG resolver /
 /// file path a hand-authored `file` source uses, so breakpoint resolution is
 /// identical.
 fn reingest_from_dir(
@@ -142,7 +142,7 @@ fn reingest_from_dir(
     }
 
     // Static: the base file is the new source.
-    let base_path = dir.join(artx_adapter_render_dtcg::base_file_name(name));
+    let base_path = dir.join(artx_adapter_render_dtcg::static_file_name(name));
     artx_adapter_tokens_file::parse_file_with_source(source, &base_path).with_context(|| {
         format!(
             "Failed to parse materialized base file {}",
@@ -312,13 +312,13 @@ mod tests {
             "resolver file not written"
         );
         assert!(
-            tokens_dir.join("typography.vp-0-base.json").exists(),
+            tokens_dir.join("typography.vps.json").exists(),
             "base file not written"
         );
-        // The first viewport (vps) merges into the base file; only vpm gets an
-        // override file, numbered after it.
+        // The first viewport (vps) merges into its base file; only vpm gets an
+        // override file.
         assert!(
-            tokens_dir.join("typography.vp-1-vpm.json").exists(),
+            tokens_dir.join("typography.vpm.json").exists(),
             "vpm override file not written"
         );
 

@@ -5,7 +5,11 @@
   "colors": {
     "ink": {
       "$description": "Deep indigo/navy — primary brand scale, 11 shades",
-      "50":  { "$type": "color", "$value": "#f0f0f8", "$description": "Ink 50 — near white tinted indigo" },
+      "50": {
+        "$type": "color",
+        "$value": "#f0f0f8",
+        "$description": "Ink 50 — near white tinted indigo"
+      },
       "100": { "$type": "color", "$value": "#dcdcf0", "$description": "Ink 100" },
       "200": { "$type": "color", "$value": "#b8b8e0", "$description": "Ink 200" },
       "300": { "$type": "color", "$value": "#9494cc", "$description": "Ink 300" },
@@ -29,9 +33,13 @@
     },
     "neutral": {
       "$description": "Warm gray — 11 shades",
-      "50":  { "$type": "color", "$value": "#fafafa", "$description": "Neutral 50 — canvas" },
+      "50": { "$type": "color", "$value": "#fafafa", "$description": "Neutral 50 — canvas" },
       "100": { "$type": "color", "$value": "#f4f4f5", "$description": "Neutral 100" },
-      "200": { "$type": "color", "$value": "#e8e8ea", "$description": "Neutral 200 — border light" },
+      "200": {
+        "$type": "color",
+        "$value": "#e8e8ea",
+        "$description": "Neutral 200 — border light"
+      },
       "300": { "$type": "color", "$value": "#d0d0da", "$description": "Neutral 300" },
       "400": { "$type": "color", "$value": "#b0b0be", "$description": "Neutral 400" },
       "500": { "$type": "color", "$value": "#8a8a9a", "$description": "Neutral 500 — muted text" },
@@ -43,10 +51,18 @@
     },
     "semantic": {
       "$description": "Functional feedback colors — all WCAG AA compliant on white",
-      "success": { "$type": "color", "$value": "#166534", "$description": "Success — 7.5:1 on white" },
-      "warning": { "$type": "color", "$value": "#92400e", "$description": "Warning — 5.1:1 on white" },
-      "error":   { "$type": "color", "$value": "#991b1b", "$description": "Error — 6.2:1 on white" },
-      "info":    { "$type": "color", "$value": "#1e40af", "$description": "Info — 7.1:1 on white" }
+      "success": {
+        "$type": "color",
+        "$value": "#166534",
+        "$description": "Success — 7.5:1 on white"
+      },
+      "warning": {
+        "$type": "color",
+        "$value": "#92400e",
+        "$description": "Warning — 5.1:1 on white"
+      },
+      "error": { "$type": "color", "$value": "#991b1b", "$description": "Error — 6.2:1 on white" },
+      "info": { "$type": "color", "$value": "#1e40af", "$description": "Info — 7.1:1 on white" }
     }
   }
 }

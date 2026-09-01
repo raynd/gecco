@@ -8,7 +8,7 @@
       "description": "Mobile-first base spacing",
       "sources": [
         {
-          "$ref": "spacing.vp-0-base.json"
+          "$ref": "spacing.vps.json"
         }
       ]
     }
@@ -21,27 +21,27 @@
         "vps": [],
         "vpxs": [
           {
-            "$ref": "spacing.vp-1-xs.json"
+            "$ref": "spacing.vpxs.json"
           }
         ],
         "vpm": [
           {
-            "$ref": "spacing.vp-2-md.json"
+            "$ref": "spacing.vpm.json"
           }
         ],
         "vpl": [
           {
-            "$ref": "spacing.vp-3-l.json"
+            "$ref": "spacing.vpl.json"
           }
         ],
         "vpxl": [
           {
-            "$ref": "spacing.vp-4-xl.json"
+            "$ref": "spacing.vpxl.json"
           }
         ],
         "vpxxl": [
           {
-            "$ref": "spacing.vp-5-xxl.json"
+            "$ref": "spacing.vpxxl.json"
           }
         ]
       }

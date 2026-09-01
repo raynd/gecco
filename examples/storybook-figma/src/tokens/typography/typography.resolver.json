@@ -6,28 +6,28 @@
       "contexts": {
         "vplg": [
           {
-            "$ref": "typography.vp-3-vplg.json"
+            "$ref": "typography.vplg.json"
           }
         ],
         "vpmd": [
           {
-            "$ref": "typography.vp-2-vpmd.json"
+            "$ref": "typography.vpmd.json"
           }
         ],
         "vpsm": [
           {
-            "$ref": "typography.vp-1-vpsm.json"
+            "$ref": "typography.vpsm.json"
           }
         ],
         "vpxl": [
           {
-            "$ref": "typography.vp-4-vpxl.json"
+            "$ref": "typography.vpxl.json"
           }
         ],
         "vpxs": [],
         "vpxxl": [
           {
-            "$ref": "typography.vp-5-vpxxl.json"
+            "$ref": "typography.vpxxl.json"
           }
         ]
       },
@@ -46,7 +46,7 @@
     "base": {
       "sources": [
         {
-          "$ref": "typography.vp-0-base.json"
+          "$ref": "typography.vpxs.json"
         }
       ]
     }

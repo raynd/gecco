@@ -1,60 +1,6 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.9/schema.json",
-  "assist": {
-    "actions": {
-      "source": {
-        "organizeImports": "on"
-      }
-    }
-  },
-  "linter": {
-    "enabled": true,
-    "rules": {
-      "preset": "recommended",
-      "complexity": {
-        "noForEach": "off"
-      },
-      "style": {
-        "noNonNullAssertion": "off",
-        "useConst": "error",
-        "useTemplate": "error"
-      },
-      "suspicious": {
-        "noExplicitAny": "warn"
-      }
-    }
-  },
-  "overrides": [
-    {
-      "includes": ["**/*.astro"],
-      "linter": {
-        "rules": {
-          "correctness": {
-            "noUnusedImports": "off",
-            "noUnusedVariables": "off"
-          }
-        }
-      }
-    }
-  ],
-  "formatter": {
-    "enabled": true,
-    "indentStyle": "space",
-    "indentWidth": 2,
-    "lineWidth": 100
-  },
-  "javascript": {
-    "formatter": {
-      "quoteStyle": "single",
-      "semicolons": "always",
-      "trailingCommas": "all"
-    }
-  },
-  "json": {
-    "formatter": {
-      "indentWidth": 2
-    }
-  },
+  "$schema": "https://biomejs.dev/schemas/2.5.11/schema.json",
+  "extends": ["./biome.base.json"],
   "files": {
     "includes": [
       "**",
@@ -66,7 +12,10 @@
       "!**/pnpm-lock.yaml",
       "!**/*.min.js",
       "!**/*.min.css",
-      "!examples"
+      "!examples",
+      "!docs",
+      "!packages/artx-create",
+      "!packages/artx-storybook-addons"
     ]
   },
   "vcs": {

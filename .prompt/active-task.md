@@ -43,29 +43,25 @@ byte_identical` (opt-in promise: no axis = legacy behavior).
    — iteration was random per run).
 6. **Determinism:** scale-generation ordering fix in `tokens-scale`.
 
-### NEXT SESSION (in order)
+### 2026-09-01 follow-up completion
 
-1. **Materialized file naming rename** (user ask): `<name>.<viewport>.json`
-   (e.g. `spacing.vpxs.json` — drop the `vp-N-` index) in `DtcgWriter`
-   (`artx-adapter-render-dtcg`) + re-ingest naming + parity test.
-   **Open question for the user:** rename the `storybook-dtcg` parity
-   reference too, or figma only? (The parity test compares the two sets
-   file-by-file — renaming one side alone breaks it.) Also: make the writer
-   **clean stale override files** in `tokens_dir` on re-materialize (orphan
-   files from an older `mode_map` generation were left on disk; removed
-   manually 2026-08-31).
-2. **Scope-based typing** in `tokens-figma` transform (user ask): infer token
-   type from the Figma **scope**, with `resolvedType` as fallback (today:
-   `resolvedType` only).
-3. **Docs sync for the contract change**: `architecture/viewport-model.mdx`
-   (+ `adapters/figma.mdx`, `cli/configuration.mdx` where they name the
-   `settings.breakpoints` pointer) must describe the `breakpoints`-domain-
-   registry contract; small `examples/storybook-figma/README.md` wording check.
-   (`.prompt/*` sync = done in this checkpoint commit.)
-4. **S2 — storybook addons package** (was queued before the round-trip work):
-   extract the shared `.storybook/ui` specimens into
-   `@raynd/artx-storybook-addons` consumed by all three examples (supersedes
-   plan step 6).
+1. **S2 — Storybook addons package:** extracted `TypeSpecimen`,
+   `ColorPalette`, `SpacingScale`, and WCAG logic into the publishable
+   `@raynd/artx-storybook-addons` React package. All three examples consume
+   its stable component and manifest-type exports; the duplicate local UI
+   trees are removed. The package has React 18/19 peers and no Storybook
+   runtime dependency.
+2. **TypeScript quality boundaries:** modern Storybooks resolve generated
+   `@build/*` manifests through TypeScript paths and JSON support, with a
+   declaration fallback that keeps editor and CI type checks green before the
+   ignored build artifacts exist. Preview configs are now type-checked too.
+3. **One linter policy:** replaced example-local Oxlint with Biome 2.5.11
+   everywhere. `biome.base.json` owns shared policy; each TypeScript app has a
+   thin local config and `lint` script; root lint delegates to those package
+   boundaries rather than scanning across nested configs.
+4. **Example quality coverage:** removed stale DTCG scaffold artifacts and
+   renamed its package. CI now type-checks and builds all three Storybook
+   examples; the modular-scale example is no longer untested.
 
 ## Roadmap
 
@@ -83,19 +79,19 @@ byte_identical` (opt-in promise: no axis = legacy behavior).
 | DTCG file-shape parity with `storybook-dtcg` (+ parity test); viewport axis config layer; example consolidation (foundation → storybook-figma) | 2026-08-28 |
 | **Axis consumer wiring + schema + example configs + live build + committed materialized artifacts**                                            | 2026-08-31 |
 | **In-build breakpoint contract (`breakpoints` domain registry) + deterministic domain order + config comment strip**                           | 2026-08-31 |
+| **Scope-first Figma typing (with `resolvedType` fallback) + font-weight materialization**                                                      | 2026-09-01 |
+| **Breakpoint-contract documentation sync + responsive DTCG filename migration and stale-file cleanup**                                          | 2026-09-01 |
+| **Shared `@raynd/artx-storybook-addons` package consumed by all Storybook examples**                                                            | 2026-09-01 |
+| **Shared grid and text-box-fit inspection controls; zero-valued spacing token validation**                                                       | 2026-09-01 |
+| **Storybook manifest type resolution; unified package-local Biome linting**                                                                       | 2026-09-01 |
 
 Test baseline (2026-08-31): `cargo test --workspace` green via pre-commit
 (cli: 20 lib / 7 build-integration / 9 output-parity).
 
 ### 🔄 Active
 
-1. Materialized file naming rename + writer stale-file cleanup (open
-   question: rename the dtcg parity reference too? — see next-session #1).
-2. Scope-based typing in `tokens-figma`.
-3. S2 storybook addons package.
-4. Non-fatal: Figma's `spacing/none = 0px` trips the spacing handler
-   ("must be positive") — data-side decision needed (drop the token in Figma,
-   or relax the handler for an explicit zero).
+No active implementation work. Figma `spacing/none = 0px` is now accepted by
+the spacing handler; negative values remain invalid.
 
 ### Later (intentionally sparse)
 
@@ -105,3 +101,7 @@ Test baseline (2026-08-31): `cargo test --workspace` green via pre-commit
 - CLI backlog: DTCG nested-serialization dedup, `#[allow(dead_code)]` cleanup.
 - Typography ergonomics: validate scale names at generation; dynamic scale metadata in Storybook.
 - Shared bare overlay primitive architecture (dialog bar, modal, cookie disclaimer, confirm dialog).
+- Storybook ergonomics: replace modular-scale's manager DOM-scraping toolbar
+  workaround with a supported, version-compatible Storybook API.
+- Consider a shared DTCG/Figma Storybook preset/template when the intentionally
+  identical example scaffolding becomes costly to maintain.

@@ -1,13 +1,12 @@
-import type { Meta, StoryObj } from "@storybook/react";
-import type { SpacingScaleManifest } from "@storybook-ui/SpacingScale";
-import { SpacingScale } from "@storybook-ui/SpacingScale";
-import { spacingControlsConfig } from "./controls.config";
-import spacingScaleManifest from "@build/spacing/manifest/spacing.manifest.json";
+import spacingScaleManifest from '@build/spacing/manifest/spacing.manifest.json';
+import { SpacingScale, type SpacingScaleManifest } from '@raynd/artx-storybook-addons';
+import type { Meta, StoryObj } from '@storybook/react';
+import { spacingControlsConfig } from './controls.config';
 
 const manifest = spacingScaleManifest as unknown as SpacingScaleManifest;
 
 const meta = {
-  title: "Foundation/Spacing (Responsive)",
+  title: 'Foundation/Spacing (Responsive)',
   component: SpacingScale,
   ...spacingControlsConfig,
   parameters: {
@@ -32,6 +31,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const ResponsiveSpaceScale: Story = {
-  name: "Responsive Space Scale",
+  name: 'Responsive Space Scale',
   args: { manifest },
 };

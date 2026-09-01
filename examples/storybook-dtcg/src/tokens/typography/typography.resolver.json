@@ -8,7 +8,7 @@
       "description": "Mobile-first base typography",
       "sources": [
         {
-          "$ref": "typography.vp-0-base.json"
+          "$ref": "typography.vps.json"
         }
       ]
     }
@@ -21,27 +21,27 @@
         "vps": [],
         "vpxs": [
           {
-            "$ref": "typography.vp-1-xs.json"
+            "$ref": "typography.vpxs.json"
           }
         ],
         "vpm": [
           {
-            "$ref": "typography.vp-2-md.json"
+            "$ref": "typography.vpm.json"
           }
         ],
         "vpl": [
           {
-            "$ref": "typography.vp-3-l.json"
+            "$ref": "typography.vpl.json"
           }
         ],
         "vpxl": [
           {
-            "$ref": "typography.vp-4-xl.json"
+            "$ref": "typography.vpxl.json"
           }
         ],
         "vpxxl": [
           {
-            "$ref": "typography.vp-5-xxl.json"
+            "$ref": "typography.vpxxl.json"
           }
         ]
       }

@@ -10,6 +10,8 @@
   },
   "packageManager": "pnpm@10.34.4",
   "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "artx:cli:build": "pnpm -C ../../ --filter @raynd/artx-cli build",
@@ -21,10 +23,12 @@
     "artx:build:spacing-responsive": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build spacing-responsive"
   },
   "dependencies": {
+    "@raynd/artx-storybook-addons": "file:../../packages/artx-storybook-addons",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.5.11",
     "@storybook/addon-essentials": "^8.6.18",
     "@storybook/addon-interactions": "^8.6.18",
     "@storybook/addon-links": "^8.6.18",

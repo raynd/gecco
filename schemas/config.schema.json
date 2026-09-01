@@ -62,7 +62,7 @@
         },
         "breakpoints": {
           "type": "string",
-          "description": "Path to the project-wide breakpoints definition file — the single source of truth shared by every domain's responsive axis. A present-but-invalid file fails the build; a missing file warns and the build continues without a breakpoint contract."
+          "description": "Path to a legacy project-wide breakpoints definition file. A declared `breakpoints` domain takes precedence as the project contract. A present-but-invalid fallback file fails the build; a missing file warns and the build continues without this fallback."
         },
         "viewport_aliases": {
           "type": "object",

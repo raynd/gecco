@@ -59,6 +59,10 @@ jobs:
         working-directory: packages/artx-create
         run: pnpm build
 
+      - name: Build Storybook addons
+        working-directory: packages/artx-storybook-addons
+        run: pnpm build
+
       - name: Lint
         run: pnpm lint
 
@@ -98,9 +102,19 @@ jobs:
           cache: "pnpm"
           cache-dependency-path: pnpm-lock.yaml
 
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Storybook addons
+        run: pnpm --filter @raynd/artx-storybook-addons build
+
       - name: Install storybook dependencies
         working-directory: examples/storybook-dtcg
         run: pnpm install --frozen-lockfile
+
+      - name: Type check Storybook
+        working-directory: examples/storybook-dtcg
+        run: pnpm typecheck
 
       - name: Run artx build
         working-directory: examples/storybook-dtcg
@@ -154,11 +168,23 @@ jobs:
         with:
           node-version: "24"
           cache: "pnpm"
-          cache-dependency-path: examples/storybook-figma/pnpm-lock.yaml
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            examples/storybook-figma/pnpm-lock.yaml
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Storybook addons
+        run: pnpm --filter @raynd/artx-storybook-addons build
 
       - name: Install storybook-figma dependencies
         working-directory: examples/storybook-figma
         run: pnpm install --frozen-lockfile
+
+      - name: Type check Storybook
+        working-directory: examples/storybook-figma
+        run: pnpm typecheck
 
       - name: Run artx build against live Figma API
         # The config points figma domains at the real file; a FIGMA_PAT secret is
@@ -178,4 +204,71 @@ jobs:
         with:
           name: storybook-figma-static
           path: examples/storybook-figma/storybook-static/
+          retention-days: 7
+
+  build-storybook-modular-scale:
+    name: Build Storybook (Modular scale)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            packages/artx-cli/target/
+          key: ${{ runner.os }}-cargo-storybook-modular-scale-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Build artx CLI
+        working-directory: packages/artx-cli
+        run: cargo build --release
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: "pnpm"
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            examples/storybook-modular-scale/pnpm-lock.yaml
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Storybook addons
+        run: pnpm --filter @raynd/artx-storybook-addons build
+
+      - name: Install modular-scale Storybook dependencies
+        working-directory: examples/storybook-modular-scale
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check Storybook
+        working-directory: examples/storybook-modular-scale
+        run: pnpm typecheck
+
+      - name: Run artx build
+        working-directory: examples/storybook-modular-scale
+        run: ../../packages/artx-cli/target/release/artx build
+
+      - name: Build Storybook
+        working-directory: examples/storybook-modular-scale
+        run: pnpm build-storybook
+
+      - name: Upload Storybook artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: storybook-modular-scale-static
+          path: examples/storybook-modular-scale/storybook-static/
           retention-days: 7
