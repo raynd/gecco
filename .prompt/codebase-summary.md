@@ -28,6 +28,15 @@ persist** (outbound adapters) → **consume** in apps/docs/component systems.
 Main outcomes: deterministic artifacts, a stable manifest contract, two pure
 domains, an extensible adapter model, and a compiler-enforced hexagonal boundary.
 
+**Direction (not yet built, shapes today's design):** ARTX targets a
+tech-agnostic design-system compiler. Inbound adapters (Figma, file today)
+converge on one DTCG-grounded domain model; outbound renderers turn it into
+whatever a consumer needs (CSS today; CSS-in-JS/other JSON shapes planned).
+Component generation is meant to grow the same way — one spec/AST compiling
+to multiple targets (Mitosis-style), not one framework hardcoded into the
+domain. See `.prompt/skills.md` ("Vision this project is building toward")
+and `.notes/ai-native-vision.md` for the full picture.
+
 ## 2 — Hexagonal principles (must preserve)
 
 Strict **ports-and-adapters** with **two pure domains**:

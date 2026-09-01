@@ -18,8 +18,7 @@ A `source.type: figma` domain fetches the **real Figma API** (PAT via
 `DtcgWriter` port (`artx-adapter-render-dtcg`), then re-ingests through the
 same resolver path a hand-authored `file` source uses — figma and file
 domains are pipeline-level drop-in replacements with byte-identical
-downstream output (parity-tested). Full decisions/invariants for this refactor:
-`plans/figma-dtcg-normalization.md` (complete, kept for reference).
+downstream output (parity-tested).
 
 The **breakpoint contract** (declared `breakpoints` domain) and the optional
 **viewport axis** (`settings.viewports`) drive all responsive resolution —
@@ -72,7 +71,7 @@ renderers). Storybook is manifest-driven (no hardcoded token values); the
 - `biome.base.json` — shared Biome policy; each TypeScript app owns a thin
   `biome.json` and a local `lint` command, while root lint orchestrates them
 - `.prompt/` — AI jump-in context (this file, `codebase-summary.md`,
-  `skills.md`, `active-task.md`, `plans/`; see `.prompt/README.md`)
+  `skills.md`, `active-task.md`; see `.prompt/README.md`)
 - `.notes/` — human-facing strategy/vision memos (longer-form; see `.notes/README.md`)
 
 ## 4) Architecture model (must preserve)
@@ -136,7 +135,7 @@ Config file: `artx.config.yaml` (`version: 1`).
 - `crates/cli/src/config.rs` — config model + `FigmaSourceConfig` + `ViewportScale`
 
 **Planning context:** see `.prompt/README.md` for the full index (context,
-codebase-summary, skills, active-task, plans).
+codebase-summary, skills, active-task).
 
 ## 7) Validation commands (fast path)
 

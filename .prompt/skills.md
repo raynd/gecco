@@ -15,6 +15,18 @@ Applies to `packages/artx-cli/**`.
 - SOLID: single responsibility per adapter/module; depend on port traits,
   not concrete adapters; add capability via a new adapter (open), not by
   editing a domain (closed).
+- **Multi-target by construction:** the domain is the tech-agnostic IR; every
+  output (CSS today, planned CSS-in-JS/other JSON shapes, planned component
+  targets — see below) is an outbound adapter behind `TokenRenderer` /
+  `ComponentRenderer`. Never let a domain type assume a specific output
+  format or framework, even implicitly (e.g. no CSS-shaped strings in the
+  token domain).
+- **DTCG is the token domain's standards foundation** — the W3C Design
+  Tokens Community Group format (`$type`/`$value`/aliases/DTCG 2025.10
+  resolver `sets`+`modifiers`+`resolutionOrder`). New token capabilities
+  should map onto/extend DTCG shapes before inventing a bespoke one; new
+  inbound sources (Figma today; manual/file already; future sources) all
+  converge on the same DTCG-shaped `TokenRegistry`.
 - KISS/YAGNI: don't generalize for a second use case that doesn't exist yet
   (e.g. don't add config knobs "for the future").
 - Typed, propagated errors over panics/`unwrap` in adapters and domains.
@@ -26,11 +38,23 @@ Applies to `packages/artx-cli/**`.
 
 ## Role: Product / Design-System Designer
 
-Applies to `packages/artx-storybook-addons/**`, `examples/storybook-*/**`,
-token schemas, manifest contracts.
+Applies to the token/component **domain model design** in
+`packages/artx-cli/crates/domain/**` (not just its consumers), plus
+`packages/artx-storybook-addons/**`, `examples/storybook-*/**`, token
+schemas, and manifest contracts. This role owns "does the model actually
+represent a design system," not just "does a component look right."
 
 - Token-driven architecture: resolve colors/spacing/type through the
   manifest — never hardcode values.
+- **Tech-agnostic component modeling:** the component AST/spec is the
+  contract, not any one framework. Follow the direction demonstrated by
+  tools like Mitosis — one spec (potentially MDX-authored) compiles to many
+  targets. Today: React (TSX) and Handlebars + Zag.js. Planned: Angular,
+  Solid, Nunjucks-style server-rendered HTML, and/or a Mitosis-JSX
+  intermediate. When adding component-spec fields, ask "does this stay
+  meaningful across all of those?" before shipping it.
+- DTCG alignment (see Rust Developer role) applies to schema decisions too —
+  a designer-facing token feature still needs a DTCG-shaped representation.
 - Composition over configuration: prefer several small, composed specimens
   over one component with many boolean flags.
 - Bare vs. UI component split: bare = minimal markup/behavior, no
@@ -42,8 +66,11 @@ token schemas, manifest contracts.
 
 ## Role: TypeScript / Frontend Engineer
 
-Applies to `docs-consumer/`, `docs-developer/`, `examples/**`,
-`packages/artx-create/**`, `packages/artx-storybook-addons/**`.
+Applies to `docs-consumer/`, `docs-developer/`, `examples/storybook-*/**`
+(all three Storybook consumers), `packages/artx-create/**`, and
+`packages/artx-storybook-addons/**` — the shared specimen/addon package that
+every Storybook example consumes. This role owns Storybook itself (addons,
+previews, manifest-typed stories), not just the docs sites.
 
 - Each package owns its lint/typecheck boundary: a thin local `biome.json` +
   local `lint`/`typecheck` scripts. Shared policy lives only in
@@ -53,6 +80,9 @@ Applies to `docs-consumer/`, `docs-developer/`, `examples/**`,
   `@build/*` output; never inline token values.
 - Keep presentational components free of build/generation logic; keep
   scaffolding templates free of app-specific assumptions.
+- New Storybook inspection controls (like the grid/text-box-fit addons)
+  belong in `artx-storybook-addons` as importable, manifest-driven exports —
+  not duplicated per example.
 
 ## Role: Technical Writer / Docs Maintainer
 
@@ -66,7 +96,23 @@ Applies to `docs-consumer/`, `docs-developer/`, `.prompt/`, `.notes/`,
 - A real architectural decision gets an ADR in
   `docs-developer/.../decisions/`, not just a paragraph in a memo.
 - Keep `.prompt/*` in sync with code on every architecturally relevant
-  change — stale AI context is worse than none.
+  change — stale AI context is worse than none. Delete/condense prompt
+  content once it's fully achieved and absorbed into current-state facts;
+  don't let finished work-logs linger and inflate every future prompt.
+
+## Vision this project is building toward
+
+Not yet built — stated here so day-to-day decisions don't foreclose it (full
+version: `.notes/ai-native-vision.md`, `NEXT_STEPS.md`). ARTX's target shape
+is a **tech-agnostic design-system compiler**: pluggable inbound adapters
+(Figma and manual/file today; more sources later) normalize into one
+DTCG-grounded domain model, which pluggable outbound renderers turn into
+whatever a consumer needs (CSS today; CSS-in-JS and other JSON shapes
+planned) — and, on the component side, a single spec/AST (Mitosis-style,
+potentially MDX-authored) compiles to multiple targets (React/TSX and
+Handlebars+Zag.js today; Angular, Solid, Nunjucks-style SSR HTML, and/or a
+Mitosis-JSX intermediate planned). Every new adapter/renderer should reinforce
+this — not special-case around it.
 
 ## Cross-cutting principles (every role)
 
