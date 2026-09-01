@@ -97,6 +97,53 @@ Rustdoc output is never copied into the repo — `rustdoc:link` symlinks
 `docs-developer/public/rustdoc` straight at `packages/artx-cli/target/doc`, so
 it's always in sync with the last `cargo doc` run.
 
+## AI-driven development
+
+This repo is built with AI coding agents in the loop, not just written for
+one. The `.prompt/` folder is the entry point an agent should read first:
+
+| File | Read for |
+| --- | --- |
+| [`.prompt/context.md`](.prompt/context.md) | One-sentence summary, repo map, architecture invariants, validation commands, pitfalls |
+| [`.prompt/codebase-summary.md`](.prompt/codebase-summary.md) | Deep architecture reference — hexagonal + domain-driven model, crate map, ports/adapters |
+| [`.prompt/skills.md`](.prompt/skills.md) | Role-based best-practice lenses (Rust, design system, TS/frontend, docs) + cross-cutting principles |
+| [`.prompt/active-task.md`](.prompt/active-task.md) | Current focus + backlog |
+
+Longer-form human strategy/vision (not meant for every prompt) lives in
+[`.notes/`](.notes/) instead, kept separate so agent context stays small.
+
+**Best practice when prompting an LLM against this repo:** point it at
+`.prompt/context.md` (and `codebase-summary.md` for anything architectural)
+before asking for a change, keep those files updated whenever an
+architecturally relevant decision is made, and prefer small, verifiable
+steps (build/test after each change) over large speculative diffs — this
+keeps agent-authored changes reviewable and consistent with the rest of the
+codebase.
+
+### `code2prompt` — auditing what an LLM would see
+
+[`code2prompt`](https://github.com/mufeedvh/code2prompt) ([docs](https://code2prompt.dev))
+turns a folder into a single LLM-ready prompt (with an optional file tree,
+line numbers, and token count), and can also render just a **token map** —
+a per-directory breakdown of how many tokens a scan would cost. It's useful
+here to sanity-check that a `.prompt/` doc still matches reality, or to
+gauge how much context a given crate/package would burn before pasting it
+into a model.
+
+```bash
+brew install code2prompt   # or: cargo install code2prompt
+
+# Visualize where the tokens are before dumping anything into context
+code2prompt --token-map packages/artx-cli
+
+# Build a lightweight structural prompt (signatures/manifests only, no bodies)
+code2prompt -i "**/Cargo.toml" -i "**/lib.rs" --full-directory-tree \
+  packages/artx-cli -O /tmp/artx-cli-tree.md
+
+# Full prompt for a single crate, ready to paste into a chat
+code2prompt packages/artx-cli/crates/domain/tokens -O -
+```
+
 ## Workspace scripts
 
 Run from the repo root:
