@@ -6,9 +6,9 @@
 > a cheat sheet of the endpoints, `jq` filters, and DTCG-mapping notes that
 > came up while building the adapter. Consolidated from the former
 > `.figma/api.md` and `.figma/figma-variables-rest-api-reference.md`
-> (2026-09-01) — see `.figma/artx.jam` for the FigJam board this was
-> modeled against (a design-only file, no secrets; the author plans to
-> delete it once the equivalent diagrams live in `docs-developer`).
+> (2026-09-01). The `.figma/` folder (including the `artx.jam` FigJam
+> board export it was originally modeled against) has since been removed
+> entirely — architectural diagrams now live in `docs-developer`.
 
 > ⚠️ **Never hardcode a Figma Personal Access Token (PAT) or file key in
 > this file or anywhere in git.** The examples below use `$FIGMA_PAT` /
@@ -17,6 +17,7 @@
 > been removed from this file and must be treated as compromised (rotate
 > them in Figma's account settings regardless of whether they're still
 > valid).
+
 
 ## Setup
 
