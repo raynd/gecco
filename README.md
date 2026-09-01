@@ -153,6 +153,7 @@ Run from the repo root:
 | `pnpm build` | Builds the CLI, scaffolder, and Storybook addons |
 | `pnpm lint` | Biome (root) + every package's own lint script + workflow YAML |
 | `pnpm lint:workflows` | Lints `.github/workflows/*.yml` with [actionlint](https://github.com/rhysd/actionlint) (skips locally if not installed; always enforced in CI) |
+| `pnpm typecheck:examples` | Type checks all 3 Storybook examples (skips any not `pnpm install`-ed locally; always enforced in CI) |
 | `pnpm test` | Runs the Rust CLI test suite |
 | `pnpm cli -- <args>` | Runs the CLI via `cargo run` |
 | `pnpm release` | Cuts a release via `scripts/release.mjs` |

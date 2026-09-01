@@ -159,8 +159,12 @@ The project uses [husky](https://typicode.github.io/husky/) for git hooks and
    each package's own `biome.json`)
 2. **actionlint** — only when a `.github/workflows/*.yml` file is staged;
    skipped locally if actionlint isn't installed (CI always runs it)
-3. **`cargo test --workspace`** — full Rust test suite
-4. **commitlint** (`commit-msg` hook) — validates the commit message format
+3. **Storybook example type checks** — only the example(s) whose files (or
+   the shared `packages/artx-storybook-addons`) are staged; skipped per
+   example if it hasn't been `pnpm install`-ed locally (CI always runs all
+   three)
+4. **`cargo test --workspace`** — full Rust test suite
+5. **commitlint** (`commit-msg` hook) — validates the commit message format
 
 ### Linting Tools
 
@@ -168,6 +172,7 @@ The project uses [husky](https://typicode.github.io/husky/) for git hooks and
 |------|-------|---------------|
 | [Biome](https://biomejs.dev/) | TypeScript, JavaScript, JSON | `biome.json` (per package, extending `biome.base.json`) |
 | [actionlint](https://github.com/rhysd/actionlint) | `.github/workflows/*.yml` | No config file; run via `pnpm lint:workflows` or the CI `lint-workflows` job. No official npm package — install locally with `brew install actionlint` or `go install github.com/rhysd/actionlint/cmd/actionlint@latest` |
+| `tsc` (per example) | `examples/*` Storybook stories | Each example's own `tsconfig.json`; run via `pnpm typecheck:examples` or the CI per-example "Type check Storybook" step |
 | `cargo fmt` | Rust | Default rustfmt |
 | `cargo clippy` | Rust | Default clippy |
 

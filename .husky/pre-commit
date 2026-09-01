@@ -24,7 +24,25 @@ if git diff --cached --name-only | grep -q '^\.github/workflows/.*\.ya\?ml$'; th
   echo ""
 fi
 
-# Step 3: Run Rust tests
+# Step 3: Type check Storybook examples touched by this commit (or all three
+# if the shared addons package they all depend on changed)
+staged=$(git diff --cached --name-only)
+if echo "$staged" | grep -q '^packages/artx-storybook-addons/'; then
+  changed_examples="examples/storybook-dtcg examples/storybook-figma examples/storybook-modular-scale"
+else
+  changed_examples=$(echo "$staged" | grep -o '^examples/[^/]*' | sort -u | tr '\n' ' ')
+fi
+if [ -n "$changed_examples" ]; then
+  echo "📝 Type checking Storybook examples..."
+  sh scripts/typecheck-examples.sh $changed_examples || {
+    echo "❌ Type checking failed"
+    exit 1
+  }
+  echo "✅ Type checking passed"
+  echo ""
+fi
+
+# Step 4: Run Rust tests
 echo "🧪 Running Rust tests (cargo test --workspace)..."
 cd packages/artx-cli
 cargo test --workspace --quiet || {

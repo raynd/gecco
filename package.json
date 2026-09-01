@@ -27,7 +27,8 @@
     "release": "node scripts/release.mjs",
     "sort-pkg": "sort-package-json 'package.json' 'packages/*/package.json'",
     "test": "pnpm test:cli",
-    "test:cli": "pnpm --filter @raynd/artx-cli test"
+    "test:cli": "pnpm --filter @raynd/artx-cli test",
+    "typecheck:examples": "sh scripts/typecheck-examples.sh"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.11",
