@@ -4,9 +4,11 @@ set -e
 echo "🔍 Running pre-commit checks..."
 echo ""
 
-# Step 1: Lint all files (TypeScript, JS, JSON, MD, CSS, SCSS)
-echo "📝 Linting code (biome)..."
-pnpm --silent biome check . --error-on-warnings || {
+# Step 1: Lint staged files only (biome, auto-fix + re-stage via lint-staged;
+# see lint-staged.config.mjs for how files are routed to each package's own
+# biome.json)
+echo "📝 Linting staged files (lint-staged + biome)..."
+pnpm exec lint-staged || {
   echo "❌ Linting failed"
   exit 1
 }

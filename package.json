@@ -41,8 +41,5 @@
   "engines": {
     "node": ">=24.0.0",
     "pnpm": ">=10.29.0"
-  },
-  "lint-staged": {
-    "*.{js,ts,json,md,astro,css,scss}": "biome check --write --no-errors-on-unmatched"
   }
 }
