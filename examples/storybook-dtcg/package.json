@@ -15,10 +15,12 @@
     "artx:build:colors": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build colors",
     "artx:build:spacing": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build spacing",
     "artx:build:responsive": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build responsive",
-    "artx:build:spacing-responsive": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build spacing-responsive"
+    "artx:build:spacing-responsive": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build spacing-responsive",
+    "prestorybook": "pnpm -C ../../ --filter @raynd/artx-storybook-addons build",
+    "prebuild-storybook": "pnpm -C ../../ --filter @raynd/artx-storybook-addons build"
   },
   "dependencies": {
-    "@raynd/artx-storybook-addons": "file:../../packages/artx-storybook-addons",
+    "@raynd/artx-storybook-addons": "link:../../packages/artx-storybook-addons",
     "react": "^19.2.7",
     "react-dom": "^19.2.7"
   },

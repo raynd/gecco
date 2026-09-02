@@ -22,14 +22,18 @@ using different inbound token sources:
 pnpm --filter @raynd/artx-storybook-addons build
 ```
 
-The examples use a local `file:` dependency. Refresh each installation after
-building the shared package so Storybook does not use a stale copied `dist`:
+The examples consume the shared package through a local `link:` dependency, so
+`node_modules/@raynd/artx-storybook-addons` is a symlink straight to
+`packages/artx-storybook-addons`. A rebuilt `dist` is therefore picked up with
+no reinstall. Each example additionally runs `prestorybook` /
+`prebuild-storybook` hooks that rebuild the shared package automatically, and
+excludes it from Vite's dependency pre-bundling
+(`optimizeDeps.exclude` in `.storybook/main.ts`).
 
-```sh
-pnpm -C examples/storybook-dtcg install --force --prefer-offline
-pnpm -C examples/storybook-modular-scale install --force --prefer-offline
-pnpm -C examples/storybook-figma install --force --prefer-offline
-```
+Together these remove the stale-`dist` and stale-`node_modules/.cache` failure
+modes that previously surfaced as
+`does not provide an export named '<newExport>'` and required a manual
+`pnpm install --force` plus `rm -rf node_modules/.cache`.
 
 ## Automated preflight
 
@@ -51,7 +55,9 @@ pnpm -C examples/storybook-figma build-storybook
 
 - [x] All nine commands exit successfully.
 - [x] No missing React, JSX, `children`, or `className` type errors occur.
-- [x] No missing `typographySpecGlobalType` export error occurs.
+- [x] No missing `typographySpecGlobalType` or `spacingSpecGlobalType` export
+      error occurs (in `storybook dev` as well as `build-storybook` — the
+      dev-only Vite pre-bundling path is the one that used to break).
 - [x] The Figma build does not report
       `Spacing value for 'full' is unreasonably large`.
 - [x] The Figma build prints successful connection messages containing the
@@ -202,10 +208,12 @@ Review `Foundation/Spacing` in every example:
 All checklist items above are confirmed. Summary of what was verified:
 
 - `cargo fmt --check` and `cargo test --workspace` pass.
-- The shared `@raynd/artx-storybook-addons` package builds cleanly, and all
-  three examples were reinstalled with `--force --prefer-offline` to pick up
-  the fresh `dist` (required for the `typographySpecGlobalType` export to
-  resolve).
+- The shared `@raynd/artx-storybook-addons` package builds cleanly. All three
+  examples now consume it via `link:` (a live symlink to the source package)
+  instead of `file:` (a copied snapshot), rebuild it automatically through
+  `prestorybook`/`prebuild-storybook` hooks, and exclude it from Vite's
+  dependency pre-bundling. New exports therefore resolve immediately with no
+  `pnpm install --force` and no `rm -rf node_modules/.cache`.
 - All nine preflight commands (`artx:build`, `typecheck`, `build-storybook`
   for each example) passed, including a live `storybook-figma` build against
   the real Figma API. Its output showed the new connection messages for the
