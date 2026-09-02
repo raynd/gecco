@@ -6,7 +6,9 @@ export type {
 } from './InspectionControls/InspectionControls.js';
 export {
   isTextBoxFitEnabled,
+  isTypographySpecVisible,
   parseVerticalGridSize,
+  typographySpecGlobalType,
   typographyTextBoxGlobalType,
   VerticalGridOverlay,
   verticalGridGlobalType,

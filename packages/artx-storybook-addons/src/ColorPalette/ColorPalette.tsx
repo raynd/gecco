@@ -65,19 +65,47 @@ function extractShades(
     });
 }
 
-export function ColorPalette({ manifest }: ColorPaletteProps) {
-  // Get tokens from the colors group, sorted by PALETTE_ORDER
-  const colorsGroup = manifest.groups.find((g) => g.name === 'colors');
-  if (!colorsGroup) return null;
+/**
+ * Flatten every token from every manifest group into a single, ordered list
+ * of palette entries. `PALETTE_ORDER` is only a sort *hint* for the
+ * hand-authored DTCG example (whose tokens sit in one "colors" group named
+ * ink/gold/neutral/semantic) — Figma-inbound manifests group tokens by
+ * component/context instead (e.g. "button", "card", "color"), so this must
+ * not assume a fixed group name or a closed set of token names, otherwise
+ * entire manifests silently render nothing (as happened for the Figma
+ * example, whose manifest has no group literally named "colors").
+ */
+function getOrderedTokens(
+  manifest: ColorPaletteManifest,
+): Array<{ groupName: string; token: ColorPaletteManifestToken }> {
+  const entries = manifest.groups.flatMap((group) =>
+    group.tokens.map((token) => ({ groupName: group.name, token })),
+  );
 
-  const tokens = [...colorsGroup.tokens].sort((a, b) => {
-    const ai = PALETTE_ORDER.indexOf(a.name);
-    const bi = PALETTE_ORDER.indexOf(b.name);
-    if (ai === -1 && bi === -1) return a.name.localeCompare(b.name);
-    if (ai === -1) return 1;
-    if (bi === -1) return -1;
-    return ai - bi;
+  return entries.sort((a, b) => {
+    const ai = PALETTE_ORDER.indexOf(a.token.name);
+    const bi = PALETTE_ORDER.indexOf(b.token.name);
+    if (ai !== -1 || bi !== -1) {
+      if (ai === -1) return 1;
+      if (bi === -1) return -1;
+      return ai - bi;
+    }
+    // Neither token name is a known DTCG name — keep tokens grouped
+    // together by their manifest group, then alphabetical within it.
+    if (a.groupName !== b.groupName) return a.groupName.localeCompare(b.groupName);
+    return a.token.name.localeCompare(b.token.name);
   });
+}
+
+export function ColorPalette({ manifest }: ColorPaletteProps) {
+  const orderedTokens = getOrderedTokens(manifest);
+  // Only qualify each section heading with its manifest group name when
+  // there's more than one group to disambiguate — the common case (a
+  // single "colors" group, as in the DTCG/modular-scale examples) stays
+  // clean, while Figma-inbound manifests (multiple groups, occasionally
+  // with same-named tokens across groups, e.g. "danger" in both "button"
+  // and "color") remain unambiguous.
+  const hasMultipleGroups = new Set(orderedTokens.map((entry) => entry.groupName)).size > 1;
 
   return (
     <div className={styles.root}>
@@ -85,19 +113,22 @@ export function ColorPalette({ manifest }: ColorPaletteProps) {
       <div className={styles.header}>
         <h1 className={styles.title}>Color Palette</h1>
         <div className={styles.meta}>
-          <span className={styles.badge}>{tokens.length} scales</span>
+          <span className={styles.badge}>{orderedTokens.length} scales</span>
           <span className={styles.badge}>WCAG 2.1</span>
           <span className={styles.badge}>artx {manifest.artxVersion}</span>
         </div>
       </div>
 
-      {/* Palette groups */}
-      {tokens.map((token) => {
+      {/* Palette groups — one section per token, across all manifest groups */}
+      {orderedTokens.map(({ groupName, token }) => {
         const shades = extractShades(token);
+        if (shades.length === 0) return null;
         return (
-          <div key={token.name} className={styles.group}>
+          <div key={`${groupName}/${token.name}`} className={styles.group}>
             <div className={styles.groupHeader}>
-              <span className={styles.groupName}>{token.name}</span>
+              <span className={styles.groupName}>
+                {hasMultipleGroups ? `${groupName} · ${token.name}` : token.name}
+              </span>
               <span className={styles.groupCount}>{shades.length} shades</span>
             </div>
             <div className={styles.swatches}>

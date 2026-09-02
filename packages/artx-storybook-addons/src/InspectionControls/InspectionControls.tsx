@@ -30,6 +30,24 @@ export const typographyTextBoxGlobalType = {
   },
 } satisfies StorybookGlobalType;
 
+export const typographySpecGlobalType = {
+  name: 'Spec',
+  description:
+    'Toggle the typography value table (font-size/line-height per viewport) in TypeSpecimen.',
+  defaultValue: 'show',
+  toolbar: {
+    dynamicTitle: true,
+    items: [
+      { value: 'show', title: 'Spec on' },
+      { value: 'hide', title: 'Spec off' },
+    ],
+  },
+} satisfies StorybookGlobalType;
+
+export function isTypographySpecVisible(value: unknown): boolean {
+  return value !== 'hide';
+}
+
 export const verticalGridGlobalType = {
   name: 'Grid',
   description: 'Overlay a horizontal rhythm grid in the canvas.',

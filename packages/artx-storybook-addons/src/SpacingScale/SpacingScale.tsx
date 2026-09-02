@@ -70,17 +70,25 @@ export function SpacingScale({ manifest }: SpacingScaleProps) {
   const referenceViewport = manifestViewportOrder.includes('vpm')
     ? 'vpm'
     : manifestViewportOrder[0];
-  const allTokens = sortByPx(
-    manifest.groups.flatMap((g) => g.tokens),
-    referenceViewport,
+  const groups = manifest.groups.map((group) => ({
+    name: group.name,
+    tokens: sortByPx(group.tokens, referenceViewport),
+  }));
+  const allTokens = groups.flatMap((group) =>
+    group.tokens.map((token) => ({ groupName: group.name, token })),
+  );
+  const hasMultipleGroups = groups.length > 1;
+  const maxPxByGroup = new Map(
+    groups.map((group) => [
+      group.name,
+      group.tokens.reduce((max, token) => Math.max(max, refPx(token, referenceViewport)), 0),
+    ]),
   );
 
-  const hasResponsive = allTokens.some((t) => {
-    const vals = getValues(t, manifestViewportOrder);
+  const hasResponsive = allTokens.some(({ token }) => {
+    const vals = getValues(token, manifestViewportOrder);
     return vals.length > 0 && !vals[0].isStatic;
   });
-
-  const maxPx = allTokens.reduce((max, t) => Math.max(max, refPx(t, referenceViewport)), 0);
 
   return (
     <div className={styles.root}>
@@ -96,17 +104,20 @@ export function SpacingScale({ manifest }: SpacingScaleProps) {
       {hasResponsive ? (
         /* ── Responsive layout ── */
         <div className={styles.responsiveList}>
-          {allTokens.map((token) => {
+          {allTokens.map(({ groupName, token }) => {
             const vals = getValues(token, manifestViewportOrder);
             const ref = referenceViewport
               ? (vals.find((v) => v.vp === referenceViewport) ?? vals[0])
               : vals[0];
+            const maxPx = maxPxByGroup.get(groupName) ?? 0;
             const barWidth = maxPx > 0 ? (refPx(token, referenceViewport) / maxPx) * 100 : 0;
 
             return (
-              <div key={token.name} className={styles.responsiveRow}>
+              <div key={`${groupName}.${token.name}`} className={styles.responsiveRow}>
                 <div className={styles.responsiveMeta}>
-                  <code className={styles.stepNum}>{token.name}</code>
+                  <code className={styles.stepNum}>
+                    {hasMultipleGroups ? `${groupName} / ${token.name}` : token.name}
+                  </code>
                   <code className={styles.varName}>{token.cssVar}</code>
                 </div>
 
@@ -145,15 +156,18 @@ export function SpacingScale({ manifest }: SpacingScaleProps) {
             <span className={styles.colBar}>visual</span>
           </div>
 
-          {allTokens.map((token) => {
+          {allTokens.map(({ groupName, token }) => {
             const vals = getValues(token, manifestViewportOrder);
             const sv = vals[0];
+            const maxPx = maxPxByGroup.get(groupName) ?? 0;
             const barWidth = maxPx > 0 ? (refPx(token, referenceViewport) / maxPx) * 100 : 0;
 
             return (
-              <div key={token.name} className={styles.row}>
+              <div key={`${groupName}.${token.name}`} className={styles.row}>
                 <span className={styles.colStep}>
-                  <code className={styles.stepNum}>{token.name}</code>
+                  <code className={styles.stepNum}>
+                    {hasMultipleGroups ? `${groupName} / ${token.name}` : token.name}
+                  </code>
                 </span>
                 <span className={styles.colRem}>
                   <code>{sv?.value ?? '—'}</code>
