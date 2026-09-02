@@ -1,5 +1,17 @@
 # Artx UI Roadmap (No-Package Architecture)
 
+> **Status: future feature, not started.** This document describes a planned
+> Bare/UI component hierarchy (Phases A–F below). None of it has been
+> implemented yet. The Badge/Button/Card components and the
+> `components/DesignTokens/` folder that a draft of this plan once
+> referenced were removed as unused scaffolding during the Storybook
+> examples cleanup; the current `storybook-modular-scale` example only
+> contains the `Foundation/Colors`, `Foundation/Spacing`, and
+> `Foundation/Typography` stories (see `components/Colors/`,
+> `components/Spacing/`, `components/Typography/`). Building the Bare/UI
+> component catalog described here remains a deliberate, separate future
+> effort — start from Phase A when picked up.
+
 ## Goal
 
 No package split.  
@@ -70,9 +82,10 @@ Rule:
 - If a UI component starts duplicating structure/behavior across variants, extract a
   SubComponent before adding more props.
 
-### 1. Foundation domain
+### 1. Foundation domain (future target layout)
 
-`components/DesignTokens/`
+`components/DesignTokens/` (planned; current example uses
+`components/Colors/`, `components/Spacing/`, `components/Typography/`)
 - typography primitives/specimens
 - color palettes and contrast info
 - spacing scales and responsive spacing views

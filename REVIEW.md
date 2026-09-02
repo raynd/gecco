@@ -160,13 +160,14 @@ Review `Foundation/Spacing` in every example:
 - [x] Only `typography`, `colors`, and `spacing` domains are built.
 - [x] Typography is generated from the modular-scale configuration.
 - [x] Removed component and duplicate responsive stories do not reappear.
-- [x] Installation may still report deprecated `glob`, `inflight`, and `uuid`
-      transitive dependencies. They come from the Storybook 8/Vite 6 stack and
-      require a separate Storybook upgrade; they are not application lint
-      failures.
-- [x] `roadmap.md` still describes the earlier Bare/UI component plan. Decide
-      separately whether to archive it, update it, or move that component work
-      into a dedicated package.
+- [x] Installation reports no deprecated `glob`, `inflight`, or `uuid`
+      transitive dependencies. `storybook-modular-scale` has been upgraded
+      to the same Storybook 10 / Vite 8 stack as dtcg/figma, which no
+      longer pulls in the Storybook-8-era `stylus`/`glob@7`/`inflight`
+      chain.
+- [x] `roadmap.md` documents the Bare/UI component plan as an explicit
+      future feature (not started), with a status banner clarifying which
+      parts of its draft folder layout are aspirational versus current.
 
 ### Figma
 
@@ -219,13 +220,24 @@ All checklist items above are confirmed. Summary of what was verified:
   one upstream Figma value change). This is expected — the CLI overwrites
   these cache files on every Figma build — and is safe to commit alongside
   the other changes.
+- `storybook-modular-scale` was upgraded from Storybook 8 / Vite 6 to
+  Storybook 10.5 / Vite 8, matching dtcg/figma exactly (`@storybook/addon-a11y`
+  + `@storybook/addon-docs`, no more `@storybook/addon-essentials`,
+  `addon-interactions`, `addon-links`, or `@storybook/blocks`). A stale
+  `pnpm-lock.yaml` from the Storybook 8 era was the root cause of the
+  deprecated-subdependency warnings (`glob@7.2.3`, `inflight@1.0.6`,
+  `uuid@9.0.1`); a from-scratch reinstall with the upgraded dependency set
+  resolves cleanly with no deprecated subdependencies. Also removed a
+  now-obsolete `.storybook/manager.js` that manually hid/showed toolbar
+  buttons via DOM scripting — redundant since the shared
+  `typographySpecGlobalType` toolbar control was added, and incompatible
+  with Storybook 10's package layout (`@storybook/core-events`,
+  `manager-api`, and `theming` moved under the `storybook` package).
 
 ### Known follow-ups (not blocking, tracked separately)
 
-- `storybook-modular-scale`'s deprecated-subdependency `pnpm install`
-  warnings (`glob`, `inflight`, `uuid`) are tied to the Storybook 8 / Vite 6
-  stack and require a Storybook major-version upgrade to resolve.
-- `examples/storybook-modular-scale/roadmap.md` still documents an earlier
-  Bare/UI component plan that the story/component cleanup in this review
-  superseded. Decide whether to archive, rewrite, or move that plan.
+None outstanding from this round. Both prior follow-ups have been
+resolved: `storybook-modular-scale` upgraded to Storybook 10, and
+`roadmap.md` now carries an explicit "future feature, not started" status
+banner.
 
