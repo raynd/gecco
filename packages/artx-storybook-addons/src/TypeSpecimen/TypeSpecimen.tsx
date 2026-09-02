@@ -7,8 +7,7 @@ interface TypeSpecimenProps {
   enableTextBoxTrim?: boolean;
 }
 
-const STEP_ORDER = ['h1', 'h2', 'h3', 'subheading', 'lead', 'body', 'caption', 'overline'];
-const SPECIMEN_TEXT = 'The quick brown fox';
+const SPECIMEN_TEXT = 'The quick brown fox jumps over the lazy dog';
 
 interface FontSizeValue {
   vp: string;
@@ -50,24 +49,42 @@ function getFontSizeValues(
     }));
 }
 
-function getOrderedTokens(manifest: TypeSpecimenManifest): TypeSpecimenManifestToken[] {
-  const groupsByName = new Map(manifest.groups.map((group) => [group.name, group.tokens]));
-  const ordered: TypeSpecimenManifestToken[] = [];
-  const visited = new Set<string>();
+/**
+ * Numeric size of a token at the *last* configured viewport — the widest one.
+ *
+ * `px` is the pre-resolved absolute value and is preferred; the raw `value`
+ * (e.g. `2.5rem`) is only parsed as a fallback, with `rem`/`em` scaled by the
+ * 16px root default so all tokens stay comparable on one numeric axis.
+ */
+function largestViewportPx(token: TypeSpecimenManifestToken, orderedViewports: string[]): number {
+  const values = getFontSizeValues(token, orderedViewports);
+  const last = values[values.length - 1];
+  if (!last) return Number.NEGATIVE_INFINITY;
 
-  for (const stepName of STEP_ORDER) {
-    const stepTokens = groupsByName.get(stepName);
-    if (!stepTokens) continue;
-    ordered.push(...stepTokens);
-    visited.add(stepName);
-  }
+  const parsed = Number.parseFloat(last.px ?? last.fontSize);
+  if (!Number.isFinite(parsed)) return Number.NEGATIVE_INFINITY;
 
-  for (const group of manifest.groups) {
-    if (visited.has(group.name)) continue;
-    ordered.push(...group.tokens);
-  }
+  const isRelative = !last.px && /r?em\s*$/.test(last.fontSize);
+  return isRelative ? parsed * 16 : parsed;
+}
 
-  return ordered;
+/**
+ * Orders every token in the manifest from the largest type size down to the
+ * smallest, ranked by its size at the widest viewport.
+ *
+ * Ranking on the real generated values (rather than a hardcoded name list)
+ * keeps the specimen correct for any inbound source — token names differ per
+ * source and carry no inherent order.
+ */
+function getOrderedTokens(
+  manifest: TypeSpecimenManifest,
+  orderedViewports: string[],
+): TypeSpecimenManifestToken[] {
+  return manifest.groups
+    .flatMap((group) => group.tokens)
+    .map((token) => ({ token, px: largestViewportPx(token, orderedViewports) }))
+    .sort((a, b) => b.px - a.px)
+    .map((entry) => entry.token);
 }
 
 class TypeSpecimenViewModelBuilder {
@@ -76,7 +93,7 @@ class TypeSpecimenViewModelBuilder {
 
   constructor(private readonly manifest: TypeSpecimenManifest) {
     this.orderedViewports = manifest.viewports.map((v) => v.name);
-    this.orderedTokens = getOrderedTokens(manifest);
+    this.orderedTokens = getOrderedTokens(manifest, this.orderedViewports);
   }
 
   get tokens(): TypeSpecimenManifestToken[] {
