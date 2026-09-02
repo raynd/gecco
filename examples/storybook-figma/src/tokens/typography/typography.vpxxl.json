@@ -2,21 +2,21 @@
   "$description": "Auto-generated DTCG schema — responsive override for viewport 'vpxxl'.",
   "$schema": "https://www.designtokens.org/dtcg/schema.json",
   "type": {
-    "abstract": {
+    "atlas": {
       "font-size": {
-        "$description": "figma:type/abstract/font-size",
+        "$description": "figma:type/atlas/font-size",
         "$type": "dimension",
-        "$value": "20px"
+        "$value": "34px"
       },
       "letter-spacing": {
-        "$description": "figma:type/abstract/letter-spacing",
+        "$description": "figma:type/atlas/letter-spacing",
         "$type": "dimension",
-        "$value": "0px"
+        "$value": "-0.4px"
       },
       "line-height": {
-        "$description": "figma:type/abstract/line-height",
+        "$description": "figma:type/atlas/line-height",
         "$type": "dimension",
-        "$value": "1.5px"
+        "$value": "1.25px"
       }
     },
     "bourgeois": {
@@ -54,105 +54,107 @@
       }
     },
     "button": {
-      "font-size": {
-        "$description": "figma:type/button/font-size",
-        "$type": "dimension",
-        "$value": "17px"
+      "brevier": {
+        "font-size": {
+          "$description": "figma:type/button/brevier/font-size",
+          "$type": "dimension",
+          "$value": "14px"
+        },
+        "letter-spacing": {
+          "$description": "figma:type/button/brevier/letter-spacing",
+          "$type": "dimension",
+          "$value": "0.1px"
+        },
+        "line-height": {
+          "$description": "figma:type/button/brevier/line-height",
+          "$type": "dimension",
+          "$value": "16.8px"
+        }
       },
-      "letter-spacing": {
-        "$description": "figma:type/button/letter-spacing",
-        "$type": "dimension",
-        "$value": "0px"
+      "canon": {
+        "font-size": {
+          "$description": "figma:type/button/canon/font-size",
+          "$type": "dimension",
+          "$value": "18px"
+        },
+        "letter-spacing": {
+          "$description": "figma:type/button/canon/letter-spacing",
+          "$type": "dimension",
+          "$value": "0px"
+        },
+        "line-height": {
+          "$description": "figma:type/button/canon/line-height",
+          "$type": "dimension",
+          "$value": "20.4px"
+        }
       },
-      "line-height": {
-        "$description": "figma:type/button/line-height",
-        "$type": "dimension",
-        "$value": "20.4px"
+      "minion": {
+        "font-size": {
+          "$description": "figma:type/button/minion/font-size",
+          "$type": "dimension",
+          "$value": "10px"
+        },
+        "letter-spacing": {
+          "$description": "figma:type/button/minion/letter-spacing",
+          "$type": "dimension",
+          "$value": "0.3px"
+        },
+        "line-height": {
+          "$description": "figma:type/button/minion/line-height",
+          "$type": "dimension",
+          "$value": "12px"
+        }
+      },
+      "paragon": {
+        "font-size": {
+          "$description": "figma:type/button/paragon/font-size",
+          "$type": "dimension",
+          "$value": "22px"
+        },
+        "letter-spacing": {
+          "$description": "figma:type/button/paragon/letter-spacing",
+          "$type": "dimension",
+          "$value": "0px"
+        },
+        "line-height": {
+          "$description": "figma:type/button/paragon/line-height",
+          "$type": "dimension",
+          "$value": "26.4px"
+        }
+      },
+      "pica": {
+        "font-size": {
+          "$description": "figma:type/button/pica/font-size",
+          "$type": "dimension",
+          "$value": "17px"
+        },
+        "letter-spacing": {
+          "$description": "figma:type/button/pica/letter-spacing",
+          "$type": "dimension",
+          "$value": "0px"
+        },
+        "line-height": {
+          "$description": "figma:type/button/pica/line-height",
+          "$type": "dimension",
+          "$value": "20.4px"
+        }
       }
     },
-    "button-default": {
+    "canon": {
       "font-size": {
-        "$description": "figma:type/button-default/font-size",
+        "$description": "figma:type/canon/font-size",
         "$type": "dimension",
-        "$value": "18px"
+        "$value": "27px"
       },
       "letter-spacing": {
-        "$description": "figma:type/button-default/letter-spacing",
+        "$description": "figma:type/canon/letter-spacing",
         "$type": "dimension",
-        "$value": "0px"
+        "$value": "-0.3px"
       },
       "line-height": {
-        "$description": "figma:type/button-default/line-height",
+        "$description": "figma:type/canon/line-height",
         "$type": "dimension",
-        "$value": "20.4px"
-      }
-    },
-    "button-large": {
-      "font-size": {
-        "$description": "figma:type/button-large/font-size",
-        "$type": "dimension",
-        "$value": "22px"
-      },
-      "letter-spacing": {
-        "$description": "figma:type/button-large/letter-spacing",
-        "$type": "dimension",
-        "$value": "0px"
-      },
-      "line-height": {
-        "$description": "figma:type/button-large/line-height",
-        "$type": "dimension",
-        "$value": "26.4px"
-      }
-    },
-    "button-small": {
-      "font-size": {
-        "$description": "figma:type/button-small/font-size",
-        "$type": "dimension",
-        "$value": "14px"
-      },
-      "letter-spacing": {
-        "$description": "figma:type/button-small/letter-spacing",
-        "$type": "dimension",
-        "$value": "0.1px"
-      },
-      "line-height": {
-        "$description": "figma:type/button-small/line-height",
-        "$type": "dimension",
-        "$value": "16.8px"
-      }
-    },
-    "button-tiny": {
-      "font-size": {
-        "$description": "figma:type/button-tiny/font-size",
-        "$type": "dimension",
-        "$value": "10px"
-      },
-      "letter-spacing": {
-        "$description": "figma:type/button-tiny/letter-spacing",
-        "$type": "dimension",
-        "$value": "0.3px"
-      },
-      "line-height": {
-        "$description": "figma:type/button-tiny/line-height",
-        "$type": "dimension",
-        "$value": "12px"
-      }
-    },
-    "display": {
-      "font-size": {
-        "$description": "figma:type/display/font-size",
-        "$type": "dimension",
-        "$value": "64px"
-      },
-      "letter-spacing": {
-        "$description": "figma:type/display/letter-spacing",
-        "$type": "dimension",
-        "$value": "-0.8px"
-      },
-      "line-height": {
-        "$description": "figma:type/display/line-height",
-        "$type": "dimension",
-        "$value": "1.1px"
+        "$value": "1.3px"
       }
     },
     "font-family": {
@@ -167,38 +169,21 @@
         "$value": "IBM Plex Sans"
       }
     },
-    "heading": {
+    "imperial": {
       "font-size": {
-        "$description": "figma:type/heading/font-size",
+        "$description": "figma:type/imperial/font-size",
         "$type": "dimension",
-        "$value": "34px"
+        "$value": "46px"
       },
       "letter-spacing": {
-        "$description": "figma:type/heading/letter-spacing",
+        "$description": "figma:type/imperial/letter-spacing",
         "$type": "dimension",
-        "$value": "-0.4px"
+        "$value": "-0.6px"
       },
       "line-height": {
-        "$description": "figma:type/heading/line-height",
+        "$description": "figma:type/imperial/line-height",
         "$type": "dimension",
-        "$value": "1.25px"
-      }
-    },
-    "heading-sm": {
-      "font-size": {
-        "$description": "figma:type/heading-sm/font-size",
-        "$type": "dimension",
-        "$value": "27px"
-      },
-      "letter-spacing": {
-        "$description": "figma:type/heading-sm/letter-spacing",
-        "$type": "dimension",
-        "$value": "-0.3px"
-      },
-      "line-height": {
-        "$description": "figma:type/heading-sm/line-height",
-        "$type": "dimension",
-        "$value": "1.3px"
+        "$value": "1.15px"
       }
     },
     "minion": {
@@ -218,6 +203,23 @@
         "$value": "1.6px"
       }
     },
+    "paragon": {
+      "font-size": {
+        "$description": "figma:type/paragon/font-size",
+        "$type": "dimension",
+        "$value": "22px"
+      },
+      "letter-spacing": {
+        "$description": "figma:type/paragon/letter-spacing",
+        "$type": "dimension",
+        "$value": "-0.2px"
+      },
+      "line-height": {
+        "$description": "figma:type/paragon/line-height",
+        "$type": "dimension",
+        "$value": "1.35px"
+      }
+    },
     "pica": {
       "font-size": {
         "$description": "figma:type/pica/font-size",
@@ -235,38 +237,38 @@
         "$value": "1.5px"
       }
     },
-    "subhead": {
+    "primer": {
       "font-size": {
-        "$description": "figma:type/subhead/font-size",
+        "$description": "figma:type/primer/font-size",
         "$type": "dimension",
-        "$value": "22px"
+        "$value": "20px"
       },
       "letter-spacing": {
-        "$description": "figma:type/subhead/letter-spacing",
+        "$description": "figma:type/primer/letter-spacing",
         "$type": "dimension",
-        "$value": "-0.2px"
+        "$value": "0px"
       },
       "line-height": {
-        "$description": "figma:type/subhead/line-height",
+        "$description": "figma:type/primer/line-height",
         "$type": "dimension",
-        "$value": "1.35px"
+        "$value": "1.5px"
       }
     },
-    "title": {
+    "royal": {
       "font-size": {
-        "$description": "figma:type/title/font-size",
+        "$description": "figma:type/royal/font-size",
         "$type": "dimension",
-        "$value": "46px"
+        "$value": "64px"
       },
       "letter-spacing": {
-        "$description": "figma:type/title/letter-spacing",
+        "$description": "figma:type/royal/letter-spacing",
         "$type": "dimension",
-        "$value": "-0.6px"
+        "$value": "-0.8px"
       },
       "line-height": {
-        "$description": "figma:type/title/line-height",
+        "$description": "figma:type/royal/line-height",
         "$type": "dimension",
-        "$value": "1.15px"
+        "$value": "1.1px"
       }
     }
   }
