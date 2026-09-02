@@ -23,20 +23,6 @@
     /* Types */
     "types": [],
 
-    /* Plugins */
-    "plugins": [
-      {
-        "name": "typescript-plugin-css-modules",
-        "options": {
-          "classnameTransform": "dashes",
-          "customMatcher": "\\.module\\.scss$"
-          //"dotenvOptions": {},
-          //"postcssOptions": {},
-          //"rendererOptions": {}
-        }
-      }
-    ],
-
     /* Base Url */
     "baseUrl": ".",
 

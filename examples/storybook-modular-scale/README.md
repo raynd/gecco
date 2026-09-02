@@ -1,10 +1,20 @@
-# artx storybook example
+# artx storybook example — modular scale
 
-A Storybook 8 showcase for the **artx** design token ecosystem.
+A Storybook 8 showcase for the **artx** design token ecosystem, focused on
+the `generate: modular-scale` typography strategy (golden-ratio type scale
+computed directly from `artx.config.yaml` — no source token file needed).
 
-Demonstrates the full pipeline: DTCG JSON tokens → `artx build` → CSS custom
-properties + manifest JSON → Storybook stories. All token values in every story
-are read from the generated manifest — nothing is hardcoded.
+Demonstrates the full pipeline: DTCG JSON tokens (colors, spacing) + a
+generator preset (typography) -> `artx build` -> CSS custom properties +
+manifest JSON -> Storybook stories. All token values in every story are read
+from the generated manifest — nothing is hardcoded.
+
+This example presents the same content as `examples/storybook-dtcg` and
+`examples/storybook-figma` (same three Foundation stories, same shared
+`@raynd/artx-storybook-addons` components/toolbar addons) — the only
+difference across all three is the token inbound source: DTCG JSON files
+(`storybook-dtcg`), a live Figma file (`storybook-figma`), or artx's
+modular-scale generator preset for typography (this example).
 
 ---
 
@@ -13,8 +23,8 @@ are read from the generated manifest — nothing is hardcoded.
 | Tool | Version |
 |------|---------|
 | [artx CLI](../../packages/artx-cli) | built from workspace |
-| Node.js | ≥ 20 |
-| pnpm | ≥ 10 |
+| Node.js | >= 20 |
+| pnpm | >= 10 |
 
 `pnpm artx:build*` scripts compile the workspace CLI and then run the generated binary.
 
@@ -38,25 +48,22 @@ pnpm storybook
 ## How it works
 
 ```
-tokens/colors.json          ┐
-tokens/spacing.json         ├─► artx build ─► build/typography/css/typography.css
-tokens/breakpoints.json     │               ─► build/colors/css/colors.css
-                            │               ─► build/spacing/css/spacing.css
-artx.config.yaml ───────────┘               ─► build/typography/manifest/typography.manifest.json
-                                            ─► build/colors/manifest/colors.manifest.json
-                                            ─► build/spacing/manifest/spacing.manifest.json
-                                                        │
-                                                        ▼
-                                            Storybook stories import manifest JSON
-                                            preview.ts imports generated CSS
+tokens/colors/colors.json     -+
+tokens/spacing/spacing.json    |-> artx build -> build/typography/css/typography.css
+tokens/breakpoints/*.json      |                 build/colors/css/colors.css
+                                |                 build/spacing/css/spacing.css
+artx.config.yaml (+ generator) -+                build/typography/manifest/typography.manifest.json
+                                                  build/colors/manifest/colors.manifest.json
+                                                  build/spacing/manifest/spacing.manifest.json
+                                                              |
+                                                              v
+                                                  Storybook stories import manifest JSON
+                                                  preview.tsx imports generated CSS
 ```
 
 **Inbound adapters** (configured in `artx.config.yaml`):
-- File source — `tokens/<set>/*.json` DTCG-compliant token files
+- File source — `tokens/<set>/*.json` DTCG-compliant token files (colors, spacing)
 - Generator preset — golden-ratio modular scale for typography (no source file needed)
-- DTCG resolver — file/mode-based responsive tokens (`tokens/typography/`,
-  `tokens/spacing/`), the standards-based alternative to embedding responsive
-  logic in a token value
 
 **Outbound adapters**:
 - `css` — CSS custom properties with responsive media queries
@@ -72,15 +79,18 @@ All build behaviour is driven by `artx.config.yaml` at the root of this example:
 typography:
   generate:
     strategy: modular-scale
-    scale: golden-ratio        # φ = 1.618
+    scale: golden-ratio        # phi = 1.618
     base: { value: 1.0, unit: rem }
     steps:
+      overline: -2
       caption: -1
       body:     0
-      subheading: 1
-      h3: 2
-      h2: 3
-      h1: 4
+      button:   0.3
+      lead:     1
+      subheading: 2
+      h3: 3
+      h2: 4
+      h1: 5
     responsive:
       vps:  0.85
       vpxs: 0.90
@@ -94,16 +104,6 @@ colors:
 
 spacing:
   source: tokens/spacing/spacing.json # DTCG file — 4px base, 13 steps
-
-responsive:                    # DTCG resolver — file/mode responsive typography
-  source:
-    resolver: tokens/typography/typography.resolver.json
-    viewport_modifier: viewport
-
-spacing-responsive:            # DTCG resolver — file/mode responsive spacing
-  source:
-    resolver: tokens/spacing/spacing.resolver.json
-    viewport_modifier: viewport
 ```
 
 Change the scale, add a step, or swap a palette — run `artx build` — every story
@@ -114,43 +114,32 @@ updates automatically.
 ## Project structure
 
 ```
-examples/storybook/
+examples/storybook-modular-scale/
 ├── artx.config.yaml           # artx build configuration
 ├── tokens/                    # DTCG JSON token sources — one folder per set
 │   ├── breakpoints/
 │   │   └── breakpoints.json
 │   ├── colors/
-│   │   └── colors.json        # (+ mode-*.json + resolver.json when modes land)
-│   ├── spacing/
-│   │   ├── spacing.json       # static 4px scale
-│   │   ├── spacing.resolver.json          # DTCG file/mode responsive spacing
-│   │   └── spacing.vp-{0-base,1-xs,2-md,3-l,4-xl,5-xxl}.json
-│   └── typography/            # DTCG file/mode responsive typography (resolver)
-│       ├── typography.resolver.json
-│       └── typography.vp-{0-base,1-xs,2-md,3-l,4-xl,5-xxl}.json
+│   │   └── colors.json
+│   └── spacing/
+│       └── spacing.json
 ├── build/                     # generated by artx build (committed for out-of-box usage)
-│   ├── typography/…           # static modular-scale CSS + manifest
-│   ├── responsive/…           # file/mode responsive typography
-│   ├── spacing/…              # static spacing
-│   ├── spacing-responsive/…   # file/mode responsive spacing
-│   └── colors/…
+│   ├── typography/…           # golden-ratio modular-scale CSS + manifest
+│   ├── colors/…
+│   └── spacing/…
 ├── components/
-│   ├── DesignTokens/          # Foundation stories (TypeSpecimen, ColorPalette, SpacingScale)
-│   ├── UI/                    # Component stories (Button, Badge, Card)
-│   ├── Typography/            # Typography story (uses TypeSpecimen)
-│   ├── Colors/                # Colors story (uses ColorPalette)
-│   └── Spacing/               # Spacing story (uses SpacingScale)
+│   ├── Typography/            # Foundation/Typography story (uses TypeSpecimen)
+│   ├── Colors/                # Foundation/Colors story (uses ColorPalette)
+│   └── Spacing/               # Foundation/Spacing story (uses SpacingScale)
 ├── docs/                      # MDX narrative pages (Introduction)
 ├── styles/                    # Global CSS (Inter font, base reset)
-├── components/DesignTokens/*/types.ts  # Component-local manifest typings
-├── utils/wcag.ts              # WCAG 2.1 contrast utilities
 ├── custom.d.ts                # CSS module declarations
 ├── vite-env.d.ts              # Vite type references
-├── roadmap.md                 # Packaging roadmap (storybook as integration shell)
+├── roadmap.md                 # Bare/UI component-hierarchy roadmap (not yet implemented here)
 └── .storybook/
     ├── main.ts                # Storybook 8 configuration
-    ├── preview.ts             # Imports generated CSS; no global JS token values
-    └── manager.js             # artx theme (ink/gold palette)
+    ├── preview.tsx             # Imports generated CSS + registers toolbar globals
+    └── manager.js              # artx theme (ink/gold palette)
 ```
 
 ---
@@ -162,9 +151,6 @@ examples/storybook/
 | `Foundation/Typography` | Golden-ratio type scale — responsive font-size per step + viewport grid |
 | `Foundation/Colors` | Ink/gold/neutral/semantic palettes with per-shade WCAG contrast badges |
 | `Foundation/Spacing` | 4px base spacing scale — proportional bars, CSS var names from manifest |
-| `Components/Button` | Variants, sizes, disabled states — all CSS vars |
-| `Components/Badge` | Status/label indicators — brand, semantic, accent variants |
-| `Components/Card` | Surface container — default, elevated, outlined, tinted + composition |
 
 ---
 
@@ -174,17 +160,17 @@ examples/storybook/
 No source file. artx computes the golden-ratio scale from `artx.config.yaml`:
 
 ```
-caption  →  step -1  →  0.618rem  (base ÷ φ)
-body     →  step  0  →  1.000rem  (base)
-h3       →  step  2  →  2.618rem  (base × φ²)
-h1       →  step  4  →  6.854rem  (base × φ⁴)  @ vpm
+caption  ->  step -1  ->  0.618rem  (base / phi)
+body     ->  step  0  ->  1.000rem  (base)
+h3       ->  step  3  ->  4.236rem  (base * phi^3)
+h1       ->  step  5  ->  11.09rem  (base * phi^5)  @ vpm
 ```
 
-### Colors — DTCG JSON (`tokens/colors.json`)
+### Colors — DTCG JSON (`tokens/colors/colors.json`)
 Four palettes: `ink` (brand navy/indigo), `gold` (luxury accent), `neutral`, `semantic`.
 
-### Spacing — DTCG JSON (`tokens/spacing.json`)
-13 steps on a 4px base: `0.25rem` → `8rem`.
+### Spacing — DTCG JSON (`tokens/spacing/spacing.json`)
+13 steps on a 4px base: `0.25rem` -> `8rem`.
 
 ---
 
@@ -226,6 +212,14 @@ pnpm artx:build             # regenerate CSS + manifests
 pnpm artx:build:typography  # regenerate one domain
 pnpm artx:build:colors      # regenerate one domain
 pnpm artx:build:spacing     # regenerate one domain
-pnpm storybook               # dev server at http://localhost:6006
-pnpm build-storybook         # static build → storybook-static/
+pnpm storybook              # dev server at http://localhost:6006
+pnpm build-storybook         # static build -> storybook-static/
 ```
+
+---
+
+## Known gaps
+
+- Pinned to Storybook 8 / React 18 (the other two examples run Storybook 10 /
+  React 19) — upgrading is tracked separately and is a larger, riskier change
+  than this example's token/story scope.

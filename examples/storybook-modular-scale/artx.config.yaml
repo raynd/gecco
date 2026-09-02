@@ -66,21 +66,6 @@ domains:
       working: "{prefix}-type-{name}-{property}"
     subject: type
 
-  responsive:
-    source:
-      type: file
-      resolver: ./tokens/typography/typography.resolver.json
-      viewport_modifier: viewport
-      breakpoints: ./tokens/breakpoints/breakpoints.json
-    output:
-      directory: responsive
-      filename: responsive
-      formats: [css, manifest]
-    naming:
-      static: "{prefix}-fluid-{name}-{property}-{viewport}"
-      working: "{prefix}-fluid-{name}-{property}"
-    subject: fluid
-
   colors:
     source:
       type: file
@@ -104,20 +89,5 @@ domains:
       formats: [css, manifest]
     naming:
       static: "{prefix}-space-{name}-{property}"
-      working: "{prefix}-space-{name}-{property}"
-    subject: space
-
-  spacing-responsive:
-    source:
-      type: file
-      resolver: ./tokens/spacing/spacing.resolver.json
-      viewport_modifier: viewport
-      breakpoints: ./tokens/breakpoints/breakpoints.json
-    output:
-      directory: spacing-responsive
-      filename: spacing-responsive
-      formats: [css, manifest]
-    naming:
-      static: "{prefix}-space-{name}-{property}-{viewport}"
       working: "{prefix}-space-{name}-{property}"
     subject: space

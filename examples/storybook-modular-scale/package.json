@@ -18,9 +18,7 @@
     "artx:build": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx clean && ../../packages/artx-cli/target/release/artx build",
     "artx:build:typography": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build typography",
     "artx:build:colors": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build colors",
-    "artx:build:spacing": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build spacing",
-    "artx:build:responsive": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build responsive",
-    "artx:build:spacing-responsive": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build spacing-responsive"
+    "artx:build:spacing": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build spacing"
   },
   "dependencies": {
     "@raynd/artx-storybook-addons": "file:../../packages/artx-storybook-addons",
@@ -39,10 +37,8 @@
     "@types/react": "^18.3.1",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react-swc": "^3.9.0",
-    "sass": "^1.89.2",
     "storybook": "^8.6.18",
     "typescript": "^5.8.3",
-    "typescript-plugin-css-modules": "^5.1.0",
     "vite": "^6.3.5"
   }
 }
