@@ -40,7 +40,7 @@ pub fn execute(container: &Container, config: &Config, options: ValidateOptions)
 
     // Same project-wide breakpoint contract as `build` (a declared
     // `breakpoints` domain's registry), so validation matches the build.
-    let contract = crate::commands::build::load_contract(container, config);
+    let contract = crate::commands::build::load_contract(container, config, options.quiet);
 
     let mut all_valid = true;
 
@@ -54,6 +54,12 @@ pub fn execute(container: &Container, config: &Config, options: ValidateOptions)
         ) {
             Ok(()) => {
                 if !options.quiet {
+                    if let Some(figma) = &domain.source.figma {
+                        println!(
+                            "✓ Connected to Figma file '{}' for domain '{}'",
+                            figma.file_key, name
+                        );
+                    }
                     println!("✓ {} is valid", name);
                 }
             }

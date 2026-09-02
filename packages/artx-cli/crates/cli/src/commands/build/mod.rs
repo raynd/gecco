@@ -68,7 +68,11 @@ pub(crate) struct BreakpointContract {
 /// the legacy sources (`settings.breakpoints` file → `source.breakpoints` →
 /// `generate.breakpoints`), so a static-only build never breaks because the
 /// contract source is unreachable.
-pub(crate) fn load_contract(container: &Container, config: &Config) -> Option<BreakpointContract> {
+pub(crate) fn load_contract(
+    container: &Container,
+    config: &Config,
+    quiet: bool,
+) -> Option<BreakpointContract> {
     let domain = config.domains.get("breakpoints")?;
 
     if let Some(figma) = &domain.source.figma {
@@ -132,6 +136,15 @@ pub(crate) fn load_contract(container: &Container, config: &Config) -> Option<Br
         return None;
     }
 
+    if !quiet {
+        if let Some(figma) = &domain.source.figma {
+            println!(
+                "✓ Connected to Figma file '{}' for breakpoint contract",
+                figma.file_key
+            );
+        }
+    }
+
     Some(BreakpointContract { registry, map })
 }
 
@@ -152,7 +165,7 @@ pub fn execute(container: &Container, config: &Config, options: BuildOptions) ->
     // The project-wide breakpoint contract, computed once, up-front: a
     // declared `breakpoints` domain's registry — independent of the per-domain
     // order below and of any materialized file on disk.
-    let contract = load_contract(container, config);
+    let contract = load_contract(container, config, options.quiet);
 
     for (name, domain) in domains_to_build {
         // The `breakpoints` domain serves as the contract: reuse its up-front
@@ -231,6 +244,14 @@ fn build_domain(
             &viewport_order,
         )?,
     };
+    if pre_ingested.is_none() && !options.quiet {
+        if let Some(figma) = &domain.source.figma {
+            println!(
+                "✓ Connected to Figma file '{}' for domain '{}'",
+                figma.file_key, name
+            );
+        }
+    }
 
     // 2b. With a declared axis, canonicalize every responsive scope onto it
     // (a scope no stop claims fails the build). Opt-in: without an axis the
