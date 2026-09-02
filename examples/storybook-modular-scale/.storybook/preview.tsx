@@ -1,5 +1,6 @@
 import {
   parseVerticalGridSize,
+  spacingSpecGlobalType,
   typographySpecGlobalType,
   typographyTextBoxGlobalType,
   VerticalGridOverlay,
@@ -18,6 +19,9 @@ const preview: Preview = {
   globalTypes: {
     typographySpec: {
       ...typographySpecGlobalType,
+    },
+    spacingSpec: {
+      ...spacingSpecGlobalType,
     },
     typographyTextBox: {
       ...typographyTextBoxGlobalType,

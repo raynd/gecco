@@ -7,6 +7,7 @@ const styles = [
   'ColorPalette/ColorPalette.module.css',
   'InspectionControls/InspectionControls.module.css',
   'SpacingScale/SpacingScale.module.css',
+  'SpacingSpecimen/SpacingSpecimen.module.css',
   'TypeSpecimen/TypeSpecimen.module.css',
 ];
 

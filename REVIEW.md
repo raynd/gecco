@@ -145,6 +145,26 @@ Review `Foundation/Spacing` in every example:
       ordinary component-spacing bars effectively invisible.
 - [x] Legitimate grid/container widths from 1024px through 1920px render
       without the old arbitrary upper-bound warning.
+- [x] `Foundation/Spacing` renders the new shared `SpacingSpecimen` component
+      (`packages/artx-storybook-addons/src/SpacingSpecimen`), mirroring
+      `TypeSpecimen`'s row layout: a live visual box sized from the real
+      generated CSS variable on the left, and a described value table
+      (value + px per viewport, or a single `value` row when static) on the
+      right.
+- [x] Every property on a token gets its own row — e.g. Figma's `border`
+      token (`default`/`large`/`small`/`tiny`) renders four rows instead of
+      only the first property, fixing a gap in the previous `SpacingScale`
+      view that silently dropped all but the first property.
+- [x] A dedicated `Spacing Spec` toolbar toggle
+      (`spacingSpecGlobalType`/`isSpacingSpecVisible`, wired in every
+      example's `preview.tsx` as `globals.spacingSpec`) shows/hides the
+      value table independently of the existing `Typography Spec` toggle,
+      in all three examples.
+- [x] Verified against live `storybook dev` servers (not just static
+      builds) in all three examples: no console errors, boxes render
+      distinct widths reflecting each example's real token values (static
+      for modular-scale, responsive for dtcg/figma), and the toggle
+      correctly hides/shows the value table via `globals=spacingSpec:hide`.
 
 ## Source-specific checks
 

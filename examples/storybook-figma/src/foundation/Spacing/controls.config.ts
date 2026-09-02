@@ -1,7 +1,7 @@
-import type { SpacingScale } from '@raynd/artx-storybook-addons';
+import type { SpacingSpecimen } from '@raynd/artx-storybook-addons';
 import type { Meta } from '@storybook/react';
 
-type SpacingControlsConfig = Pick<Meta<typeof SpacingScale>, 'argTypes' | 'parameters'>;
+type SpacingControlsConfig = Pick<Meta<typeof SpacingSpecimen>, 'argTypes' | 'parameters'>;
 
 export const spacingControlsConfig: SpacingControlsConfig = {
   argTypes: {

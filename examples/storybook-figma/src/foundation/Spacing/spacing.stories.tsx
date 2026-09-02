@@ -1,13 +1,17 @@
 import spacingScaleManifest from '@build/spacing/manifest/spacing.manifest.json';
-import { SpacingScale, type SpacingScaleManifest } from '@raynd/artx-storybook-addons';
+import {
+  isSpacingSpecVisible,
+  SpacingSpecimen,
+  type SpacingSpecimenManifest,
+} from '@raynd/artx-storybook-addons';
 import type { Meta, StoryObj } from '@storybook/react';
 import { spacingControlsConfig } from './controls.config';
 
-const manifest = spacingScaleManifest as unknown as SpacingScaleManifest;
+const manifest = spacingScaleManifest as unknown as SpacingSpecimenManifest;
 
 const meta = {
   title: 'Foundation/Spacing',
-  component: SpacingScale,
+  component: SpacingSpecimen,
   ...spacingControlsConfig,
   parameters: {
     ...spacingControlsConfig.parameters,
@@ -26,7 +30,7 @@ Run \`artx build\` to refresh them from the configured Figma file.
       },
     },
   },
-} satisfies Meta<typeof SpacingScale>;
+} satisfies Meta<typeof SpacingSpecimen>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -34,4 +38,7 @@ type Story = StoryObj<typeof meta>;
 export const SpaceScale: Story = {
   name: 'Space Scale',
   args: { manifest },
+  render: (args, context) => (
+    <SpacingSpecimen {...args} showSpecValues={isSpacingSpecVisible(context.globals.spacingSpec)} />
+  ),
 };

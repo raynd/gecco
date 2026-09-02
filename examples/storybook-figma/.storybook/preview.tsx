@@ -1,5 +1,6 @@
 import {
   parseVerticalGridSize,
+  spacingSpecGlobalType,
   typographySpecGlobalType,
   typographyTextBoxGlobalType,
   VerticalGridOverlay,
@@ -20,6 +21,7 @@ import '@build/breakpoints/css/breakpoints.css';
 const preview: Preview = {
   globalTypes: {
     typographySpec: typographySpecGlobalType,
+    spacingSpec: spacingSpecGlobalType,
     typographyTextBox: typographyTextBoxGlobalType,
     verticalGrid: verticalGridGlobalType,
   },

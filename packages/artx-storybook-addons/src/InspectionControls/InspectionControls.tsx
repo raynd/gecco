@@ -31,20 +31,37 @@ export const typographyTextBoxGlobalType = {
 } satisfies StorybookGlobalType;
 
 export const typographySpecGlobalType = {
-  name: 'Spec',
+  name: 'Typography Spec',
   description:
     'Toggle the typography value table (font-size/line-height per viewport) in TypeSpecimen.',
   defaultValue: 'show',
   toolbar: {
     dynamicTitle: true,
     items: [
-      { value: 'show', title: 'Spec on' },
-      { value: 'hide', title: 'Spec off' },
+      { value: 'show', title: 'Typography spec on' },
+      { value: 'hide', title: 'Typography spec off' },
     ],
   },
 } satisfies StorybookGlobalType;
 
 export function isTypographySpecVisible(value: unknown): boolean {
+  return value !== 'hide';
+}
+
+export const spacingSpecGlobalType = {
+  name: 'Spacing Spec',
+  description: 'Toggle the spacing value table (values across viewports) in SpacingSpecimen.',
+  defaultValue: 'show',
+  toolbar: {
+    dynamicTitle: true,
+    items: [
+      { value: 'show', title: 'Spacing spec on' },
+      { value: 'hide', title: 'Spacing spec off' },
+    ],
+  },
+} satisfies StorybookGlobalType;
+
+export function isSpacingSpecVisible(value: unknown): boolean {
   return value !== 'hide';
 }
 
