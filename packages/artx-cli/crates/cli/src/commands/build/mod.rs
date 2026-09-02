@@ -161,20 +161,36 @@ pub fn execute(container: &Container, config: &Config, options: BuildOptions) ->
     domains_to_build.sort_by(|a, b| a.0.cmp(b.0));
 
     let sink = container.get_sink();
+    let started_at = std::time::Instant::now();
+
+    if !options.quiet && !options.dry_run {
+        let noun = if domains_to_build.len() == 1 {
+            "domain"
+        } else {
+            "domains"
+        };
+        println!("Building {} {noun}", domains_to_build.len());
+    }
 
     // The project-wide breakpoint contract, computed once, up-front: a
     // declared `breakpoints` domain's registry — independent of the per-domain
     // order below and of any materialized file on disk.
     let contract = load_contract(container, config, options.quiet);
 
+    let mut files_written = 0usize;
+
     for (name, domain) in domains_to_build {
+        if !options.quiet && !options.dry_run {
+            println!("\n▸ {name}");
+        }
+
         // The `breakpoints` domain serves as the contract: reuse its up-front
         // registry instead of fetching its source twice.
         let pre_ingested = contract
             .as_ref()
             .filter(|_| name.as_str() == "breakpoints")
             .map(|c| &c.registry);
-        build_domain(
+        files_written += build_domain(
             container,
             name,
             domain,
@@ -184,6 +200,15 @@ pub fn execute(container: &Container, config: &Config, options: BuildOptions) ->
             pre_ingested,
             contract.as_ref().map(|c| &c.map),
         )?;
+    }
+
+    if !options.quiet && !options.dry_run {
+        let noun = if files_written == 1 { "file" } else { "files" };
+        println!(
+            "\n✓ Build complete — {} {noun} in {:.2}s",
+            files_written,
+            started_at.elapsed().as_secs_f32()
+        );
     }
 
     Ok(())
@@ -207,7 +232,7 @@ fn build_domain(
     sink: &dyn FileSink,
     pre_ingested: Option<&TokenRegistry>,
     contract: Option<&HashMap<String, String>>,
-) -> Result<()> {
+) -> Result<usize> {
     // 1. Generation pre-step: expand the preset into the domain's token file.
     // (Idempotent — also safe when the registry below is pre-ingested.)
     if let Some(gen_config) = &domain.generate {
@@ -246,10 +271,7 @@ fn build_domain(
     };
     if pre_ingested.is_none() && !options.quiet {
         if let Some(figma) = &domain.source.figma {
-            println!(
-                "✓ Connected to Figma file '{}' for domain '{}'",
-                figma.file_key, name
-            );
+            println!("  ✓ connected to Figma file '{}'", figma.file_key);
         }
     }
 
@@ -301,14 +323,14 @@ fn build_domain(
             Ok(processed_tokens) => {
                 if let Err(e) = handler.validate(&processed_tokens) {
                     if !options.quiet {
-                        eprintln!("⚠ Domain validation warning for '{}': {}", name, e);
+                        eprintln!("  ⚠ validation warning: {e}");
                     }
                 }
                 render_tokens = processed_tokens;
             }
             Err(e) => {
                 if !options.quiet {
-                    eprintln!("⚠ Domain processing failed for '{}': {}", name, e);
+                    eprintln!("  ⚠ processing failed: {e}");
                 }
             }
         }
@@ -317,7 +339,7 @@ fn build_domain(
     // Bail early when there is nothing to render.
     let projected = project_registry_tokens(&resolved);
     if projected.is_empty() {
-        return Ok(());
+        return Ok(0);
     }
 
     // Finalize the responsive context. The viewport order is the same
@@ -339,7 +361,7 @@ fn build_domain(
             });
             if has_tokens && !context.breakpoints.contains_key(label) {
                 eprintln!(
-                    "⚠ Domain '{name}': viewport stop {index} ('{label}') has responsive tokens but no breakpoint threshold — add `min_width` to settings.viewports[{index}] or declare '{label}' in the breakpoints source"
+                    "  ⚠ viewport stop {index} ('{label}') has responsive tokens but no breakpoint threshold — add `min_width` to settings.viewports[{index}] or declare '{label}' in the breakpoints source"
                 );
             }
         }
@@ -359,6 +381,7 @@ fn build_domain(
     }
 
     // 6. Render each output format and write through the FileSink.
+    let mut written = 0usize;
     for format_str in formats {
         let format = OutputFormat::from_str(&format_str)?;
         let renderer = container.renderer(format.as_str()).ok_or_else(|| {
@@ -384,12 +407,13 @@ fn build_domain(
 
             sink.write(&out_path, &output_str)
                 .with_context(|| format!("Failed to write file: {}", out_path.display()))?;
+            written += 1;
 
             if !options.quiet {
-                println!("✓ Generated {}", out_path.display());
+                println!("  ✓ {}", out_path.display());
             }
         }
     }
 
-    Ok(())
+    Ok(written)
 }

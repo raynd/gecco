@@ -34,8 +34,21 @@ pub fn execute(config: &Config, options: CleanOptions) -> Result<()> {
     // `config.domains` is a HashMap — sort for a deterministic message order.
     domains_to_clean.sort_by(|a, b| a.0.cmp(b.0));
 
+    if !options.quiet {
+        let noun = if domains_to_clean.len() == 1 {
+            "domain"
+        } else {
+            "domains"
+        };
+        println!("Cleaning {} {noun}", domains_to_clean.len());
+    }
+
     for (name, domain) in domains_to_clean {
         clean_domain(name, domain, &options)?;
+    }
+
+    if !options.quiet {
+        println!("✓ Clean complete");
     }
 
     Ok(())
@@ -56,14 +69,10 @@ fn clean_domain(name: &str, domain: &DomainConfig, options: &CleanOptions) -> Re
             })?;
 
             if !options.quiet {
-                println!("✓ Cleaned {} ({})", name, display_path.display());
+                println!("  ✓ {name} ({})", display_path.display());
             }
         } else if !options.quiet {
-            println!(
-                "Nothing to clean for {} — {} does not exist",
-                name,
-                output_dir.display()
-            );
+            println!("  · {name} — nothing to clean");
         }
 
         return Ok(());
@@ -90,9 +99,9 @@ fn clean_domain(name: &str, domain: &DomainConfig, options: &CleanOptions) -> Re
 
     if !options.quiet {
         if cleaned_any {
-            println!("✓ Cleaned {}", name);
+            println!("  ✓ {name}");
         } else {
-            println!("Nothing to clean for {} — no generated files found", name);
+            println!("  · {name} — nothing to clean");
         }
     }
 
