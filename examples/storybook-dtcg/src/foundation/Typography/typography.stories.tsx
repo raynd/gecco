@@ -1,6 +1,7 @@
 import responsiveManifest from '@build/typography/manifest/typography.manifest.json';
 import {
   isTextBoxFitEnabled,
+  isTypographySpecVisible,
   TypeSpecimen,
   type TypeSpecimenManifest,
 } from '@raynd/artx-storybook-addons';
@@ -27,7 +28,7 @@ export const Typescales: Story = {
   render: (args, context) => (
     <TypeSpecimen
       {...args}
-      showSpecValues={context.globals.typographySpec !== 'hide'}
+      showSpecValues={isTypographySpecVisible(context.globals.typographySpec)}
       enableTextBoxTrim={isTextBoxFitEnabled(context.globals.typographyTextBox)}
     />
   ),

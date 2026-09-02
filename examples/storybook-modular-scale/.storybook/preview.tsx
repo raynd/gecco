@@ -1,5 +1,6 @@
 import {
   parseVerticalGridSize,
+  typographySpecGlobalType,
   typographyTextBoxGlobalType,
   VerticalGridOverlay,
   verticalGridGlobalType,
@@ -10,24 +11,13 @@ import { themes } from '@storybook/theming';
 import '@/styles/root.index.css';
 import '@/styles/global.css';
 import '@build/typography/css/typography.css';
-import '@build/responsive/css/responsive.css';
 import '@build/colors/css/colors.css';
 import '@build/spacing/css/spacing.css';
-import '@build/spacing-responsive/css/spacing-responsive.css';
 
 const preview: Preview = {
   globalTypes: {
     typographySpec: {
-      name: 'Spec',
-      description: 'Toggle typography value table in Foundation/Typography.',
-      defaultValue: 'show',
-      toolbar: {
-        dynamicTitle: true,
-        items: [
-          { value: 'show', title: 'Spec on' },
-          { value: 'hide', title: 'Spec off' },
-        ],
-      },
+      ...typographySpecGlobalType,
     },
     typographyTextBox: {
       ...typographyTextBoxGlobalType,

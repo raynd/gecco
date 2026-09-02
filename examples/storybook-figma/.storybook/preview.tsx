@@ -1,5 +1,6 @@
 import {
   parseVerticalGridSize,
+  typographySpecGlobalType,
   typographyTextBoxGlobalType,
   VerticalGridOverlay,
   verticalGridGlobalType,
@@ -7,9 +8,18 @@ import {
 import type { Preview } from '@storybook/react-vite';
 import './root.index.css';
 import './global.css';
+// Real generated design tokens (artx build output, fetched live from Figma) —
+// must be imported so specimens that style themselves via `var(--css-var)`
+// (e.g. TypeSpecimen's font-size) resolve to actual values instead of
+// silently inheriting.
+import '@build/typography/css/typography.css';
+import '@build/colors/css/colors.css';
+import '@build/spacing/css/spacing.css';
+import '@build/breakpoints/css/breakpoints.css';
 
 const preview: Preview = {
   globalTypes: {
+    typographySpec: typographySpecGlobalType,
     typographyTextBox: typographyTextBoxGlobalType,
     verticalGrid: verticalGridGlobalType,
   },

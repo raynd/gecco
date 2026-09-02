@@ -9,6 +9,7 @@
 import typographyManifest from '@build/typography/manifest/typography.manifest.json';
 import {
   isTextBoxFitEnabled,
+  isTypographySpecVisible,
   TypeSpecimen,
   type TypeSpecimenManifest,
 } from '@raynd/artx-storybook-addons';
@@ -43,13 +44,13 @@ Run \`artx build\` to regenerate from \`tokens/\` source files.
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const ScaleSpecimen: Story = {
-  name: 'Scale Specimen',
+export const Typescales: Story = {
+  name: 'Typescales',
   args: { manifest },
   render: (_, context) => (
     <TypeSpecimen
       manifest={manifest}
-      showSpecValues={context.globals.typographySpec !== 'hide'}
+      showSpecValues={isTypographySpecVisible(context.globals.typographySpec)}
       enableTextBoxTrim={isTextBoxFitEnabled(context.globals.typographyTextBox)}
     />
   ),
