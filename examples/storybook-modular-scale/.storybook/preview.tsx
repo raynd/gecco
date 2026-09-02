@@ -5,8 +5,8 @@ import {
   VerticalGridOverlay,
   verticalGridGlobalType,
 } from '@raynd/artx-storybook-addons';
-import type { Preview } from '@storybook/react';
-import { themes } from '@storybook/theming';
+import type { Preview } from '@storybook/react-vite';
+import { themes } from 'storybook/theming';
 
 import '@/styles/root.index.css';
 import '@/styles/global.css';
@@ -42,6 +42,9 @@ const preview: Preview = {
         color: /(background|color)$/i,
         date: /Date$/,
       },
+    },
+    a11y: {
+      test: 'todo',
     },
   },
 };
