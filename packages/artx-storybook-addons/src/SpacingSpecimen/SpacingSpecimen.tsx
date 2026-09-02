@@ -18,7 +18,7 @@ interface SpecimenRowModel {
   label: string;
   cssVar?: string;
   values: SpacingValue[];
-  refPx: number;
+  sortPx: number;
 }
 
 /**
@@ -45,9 +45,22 @@ function getPropertyValues(
   return keys.map((vp) => ({ vp, value: values[vp].value, px: values[vp].px, isStatic: false }));
 }
 
-function refPxOf(values: SpacingValue[], referenceViewport?: string): number {
-  const ref = (referenceViewport && values.find((v) => v.vp === referenceViewport)) || values[0];
-  return ref?.px ? parseFloat(ref.px) : 0;
+/**
+ * Numeric size of a row at the *last* configured viewport — the widest one.
+ *
+ * `px` is the pre-resolved absolute value and is preferred; the raw `value`
+ * (e.g. `2.5rem`) is only parsed as a fallback, with `rem`/`em` scaled by the
+ * 16px root default so all rows stay comparable on one numeric axis.
+ */
+function largestViewportPx(values: SpacingValue[]): number {
+  const last = values[values.length - 1];
+  if (!last) return Number.NEGATIVE_INFINITY;
+
+  const parsed = Number.parseFloat(last.px ?? last.value);
+  if (!Number.isFinite(parsed)) return Number.NEGATIVE_INFINITY;
+
+  const isRelative = !last.px && /r?em\s*$/.test(last.value);
+  return isRelative ? parsed * 16 : parsed;
 }
 
 /**
@@ -58,7 +71,6 @@ function refPxOf(values: SpacingValue[], referenceViewport?: string): number {
 function buildTokenRows(
   token: SpacingSpecimenManifestToken,
   orderedViewports: string[],
-  referenceViewport?: string,
 ): SpecimenRowModel[] {
   const propertyEntries = Object.entries(token.properties);
   const isSingleValueProperty = propertyEntries.length === 1 && propertyEntries[0][0] === 'value';
@@ -70,7 +82,7 @@ function buildTokenRows(
       label: isSingleValueProperty ? token.name : `${token.name} · ${propName}`,
       cssVar: prop.cssVar ?? token.cssVar,
       values,
-      refPx: refPxOf(values, referenceViewport),
+      sortPx: largestViewportPx(values),
     };
   });
 }
@@ -88,8 +100,8 @@ export function SpacingSpecimen({ manifest, showSpecValues = true }: SpacingSpec
   const groups = manifest.groups.map((group) => ({
     name: group.name,
     rows: group.tokens
-      .flatMap((token) => buildTokenRows(token, orderedViewports, referenceViewport))
-      .sort((a, b) => a.refPx - b.refPx),
+      .flatMap((token) => buildTokenRows(token, orderedViewports))
+      .sort((a, b) => b.sortPx - a.sortPx),
   }));
   const hasMultipleGroups = groups.length > 1;
   const allRows = groups.flatMap((g) => g.rows);
