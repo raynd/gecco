@@ -28,39 +28,39 @@
       "default": {
         "$description": "figma:button/icon-button/default",
         "$type": "dimension",
-        "$value": "33px"
+        "$value": "32px"
       },
       "large": {
         "$description": "figma:button/icon-button/large",
         "$type": "dimension",
-        "$value": "42px"
+        "$value": "37px"
       },
       "small": {
         "$description": "figma:button/icon-button/small",
         "$type": "dimension",
-        "$value": "26px"
+        "$value": "28px"
       },
       "tiny": {
         "$description": "figma:button/icon-button/tiny",
         "$type": "dimension",
-        "$value": "22px"
+        "$value": "23px"
       }
     },
     "icon-gap": {
       "default": {
         "$description": "figma:button/icon-gap/default",
         "$type": "dimension",
-        "$value": "3px"
+        "$value": "2px"
       },
       "large": {
         "$description": "figma:button/icon-gap/large",
         "$type": "dimension",
-        "$value": "5px"
+        "$value": "2px"
       },
       "small": {
         "$description": "figma:button/icon-gap/small",
         "$type": "dimension",
-        "$value": "3px"
+        "$value": "2px"
       },
       "tiny": {
         "$description": "figma:button/icon-gap/tiny",
@@ -72,29 +72,73 @@
       "default": {
         "$description": "figma:button/icon-optical/default",
         "$type": "dimension",
-        "$value": "11px"
+        "$value": "14px"
       },
       "large": {
         "$description": "figma:button/icon-optical/large",
         "$type": "dimension",
-        "$value": "14px"
+        "$value": "16px"
       },
       "small": {
         "$description": "figma:button/icon-optical/small",
         "$type": "dimension",
-        "$value": "10px"
+        "$value": "11px"
       },
       "tiny": {
         "$description": "figma:button/icon-optical/tiny",
         "$type": "dimension",
-        "$value": "8px"
+        "$value": "9px"
+      }
+    },
+    "icon-optical-narrow": {
+      "default": {
+        "$description": "figma:button/icon-optical-narrow/default",
+        "$type": "dimension",
+        "$value": "16px"
+      },
+      "large": {
+        "$description": "figma:button/icon-optical-narrow/large",
+        "$type": "dimension",
+        "$value": "18px"
+      },
+      "small": {
+        "$description": "figma:button/icon-optical-narrow/small",
+        "$type": "dimension",
+        "$value": "13px"
+      },
+      "tiny": {
+        "$description": "figma:button/icon-optical-narrow/tiny",
+        "$type": "dimension",
+        "$value": "11px"
+      }
+    },
+    "icon-optical-wide": {
+      "default": {
+        "$description": "figma:button/icon-optical-wide/default",
+        "$type": "dimension",
+        "$value": "10px"
+      },
+      "large": {
+        "$description": "figma:button/icon-optical-wide/large",
+        "$type": "dimension",
+        "$value": "12px"
+      },
+      "small": {
+        "$description": "figma:button/icon-optical-wide/small",
+        "$type": "dimension",
+        "$value": "7px"
+      },
+      "tiny": {
+        "$description": "figma:button/icon-optical-wide/tiny",
+        "$type": "dimension",
+        "$value": "5px"
       }
     },
     "icon-pad-left": {
       "default": {
         "$description": "figma:button/icon-pad-left/default",
         "$type": "dimension",
-        "$value": "10px"
+        "$value": "15px"
       },
       "large": {
         "$description": "figma:button/icon-pad-left/large",
@@ -104,24 +148,24 @@
       "small": {
         "$description": "figma:button/icon-pad-left/small",
         "$type": "dimension",
-        "$value": "7px"
+        "$value": "12px"
       },
       "tiny": {
         "$description": "figma:button/icon-pad-left/tiny",
         "$type": "dimension",
-        "$value": "3px"
+        "$value": "10px"
       }
     },
     "icon-size": {
       "default": {
         "$description": "figma:button/icon-size/default",
         "$type": "dimension",
-        "$value": "15px"
+        "$value": "16px"
       },
       "large": {
         "$description": "figma:button/icon-size/large",
         "$type": "dimension",
-        "$value": "18px"
+        "$value": "19px"
       },
       "small": {
         "$description": "figma:button/icon-size/small",
@@ -160,66 +204,66 @@
       "default": {
         "$description": "figma:button/pad-bottom/default",
         "$type": "dimension",
-        "$value": "5px"
+        "$value": "7px"
       },
       "large": {
         "$description": "figma:button/pad-bottom/large",
         "$type": "dimension",
-        "$value": "7px"
+        "$value": "8px"
       },
       "small": {
         "$description": "figma:button/pad-bottom/small",
         "$type": "dimension",
-        "$value": "3px"
+        "$value": "6px"
       },
       "tiny": {
         "$description": "figma:button/pad-bottom/tiny",
         "$type": "dimension",
-        "$value": "2px"
+        "$value": "5px"
       }
     },
     "pad-left": {
       "default": {
         "$description": "figma:button/pad-left/default",
         "$type": "dimension",
-        "$value": "12px"
+        "$value": "18px"
       },
       "large": {
         "$description": "figma:button/pad-left/large",
         "$type": "dimension",
-        "$value": "16px"
+        "$value": "19px"
       },
       "small": {
         "$description": "figma:button/pad-left/small",
         "$type": "dimension",
-        "$value": "8px"
+        "$value": "14px"
       },
       "tiny": {
         "$description": "figma:button/pad-left/tiny",
         "$type": "dimension",
-        "$value": "6px"
+        "$value": "12px"
       }
     },
     "pad-right": {
       "default": {
         "$description": "figma:button/pad-right/default",
         "$type": "dimension",
-        "$value": "12px"
+        "$value": "18px"
       },
       "large": {
         "$description": "figma:button/pad-right/large",
         "$type": "dimension",
-        "$value": "16px"
+        "$value": "19px"
       },
       "small": {
         "$description": "figma:button/pad-right/small",
         "$type": "dimension",
-        "$value": "8px"
+        "$value": "14px"
       },
       "tiny": {
         "$description": "figma:button/pad-right/tiny",
         "$type": "dimension",
-        "$value": "6px"
+        "$value": "12px"
       }
     },
     "pad-top": {
@@ -231,17 +275,17 @@
       "large": {
         "$description": "figma:button/pad-top/large",
         "$type": "dimension",
-        "$value": "8px"
+        "$value": "7px"
       },
       "small": {
         "$description": "figma:button/pad-top/small",
         "$type": "dimension",
-        "$value": "4px"
+        "$value": "5px"
       },
       "tiny": {
         "$description": "figma:button/pad-top/tiny",
         "$type": "dimension",
-        "$value": "3px"
+        "$value": "4px"
       }
     },
     "radius": {
@@ -264,6 +308,28 @@
         "$description": "figma:button/radius/tiny",
         "$type": "dimension",
         "$value": "3px"
+      }
+    },
+    "spinner-size": {
+      "default": {
+        "$description": "figma:button/spinner-size/default",
+        "$type": "dimension",
+        "$value": "20px"
+      },
+      "large": {
+        "$description": "figma:button/spinner-size/large",
+        "$type": "dimension",
+        "$value": "23px"
+      },
+      "small": {
+        "$description": "figma:button/spinner-size/small",
+        "$type": "dimension",
+        "$value": "15px"
+      },
+      "tiny": {
+        "$description": "figma:button/spinner-size/tiny",
+        "$type": "dimension",
+        "$value": "12px"
       }
     }
   },

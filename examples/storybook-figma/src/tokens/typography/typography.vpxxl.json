@@ -74,7 +74,7 @@
       "font-size": {
         "$description": "figma:type/button-default/font-size",
         "$type": "dimension",
-        "$value": "17px"
+        "$value": "18px"
       },
       "letter-spacing": {
         "$description": "figma:type/button-default/letter-spacing",
