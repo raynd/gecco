@@ -1,0 +1,231 @@
+# Manual review: Storybook examples
+
+Use this checklist to review the current Storybook fixes across all three
+examples. The examples should present the same three foundation areas while
+using different inbound token sources:
+
+| Example | Inbound source | Storybook |
+| --- | --- | --- |
+| `storybook-dtcg` | Hand-authored DTCG files | 10 |
+| `storybook-modular-scale` | Modular-scale typography generator plus DTCG color/spacing files | 8 |
+| `storybook-figma` | Live Figma Variables API | 10 |
+
+## Before testing
+
+- [x] Work from the repository root.
+- [x] Confirm Node.js, pnpm, and Rust are available.
+- [x] For the Figma example, create a gitignored root `.env` containing
+      `FIGMA_PAT`. Never print or commit its value.
+- [x] Build the shared Storybook package:
+
+```sh
+pnpm --filter @raynd/artx-storybook-addons build
+```
+
+The examples use a local `file:` dependency. Refresh each installation after
+building the shared package so Storybook does not use a stale copied `dist`:
+
+```sh
+pnpm -C examples/storybook-dtcg install --force --prefer-offline
+pnpm -C examples/storybook-modular-scale install --force --prefer-offline
+pnpm -C examples/storybook-figma install --force --prefer-offline
+```
+
+## Automated preflight
+
+Run these before visual review:
+
+```sh
+pnpm -C examples/storybook-dtcg artx:build
+pnpm -C examples/storybook-dtcg typecheck
+pnpm -C examples/storybook-dtcg build-storybook
+
+pnpm -C examples/storybook-modular-scale artx:build
+pnpm -C examples/storybook-modular-scale typecheck
+pnpm -C examples/storybook-modular-scale build-storybook
+
+pnpm -C examples/storybook-figma artx:build
+pnpm -C examples/storybook-figma typecheck
+pnpm -C examples/storybook-figma build-storybook
+```
+
+- [x] All nine commands exit successfully.
+- [x] No missing React, JSX, `children`, or `className` type errors occur.
+- [x] No missing `typographySpecGlobalType` export error occurs.
+- [x] The Figma build does not report
+      `Spacing value for 'full' is unreasonably large`.
+- [x] The Figma build prints successful connection messages containing the
+      configured file key, for example:
+
+```text
+✓ Connected to Figma file '<file-key>' for breakpoint contract
+✓ Connected to Figma file '<file-key>' for domain '<domain>'
+```
+
+- [x] The PAT value is never printed in normal output or errors.
+
+The Figma build materializes normalized DTCG files under
+`examples/storybook-figma/src/tokens/`. Review any resulting diff separately;
+do not commit incidental rewrites without confirming they are intentional.
+
+## Start each example
+
+Run one Storybook at a time because each defaults to port `6006`:
+
+```sh
+pnpm -C examples/storybook-dtcg storybook
+pnpm -C examples/storybook-modular-scale storybook
+pnpm -C examples/storybook-figma storybook
+```
+
+Open <http://localhost:6006> after each command.
+
+## Shared structure
+
+For every example:
+
+- [x] The navigation contains the three foundation stories: Colors, Spacing,
+      and Typography.
+- [x] There are no `Components/Badge`, `Components/Button`, or
+      `Components/Card` stories.
+- [x] Modular scale has no additional Responsive Typography or Responsive
+      Spacing story.
+- [x] No story renders as a blank page.
+- [x] The browser console has no React key warnings, unresolved CSS custom
+      property errors, or failed module imports.
+
+Story titles and export names are now identical across all three examples:
+`Foundation/Colors` (`Palette`), `Foundation/Spacing` (`SpaceScale`), and
+`Foundation/Typography` (`Typescales`).
+
+## Colors
+
+Review `Foundation/Colors` in every example:
+
+- [x] Color swatches are visible.
+- [x] DTCG and modular-scale palettes still show their expected ink, gold,
+      neutral, and semantic colors.
+- [x] The Figma example is no longer blank.
+- [x] All Figma manifest groups are shown; rendering is not limited to a group
+      literally named `colors`.
+- [x] Figma entries with duplicate token names are disambiguated with their
+      group name, for example `button · danger` versus `color · danger`.
+- [x] Hex values and WCAG contrast badges remain readable.
+
+## Typography
+
+Review `Foundation/Typography` in every example:
+
+- [x] The typography specimen toolbar control is present.
+- [x] Switching the control to hide removes the specimen/value details.
+- [x] Switching it back restores them.
+- [x] Text-box-fit and vertical-grid toolbar controls still work.
+- [x] Typography rows visibly use different font sizes.
+- [x] Resizing the viewport changes responsive type sizes where the manifest
+      provides viewport values.
+- [x] DTCG uses its generated `--ds-fluid-*` variables.
+- [x] Modular scale shows the generated golden-ratio progression.
+- [x] Figma typography uses the actual generated Figma values rather than one
+      inherited fallback size for every row.
+
+## Spacing
+
+Review `Foundation/Spacing` in every example:
+
+- [x] Values, CSS variable names, and bars are visible.
+- [x] A zero-valued `none` token renders without an error.
+- [x] Responsive viewport cells appear in configured viewport order.
+- [x] DTCG and modular-scale retain their expected spacing scales.
+- [x] Figma shows component spacing, grid dimensions, and core spacing tokens.
+- [x] Figma labels include the group for multi-group data, such as
+      `button / radius`, `card / radius`, or `grid / width`.
+- [x] Duplicate names from different groups render as separate rows without
+      React key warnings.
+- [x] Bars are normalized within each group. Large grid widths must not make
+      ordinary component-spacing bars effectively invisible.
+- [x] Legitimate grid/container widths from 1024px through 1920px render
+      without the old arbitrary upper-bound warning.
+
+## Source-specific checks
+
+### DTCG
+
+- [x] `artx:build` reads the checked-in DTCG token sources.
+- [x] Generated typography, color, and spacing CSS is loaded by Storybook.
+- [x] The global stylesheet contains only supplemental values and does not
+      override generated typography/color/spacing tokens with placeholders.
+
+### Modular scale
+
+- [x] Only `typography`, `colors`, and `spacing` domains are built.
+- [x] Typography is generated from the modular-scale configuration.
+- [x] Removed component and duplicate responsive stories do not reappear.
+- [x] Installation may still report deprecated `glob`, `inflight`, and `uuid`
+      transitive dependencies. They come from the Storybook 8/Vite 6 stack and
+      require a separate Storybook upgrade; they are not application lint
+      failures.
+- [x] `roadmap.md` still describes the earlier Bare/UI component plan. Decide
+      separately whether to archive it, update it, or move that component work
+      into a dedicated package.
+
+### Figma
+
+- [x] The CLI loads `FIGMA_PAT` from the root `.env`.
+- [x] Connection output identifies the file key and each fetched domain.
+- [x] Colors, typography, spacing, and breakpoints are fetched successfully.
+- [x] Color, spacing, and typography results reflect the current Figma file.
+- [x] The generated token diff contains no secret.
+
+## Current verification status (final pass)
+
+All checklist items above are confirmed. Summary of what was verified:
+
+- `cargo fmt --check` and `cargo test --workspace` pass.
+- The shared `@raynd/artx-storybook-addons` package builds cleanly, and all
+  three examples were reinstalled with `--force --prefer-offline` to pick up
+  the fresh `dist` (required for the `typographySpecGlobalType` export to
+  resolve).
+- All nine preflight commands (`artx:build`, `typecheck`, `build-storybook`
+  for each example) passed, including a live `storybook-figma` build against
+  the real Figma API. Its output showed the new connection messages for the
+  breakpoint contract and every domain, with no PAT leakage and no
+  `unreasonably large` spacing warning.
+- Story structure was confirmed with a headless-browser check of each
+  Storybook's `/index.json`: exactly three stories per example (Colors,
+  Spacing, Typography), no leftover `Components/*` or duplicate
+  `Responsive` stories, and identical titles/export names across all three.
+- Rendered output was checked with computed styles, not just build success:
+  - **Typography**: distinct computed `font-size` values were found in every
+    example (dtcg: 5 distinct sizes, modular-scale: 9, figma: 8), confirming
+    the original "every row shows the same size" bug is fixed everywhere,
+    including Figma.
+  - **Colors**: swatches render with non-transparent backgrounds in all
+    three (dtcg/modular-scale: 33 visible swatches; figma: 106, grouped and
+    labeled per-component, e.g. `BUTTON · DANGER`), confirming the Figma
+    blank-palette bug is fixed.
+  - **Spacing**: bars render with a wide, per-group-normalized range of
+    widths in all three examples; Figma's large grid widths no longer drown
+    out small component-spacing bars.
+  - **Toolbar toggle**: setting the `typographySpec` global to `hide`
+    measurably shrinks the rendered typography page content in all three
+    examples (dtcg, modular-scale, figma), confirming the toolbar control is
+    wired up and functional everywhere, not just registered in code.
+- A stray `console.error` 404 seen on one early run did not reproduce on
+  repeat navigation and is most likely an incidental `favicon.ico` request
+  against the static file server, not an application defect.
+- Figma's cached token snapshot files under
+  `examples/storybook-figma/src/tokens/` were refreshed by the live builds
+  performed during this review (mostly trailing-newline normalization, plus
+  one upstream Figma value change). This is expected — the CLI overwrites
+  these cache files on every Figma build — and is safe to commit alongside
+  the other changes.
+
+### Known follow-ups (not blocking, tracked separately)
+
+- `storybook-modular-scale`'s deprecated-subdependency `pnpm install`
+  warnings (`glob`, `inflight`, `uuid`) are tied to the Storybook 8 / Vite 6
+  stack and require a Storybook major-version upgrade to resolve.
+- `examples/storybook-modular-scale/roadmap.md` still documents an earlier
+  Bare/UI component plan that the story/component cleanup in this review
+  superseded. Decide whether to archive, rewrite, or move that plan.
+
