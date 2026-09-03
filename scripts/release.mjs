@@ -4,11 +4,16 @@
  * Release Script for Artx
  *
  * Usage:
- *   pnpm release              # Interactive release
- *   pnpm release 0.4.0        # Release specific version
- *   pnpm release --patch      # Bump patch version
- *   pnpm release --minor      # Bump minor version
- *   pnpm release --major      # Bump major version
+ *   pnpm release                        # Interactive release
+ *   pnpm release 0.4.0                  # Release specific version
+ *   pnpm release --patch                # Bump patch version
+ *   pnpm release --minor                # Bump minor version
+ *   pnpm release --major                # Bump major version
+ *   pnpm release --patch --notes "..."  # Skip the interactive notes prompt
+ *
+ * The interactive release-notes prompt is terminated by typing END on its
+ * own line (not Ctrl+D/Ctrl+Z — EOF handling is inconsistent across shells
+ * and terminals). Prefer --notes for non-interactive/CI use.
  */
 
 import { execSync } from 'node:child_process';
@@ -17,6 +22,15 @@ import path from 'node:path';
 import * as readline from 'node:readline';
 
 const PROJECT_ROOT = path.resolve(import.meta.dirname, '..');
+
+/**
+ * Extract the value of a `--flag value` pair from argv, if present.
+ */
+function getFlagValue(flag) {
+  const idx = process.argv.indexOf(flag);
+  if (idx === -1) return undefined;
+  return process.argv[idx + 1] ?? '';
+}
 
 /**
  * package.json files to update (JSON `"version": "..."` field)
@@ -233,8 +247,11 @@ async function release() {
     const currentVersion = getCurrentVersion();
     let newVersion;
 
-    // Check command line arguments
-    const arg = process.argv[2];
+    // Check command line arguments (order-independent — --notes may appear
+    // anywhere alongside a bump flag or explicit version).
+    const arg = process.argv
+      .slice(2)
+      .find((a) => ['--major', '--minor', '--patch'].includes(a) || /^\d+\.\d+\.\d+$/.test(a));
 
     if (arg && ['--major', '--minor', '--patch'].includes(arg)) {
       const type = arg.replace('--', '');
@@ -278,26 +295,39 @@ async function release() {
       process.exit(1);
     }
 
-    // Get release notes
-    console.log('\n📋 Release Notes');
-    console.log(
-      'Enter release notes (you can use multiple lines, press Ctrl+D or Ctrl+Z to finish):\n',
-    );
+    // Get release notes. Prefer a --notes flag (works non-interactively and
+    // avoids terminal-specific EOF handling entirely); fall back to an
+    // interactive multi-line prompt terminated by a sentinel line, since
+    // Ctrl+D/Ctrl+Z EOF behavior is inconsistent across shells/terminals.
+    let releaseNotes = getFlagValue('--notes');
 
-    let releaseNotes = '';
-    const rl = readline.createInterface({
-      input: process.stdin,
-      output: process.stdout,
-    });
+    if (releaseNotes === undefined) {
+      console.log('\n📋 Release Notes');
+      console.log(
+        'Enter release notes (multiple lines allowed). Type END on its own line to finish:\n',
+      );
 
-    await new Promise((resolve) => {
-      rl.on('line', (line) => {
-        releaseNotes += `${line}\n`;
+      const lines = [];
+      const rl = readline.createInterface({
+        input: process.stdin,
+        output: process.stdout,
       });
-      rl.on('close', () => {
-        resolve();
+
+      await new Promise((resolve) => {
+        rl.on('line', (line) => {
+          if (line.trim() === 'END') {
+            rl.close();
+            return;
+          }
+          lines.push(line);
+        });
+        rl.on('close', () => {
+          resolve();
+        });
       });
-    });
+
+      releaseNotes = lines.join('\n');
+    }
 
     releaseNotes = releaseNotes.trim();
 
