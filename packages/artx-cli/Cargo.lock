@@ -231,7 +231,7 @@ dependencies = [
 
 [[package]]
 name = "artx-cli"
-version = "1.2.3"
+version = "1.2.4"
 dependencies = [
  "anyhow",
  "artx-adapter-components-json",
