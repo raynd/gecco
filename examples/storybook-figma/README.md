@@ -3,12 +3,12 @@
 This example sources its **entire design-system foundation from the live
 Figma API** — every domain in `artx.config.yaml` is `type: figma`:
 
-| Domain        | Figma collection | Shape                                                           |
-| ------------- | ---------------- | --------------------------------------------------------------- |
-| `colors`      | `Color Semantic` | Static single theme (`mode: light`)                             |
-| `typography`  | `Typography`     | Responsive — one value per Figma mode (viewport fan-out)        |
-| `spacing`     | `Spacing`        | Responsive — one value per Figma mode (viewport fan-out)        |
-| `breakpoints` | `Breakpoints`    | Static dimension values (single mode) — the breakpoint contract |
+| Domain        | Figma collection   | Shape                                                           |
+| ------------- | ------------------ | --------------------------------------------------------------- |
+| `colors`      | `Color Primitives` | Static primitive palette (collection default mode)              |
+| `typography`  | `Typography`       | Responsive — one value per Figma mode (viewport fan-out)        |
+| `spacing`     | `Spacing`          | Responsive — one value per Figma mode (viewport fan-out)        |
+| `breakpoints` | `Breakpoints`      | Static dimension values (single mode) — the breakpoint contract |
 
 Each domain is fetched, normalized, and **materialized to on-disk DTCG schema
 files** under `src/tokens/<domain>/` (the committed artifacts you see in this
@@ -18,6 +18,12 @@ for file domains. The responsive domains' `@media` thresholds come from the
 `breakpoints` domain's in-build registry, unified by the naming-agnostic
 `settings.viewports` axis. The contract is loaded before domain builds, so it
 does not depend on a materialized file or YAML domain order.
+
+The colors CSS and manifest contain only variables belonging to `Color
+Primitives`. Storybook renders that manifest directly; semantic and component
+colors are excluded at ingestion, not hidden by a palette-specific UI filter.
+After changing the collection, run `pnpm artx:build:colors` to refresh both the
+materialized tokens and the generated palette output.
 
 ## Prerequisites
 
@@ -67,6 +73,13 @@ the committed tokens + a PAT.
 
 ## Troubleshooting
 
+- A configured Figma collection is not available: `build` and `validate` fail
+  with the missing and available names. Update `collection`/`collections` to
+  match the API name exactly, then rebuild. The failing domain does not replace
+  existing artifacts or emit empty CSS/manifest placeholders.
+- Storybook cannot resolve `@build/colors/css/colors.css` or a generated manifest:
+  complete `pnpm artx:build` successfully before running `pnpm storybook`. The
+  build script runs `clean` first, so a failed build may leave outputs absent.
 - `validate`/`build` fails with a PAT-related error: confirm `FIGMA_PAT` is
   set (via `.env` or exported in the current shell) and the token has
   access to the file.

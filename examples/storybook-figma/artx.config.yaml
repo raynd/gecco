@@ -16,11 +16,7 @@ domains:
       figma:
         file_key: "mKha9WPkMOTMdTieDrhLIL"
         pat_env: "FIGMA_PAT"
-        collections: ["Color Semantic"]
-        mode_map:
-          "Light": "light"
-          "Dark": "dark"
-        mode: light
+        collection: "Color Semantics"
     output:
       directory: colors
       filename: colors

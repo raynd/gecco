@@ -1,550 +1,455 @@
 {
   "$description": "Auto-generated DTCG schema — base tokens.",
   "$schema": "https://www.designtokens.org/dtcg/schema.json",
-  "button": {
-    "danger": {
-      "ghost-bg-active": {
-        "$description": "figma:button/danger/ghost-bg-active",
-        "$type": "color",
-        "$value": "#ffd7d9"
-      },
-      "ghost-bg-hover": {
-        "$description": "figma:button/danger/ghost-bg-hover",
-        "$type": "color",
-        "$value": "#fff1f1"
-      },
-      "ghost-fg": {
-        "$description": "figma:button/danger/ghost-fg",
-        "$type": "color",
-        "$value": "#a2191f"
-      },
-      "ghost-fg-disabled": {
-        "$description": "figma:button/danger/ghost-fg-disabled",
-        "$type": "color",
-        "$value": "#ff8389"
-      },
-      "ghost-fg-hover": {
-        "$description": "figma:button/danger/ghost-fg-hover",
-        "$type": "color",
-        "$value": "#750e13"
-      },
-      "invert-bg": {
-        "$description": "figma:button/danger/invert-bg",
-        "$type": "color",
-        "$value": "#20090b"
-      },
-      "invert-bg-active": {
-        "$description": "figma:button/danger/invert-bg-active",
-        "$type": "color",
-        "$value": "#4d0c0f"
-      },
-      "invert-bg-hover": {
-        "$description": "figma:button/danger/invert-bg-hover",
-        "$type": "color",
-        "$value": "#310b0d"
-      },
-      "invert-fg": {
-        "$description": "figma:button/danger/invert-fg",
-        "$type": "color",
-        "$value": "#ffd7d9"
-      },
-      "solid-bg": {
-        "$description": "figma:button/danger/solid-bg",
-        "$type": "color",
-        "$value": "#a2191f"
-      },
-      "solid-bg-active": {
-        "$description": "figma:button/danger/solid-bg-active",
-        "$type": "color",
-        "$value": "#4d0c0f"
-      },
-      "solid-bg-disabled": {
-        "$description": "figma:button/danger/solid-bg-disabled",
-        "$type": "color",
-        "$value": "#ffb3b8"
-      },
-      "solid-bg-hover": {
-        "$description": "figma:button/danger/solid-bg-hover",
-        "$type": "color",
-        "$value": "#750e13"
-      },
-      "solid-fg": {
-        "$description": "figma:button/danger/solid-fg",
-        "$type": "color",
-        "$value": "#ffffff"
-      },
-      "solid-fg-disabled": {
-        "$description": "figma:button/danger/solid-fg-disabled",
-        "$type": "color",
-        "$value": "#fa4d56"
-      }
-    },
-    "focus-ring": {
-      "$description": "figma:button/focus-ring",
+  "base": {
+    "black": {
+      "$description": "figma:base/black",
       "$type": "color",
-      "$value": "#78a9ff"
+      "$value": "#000000"
     },
-    "primary": {
-      "ghost-bg-active": {
-        "$description": "figma:button/primary/ghost-bg-active",
-        "$type": "color",
-        "$value": "#d0e2ff"
-      },
-      "ghost-bg-hover": {
-        "$description": "figma:button/primary/ghost-bg-hover",
-        "$type": "color",
-        "$value": "#edf5ff"
-      },
-      "ghost-fg": {
-        "$description": "figma:button/primary/ghost-fg",
-        "$type": "color",
-        "$value": "#0043ce"
-      },
-      "ghost-fg-disabled": {
-        "$description": "figma:button/primary/ghost-fg-disabled",
-        "$type": "color",
-        "$value": "#78a9ff"
-      },
-      "ghost-fg-hover": {
-        "$description": "figma:button/primary/ghost-fg-hover",
-        "$type": "color",
-        "$value": "#002d9c"
-      },
-      "invert-bg": {
-        "$description": "figma:button/primary/invert-bg",
-        "$type": "color",
-        "$value": "#07122a"
-      },
-      "invert-bg-active": {
-        "$description": "figma:button/primary/invert-bg-active",
-        "$type": "color",
-        "$value": "#042066"
-      },
-      "invert-bg-hover": {
-        "$description": "figma:button/primary/invert-bg-hover",
-        "$type": "color",
-        "$value": "#071841"
-      },
-      "invert-fg": {
-        "$description": "figma:button/primary/invert-fg",
-        "$type": "color",
-        "$value": "#d0e2ff"
-      },
-      "solid-bg": {
-        "$description": "figma:button/primary/solid-bg",
-        "$type": "color",
-        "$value": "#0043ce"
-      },
-      "solid-bg-active": {
-        "$description": "figma:button/primary/solid-bg-active",
-        "$type": "color",
-        "$value": "#042066"
-      },
-      "solid-bg-disabled": {
-        "$description": "figma:button/primary/solid-bg-disabled",
-        "$type": "color",
-        "$value": "#a6c8ff"
-      },
-      "solid-bg-hover": {
-        "$description": "figma:button/primary/solid-bg-hover",
-        "$type": "color",
-        "$value": "#002d9c"
-      },
-      "solid-fg": {
-        "$description": "figma:button/primary/solid-fg",
-        "$type": "color",
-        "$value": "#ffffff"
-      },
-      "solid-fg-disabled": {
-        "$description": "figma:button/primary/solid-fg-disabled",
-        "$type": "color",
-        "$value": "#4589ff"
-      }
+    "black-cool": {
+      "$description": "figma:base/black-cool",
+      "$type": "color",
+      "$value": "#0b1820"
     },
-    "secondary": {
-      "ghost-bg-active": {
-        "$description": "figma:button/secondary/ghost-bg-active",
-        "$type": "color",
-        "$value": "#c1c7cd"
-      },
-      "ghost-bg-hover": {
-        "$description": "figma:button/secondary/ghost-bg-hover",
-        "$type": "color",
-        "$value": "#dde1e6"
-      },
-      "ghost-fg": {
-        "$description": "figma:button/secondary/ghost-fg",
-        "$type": "color",
-        "$value": "#343a3f"
-      },
-      "ghost-fg-disabled": {
-        "$description": "figma:button/secondary/ghost-fg-disabled",
-        "$type": "color",
-        "$value": "#878d96"
-      },
-      "ghost-fg-hover": {
-        "$description": "figma:button/secondary/ghost-fg-hover",
-        "$type": "color",
-        "$value": "#181b1c"
-      },
-      "invert-bg": {
-        "$description": "figma:button/secondary/invert-bg",
-        "$type": "color",
-        "$value": "#181b1c"
-      },
-      "invert-bg-active": {
-        "$description": "figma:button/secondary/invert-bg-active",
-        "$type": "color",
-        "$value": "#343a3f"
-      },
-      "invert-bg-hover": {
-        "$description": "figma:button/secondary/invert-bg-hover",
-        "$type": "color",
-        "$value": "#24272b"
-      },
-      "invert-fg": {
-        "$description": "figma:button/secondary/invert-fg",
-        "$type": "color",
-        "$value": "#dde1e6"
-      },
-      "solid-bg": {
-        "$description": "figma:button/secondary/solid-bg",
-        "$type": "color",
-        "$value": "#c1c7cd"
-      },
-      "solid-bg-active": {
-        "$description": "figma:button/secondary/solid-bg-active",
-        "$type": "color",
-        "$value": "#878d96"
-      },
-      "solid-bg-disabled": {
-        "$description": "figma:button/secondary/solid-bg-disabled",
-        "$type": "color",
-        "$value": "#dde1e6"
-      },
-      "solid-bg-hover": {
-        "$description": "figma:button/secondary/solid-bg-hover",
-        "$type": "color",
-        "$value": "#a2a9b0"
-      },
-      "solid-fg": {
-        "$description": "figma:button/secondary/solid-fg",
-        "$type": "color",
-        "$value": "#181b1c"
-      },
-      "solid-fg-disabled": {
-        "$description": "figma:button/secondary/solid-fg-disabled",
-        "$type": "color",
-        "$value": "#878d96"
-      }
+    "black-hard": {
+      "$description": "figma:base/black-hard",
+      "$type": "color",
+      "$value": "#05070a"
     },
-    "success": {
-      "ghost-bg-active": {
-        "$description": "figma:button/success/ghost-bg-active",
-        "$type": "color",
-        "$value": "#a7f0ba"
-      },
-      "ghost-bg-hover": {
-        "$description": "figma:button/success/ghost-bg-hover",
-        "$type": "color",
-        "$value": "#defbe6"
-      },
-      "ghost-fg": {
-        "$description": "figma:button/success/ghost-fg",
-        "$type": "color",
-        "$value": "#0e6027"
-      },
-      "ghost-fg-disabled": {
-        "$description": "figma:button/success/ghost-fg-disabled",
-        "$type": "color",
-        "$value": "#42be65"
-      },
-      "ghost-fg-hover": {
-        "$description": "figma:button/success/ghost-fg-hover",
-        "$type": "color",
-        "$value": "#044317"
-      },
-      "invert-bg": {
-        "$description": "figma:button/success/invert-bg",
-        "$type": "color",
-        "$value": "#041209"
-      },
-      "invert-bg-active": {
-        "$description": "figma:button/success/invert-bg-active",
-        "$type": "color",
-        "$value": "#042c10"
-      },
-      "invert-bg-hover": {
-        "$description": "figma:button/success/invert-bg-hover",
-        "$type": "color",
-        "$value": "#051c0c"
-      },
-      "invert-fg": {
-        "$description": "figma:button/success/invert-fg",
-        "$type": "color",
-        "$value": "#a7f0ba"
-      },
-      "solid-bg": {
-        "$description": "figma:button/success/solid-bg",
-        "$type": "color",
-        "$value": "#42be65"
-      },
-      "solid-bg-active": {
-        "$description": "figma:button/success/solid-bg-active",
-        "$type": "color",
-        "$value": "#198038"
-      },
-      "solid-bg-disabled": {
-        "$description": "figma:button/success/solid-bg-disabled",
-        "$type": "color",
-        "$value": "#6fdc8c"
-      },
-      "solid-bg-hover": {
-        "$description": "figma:button/success/solid-bg-hover",
-        "$type": "color",
-        "$value": "#24a148"
-      },
-      "solid-fg": {
-        "$description": "figma:button/success/solid-fg",
-        "$type": "color",
-        "$value": "#042c10"
-      },
-      "solid-fg-disabled": {
-        "$description": "figma:button/success/solid-fg-disabled",
-        "$type": "color",
-        "$value": "#24a148"
-      }
+    "black-soft": {
+      "$description": "figma:base/black-soft",
+      "$type": "color",
+      "$value": "#211a24"
     },
-    "warning": {
-      "ghost-bg-active": {
-        "$description": "figma:button/warning/ghost-bg-active",
-        "$type": "color",
-        "$value": "#fddc69"
-      },
-      "ghost-bg-hover": {
-        "$description": "figma:button/warning/ghost-bg-hover",
-        "$type": "color",
-        "$value": "#fcf4d6"
-      },
-      "ghost-fg": {
-        "$description": "figma:button/warning/ghost-fg",
-        "$type": "color",
-        "$value": "#d2a106"
-      },
-      "ghost-fg-disabled": {
-        "$description": "figma:button/warning/ghost-fg-disabled",
-        "$type": "color",
-        "$value": "#f1c21b"
-      },
-      "ghost-fg-hover": {
-        "$description": "figma:button/warning/ghost-fg-hover",
-        "$type": "color",
-        "$value": "#b28600"
-      },
-      "invert-bg": {
-        "$description": "figma:button/warning/invert-bg",
-        "$type": "color",
-        "$value": "#141003"
-      },
-      "invert-bg-active": {
-        "$description": "figma:button/warning/invert-bg-active",
-        "$type": "color",
-        "$value": "#2f2402"
-      },
-      "invert-bg-hover": {
-        "$description": "figma:button/warning/invert-bg-hover",
-        "$type": "color",
-        "$value": "#1e1803"
-      },
-      "invert-fg": {
-        "$description": "figma:button/warning/invert-fg",
-        "$type": "color",
-        "$value": "#fddc69"
-      },
-      "solid-bg": {
-        "$description": "figma:button/warning/solid-bg",
-        "$type": "color",
-        "$value": "#fddc69"
-      },
-      "solid-bg-active": {
-        "$description": "figma:button/warning/solid-bg-active",
-        "$type": "color",
-        "$value": "#d2a106"
-      },
-      "solid-bg-disabled": {
-        "$description": "figma:button/warning/solid-bg-disabled",
-        "$type": "color",
-        "$value": "#fddc69"
-      },
-      "solid-bg-hover": {
-        "$description": "figma:button/warning/solid-bg-hover",
-        "$type": "color",
-        "$value": "#f1c21b"
-      },
-      "solid-fg": {
-        "$description": "figma:button/warning/solid-fg",
-        "$type": "color",
-        "$value": "#181b1c"
-      },
-      "solid-fg-disabled": {
-        "$description": "figma:button/warning/solid-fg-disabled",
-        "$type": "color",
-        "$value": "#8e6a00"
-      }
+    "black-warm": {
+      "$description": "figma:base/black-warm",
+      "$type": "color",
+      "$value": "#1f1712"
+    },
+    "white": {
+      "$description": "figma:base/white",
+      "$type": "color",
+      "$value": "#ffffff"
+    },
+    "white-cool": {
+      "$description": "figma:base/white-cool",
+      "$type": "color",
+      "$value": "#f5fbff"
+    },
+    "white-hard": {
+      "$description": "figma:base/white-hard",
+      "$type": "color",
+      "$value": "#e8eef2"
+    },
+    "white-soft": {
+      "$description": "figma:base/white-soft",
+      "$type": "color",
+      "$value": "#fffdf8"
+    },
+    "white-warm": {
+      "$description": "figma:base/white-warm",
+      "$type": "color",
+      "$value": "#fff8e8"
     }
   },
-  "card": {
-    "bg": {
-      "$description": "figma:card/bg",
+  "danger": {
+    "100": {
+      "$description": "figma:danger/100",
       "$type": "color",
-      "$value": "#ffffff"
+      "$value": "#ffd7d9"
     },
-    "bg-hover": {
-      "$description": "figma:card/bg-hover",
+    "200": {
+      "$description": "figma:danger/200",
       "$type": "color",
-      "$value": "#f2f4f8"
+      "$value": "#ffb3b8"
     },
-    "border": {
-      "$description": "figma:card/border",
+    "300": {
+      "$description": "figma:danger/300",
       "$type": "color",
-      "$value": "#c1c7cd"
+      "$value": "#ff8389"
     },
-    "border-subtle": {
-      "$description": "figma:card/border-subtle",
+    "400": {
+      "$description": "figma:danger/400",
       "$type": "color",
-      "$value": "#dde1e6"
+      "$value": "#fa4d56"
     },
-    "shadow": {
-      "$description": "figma:card/shadow",
-      "$type": "color",
-      "$value": "#00000014"
-    }
-  },
-  "color": {
-    "background": {
-      "$description": "figma:color/background",
-      "$type": "color",
-      "$value": "#ffffff"
-    },
-    "bg-surface": {
-      "$description": "figma:color/bg-surface",
-      "$type": "color",
-      "$value": "#f2f4f8"
-    },
-    "bg-surface-raised": {
-      "$description": "figma:color/bg-surface-raised",
-      "$type": "color",
-      "$value": "#ffffff"
-    },
-    "border": {
-      "$description": "figma:color/border",
-      "$type": "color",
-      "$value": "#c1c7cd"
-    },
-    "border-subtle": {
-      "$description": "figma:color/border-subtle",
-      "$type": "color",
-      "$value": "#dde1e6"
-    },
-    "danger": {
-      "$description": "figma:color/danger",
-      "$type": "color",
-      "$value": "#a2191f"
-    },
-    "danger-hover": {
-      "$description": "figma:color/danger-hover",
-      "$type": "color",
-      "$value": "#750e13"
-    },
-    "danger-pressed": {
-      "$description": "figma:color/danger-pressed",
-      "$type": "color",
-      "$value": "#4d0c0f"
-    },
-    "danger-subtle": {
-      "$description": "figma:color/danger-subtle",
+    "50": {
+      "$description": "figma:danger/50",
       "$type": "color",
       "$value": "#fff1f1"
     },
-    "ghost-hover": {
-      "$description": "figma:color/ghost-hover",
+    "500": {
+      "$description": "figma:danger/500",
       "$type": "color",
-      "$value": "#edf5ff"
+      "$value": "#da1e28"
     },
-    "ghost-pressed": {
-      "$description": "figma:color/ghost-pressed",
+    "600": {
+      "$description": "figma:danger/600",
       "$type": "color",
-      "$value": "#d0e2ff"
+      "$value": "#a2191f"
     },
-    "primary": {
-      "$description": "figma:color/primary",
+    "700": {
+      "$description": "figma:danger/700",
       "$type": "color",
-      "$value": "#0043ce"
+      "$value": "#750e13"
     },
-    "primary-hover": {
-      "$description": "figma:color/primary-hover",
+    "800": {
+      "$description": "figma:danger/800",
       "$type": "color",
-      "$value": "#002d9c"
+      "$value": "#4d0c0f"
     },
-    "primary-pressed": {
-      "$description": "figma:color/primary-pressed",
+    "900": {
+      "$description": "figma:danger/900",
       "$type": "color",
-      "$value": "#042066"
+      "$value": "#310b0d"
     },
-    "primary-subtle": {
-      "$description": "figma:color/primary-subtle",
+    "950": {
+      "$description": "figma:danger/950",
       "$type": "color",
-      "$value": "#edf5ff"
-    },
-    "secondary-hover": {
-      "$description": "figma:color/secondary-hover",
-      "$type": "color",
-      "$value": "#f2f4f8"
-    },
-    "secondary-pressed": {
-      "$description": "figma:color/secondary-pressed",
+      "$value": "#20090b"
+    }
+  },
+  "neutral": {
+    "100": {
+      "$description": "figma:neutral/100",
       "$type": "color",
       "$value": "#dde1e6"
     },
-    "success": {
-      "$description": "figma:color/success",
+    "200": {
+      "$description": "figma:neutral/200",
       "$type": "color",
-      "$value": "#0e6027"
+      "$value": "#c1c7cd"
     },
-    "success-subtle": {
-      "$description": "figma:color/success-subtle",
+    "300": {
+      "$description": "figma:neutral/300",
       "$type": "color",
-      "$value": "#defbe6"
+      "$value": "#a2a9b0"
     },
-    "text-disabled": {
-      "$description": "figma:color/text-disabled",
+    "400": {
+      "$description": "figma:neutral/400",
       "$type": "color",
       "$value": "#878d96"
     },
-    "text-on-primary": {
-      "$description": "figma:color/text-on-primary",
+    "50": {
+      "$description": "figma:neutral/50",
       "$type": "color",
-      "$value": "#ffffff"
+      "$value": "#f2f4f8"
     },
-    "text-primary": {
-      "$description": "figma:color/text-primary",
+    "500": {
+      "$description": "figma:neutral/500",
       "$type": "color",
-      "$value": "#181b1c"
+      "$value": "#697077"
     },
-    "text-secondary": {
-      "$description": "figma:color/text-secondary",
+    "600": {
+      "$description": "figma:neutral/600",
       "$type": "color",
       "$value": "#4d5358"
     },
-    "warning": {
-      "$description": "figma:color/warning",
+    "700": {
+      "$description": "figma:neutral/700",
+      "$type": "color",
+      "$value": "#343a3f"
+    },
+    "800": {
+      "$description": "figma:neutral/800",
+      "$type": "color",
+      "$value": "#24272b"
+    },
+    "900": {
+      "$description": "figma:neutral/900",
+      "$type": "color",
+      "$value": "#181b1c"
+    },
+    "950": {
+      "$description": "figma:neutral/950",
+      "$type": "color",
+      "$value": "#111314"
+    }
+  },
+  "primary": {
+    "100": {
+      "$description": "figma:primary/100",
+      "$type": "color",
+      "$value": "#c9e9ee"
+    },
+    "200": {
+      "$description": "figma:primary/200",
+      "$type": "color",
+      "$value": "#96d2dc"
+    },
+    "300": {
+      "$description": "figma:primary/300",
+      "$type": "color",
+      "$value": "#5cb4c4"
+    },
+    "400": {
+      "$description": "figma:primary/400",
+      "$type": "color",
+      "$value": "#248da0"
+    },
+    "50": {
+      "$description": "figma:primary/50",
+      "$type": "color",
+      "$value": "#eaf7f9"
+    },
+    "500": {
+      "$description": "figma:primary/500",
+      "$type": "color",
+      "$value": "#0b6479"
+    },
+    "600": {
+      "$description": "figma:primary/600",
+      "$type": "color",
+      "$value": "#02394a"
+    },
+    "700": {
+      "$description": "figma:primary/700",
+      "$type": "color",
+      "$value": "#043565"
+    },
+    "800": {
+      "$description": "figma:primary/800",
+      "$type": "color",
+      "$value": "#032a52"
+    },
+    "900": {
+      "$description": "figma:primary/900",
+      "$type": "color",
+      "$value": "#021e3b"
+    },
+    "950": {
+      "$description": "figma:primary/950",
+      "$type": "color",
+      "$value": "#011426"
+    }
+  },
+  "secondary": {
+    "100": {
+      "$description": "figma:secondary/100",
+      "$type": "color",
+      "$value": "#fbd9fe"
+    },
+    "200": {
+      "$description": "figma:secondary/200",
+      "$type": "color",
+      "$value": "#f8b6fc"
+    },
+    "300": {
+      "$description": "figma:secondary/300",
+      "$type": "color",
+      "$value": "#f58efa"
+    },
+    "400": {
+      "$description": "figma:secondary/400",
+      "$type": "color",
+      "$value": "#f26df9"
+    },
+    "50": {
+      "$description": "figma:secondary/50",
+      "$type": "color",
+      "$value": "#fff2ff"
+    },
+    "500": {
+      "$description": "figma:secondary/500",
+      "$type": "color",
+      "$value": "#c75ce2"
+    },
+    "600": {
+      "$description": "figma:secondary/600",
+      "$type": "color",
+      "$value": "#9952cd"
+    },
+    "700": {
+      "$description": "figma:secondary/700",
+      "$type": "color",
+      "$value": "#7150c1"
+    },
+    "800": {
+      "$description": "figma:secondary/800",
+      "$type": "color",
+      "$value": "#5158bb"
+    },
+    "900": {
+      "$description": "figma:secondary/900",
+      "$type": "color",
+      "$value": "#373b82"
+    },
+    "950": {
+      "$description": "figma:secondary/950",
+      "$type": "color",
+      "$value": "#232551"
+    }
+  },
+  "success": {
+    "100": {
+      "$description": "figma:success/100",
+      "$type": "color",
+      "$value": "#a7f0ba"
+    },
+    "200": {
+      "$description": "figma:success/200",
+      "$type": "color",
+      "$value": "#6fdc8c"
+    },
+    "300": {
+      "$description": "figma:success/300",
+      "$type": "color",
+      "$value": "#42be65"
+    },
+    "400": {
+      "$description": "figma:success/400",
+      "$type": "color",
+      "$value": "#24a148"
+    },
+    "50": {
+      "$description": "figma:success/50",
+      "$type": "color",
+      "$value": "#defbe6"
+    },
+    "500": {
+      "$description": "figma:success/500",
+      "$type": "color",
+      "$value": "#198038"
+    },
+    "600": {
+      "$description": "figma:success/600",
+      "$type": "color",
+      "$value": "#0e6027"
+    },
+    "700": {
+      "$description": "figma:success/700",
+      "$type": "color",
+      "$value": "#044317"
+    },
+    "800": {
+      "$description": "figma:success/800",
+      "$type": "color",
+      "$value": "#042c10"
+    },
+    "900": {
+      "$description": "figma:success/900",
+      "$type": "color",
+      "$value": "#051c0c"
+    },
+    "950": {
+      "$description": "figma:success/950",
+      "$type": "color",
+      "$value": "#041209"
+    }
+  },
+  "tertiary": {
+    "100": {
+      "$description": "figma:tertiary/100",
+      "$type": "color",
+      "$value": "#ffd9ea"
+    },
+    "200": {
+      "$description": "figma:tertiary/200",
+      "$type": "color",
+      "$value": "#ffb4d5"
+    },
+    "300": {
+      "$description": "figma:tertiary/300",
+      "$type": "color",
+      "$value": "#fa87bb"
+    },
+    "400": {
+      "$description": "figma:tertiary/400",
+      "$type": "color",
+      "$value": "#f060a7"
+    },
+    "50": {
+      "$description": "figma:tertiary/50",
+      "$type": "color",
+      "$value": "#fff0f7"
+    },
+    "500": {
+      "$description": "figma:tertiary/500",
+      "$type": "color",
+      "$value": "#eb4b98"
+    },
+    "600": {
+      "$description": "figma:tertiary/600",
+      "$type": "color",
+      "$value": "#d52f7c"
+    },
+    "700": {
+      "$description": "figma:tertiary/700",
+      "$type": "color",
+      "$value": "#b71f66"
+    },
+    "800": {
+      "$description": "figma:tertiary/800",
+      "$type": "color",
+      "$value": "#941950"
+    },
+    "900": {
+      "$description": "figma:tertiary/900",
+      "$type": "color",
+      "$value": "#70133c"
+    },
+    "950": {
+      "$description": "figma:tertiary/950",
+      "$type": "color",
+      "$value": "#450923"
+    }
+  },
+  "warning": {
+    "100": {
+      "$description": "figma:warning/100",
+      "$type": "color",
+      "$value": "#fddc69"
+    },
+    "200": {
+      "$description": "figma:warning/200",
+      "$type": "color",
+      "$value": "#f1c21b"
+    },
+    "300": {
+      "$description": "figma:warning/300",
+      "$type": "color",
+      "$value": "#d2a106"
+    },
+    "400": {
+      "$description": "figma:warning/400",
+      "$type": "color",
+      "$value": "#b28600"
+    },
+    "50": {
+      "$description": "figma:warning/50",
+      "$type": "color",
+      "$value": "#fcf4d6"
+    },
+    "500": {
+      "$description": "figma:warning/500",
       "$type": "color",
       "$value": "#8e6a00"
     },
-    "warning-subtle": {
-      "$description": "figma:color/warning-subtle",
+    "600": {
+      "$description": "figma:warning/600",
       "$type": "color",
-      "$value": "#fcf4d6"
+      "$value": "#684e00"
+    },
+    "700": {
+      "$description": "figma:warning/700",
+      "$type": "color",
+      "$value": "#483700"
+    },
+    "800": {
+      "$description": "figma:warning/800",
+      "$type": "color",
+      "$value": "#2f2402"
+    },
+    "900": {
+      "$description": "figma:warning/900",
+      "$type": "color",
+      "$value": "#1e1803"
+    },
+    "950": {
+      "$description": "figma:warning/950",
+      "$type": "color",
+      "$value": "#141003"
     }
   }
 }

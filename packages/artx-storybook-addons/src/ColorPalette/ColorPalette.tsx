@@ -54,7 +54,11 @@ function extractShades(
     .map(([shade, prop]) => {
       // Colors are currently static; fall through to first value for future extensibility
       const val = prop.values.static ?? prop.values.light ?? Object.values(prop.values)[0];
-      return { shade, hex: val?.value ?? '', cssVar: prop.cssVar ?? '' };
+      return {
+        shade,
+        hex: val?.value ?? '',
+        cssVar: prop.cssVar ?? (shade === 'value' ? token.cssVar : undefined) ?? '',
+      };
     })
     .filter((s) => s.hex.startsWith('#'))
     .sort((a, b) => {
@@ -68,12 +72,9 @@ function extractShades(
 /**
  * Flatten every token from every manifest group into a single, ordered list
  * of palette entries. `PALETTE_ORDER` is only a sort *hint* for the
- * hand-authored DTCG example (whose tokens sit in one "colors" group named
- * ink/gold/neutral/semantic) — Figma-inbound manifests group tokens by
- * component/context instead (e.g. "button", "card", "color"), so this must
- * not assume a fixed group name or a closed set of token names, otherwise
- * entire manifests silently render nothing (as happened for the Figma
- * example, whose manifest has no group literally named "colors").
+ * hand-authored DTCG example (ink/gold/neutral/semantic). Group names depend
+ * on token paths and the configured subject, so neither groups nor palette
+ * names may be used as an allow-list here.
  */
 function getOrderedTokens(
   manifest: ColorPaletteManifest,
@@ -99,12 +100,7 @@ function getOrderedTokens(
 
 export function ColorPalette({ manifest }: ColorPaletteProps) {
   const orderedTokens = getOrderedTokens(manifest);
-  // Only qualify each section heading with its manifest group name when
-  // there's more than one group to disambiguate — the common case (a
-  // single "colors" group, as in the DTCG/modular-scale examples) stays
-  // clean, while Figma-inbound manifests (multiple groups, occasionally
-  // with same-named tokens across groups, e.g. "danger" in both "button"
-  // and "color") remain unambiguous.
+  // Qualify headings only when multiple manifest groups need disambiguation.
   const hasMultipleGroups = new Set(orderedTokens.map((entry) => entry.groupName)).size > 1;
 
   return (

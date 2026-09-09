@@ -9,6 +9,7 @@ export interface ColorPaletteManifestProperty {
 
 export interface ColorPaletteManifestToken {
   name: string;
+  cssVar?: string;
   properties: Record<string, ColorPaletteManifestProperty>;
 }
 

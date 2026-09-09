@@ -1,11 +1,4 @@
-import {
-  parseVerticalGridSize,
-  spacingSpecGlobalType,
-  typographySpecGlobalType,
-  typographyTextBoxGlobalType,
-  VerticalGridOverlay,
-  verticalGridGlobalType,
-} from '@raynd/artx-storybook-addons';
+import { parseVerticalGridSize, VerticalGridOverlay } from '@raynd/artx-storybook-addons';
 import type { Preview } from '@storybook/react-vite';
 import './root.index.css';
 import './global.css';
@@ -19,11 +12,17 @@ import '@build/spacing/css/spacing.css';
 import '@build/breakpoints/css/breakpoints.css';
 
 const preview: Preview = {
-  globalTypes: {
-    typographySpec: typographySpecGlobalType,
-    spacingSpec: spacingSpecGlobalType,
-    typographyTextBox: typographyTextBoxGlobalType,
-    verticalGrid: verticalGridGlobalType,
+  // Default values for the globals driving the artx toolbar tools (see
+  // .storybook/manager.tsx). These aren't declared as `globalTypes` because
+  // Storybook always renders every globalType's toolbar control on every
+  // story with no way to scope it — the manager tools below register their
+  // own per-story `match` instead, so `initialGlobals` is what seeds the
+  // starting value for each.
+  initialGlobals: {
+    typographySpec: 'show',
+    spacingSpec: 'show',
+    typographyTextBox: 'off',
+    verticalGrid: 'off',
   },
   decorators: [
     (Story, context) => (

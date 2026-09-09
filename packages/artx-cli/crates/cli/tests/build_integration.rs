@@ -185,6 +185,328 @@ colors:
         );
     }
 
+    /// Exercise the CLI's adapter boundary offline, including the on-disk seam
+    /// that makes Figma colors indistinguishable from file-sourced colors.
+    #[test]
+    fn figma_color_primitives_roundtrip_to_css_and_manifest() {
+        use artx_adapter_render_css::CssRenderer;
+        use artx_adapter_render_dtcg::DtcgFileWriter;
+        use artx_adapter_render_manifest::ManifestRenderer;
+        use artx_adapter_tokens_figma::{
+            transform::FigmaTransformer, types::FigmaVariablesResponse,
+        };
+        use artx_adapter_tokens_file::{parse_file_with_source, DtcgAdapter};
+        use artx_domain_tokens::ast::{project_registry_tokens, RenderScope, TokenType};
+        use artx_domain_tokens::{ProcessedTokens, TokenNaming};
+        use artx_port_outbound::{DtcgWriter, RenderContext, TokenRenderer};
+        use serde_json::{json, Value};
+        use std::collections::{BTreeMap, BTreeSet, HashMap};
+
+        let variables = [
+            (
+                "p-cyan-100",
+                "cyan/100",
+                "primitives",
+                json!({"r": 0.8, "g": 1.0, "b": 1.0, "a": 1.0}),
+            ),
+            (
+                "p-cyan-500",
+                "cyan/500",
+                "primitives",
+                json!({"r": 0.0, "g": 0.8, "b": 1.0, "a": 1.0}),
+            ),
+            (
+                "p-danger-100",
+                "danger/100",
+                "primitives",
+                json!({"r": 1.0, "g": 0.8, "b": 0.8, "a": 1.0}),
+            ),
+            (
+                "p-black",
+                "black",
+                "primitives",
+                json!({"r": 0.0, "g": 0.0, "b": 0.0, "a": 1.0}),
+            ),
+            (
+                "p-white",
+                "white",
+                "primitives",
+                json!({"r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0}),
+            ),
+            (
+                "s-background",
+                "color/background",
+                "semantic",
+                json!({"type": "VARIABLE_ALIAS", "id": "p-cyan-100"}),
+            ),
+            (
+                "c-background",
+                "button/background",
+                "components",
+                json!({"type": "VARIABLE_ALIAS", "id": "s-background"}),
+            ),
+            // Same path, different collection and value: membership, not names,
+            // must decide which variables reach the materialized file.
+            (
+                "c-cyan-100",
+                "cyan/100",
+                "components",
+                json!({"r": 1.0, "g": 0.0, "b": 1.0, "a": 1.0}),
+            ),
+        ];
+        let collections = [
+            ("primitives", "Color Primitives"),
+            ("semantic", "Color Semantic"),
+            ("components", "Components"),
+        ]
+        .into_iter()
+        .map(|(id, name)| {
+            (
+                id.to_string(),
+                json!({
+                    "id": id,
+                    "name": name,
+                    "defaultModeId": id,
+                    "modes": [{"modeId": id, "name": "Mode 1"}],
+                    "variableIds": variables.iter()
+                        .filter(|(_, _, collection, _)| *collection == id)
+                        .map(|(variable_id, _, _, _)| *variable_id)
+                        .collect::<Vec<_>>()
+                }),
+            )
+        })
+        .collect::<BTreeMap<_, _>>();
+        let variables = variables
+            .into_iter()
+            .map(|(id, name, collection, value)| {
+                (
+                    id.to_string(),
+                    json!({
+                        "id": id,
+                        "name": name,
+                        "variableCollectionId": collection,
+                        "resolvedType": "COLOR",
+                        "scopes": ["ALL_SCOPES"],
+                        "valuesByMode": {(collection): value}
+                    }),
+                )
+            })
+            .collect::<BTreeMap<_, _>>();
+        let response: FigmaVariablesResponse = serde_json::from_value(json!({
+            "status": 200,
+            "error": false,
+            "meta": {"variableCollections": collections, "variables": variables}
+        }))
+        .expect("deserialize offline Figma fixture");
+        let figma = FigmaTransformer::with_options(
+            &response,
+            &HashMap::new(),
+            &["Color Primitives".to_string()],
+            &[],
+        )
+        .transform_responsive()
+        .expect("transform only Color Primitives");
+
+        let dir = std::env::temp_dir().join(format!("artx-figma-colors-it-{}", std::process::id()));
+        let written = DtcgFileWriter
+            .write_responsive(&dir, "colors", &figma, &[])
+            .expect("materialize selected Figma colors");
+        let base_path = dir.join("colors.base.json");
+        assert_eq!(written, vec![base_path.clone()]);
+        let dtcg: Value = serde_json::from_str(
+            &std::fs::read_to_string(&base_path).expect("read materialized DTCG file"),
+        )
+        .expect("parse materialized DTCG JSON");
+        let file = parse_file_with_source(&DtcgAdapter, &base_path)
+            .expect("reingest materialized colors through the file adapter");
+        std::fs::remove_dir_all(&dir).expect("clean up materialized fixture");
+
+        let expected = [
+            ("black", "black", "value", "#000000"),
+            ("cyan.100", "cyan", "100", "#ccffff"),
+            ("cyan.500", "cyan", "500", "#00ccff"),
+            ("danger.100", "danger", "100", "#ffcccc"),
+            ("white", "white", "value", "#ffffff"),
+        ];
+        for (path, _, _, value) in &expected {
+            let pointer = format!("/{}", path.replace('.', "/"));
+            let node = dtcg.pointer(&pointer).expect("selected DTCG token");
+            assert_eq!(node["$type"], "color", "DTCG type at {path}");
+            assert_eq!(node["$value"], *value, "DTCG value at {path}");
+        }
+        assert!(dtcg.get("color").is_none(), "semantic alias leaked: {dtcg}");
+        assert!(
+            dtcg.get("button").is_none(),
+            "component alias leaked: {dtcg}"
+        );
+
+        for (stage, registry) in [("Figma", &figma), ("file", &file)] {
+            assert_eq!(registry.tokens.len(), expected.len(), "{stage} token count");
+            assert_eq!(
+                registry
+                    .tokens
+                    .iter()
+                    .map(|token| token.path.as_str())
+                    .collect::<BTreeSet<_>>(),
+                expected
+                    .iter()
+                    .map(|(path, _, _, _)| *path)
+                    .collect::<BTreeSet<_>>(),
+                "{stage} must contain exactly the selected collection's paths"
+            );
+            for token in &registry.tokens {
+                assert_eq!(
+                    token.token_type,
+                    TokenType::Color,
+                    "{stage}: {}",
+                    token.path
+                );
+                assert!(
+                    token.scope.is_none(),
+                    "single-mode color must be static: {token:?}"
+                );
+            }
+            let projected = project_registry_tokens(registry);
+            assert!(projected
+                .iter()
+                .all(|token| token.scope == RenderScope::Static));
+            assert_eq!(
+                projected
+                    .iter()
+                    .map(|token| (
+                        token.group.as_str(),
+                        token.name.as_str(),
+                        token.property.as_str(),
+                        token.value.as_str()
+                    ))
+                    .collect::<BTreeSet<_>>(),
+                expected
+                    .iter()
+                    .map(|(_, name, property, value)| ("", *name, *property, *value))
+                    .collect::<BTreeSet<_>>(),
+                "{stage} projection must retain palette names, shades, and roundtrip values"
+            );
+        }
+
+        let processed = ProcessedTokens::new("colors", file);
+        let pattern = "{prefix}-color-{name}-{property}";
+        let naming = TokenNaming::new(Some(pattern), Some(pattern));
+        let context = RenderContext {
+            prefix: "ds".to_string(),
+            subject: "color".to_string(),
+            viewports: vec![],
+            breakpoints: HashMap::new(),
+            viewport_aliases: HashMap::new(),
+        };
+        let css = CssRenderer
+            .render(&processed, &naming, &context)
+            .expect("render colors CSS");
+        assert!(css.contains(":root {"), "missing root declarations: {css}");
+        let mut declarations = BTreeMap::new();
+        for line in css
+            .lines()
+            .map(str::trim)
+            .filter(|line| line.starts_with("--"))
+        {
+            let (name, value) = line
+                .split_once(':')
+                .expect("CSS custom property declaration");
+            let value = value
+                .trim()
+                .strip_suffix(';')
+                .expect("CSS declaration terminator");
+            assert!(
+                declarations
+                    .insert(name.to_string(), value.to_string())
+                    .is_none(),
+                "duplicate CSS custom property {name}: {css}"
+            );
+        }
+        let expected_css = expected
+            .iter()
+            .map(|(_, name, property, value)| {
+                (format!("--ds-color-{name}-{property}"), value.to_string())
+            })
+            .collect::<BTreeMap<_, _>>();
+        assert_eq!(
+            declarations, expected_css,
+            "CSS must contain only selected colors"
+        );
+
+        let manifest: Value = serde_json::from_str(
+            &ManifestRenderer
+                .render(&processed, &naming, &context)
+                .expect("render colors manifest"),
+        )
+        .expect("parse rendered manifest");
+        assert_eq!(manifest["domain"], "colors");
+        assert_eq!(manifest["viewports"], json!([]));
+        let groups = manifest["groups"].as_array().expect("manifest groups");
+        assert_eq!(
+            groups.len(),
+            1,
+            "palette colors share the subject group: {manifest}"
+        );
+        assert_eq!(groups[0]["name"], "color");
+        let tokens = groups[0]["tokens"]
+            .as_array()
+            .expect("manifest color tokens");
+        assert_eq!(
+            tokens.len(),
+            4,
+            "cyan shades must share one token: {manifest}"
+        );
+        let tokens = tokens
+            .iter()
+            .map(|token| (token["name"].as_str().expect("manifest token name"), token))
+            .collect::<BTreeMap<_, _>>();
+        assert_eq!(
+            tokens.keys().copied().collect::<Vec<_>>(),
+            ["black", "cyan", "danger", "white"]
+        );
+        for (name, token) in &tokens {
+            let properties = token["properties"]
+                .as_object()
+                .expect("manifest properties");
+            assert_eq!(
+                properties.len(),
+                expected
+                    .iter()
+                    .filter(|(_, expected_name, _, _)| expected_name == name)
+                    .count(),
+                "unexpected properties for {name}: {token}"
+            );
+        }
+        for (_, name, property, value) in &expected {
+            let token = tokens[name];
+            let prop = &token["properties"][property];
+            assert_eq!(
+                prop["values"],
+                json!({"static": {"value": value}}),
+                "{name}.{property}"
+            );
+            let css_var = if *property == "value" {
+                assert!(
+                    prop.get("cssVar").is_none(),
+                    "scalar cssVar belongs on the token"
+                );
+                token["cssVar"]
+                    .as_str()
+                    .expect("black/white token-level cssVar")
+            } else {
+                prop["cssVar"]
+                    .as_str()
+                    .expect("shade property-level cssVar")
+            };
+            assert_eq!(css_var, format!("--ds-color-{name}-{property}"));
+            assert_eq!(
+                declarations.get(css_var).map(String::as_str),
+                Some(*value),
+                "manifest {name}.{property} must reference its CSS declaration"
+            );
+        }
+    }
+
     /// Responsive fixture: a breakpoints file + path-embedded viewport tokens
     /// (the scale generator's `group.name.viewport.property` shape).
     ///
