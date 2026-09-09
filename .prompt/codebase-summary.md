@@ -68,8 +68,8 @@ After a domain value is constructed, all downstream processing is
 output target (CSS/React/Handlebars).
 
 **Domain-driven modeling (why the domain code looks the way it does):**
-hexagonal architecture is the *structural* pattern (dependency direction);
-domain-driven design is how each domain's *content* is decided. Each domain
+hexagonal architecture is the _structural_ pattern (dependency direction);
+domain-driven design is how each domain's _content_ is decided. Each domain
 is its own bounded context with its own vocabulary — tokens and components
 never share types, and design decisions start from "what domain concept is
 this?" before "what port/adapter exposes it?":
@@ -172,6 +172,19 @@ hand-authored set), `ComponentRenderer`
 `tokens-preset` / `tokens-scale` (modular-scale generation), `tokens-figma`
 (Figma Variables API), `components-json` (spec JSON). All converge on a pure
 domain value; downstream is source-agnostic.
+The Figma adapter keeps its public `transform::FigmaTransformer` API over private
+`transform/foundation/{colors,spacing,typography,breakpoints}.rs` modules. These
+own foundation-specific scope/config type mappings and distinct literal
+conversions; spacing and breakpoint dimensions reuse shared numeric conversion.
+Collection selection, mapping precedence, aliases, naming, and modes remain
+shared. Tests are split by responsibility. No collection-name inference or
+transformer-selection setting is introduced, and source-independent domain
+validation stays outside the adapter. Configured collection names are validated
+against API metadata before transformation: missing exact-name matches return a
+`FigmaError::MissingCollections` with sorted missing/available names. The failing
+domain does not materialize DTCG or write fallback CSS/manifest artifacts. Build
+and validate surface this error; the optional breakpoint-contract fallback also
+includes the underlying cause in its warning.
 
 **Outbound adapters:** token renderers `render-css`/`-scss`/`-js`/`-json`/
 `-manifest`/`-storybook`; DTCG materialization `render-dtcg`; component code
@@ -188,6 +201,12 @@ the `@raynd/artx-storybook-addons` specimen package (`TypeSpecimen`,
 `ColorPalette`, `SpacingScale`) makes types/colors/spacing visible and is
 manifest-driven (no hardcoded token values). Grid-overlay and text-box-trim are
 consumer-side inspection controls — they don't change renderer contracts.
+The Figma example selects only `Color Primitives` at ingestion. Source-agnostic
+render projection treats two-part numeric color paths (`cyan.100`) as scale +
+shade, preserving unique variable names and grouping shades in the manifest;
+existing three-part palettes (`colors.cyan.100`) and named semantic paths are
+unchanged. `ColorPalette` reads shade-level `cssVar` metadata, falling back to
+token-level `cssVar` for scalar colors such as black/white.
 
 ## 6 — SDLC and operations
 

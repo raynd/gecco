@@ -64,7 +64,7 @@ pub fn execute(container: &Container, config: &Config, options: ValidateOptions)
                 }
             }
             Err(e) => {
-                eprintln!("✗ {} validation failed: {}", name, e);
+                eprintln!("✗ {} validation failed: {:#}", name, e);
                 all_valid = false;
             }
         }

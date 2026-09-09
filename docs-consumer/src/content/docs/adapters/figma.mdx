@@ -142,6 +142,18 @@ silently.
 tokens in the output registry — useful when a file mixes semantic tokens with
 a large primitive palette you don't want duplicated in CSS output.
 
+Every configured collection name must exactly match a collection in the API
+response. A missing or renamed collection fails `artx build` and `artx validate`,
+listing the missing names and the available collections. This also applies when
+only some entries in `collections` are missing. An empty allow-list still means
+all collections; an existing collection with no variables is not a missing one.
+
+The failing domain is rejected before DTCG materialization or CSS/manifest output:
+existing artifacts are not overwritten and no empty fallback files are generated.
+If a prior `artx clean` removed the outputs, fix the collection name and rebuild
+successfully before starting Storybook; a missing import is not a valid empty
+palette.
+
 Figma `VARIABLE_ALIAS` values are converted into the same `"{path}"`
 reference syntax the file-based adapter uses, so the existing domain resolver
 performs alias/cycle resolution with no bespoke Figma alias graph. When an
@@ -158,9 +170,14 @@ figma:
 works correctly even when `Color Semantic` variables alias into a separate
 `Color Primitives` collection you deliberately did not allow-list — the
 resolved literal color is inlined, and the primitive is not duplicated as its
-own top-level token (which would otherwise risk CSS variable name collisions,
-since multiple primitive scales can normalize to the same last path segment,
-e.g. `.../100`).
+own top-level token.
+
+For a primitive-only palette, use `collection: "Color Primitives"` instead.
+Two-part numeric color paths such as `cyan/100` and `danger/100` retain their
+scale and shade in the generated CSS and manifest: with naming
+`"{prefix}-color-{name}-{property}"`, they become `--ds-color-cyan-100` and
+`--ds-color-danger-100`. Shades are grouped under their scale in the manifest,
+just like three-part file tokens such as `colors.cyan.100`.
 
 ## Modes and Themes
 
@@ -180,10 +197,10 @@ handled entirely inside this adapter:
   their mobile-first cascade. Single-mode collections remain static and use
   their default value.
 
-Switching `mode: light` to `mode: dark` and rebuilding is a one-line config
-change with no other effect on output shape — see
-[`examples/storybook-figma`](#example) where this flips
-`color.background` from `#ffffff` to `#0a0a0a`.
+For a semantic collection with light/dark modes, switching `mode: light` to
+`mode: dark` and rebuilding selects the other theme without changing the output
+shape. The [Storybook example](#example) instead selects the single-mode `Color
+Primitives` collection, so it needs no theme selection.
 
 ## Troubleshooting
 
@@ -202,12 +219,16 @@ change with no other effect on output shape — see
 [`examples/storybook-figma`](https://github.com/raynd/artx/tree/main/examples/storybook-figma)
 sources **all** foundation domains from the live Figma API:
 
-| Domain | Collection | Responsive |
-|---|---|---|
-| colors | Color Semantic | No (light/dark modes) |
-| typography | Typography | Yes (viewport modes → breakpoints) |
-| spacing | Spacing | Yes (viewport modes → breakpoints) |
-| breakpoints | Breakpoints | No (single-mode dimension values) |
+| Domain      | Collection       | Responsive                         |
+| ----------- | ---------------- | ---------------------------------- |
+| colors      | Color Primitives | No (single-mode primitive palette) |
+| typography  | Typography       | Yes (viewport modes → breakpoints) |
+| spacing     | Spacing          | Yes (viewport modes → breakpoints) |
+| breakpoints | Breakpoints      | No (single-mode dimension values)  |
+
+The colors collection allow-list keeps semantic and component tokens out of both
+the generated CSS and manifest. Storybook's color palette renders that manifest
+without any Figma-specific filtering.
 
 Each Figma domain follows the two-stage flow below: it materializes DTCG 2025.10
 schema files under `src/tokens/<domain>/`, then re-ingests them through the file
@@ -305,6 +326,6 @@ axis first.
 
 ### Agnostic collection discovery
 
-Collection lookup is fuzzy: exact name match first, then case-insensitive
-symbols-stripped match. This means `"color primitives"` finds a Figma
-collection named `"Color Primitives"` without requiring an exact spelling.
+Configured `collection`/`collections` names are exact, case-sensitive matches.
+The adapter's separate `find_collection_id_by_name` discovery helper supports
+normalized lookup, but it does not change the config allow-list or its validation.

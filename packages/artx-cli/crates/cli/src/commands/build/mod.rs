@@ -117,7 +117,7 @@ pub(crate) fn load_contract(
     ) {
         Ok(registry) => registry,
         Err(e) => {
-            eprintln!("⚠ Breakpoint contract unavailable: failed to ingest the `breakpoints` domain: {e} — responsive domains fall back to file/generate sources or axis `min_width` literals");
+            eprintln!("⚠ Breakpoint contract unavailable: failed to ingest the `breakpoints` domain: {e:#} — responsive domains fall back to file/generate sources or axis `min_width` literals");
             return None;
         }
     };

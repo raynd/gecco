@@ -1,10 +1,10 @@
 # Active Task & Roadmap
 
-> **Status:** workspace green + committed. `cargo test --workspace` and
-> `pnpm lint` pass; `examples/storybook-figma` needs a live `FIGMA_PAT`
-> (no offline path), file-based examples build offline. Detailed history
-> lives in git log / commit messages, not here — this file tracks current
-> state only.
+> **Status:** `cargo test --workspace` passes. The live Figma colors build,
+> shared Storybook addons build/lint, and Figma Storybook build are verified.
+> `examples/storybook-figma` requires `FIGMA_PAT` (no offline path); file-based
+> examples build offline. Detailed history lives in git log / commit messages,
+> not here — this file tracks current state only.
 
 ## Roadmap
 
@@ -23,8 +23,13 @@ longer human strategy, plus `skills.md`). Full dated history:
 
 ### 🔄 Active
 
-No active implementation work. Figma `spacing/none = 0px` is now accepted by
-the spacing handler; negative values remain invalid.
+No active implementation work. The Figma transformer is organized into private
+foundation modules (colors, spacing, typography, breakpoints), with shared alias,
+mapping, mode, and numeric handling. Missing configured collection names now
+fail build/validate with available API names, before the failing domain writes
+artifacts; no empty fallback outputs are generated. The Figma Storybook palette selects `Color Primitives`, with distinct
+scale/shade identity in CSS and the manifest. Figma `spacing/none = 0px` is accepted
+by the spacing handler; negative values remain invalid.
 
 ### Later (intentionally sparse)
 

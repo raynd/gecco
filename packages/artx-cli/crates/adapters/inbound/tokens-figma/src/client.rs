@@ -5,9 +5,7 @@ use reqwest::StatusCode;
 use std::thread;
 use std::time::Duration;
 
-/// Default Figma REST API base URL. Overridable via
-/// [`FigmaClientConfig::base_url`] (e.g. `source.figma.base_url` in config)
-/// for testing against a mock server or an enterprise/proxy endpoint.
+/// Default API base URL; override with [`FigmaClientConfig::base_url`] for proxies or tests.
 pub const DEFAULT_BASE_URL: &str = "https://api.figma.com/v1";
 const MAX_RETRIES: usize = 3;
 
@@ -22,8 +20,6 @@ pub struct FigmaClientConfig {
 
 impl FigmaClientConfig {
     pub fn validate(&self) -> Result<()> {
-        // A live fetch requires a token; the adapter no longer supports
-        // offline fixtures, so the PAT is always mandatory.
         if self.token.trim().is_empty() {
             return Err(FigmaError::Config { field: "token" }.into());
         }
@@ -64,8 +60,7 @@ impl FigmaClient {
         Self::from_env_with_base_url(file_key, pat_env, published_only, String::new())
     }
 
-    /// Same as [`Self::from_env`], but with an explicit (optional) base URL
-    /// override; pass an empty string to use [`DEFAULT_BASE_URL`].
+    /// Like [`Self::from_env`], with a base URL override; empty uses [`DEFAULT_BASE_URL`].
     pub fn from_env_with_base_url(
         file_key: String,
         pat_env: &str,
@@ -95,10 +90,9 @@ impl FigmaClient {
         })
     }
 
-    /// Fetches the raw JSON response body for the configured variables
-    /// endpoint. Transport-only: callers (e.g. [`crate::FigmaAdapter`])
-    /// perform deserialization/transformation, keeping fetch and parse
-    /// concerns separate.
+    /// Fetches raw JSON from `variables/published` when `published_only` is set,
+    /// otherwise `variables/local`. Callers handle deserialization.
+    /// HTTP 429 responses are retried twice, after 500 ms and 1 s.
     pub fn fetch_variables_raw(&self) -> Result<String> {
         let endpoint = if self.config.published_only {
             "variables/published"
@@ -158,9 +152,7 @@ impl FigmaClient {
         }
     }
 
-    /// Convenience wrapper: fetches and deserializes into the typed response
-    /// model (used internally/by tests; adapters typically prefer
-    /// [`Self::fetch_variables_raw`] + `FigmaAdapter::parse`).
+    /// Fetches and deserializes the variables response.
     pub fn fetch_variables(&self) -> Result<FigmaVariablesResponse> {
         let body = self.fetch_variables_raw()?;
         serde_json::from_str(&body).map_err(|e| {
@@ -224,10 +216,7 @@ mod tests {
 
     #[test]
     fn base_url_override_actually_routes_requests_to_it() {
-        // This test binds a local mock HTTP server. Skip gracefully when the
-        // environment forbids binding a local port (e.g. a restricted sandbox);
-        // in a normal environment or CI the probe succeeds and the full routing
-        // assertion below runs, so the test stays full-strength where it matters.
+        // The mock server needs a local port; skip when sandbox restrictions prevent binding.
         if std::net::TcpListener::bind("127.0.0.1:0").is_err() {
             eprintln!(
                 "skipping base_url_override test: cannot bind a local port in this environment"

@@ -14,13 +14,18 @@ pub enum FigmaError {
     #[error("response decode failed: {message}")]
     Decode { message: String },
 
-    /// The environment variable named by `source.figma.pat_env` is not set.
     #[error("PAT environment variable '{name}' is not set (source.figma.pat_env) — export it and re-run")]
     PatEnvNotSet { name: String },
 
-    /// The PAT environment variable is set but resolves to an empty value.
+    /// The configured PAT is empty or whitespace-only.
     #[error("Figma PAT is empty — environment variable '{name}' (source.figma.pat_env) must contain a personal access token")]
     PatEmpty { name: String },
+
+    #[error("configured Figma collection(s) {requested:?} not available in the API response. Available collections: {available:?}. Update source.figma.collection or source.figma.collections to match the API names exactly.")]
+    MissingCollections {
+        requested: Vec<String>,
+        available: Vec<String>,
+    },
 
     #[error("missing required config: {field}")]
     Config { field: &'static str },

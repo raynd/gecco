@@ -3,7 +3,7 @@ title: Crate Structure
 description: Current hexagonal workspace structure using ports & adapters.
 ---
 
-import { Badge } from '@astrojs/starlight/components';
+import { Badge } from "@astrojs/starlight/components";
 
 > **Status:** Stable Spec  
 > **Last verified:** 2026-08-11  
@@ -24,7 +24,7 @@ packages/artx-cli/crates/
     ├── inbound/
     │   ├── tokens-file/          → artx-adapter-tokens-file
     │   ├── tokens-preset/        → artx-adapter-tokens-preset
-    │   ├── tokens-figma/         → artx-adapter-tokens-figma (planned)
+    │   ├── tokens-figma/         → artx-adapter-tokens-figma
     │   └── components-json/      → artx-adapter-components-json
     └── outbound/
         ├── render-css/           → artx-adapter-render-css
@@ -89,7 +89,28 @@ Outbound adapter traits:
 - **`artx-adapter-tokens-file`** — JSON/YAML token parsing
 - **`artx-adapter-tokens-preset`** — scale generation
 - **`artx-adapter-tokens-scale`** — scale generation (alternative)
+- **`artx-adapter-tokens-figma`** — Figma Variables API ingestion
 - **`artx-adapter-components-json`** — component spec parsing
+
+The Figma adapter exposes the unchanged `transform::FigmaTransformer` API through
+`src/transform/mod.rs`. Foundation-specific Figma rules live in private modules:
+
+- `foundation/colors.rs`: color type mapping, RGBA parsing, and hex conversion.
+- `foundation/typography.rs`: typography scope/type mappings and font conversion.
+- `foundation/spacing.rs`: spacing and gap mappings to dimensions.
+- `foundation/breakpoints.rs`: explicit viewport mappings to dimensions; Figma has
+  no breakpoint-specific scope.
+
+`numeric.rs` shares dimension/number conversion and rounding across foundations.
+`mapping.rs` owns selection precedence and generic type fallbacks; `aliases.rs`
+resolves excluded targets before dispatching literal conversion. Collection
+filtering, naming, and theme/viewport handling remain shared. Domain validation
+and the DTCG materialization/resolver pipeline are unchanged. Tests are grouped
+under `src/transform/tests/`.
+
+Consumers continue selecting collections with `source.figma.collection` or
+`collections`, with optional `types` mappings. Module organization does not
+introduce a transformer-selection setting or change the public API.
 
 ### Outbound adapters
 

@@ -1,28 +1,7 @@
-//! Figma inbound token adapter.
+//! Fetches Figma variables and transforms them into token registries.
 //!
-//! Pipeline: `FigmaClient` (transport) fetches the raw `variables/local` (or
-//! `/published`) JSON body → `FigmaAdapter::parse` (this crate's `TokenSource`
-//! implementation) deserializes it and runs it through [`transform`] →
-//! `TokenRegistry` with unresolved `"{path}"` alias references → the existing
-//! domain resolver (`TokenRegistry::resolve_aliases`) performs alias/cycle
-//! resolution, exactly as the file-based DTCG adapter does. No Figma-specific
-//! alias graph is required.
-//!
-//! Scope so far:
-//! - Phase 1: authenticated API client (local/published endpoints), typed
-//!   response parsing, redacted error handling.
-//! - Phase 2: scope/resolvedType-driven mapping, deterministic name
-//!   normalization, alias-to-reference conversion, default-mode value
-//!   selection.
-//! - Phase 3: multi-mode/theme support via
-//!   [`transform::FigmaTransformer::transform_all_modes`] — produces one
-//!   complete, independent `TokenRegistry` per theme (e.g. "light"/"dark")
-//!   instead of overloading `ResolvedToken::scope` (which is reserved for
-//!   viewport/breakpoint rendering; see `transform` module docs for why).
-//!   Note: the `TokenSource::parse` contract below can only return a single
-//!   registry, so it always uses the collection default mode — multi-mode
-//!   fan-out is a caller-level (CLI/config, Phase 4) concern using
-//!   `FigmaTransformer` directly.
+//! Alias references are resolved by [`TokenRegistry::resolve_aliases`].
+//! Themes use separate registries; token scopes are reserved for responsive viewports.
 
 pub mod client;
 pub mod errors;
@@ -36,12 +15,9 @@ use client::FigmaClient;
 use std::collections::HashMap;
 use transform::FigmaTransformer;
 
-/// Inbound adapter for Figma variable sources.
+/// Parses a raw `variables/local` or `variables/published` JSON response.
 ///
-/// `parse` expects the raw JSON body text returned by the Figma
-/// `variables/local` or `variables/published` endpoint (as produced by
-/// [`client::FigmaClient`]). Always resolves to each variable's collection
-/// default mode; use [`transform::FigmaTransformer`] directly for per-theme
+/// Uses each collection's default mode. Use [`FigmaTransformer`] for per-theme
 /// registries.
 pub struct FigmaAdapter;
 
@@ -62,35 +38,32 @@ impl TokenSource for FigmaAdapter {
     }
 }
 
-/// Full set of options accepted by `source.figma.*` in `artx.config.yaml`
-/// (see the Phase 4 config schema in the integration plan).
+/// Options for `source.figma.*` in `artx.config.yaml`.
 #[derive(Debug, Clone, Default)]
 pub struct FigmaSourceOptions {
+    /// Collection name allow-list; empty includes all collections.
     pub collections: Vec<String>,
+    /// Figma variable scope allow-list; empty includes all scopes.
     pub scope_filter: Vec<String>,
+    /// Raw Figma mode names to canonical output names. Unmapped names are
+    /// normalized to lowercase kebab-case.
     pub mode_map: HashMap<String, String>,
+    /// Use `variables/published` instead of `variables/local`; defaults to false.
     pub published_only: bool,
-    /// Figma REST API base URL override (e.g. for a proxy/enterprise
-    /// endpoint or test server). Empty string uses
-    /// [`client::DEFAULT_BASE_URL`].
+    /// API base URL override for proxies or tests; empty uses [`client::DEFAULT_BASE_URL`].
     pub base_url: String,
 
-    // ─── Phase 9: agnostic collection discovery ─────────────
-    /// Explicit type mappings (scope and/or normalized-path name pattern →
-    /// domain type; see [`transform::FigmaTypeMapping`]). When non-empty only
-    /// variables matching an entry are emitted. Empty means use Phase 1–6
-    /// scope-driven defaults.
+    /// Explicit scope/name-pattern type mappings; only matching variables are emitted.
+    /// Empty uses scope-driven defaults. See [`transform::FigmaTypeMapping`].
     pub types: Vec<transform::FigmaTypeMapping>,
 }
 
-/// End-to-end pipeline entry point for the CLI/config layer (Phase 4):
-/// authenticate + fetch the raw variables payload, then transform it into a
-/// single [`TokenRegistry`]. When `mode` is `Some(canonical_name)` it selects
-/// that theme via [`transform::FigmaTransformer::transform_for_mode`];
-/// otherwise ([`transform::FigmaTransformer::transform_responsive`]) multi-mode
-/// collections become the responsive viewport axis (one scope-tagged token per
-/// mode with a value) and single-mode collections stay static — the caller is
-/// expected to order the viewports with the breakpoint contract.
+/// Fetches variables and transforms them into a single [`TokenRegistry`].
+///
+/// `Some(mode)` selects a canonical theme, falling back to collection defaults
+/// where that theme is absent. `None` treats multi-mode collections as responsive
+/// viewports: one scope-tagged token per mode with an explicit value. Single-mode
+/// collections stay static. Callers must order viewports by the breakpoint contract.
 pub fn fetch_and_transform(
     file_key: &str,
     pat_env: &str,
@@ -105,10 +78,8 @@ pub fn fetch_and_transform(
     }
 }
 
-/// End-to-end pipeline entry point producing one complete registry per
-/// Figma mode/theme (see [`transform::FigmaTransformer::transform_all_modes`]).
-/// Falls back to a single `("default", registry)` entry for files with no
-/// themed (multi-mode) collections.
+/// Fetches one registry per canonical theme via [`FigmaTransformer::transform_all_modes`].
+/// Returns a single `("default", registry)` entry when no collection has multiple modes.
 pub fn fetch_and_transform_all_modes(
     file_key: &str,
     pat_env: &str,
@@ -118,7 +89,6 @@ pub fn fetch_and_transform_all_modes(
     build_transformer(&response, options).transform_all_modes()
 }
 
-/// Fetches and deserializes the raw Figma variables response.
 fn fetch_response(
     file_key: &str,
     pat_env: &str,

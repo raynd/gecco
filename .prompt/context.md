@@ -116,7 +116,7 @@ Config file: `artx.config.yaml` (`version: 1`).
 
 - `crates/domain/tokens/src/lib.rs` — DTCG model
 - `crates/adapters/inbound/tokens-file/src/lib.rs` + `resolver.rs` — parsing + DTCG 2025.10 responsive resolver
-- `crates/adapters/inbound/tokens-figma/src/{lib,transform}.rs` — Figma adapter
+- `crates/adapters/inbound/tokens-figma/src/lib.rs` + `transform/mod.rs` — Figma adapter; `transform/foundation/` separates colors, spacing, typography, and breakpoint mappings/conversions; aliases, numeric conversion, collection selection, and modes stay shared
 - `crates/adapters/outbound/render-dtcg/src/lib.rs` — DTCG materialization (`DtcgWriter`)
 - `crates/adapters/outbound/render-manifest/src/lib.rs` — manifest contract
 - `crates/adapters/outbound/render-storybook/src/lib.rs` — Storybook generation
@@ -202,6 +202,17 @@ cd examples/storybook-figma && FIGMA_PAT=... pnpm artx:build
   `artx-adapter-render-dtcg`'s public naming functions; don't hardcode file
   names in the CLI. Re-materialization removes stale, writer-owned files for
   the same domain without deleting hand-authored siblings.
+- **Figma Storybook colors use `Color Primitives`**, not `Color Semantic`.
+  Collection membership is filtered at ingestion; CSS and manifest contain only
+  the selected collection. Two-part numeric color paths (`cyan.100`) project as
+  scale + shade, just like `colors.cyan.100`, avoiding cross-scale CSS collisions.
+  Scalar palette colors read `cssVar` from the manifest token (shade variables
+  live on properties).
+- **Configured Figma collections must exist by exact name.** Missing entries
+  fail transformation before the affected domain materializes or renders;
+  errors list missing and available names. No empty CSS/manifest fallback is
+  generated. An empty allow-list still means all collections; an existing empty
+  collection is not a missing collection. CLI validation prints the error chain.
 - **Figma token types are scope-first.** Recognized Figma scopes infer the
   domain primitive type (`FONT_FAMILY`, `FONT_WEIGHT`, numeric typography and
   layout scopes); generic `resolvedType` remains the fallback for unavailable,
