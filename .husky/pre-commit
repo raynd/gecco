@@ -1,61 +1,118 @@
 #!/bin/sh
 set -e
 
-echo "🔍 Running pre-commit checks..."
+# ============================================================
+# Pre-commit checks
+# ============================================================
+
+echo ""
+echo "Running pre-commit checks..."
 echo ""
 
-# Step 1: Lint staged files only (biome, auto-fix + re-stage via lint-staged;
-# see lint-staged.config.mjs for how files are routed to each package's own
-# biome.json)
-echo "📝 Linting staged files (lint-staged + biome)..."
-# CI=true keeps pnpm non-interactive here too (see pre-push for the same fix);
-# without it, pnpm's deps status check can try to prompt to purge node_modules
-# and abort with ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY since hooks have no TTY.
-CI=true pnpm exec lint-staged || {
-  echo "❌ Linting failed"
+# ============================================================
+# 1. Lint staged files
+# ============================================================
+
+echo "[1/4] Linting staged files..."
+
+# CI=true keeps pnpm non-interactive here. Without it, pnpm's
+# dependency status check can try to prompt to purge node_modules
+# and abort with ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY.
+CI=true pnpm exec lint-staged --quiet || {
+  echo ""
+  echo "[FAIL] Linting failed"
   exit 1
 }
-echo "✅ Linting passed"
+
+echo "[OK] Linting passed"
 echo ""
 
-# Step 2: Lint GitHub Actions workflow files, only when one is staged
+# ============================================================
+# 2. Lint GitHub Actions workflows
+# ============================================================
+
 if git diff --cached --name-only | grep -q '^\.github/workflows/.*\.ya\?ml$'; then
-  echo "📝 Linting GitHub Actions workflows (actionlint)..."
-  sh scripts/lint-workflows.sh $(git diff --cached --name-only -- '.github/workflows/*.yml' '.github/workflows/*.yaml') || {
-    echo "❌ Workflow linting failed"
+  echo "[2/4] Linting GitHub Actions workflows..."
+
+  workflow_files=$(
+    git diff --cached --name-only -- \
+      '.github/workflows/*.yml' \
+      '.github/workflows/*.yaml'
+  )
+
+  sh scripts/lint-workflows.sh $workflow_files || {
+    echo ""
+    echo "[FAIL] Workflow linting failed"
     exit 1
   }
-  echo "✅ Workflow linting passed"
-  echo ""
-fi
 
-# Step 3: Type check Storybook examples touched by this commit (or all three
-# if the shared addons package they all depend on changed)
-staged=$(git diff --cached --name-only)
-if echo "$staged" | grep -q '^packages/artx-storybook-addons/'; then
-  changed_examples="examples/storybook-dtcg examples/storybook-figma examples/storybook-modular-scale"
+  echo "[OK] Workflow linting passed"
+  echo ""
 else
-  changed_examples=$(echo "$staged" | grep -o '^examples/[^/]*' | sort -u | tr '\n' ' ')
-fi
-if [ -n "$changed_examples" ]; then
-  echo "📝 Type checking Storybook examples..."
-  sh scripts/typecheck-examples.sh $changed_examples || {
-    echo "❌ Type checking failed"
-    exit 1
-  }
-  echo "✅ Type checking passed"
+  echo "[2/4] GitHub Actions workflows: skipped"
   echo ""
 fi
 
-# Step 4: Run Rust tests
-echo "🧪 Running Rust tests (cargo test --workspace)..."
+# ============================================================
+# 3. Type check affected Storybook examples
+# ============================================================
+
+staged=$(git diff --cached --name-only)
+
+if echo "$staged" | grep -q '^packages/artx-storybook-addons/'; then
+  changed_examples="
+    examples/storybook-dtcg
+    examples/storybook-figma
+    examples/storybook-modular-scale
+  "
+else
+  changed_examples=$(
+    echo "$staged" |
+      grep -o '^examples/[^/]*' |
+      sort -u |
+      tr '\n' ' '
+  )
+fi
+
+if [ -n "$changed_examples" ]; then
+  echo "[3/4] Type checking Storybook examples..."
+
+  sh scripts/typecheck-examples.sh $changed_examples || {
+    echo ""
+    echo "[FAIL] Type checking failed"
+    exit 1
+  }
+
+  echo "[OK] Type checking passed"
+  echo ""
+else
+  echo "[3/4] Storybook type checking: skipped"
+  echo ""
+fi
+
+# ============================================================
+# 4. Run Rust tests
+# ============================================================
+
+echo "[4/4] Running Rust tests..."
+
 cd packages/artx-cli
+
 cargo test --workspace --quiet || {
-  echo "❌ Rust tests failed"
+  cd ../..
+  echo ""
+  echo "[FAIL] Rust tests failed"
   exit 1
 }
+
 cd ../..
-echo "✅ Rust tests passed"
+
+echo "[OK] Rust tests passed"
 echo ""
 
-echo "✅ All pre-commit checks passed!"
+# ============================================================
+# Complete
+# ============================================================
+
+echo "All pre-commit checks passed."
+echo ""

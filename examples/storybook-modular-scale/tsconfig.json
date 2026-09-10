@@ -23,9 +23,6 @@
     /* Types */
     "types": [],
 
-    /* Base Url */
-    "baseUrl": ".",
-
     /* Aliases */
     "paths": {
       "@/*": ["./*"],
