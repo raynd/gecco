@@ -30,10 +30,10 @@ pub fn resolve_aliases_in_place(batch: &mut TokenRegistry) -> Result<()> {
 
 struct Resolver {
     tokens: Vec<ResolvedToken>,
-    token_map: HashMap<String, usize>,  // path → index
+    token_map: HashMap<String, usize>, // path → index
     metadata: HashMap<String, String>,
     visited: HashSet<String>,
-    rec_stack: HashSet<String>,  // for cycle detection
+    rec_stack: HashSet<String>, // for cycle detection
 }
 
 impl Resolver {
@@ -67,7 +67,7 @@ impl Resolver {
 
     fn resolve_token(&mut self, path: &str) -> Result<()> {
         if self.visited.contains(path) {
-            return Ok(());  // Already resolved
+            return Ok(()); // Already resolved
         }
 
         if self.rec_stack.contains(path) {

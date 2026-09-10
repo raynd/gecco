@@ -3,7 +3,7 @@
 //! Defines structures for representing spacing tokens, including
 //! responsive multipliers and layout use cases.
 
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 /// Unit for spacing values.
@@ -58,11 +58,7 @@ pub struct SpacingToken {
 
 impl SpacingToken {
     /// Create a new spacing token.
-    pub fn new(
-        name: impl Into<String>,
-        value: f64,
-        unit: SpacingUnit,
-    ) -> Self {
+    pub fn new(name: impl Into<String>, value: f64, unit: SpacingUnit) -> Self {
         let computed = format!("{}{}", value, unit);
         Self {
             name: name.into(),
@@ -100,10 +96,7 @@ impl SpacingToken {
     }
 
     /// Set responsive multipliers.
-    pub fn with_responsive_multipliers(
-        mut self,
-        multipliers: HashMap<String, f64>,
-    ) -> Self {
+    pub fn with_responsive_multipliers(mut self, multipliers: HashMap<String, f64>) -> Self {
         self.responsive_multipliers = Some(multipliers);
         self
     }
@@ -159,11 +152,7 @@ impl SpacingMetadata {
     }
 
     /// Set spacing range.
-    pub fn with_spacing_range(
-        mut self,
-        min: impl Into<String>,
-        max: impl Into<String>,
-    ) -> Self {
+    pub fn with_spacing_range(mut self, min: impl Into<String>, max: impl Into<String>) -> Self {
         self.spacing_range = Some((min.into(), max.into()));
         self
     }
@@ -248,7 +237,13 @@ mod tests {
 
         assert_eq!(token.group, Some("padding".to_string()));
         assert_eq!(token.description, Some("Large spacing".to_string()));
-        assert_eq!(token.use_cases, Some(vec!["component margins".to_string(), "container gaps".to_string()]));
+        assert_eq!(
+            token.use_cases,
+            Some(vec![
+                "component margins".to_string(),
+                "container gaps".to_string()
+            ])
+        );
     }
 
     #[test]

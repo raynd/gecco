@@ -30,7 +30,7 @@ fn flatten_tokens(value: &Value, path: &str, tokens: &mut Vec<ResolvedToken>) ->
             if map.contains_key(Value::String("$value".to_string())) {
                 if let Some(token) = parse_token(path, value)? {
                     tokens.push(token);
-                    return Ok(());  // Don't recurse into children of a complete token
+                    return Ok(()); // Don't recurse into children of a complete token
                 }
             }
 
@@ -151,20 +151,14 @@ fn parse_token_type(s: &str) -> Option<TokenType> {
 /// Convert a YAML value to a TokenValue.
 fn convert_token_value(value: &Value, token_type: TokenType) -> Option<TokenValue> {
     match token_type {
-        TokenType::Number => {
-            value.as_f64().map(TokenValue::Number)
-        }
+        TokenType::Number => value.as_f64().map(TokenValue::Number),
         TokenType::Dimension => parse_dimension_value(value).map(TokenValue::Dimension),
         TokenType::FontFamily => parse_font_family_value(value).map(TokenValue::FontFamily),
         TokenType::Typography => parse_typography_value(value).map(TokenValue::Typography),
-        TokenType::Color => {
-            value.as_str().map(|s| TokenValue::String(s.to_string()))
-        }
+        TokenType::Color => value.as_str().map(|s| TokenValue::String(s.to_string())),
         _ => {
             // For other types, convert using serde_yaml serialization
-            serde_yaml::to_string(value)
-                .ok()
-                .map(TokenValue::String)
+            serde_yaml::to_string(value).ok().map(TokenValue::String)
         }
     }
 }
@@ -209,16 +203,16 @@ fn parse_typography_value(value: &Value) -> Option<TypographyValue> {
     let font_size = map
         .get(Value::String("fontSize".to_string()))
         .and_then(parse_dimension_value);
-    let font_weight = map
-        .get(Value::String("fontWeight".to_string()))
-        .and_then(|value| match value {
-            Value::Number(number) => number
-                .as_u64()
-                .and_then(|weight| u16::try_from(weight).ok())
-                .map(FontWeightValue::Number),
-            Value::String(s) => Some(FontWeightValue::Named(s.clone())),
-            _ => None,
-        });
+    let font_weight =
+        map.get(Value::String("fontWeight".to_string()))
+            .and_then(|value| match value {
+                Value::Number(number) => number
+                    .as_u64()
+                    .and_then(|weight| u16::try_from(weight).ok())
+                    .map(FontWeightValue::Number),
+                Value::String(s) => Some(FontWeightValue::Named(s.clone())),
+                _ => None,
+            });
     let letter_spacing = map
         .get(Value::String("letterSpacing".to_string()))
         .and_then(parse_dimension_value);
@@ -265,7 +259,8 @@ mod tests {
 
     #[test]
     fn test_dimension_object_is_rejected_yaml() {
-        let yaml = "spacing:\n  sm:\n    $type: dimension\n    $value:\n      value: 1\n      unit: rem";
+        let yaml =
+            "spacing:\n  sm:\n    $type: dimension\n    $value:\n      value: 1\n      unit: rem";
 
         let result = parse(yaml);
         assert!(
@@ -285,10 +280,17 @@ mod tests {
         let yaml = "spacing:\n  sm:\n    $type: dimension\n    $value: \"1rem\"\n  gap:\n    $type: dimension\n    $value: \"{spacing.sm}\"";
 
         let batch = parse(yaml).unwrap();
-        let gap = batch.tokens.iter().find(|t| t.path == "spacing.gap").unwrap();
+        let gap = batch
+            .tokens
+            .iter()
+            .find(|t| t.path == "spacing.gap")
+            .unwrap();
         match &gap.value {
             TokenValue::String(s) => assert_eq!(s, "{spacing.sm}"),
-            other => panic!("alias dimension should stay a reference string, got {:?}", other),
+            other => panic!(
+                "alias dimension should stay a reference string, got {:?}",
+                other
+            ),
         }
     }
 }

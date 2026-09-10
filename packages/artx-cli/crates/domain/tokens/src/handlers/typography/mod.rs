@@ -7,4 +7,4 @@ pub mod handler;
 pub mod models;
 
 pub use handler::TypographyHandler;
-pub use models::{TypographyToken, TypographyMetadata};
+pub use models::{TypographyMetadata, TypographyToken};

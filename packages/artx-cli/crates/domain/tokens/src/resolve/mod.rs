@@ -1,4 +1,4 @@
-pub mod resolver;
-pub mod overrides;
-pub mod naming;
 pub mod format;
+pub mod naming;
+pub mod overrides;
+pub mod resolver;

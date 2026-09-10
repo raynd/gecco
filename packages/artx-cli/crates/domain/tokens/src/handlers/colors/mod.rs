@@ -7,4 +7,4 @@ pub mod handler;
 pub mod models;
 
 pub use handler::ColorsHandler;
-pub use models::{ColorToken, ColorTokenBatch, ColorMetadata};
+pub use models::{ColorMetadata, ColorToken, ColorTokenBatch};

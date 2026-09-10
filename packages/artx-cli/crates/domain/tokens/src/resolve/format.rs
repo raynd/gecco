@@ -41,7 +41,7 @@ mod tests {
     #[test]
     fn test_format_three_decimals() {
         assert_eq!(format_number(0.512), "0.512");
-        assert_eq!(format_number(0.64), "0.64");  // Actually 2 decimals, not 3
+        assert_eq!(format_number(0.64), "0.64"); // Actually 2 decimals, not 3
         assert_eq!(format_number(0.8), "0.80");
     }
 }

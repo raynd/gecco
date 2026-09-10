@@ -107,7 +107,10 @@ mod tests {
         let base = registry(vec![token("t.z", "0"), token("t.a", "0")]);
         let merged = merge_all(
             base,
-            vec![registry(vec![token("t.a", "1")]), registry(vec![token("t.a", "2")])],
+            vec![
+                registry(vec![token("t.a", "1")]),
+                registry(vec![token("t.a", "2")]),
+            ],
         );
 
         let paths: Vec<_> = merged.tokens.iter().map(|t| t.path.clone()).collect();

@@ -1,9 +1,9 @@
 //! Typography domain handler — implements DomainHandler for typography tokens.
 
 use super::models::{TypographyMetadata, TypographyToken, TypographyTokenBatch};
+use crate::ast::{FontWeightValue, TokenRegistry, TokenType, TokenValue};
 use crate::handlers::handler::{DomainHandler, ProcessedTokens};
 use crate::resolve::naming::TokenNaming;
-use crate::ast::{FontWeightValue, TokenRegistry, TokenType, TokenValue};
 use std::collections::HashMap;
 
 /// Typography domain handler.

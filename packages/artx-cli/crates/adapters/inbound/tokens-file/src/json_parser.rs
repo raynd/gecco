@@ -32,7 +32,7 @@ fn flatten_tokens(value: &Value, path: &str, tokens: &mut Vec<ResolvedToken>) ->
             if map.contains_key("$value") {
                 if let Some(token) = parse_token(path, value)? {
                     tokens.push(token);
-                    return Ok(());  // Don't recurse into children of a complete token
+                    return Ok(()); // Don't recurse into children of a complete token
                 }
             }
 
@@ -114,7 +114,7 @@ fn parse_token(path: &str, value: &Value) -> Result<Option<ResolvedToken>> {
         name,
         token_type,
         value,
-        scope: None,  // Populated from extensions in resolver phase
+        scope: None, // Populated from extensions in resolver phase
         description,
     }))
 }
@@ -147,9 +147,7 @@ fn parse_token_type(s: &str) -> Option<TokenType> {
 /// Convert a JSON value to a TokenValue.
 fn convert_token_value(value: &Value, token_type: TokenType) -> Option<TokenValue> {
     match token_type {
-        TokenType::Number => {
-            value.as_f64().map(TokenValue::Number)
-        }
+        TokenType::Number => value.as_f64().map(TokenValue::Number),
         TokenType::Dimension => parse_dimension_value(value).map(TokenValue::Dimension),
         TokenType::FontFamily => parse_font_family_value(value).map(TokenValue::FontFamily),
         TokenType::Typography => parse_typography_value(value).map(TokenValue::Typography),
@@ -199,9 +197,7 @@ fn parse_font_family_value(value: &Value) -> Option<FontFamilyValue> {
 fn parse_typography_value(value: &Value) -> Option<TypographyValue> {
     let map = value.as_object()?;
 
-    let font_family = map
-        .get("fontFamily")
-        .and_then(parse_font_family_value);
+    let font_family = map.get("fontFamily").and_then(parse_font_family_value);
     let font_size = map.get("fontSize").and_then(parse_dimension_value);
     let font_weight = map.get("fontWeight").and_then(|value| match value {
         Value::Number(number) => number
@@ -275,10 +271,17 @@ mod tests {
         let json = r#"{"spacing":{"sm":{"$type":"dimension","$value":"1rem"},"gap":{"$type":"dimension","$value":"{spacing.sm}"}}}"#;
 
         let batch = parse(json).unwrap();
-        let gap = batch.tokens.iter().find(|t| t.path == "spacing.gap").unwrap();
+        let gap = batch
+            .tokens
+            .iter()
+            .find(|t| t.path == "spacing.gap")
+            .unwrap();
         match &gap.value {
             TokenValue::String(s) => assert_eq!(s, "{spacing.sm}"),
-            other => panic!("alias dimension should stay a reference string, got {:?}", other),
+            other => panic!(
+                "alias dimension should stay a reference string, got {:?}",
+                other
+            ),
         }
     }
 }

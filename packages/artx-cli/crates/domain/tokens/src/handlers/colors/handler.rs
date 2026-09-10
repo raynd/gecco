@@ -1,9 +1,9 @@
 //! Colors domain handler — implements DomainHandler for color tokens.
 
+use super::models::{ColorFormat, ColorMetadata, ColorToken, ColorTokenBatch};
+use crate::ast::{ColorValue, TokenRegistry, TokenType, TokenValue};
 use crate::handlers::handler::{DomainHandler, ProcessedTokens};
 use crate::resolve::naming::TokenNaming;
-use crate::ast::{ColorValue, TokenRegistry, TokenType, TokenValue};
-use super::models::{ColorToken, ColorTokenBatch, ColorMetadata, ColorFormat};
 
 /// Colors domain handler.
 ///
@@ -18,14 +18,12 @@ impl ColorsHandler {
     /// Extract color tokens from resolved batch.
     /// Note: Placeholder implementation, used only in tests.
     #[allow(dead_code)]
-    fn extract_color_tokens(
-        _resolved: &TokenRegistry,
-    ) -> Vec<ColorToken> {
+    fn extract_color_tokens(_resolved: &TokenRegistry) -> Vec<ColorToken> {
         // This is a placeholder — in real implementation, would:
         // 1. Filter resolved.tokens by color type
         // 2. Map DTCG format to ColorToken
         // 3. Extract theme variants
-        
+
         Vec::new()
     }
 
@@ -40,7 +38,7 @@ impl ColorsHandler {
                         value
                     ));
                 }
-                
+
                 let hex_part = &value[1..];
                 if ![3, 4, 6, 8].contains(&hex_part.len()) {
                     return Err(anyhow::anyhow!(
@@ -48,15 +46,12 @@ impl ColorsHandler {
                         hex_part.len()
                     ));
                 }
-                
+
                 if !hex_part.chars().all(|c| c.is_ascii_hexdigit()) {
-                    return Err(anyhow::anyhow!(
-                        "Invalid hex digits in color: {}",
-                        value
-                    ));
+                    return Err(anyhow::anyhow!("Invalid hex digits in color: {}", value));
                 }
             }
-            
+
             ColorFormat::Rgb => {
                 // RGB/RGBA format: rgb(r, g, b) or rgba(r, g, b, a)
                 if !value.starts_with("rgb") {
@@ -66,7 +61,7 @@ impl ColorsHandler {
                     ));
                 }
             }
-            
+
             ColorFormat::Hsl => {
                 // HSL/HSLA format: hsl(h, s%, l%) or hsla(h, s%, l%, a)
                 if !value.starts_with("hsl") {
@@ -76,7 +71,7 @@ impl ColorsHandler {
                     ));
                 }
             }
-            
+
             ColorFormat::Lch => {
                 // LCH format: lch(l c h) or lch(l c h / alpha)
                 if !value.starts_with("lch") {
@@ -87,7 +82,7 @@ impl ColorsHandler {
                 }
             }
         }
-        
+
         Ok(())
     }
 
@@ -100,21 +95,33 @@ impl ColorsHandler {
         if hex.len() < 6 {
             return None;
         }
-        
+
         let r = u8::from_str_radix(&hex[0..2], 16).ok()?;
         let g = u8::from_str_radix(&hex[2..4], 16).ok()?;
         let b = u8::from_str_radix(&hex[4..6], 16).ok()?;
-        
+
         // Convert to 0-1 range
         let r = r as f64 / 255.0;
         let g = g as f64 / 255.0;
         let b = b as f64 / 255.0;
-        
+
         // Apply gamma correction
-        let r = if r <= 0.03928 { r / 12.92 } else { ((r + 0.055) / 1.055).powf(2.4) };
-        let g = if g <= 0.03928 { g / 12.92 } else { ((g + 0.055) / 1.055).powf(2.4) };
-        let b = if b <= 0.03928 { b / 12.92 } else { ((b + 0.055) / 1.055).powf(2.4) };
-        
+        let r = if r <= 0.03928 {
+            r / 12.92
+        } else {
+            ((r + 0.055) / 1.055).powf(2.4)
+        };
+        let g = if g <= 0.03928 {
+            g / 12.92
+        } else {
+            ((g + 0.055) / 1.055).powf(2.4)
+        };
+        let b = if b <= 0.03928 {
+            b / 12.92
+        } else {
+            ((b + 0.055) / 1.055).powf(2.4)
+        };
+
         // Calculate relative luminance
         Some(0.2126 * r + 0.7152 * g + 0.0722 * b)
     }
@@ -132,54 +139,48 @@ impl DomainHandler for ColorsHandler {
     ) -> anyhow::Result<ProcessedTokens> {
         // Extract color tokens
         let tokens = Self::extract_color_tokens(&resolved);
-        
+
         // Build metadata
         let mut metadata = ColorMetadata::new();
-        
+
         // Collect metadata from tokens
         for token in &tokens {
             if let Some(ref group) = token.group {
                 metadata = metadata.add_category(group.clone());
             }
-            
+
             if let Some(ref themes) = token.themes {
                 for theme in themes.keys() {
                     metadata = metadata.add_theme(theme.clone());
                 }
             }
         }
-        
+
         metadata = metadata
             .with_color_count(tokens.len())
             .with_format(format!("{:?}", ColorFormat::Hex));
-        
+
         // Create batch
         let batch = ColorTokenBatch::new()
             .add_tokens(tokens)
             .with_metadata(metadata);
-        
+
         // Create ProcessedTokens
         let mut processed = ProcessedTokens::new("colors", resolved);
-        
+
         // Add metadata
         if let Some(format) = &batch.metadata.format {
             processed = processed.with_metadata("format", format.clone());
         }
-        
+
         if !batch.metadata.categories.is_empty() {
-            processed = processed.with_metadata(
-                "categories",
-                batch.metadata.categories.join(","),
-            );
+            processed = processed.with_metadata("categories", batch.metadata.categories.join(","));
         }
-        
+
         if !batch.metadata.themes.is_empty() {
-            processed = processed.with_metadata(
-                "themes",
-                batch.metadata.themes.join(","),
-            );
+            processed = processed.with_metadata("themes", batch.metadata.themes.join(","));
         }
-        
+
         Ok(processed)
     }
 
@@ -203,7 +204,7 @@ impl DomainHandler for ColorsHandler {
                 }
             }
         }
-        
+
         Ok(())
     }
 }
@@ -239,7 +240,7 @@ mod tests {
     #[test]
     fn test_validate_hex_color_invalid() {
         assert!(ColorsHandler::validate_color_value("FF0000", ColorFormat::Hex).is_err());
-        assert!(ColorsHandler::validate_color_value("#FF000", ColorFormat::Hex).is_err());  // 5 digits invalid
+        assert!(ColorsHandler::validate_color_value("#FF000", ColorFormat::Hex).is_err()); // 5 digits invalid
         assert!(ColorsHandler::validate_color_value("#GGGGGG", ColorFormat::Hex).is_err());
     }
 
@@ -260,11 +261,11 @@ mod tests {
         // White should have high luminance
         let white_lum = ColorsHandler::calculate_luminance("#FFFFFF").unwrap();
         assert!(white_lum > 0.9);
-        
+
         // Black should have low luminance
         let black_lum = ColorsHandler::calculate_luminance("#000000").unwrap();
         assert!(black_lum < 0.1);
-        
+
         // Gray should be in between
         let gray_lum = ColorsHandler::calculate_luminance("#808080").unwrap();
         assert!(gray_lum > 0.1 && gray_lum < 0.9);

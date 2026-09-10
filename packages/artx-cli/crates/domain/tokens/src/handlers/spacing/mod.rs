@@ -7,4 +7,4 @@ pub mod handler;
 pub mod models;
 
 pub use handler::SpacingHandler;
-pub use models::{SpacingToken, SpacingTokenBatch, SpacingMetadata};
+pub use models::{SpacingMetadata, SpacingToken, SpacingTokenBatch};

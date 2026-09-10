@@ -3,7 +3,7 @@
 //! Defines structures for representing color tokens, including
 //! semantic colors, theme variants, and color space information.
 
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 /// Color format for representation.
@@ -60,11 +60,7 @@ pub struct ColorToken {
 
 impl ColorToken {
     /// Create a new color token.
-    pub fn new(
-        name: impl Into<String>,
-        value: impl Into<String>,
-        format: ColorFormat,
-    ) -> Self {
+    pub fn new(name: impl Into<String>, value: impl Into<String>, format: ColorFormat) -> Self {
         Self {
             name: name.into(),
             group: None,
@@ -300,7 +296,7 @@ mod tests {
     fn test_color_batch() {
         let token1 = ColorToken::new("primary", "#0066CC", ColorFormat::Hex);
         let token2 = ColorToken::new("secondary", "#FF6600", ColorFormat::Hex);
-        
+
         let batch = ColorTokenBatch::new()
             .add_token(token1)
             .add_token(token2)

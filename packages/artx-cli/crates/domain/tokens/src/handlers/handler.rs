@@ -4,9 +4,9 @@
 //! enabling future domains (Shadows, Borders, Theming, etc.) while maintaining
 //! zero breaking changes to the CLI interface.
 
-use std::collections::HashMap;
 use crate::ast::TokenRegistry;
 use crate::resolve::naming::TokenNaming;
+use std::collections::HashMap;
 
 /// Domain handler contract — all domains must implement this trait.
 ///
@@ -195,7 +195,10 @@ mod tests {
             .with_metadata("viewports", "mobile,tablet,desktop")
             .with_metadata("scale", "1.25");
 
-        assert_eq!(tokens.metadata.get("viewports").unwrap(), "mobile,tablet,desktop");
+        assert_eq!(
+            tokens.metadata.get("viewports").unwrap(),
+            "mobile,tablet,desktop"
+        );
         assert_eq!(tokens.metadata.get("scale").unwrap(), "1.25");
     }
 }
