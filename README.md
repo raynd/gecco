@@ -13,14 +13,14 @@ renderers are additive, not invasive.
 
 ## Tech stack
 
-| Area | Stack |
-|---|---|
-| CLI engine | Rust (Cargo workspace, 2021 edition) |
-| TypeScript packages | pnpm workspaces, TypeScript, Biome (per-package lint configs) |
-| Docs (both apps) | Astro + Starlight |
-| Storybook examples | Storybook 8/9, Vite, React |
-| CI | GitHub Actions (Rust tests, TS lint/build, Storybook builds ×3) |
-| API reference | rustdoc, generated on demand |
+| Area                | Stack                                                           |
+| ------------------- | --------------------------------------------------------------- |
+| CLI engine          | Rust (Cargo workspace, 2021 edition)                            |
+| TypeScript packages | pnpm workspaces, TypeScript, Biome (per-package lint configs)   |
+| Docs (both apps)    | Astro + Starlight                                               |
+| Storybook examples  | Storybook 8/9, Vite, React                                      |
+| CI                  | GitHub Actions (Rust tests, TS lint/build, Storybook builds ×3) |
+| API reference       | rustdoc, generated on demand                                    |
 
 ## Repository layout
 
@@ -90,13 +90,13 @@ Documentation is split by audience — see
 for why:
 
 - **[Consumer docs](docs-consumer/)** (`@raynd/artx-docs-consumer`) — install,
-  configure, author tokens, use renderers. *"How do I use Artx?"*
+  configure, author tokens, use renderers. _"How do I use Artx?"_
   ```bash
   pnpm --filter @raynd/artx-docs-consumer dev
   ```
 - **[Developer docs](docs-developer/)** (`@raynd/artx-docs-developer`) —
   hexagonal architecture, crate structure, ADRs, contributing guide, and a
-  generated Rust API reference. *"How does Artx work, and why?"*
+  generated Rust API reference. _"How does Artx work, and why?"_
   ```bash
   pnpm --filter @raynd/artx-docs-developer run rustdoc       # cargo doc --workspace
   pnpm --filter @raynd/artx-docs-developer dev                # served at /rustdoc/
@@ -111,12 +111,12 @@ it's always in sync with the last `cargo doc` run.
 This repo is built with AI coding agents in the loop, not just written for
 one. The `.prompt/` folder is the entry point an agent should read first:
 
-| File | Read for |
-| --- | --- |
-| [`.prompt/context.md`](.prompt/context.md) | One-sentence summary, repo map, architecture invariants, validation commands, pitfalls |
-| [`.prompt/codebase-summary.md`](.prompt/codebase-summary.md) | Deep architecture reference — hexagonal + domain-driven model, crate map, ports/adapters |
-| [`.prompt/skills.md`](.prompt/skills.md) | Role-based best-practice lenses (Rust, design system, TS/frontend, docs) + cross-cutting principles |
-| [`.prompt/active-task.md`](.prompt/active-task.md) | Current focus + backlog |
+| File                                                         | Read for                                                                                            |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| [`.prompt/context.md`](.prompt/context.md)                   | One-sentence summary, repo map, architecture invariants, validation commands, pitfalls              |
+| [`.prompt/codebase-summary.md`](.prompt/codebase-summary.md) | Deep architecture reference — hexagonal + domain-driven model, crate map, ports/adapters            |
+| [`.prompt/skills.md`](.prompt/skills.md)                     | Role-based best-practice lenses (Rust, design system, TS/frontend, docs) + cross-cutting principles |
+| [`.prompt/active-task.md`](.prompt/active-task.md)           | Current focus + backlog                                                                             |
 
 Longer-form human strategy/vision (not meant for every prompt) lives in
 [`.notes/`](.notes/) instead, kept separate so agent context stays small.
@@ -157,15 +157,15 @@ code2prompt packages/artx-cli/crates/domain/tokens -O -
 
 Run from the repo root:
 
-| Command | Does |
-|---|---|
-| `pnpm build` | Builds the CLI, scaffolder, and Storybook addons |
-| `pnpm lint` | Biome (root) + every package's own lint script + workflow YAML |
-| `pnpm lint:workflows` | Lints `.github/workflows/*.yml` with [actionlint](https://github.com/rhysd/actionlint) (skips locally if not installed; always enforced in CI) |
-| `pnpm typecheck:examples` | Type checks all 3 Storybook examples (skips any not `pnpm install`-ed locally; always enforced in CI) |
-| `pnpm test` | Runs the Rust CLI test suite |
-| `pnpm cli -- <args>` | Runs the CLI via `cargo run` |
-| `pnpm release` | Cuts a release via `scripts/release.mjs` |
+| Command                   | Does                                                                                                                                           |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm build`              | Builds the CLI, scaffolder, and Storybook addons                                                                                               |
+| `pnpm lint`               | Biome (root) + every package's own lint script + workflow YAML                                                                                 |
+| `pnpm lint:workflows`     | Lints `.github/workflows/*.yml` with [actionlint](https://github.com/rhysd/actionlint) (skips locally if not installed; always enforced in CI) |
+| `pnpm typecheck:examples` | Type checks all 3 Storybook examples (skips any not `pnpm install`-ed locally; always enforced in CI)                                          |
+| `pnpm test`               | Runs the Rust CLI test suite                                                                                                                   |
+| `pnpm cli -- <args>`      | Runs the CLI via `cargo run`                                                                                                                   |
+| `pnpm release`            | Cuts a release via `scripts/release.mjs`                                                                                                       |
 
 Each TypeScript package (`docs-consumer`, `docs-developer`, `artx-create`,
 `artx-storybook-addons`, and every example) owns its **own** `biome.json`
@@ -173,7 +173,36 @@ extending the shared `biome.base.json` — the root Biome config only lints
 root-level files and delegates the rest, so no package fights over one shared
 linter config.
 
+## Code quality & linting
+
+Each language/ecosystem in this repo is linted with its own native tool —
+nothing is funneled through a one-size-fits-all runner. All of the below are
+enforced in CI (`.github/workflows/ci.yml` / `release.yml`) and, where
+possible, re-run locally as git hooks (`.husky/`) so issues are caught before
+a PR even opens.
+
+| Area                         | Tool                                                                                                                                                                 | Where it runs                                                                                                                             |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| TypeScript/JS/JSON/CSS/Astro | [Biome](https://biomejs.dev) — one shared `biome.base.json`, extended by each package's own `biome.json`                                                             | `pnpm lint` (root + every package); `lint-staged` on staged files in the `pre-commit` hook                                                |
+| GitHub Actions workflows     | [actionlint](https://github.com/rhysd/actionlint)                                                                                                                    | `pnpm lint:workflows` (`scripts/lint-workflows.sh`, skips locally if not installed); unconditionally in CI via `raven-actions/actionlint` |
+| Rust (`packages/artx-cli`)   | Stable toolchain (`dtolnay/rust-toolchain@stable`); `cargo test --workspace` + `cargo build --release` in CI. No `clippy`/`rustfmt` step is wired in yet — see below | `pnpm test` (`cargo test --workspace`); CI `test-rust` job                                                                                |
+| Commit messages              | [commitlint](https://commitlint.js.org) (`@commitlint/config-conventional`, conventional-commit types only, 100-char header limit)                                   | `.husky/commit-msg` hook                                                                                                                  |
+| Storybook examples           | `tsc` (`pnpm typecheck` per example)                                                                                                                                 | `pnpm typecheck:examples`; CI `build-storybook*` jobs                                                                                     |
+
+Git hooks (`.husky/`), run non-interactively (`CI=true`) so they behave the
+same locally and in CI-like environments without a TTY:
+
+- **`pre-commit`** — Biome via `lint-staged` on staged files, `actionlint` if
+  a workflow file is staged, `tsc` on any touched Storybook example, and
+  `cargo test --workspace`.
+- **`commit-msg`** — commitlint against the commit message.
+- **`pre-push`** — the full `pnpm lint` (Biome + every package + examples +
+  workflows).
+
+**Known gap:** Rust currently has no `clippy` or `rustfmt --check` step in CI
+or the hooks — only `cargo test`/`cargo build`. Worth adding if stricter Rust
+style/lint enforcement becomes a priority.
+
 ## License
 
 MIT
-
