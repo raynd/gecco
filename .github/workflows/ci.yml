@@ -137,7 +137,7 @@ jobs:
         run: pnpm build-storybook
 
       - name: Upload storybook artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: storybook-static
           path: examples/storybook-dtcg/storybook-static/
@@ -232,7 +232,7 @@ jobs:
         run: pnpm build-storybook
 
       - name: Upload storybook artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: storybook-figma-static
           path: examples/storybook-figma/storybook-static/
@@ -299,7 +299,7 @@ jobs:
         run: pnpm build-storybook
 
       - name: Upload Storybook artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: storybook-modular-scale-static
           path: examples/storybook-modular-scale/storybook-static/
