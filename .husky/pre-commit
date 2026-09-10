@@ -8,7 +8,10 @@ echo ""
 # see lint-staged.config.mjs for how files are routed to each package's own
 # biome.json)
 echo "📝 Linting staged files (lint-staged + biome)..."
-pnpm exec lint-staged || {
+# CI=true keeps pnpm non-interactive here too (see pre-push for the same fix);
+# without it, pnpm's deps status check can try to prompt to purge node_modules
+# and abort with ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY since hooks have no TTY.
+CI=true pnpm exec lint-staged || {
   echo "❌ Linting failed"
   exit 1
 }

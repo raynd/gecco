@@ -5,14 +5,44 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to (re-)run, e.g. v1.3.0. Required for manual runs."
+        required: true
+        type: string
 
 permissions:
   contents: write
   packages: write
 
 jobs:
+  resolve-tag:
+    name: Resolve release tag
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+      version: ${{ steps.resolve.outputs.version }}
+    steps:
+      - name: Resolve and validate tag
+        id: resolve
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${{ github.ref_name }}"
+          fi
+
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid or missing release tag '$TAG'. Expected format vX.Y.Z (e.g. v1.3.0). When running this workflow manually, supply the 'tag' input with an existing tag."
+            exit 1
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
   build-cli:
     name: Build CLI (${{ matrix.target }})
+    needs: resolve-tag
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -35,6 +65,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.resolve-tag.outputs.tag }}
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -77,10 +109,12 @@ jobs:
 
   release:
     name: Create Release
-    needs: build-cli
+    needs: [resolve-tag, build-cli]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.resolve-tag.outputs.tag }}
 
       - name: Download all artifacts
         uses: actions/download-artifact@v6
@@ -94,7 +128,7 @@ jobs:
       - name: Delete existing release (from failed runs)
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ needs.resolve-tag.outputs.tag }}
         run: |
           if gh release view "$TAG" --repo "${{ github.repository }}" 2>/dev/null; then
             echo "Deleting existing release $TAG..."
@@ -104,7 +138,7 @@ jobs:
       - name: Create Release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ needs.resolve-tag.outputs.tag }}
         run: |
           gh release create "$TAG" \
             --repo "${{ github.repository }}" \
@@ -114,10 +148,12 @@ jobs:
 
   publish-cli:
     name: Publish @raynd/artx-cli to GitHub Packages
-    needs: release
+    needs: [resolve-tag, release]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.resolve-tag.outputs.tag }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
@@ -138,9 +174,8 @@ jobs:
 
       - name: Update version from tag
         run: |
-          VERSION=${GITHUB_REF#refs/tags/v}
           cd packages/artx-cli
-          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          npm version "${{ needs.resolve-tag.outputs.version }}" --no-git-tag-version --allow-same-version
 
       - name: Publish to GitHub Packages
         working-directory: packages/artx-cli
@@ -150,10 +185,12 @@ jobs:
 
   publish-create:
     name: Publish @raynd/artx-create to GitHub Packages
-    needs: release
+    needs: [resolve-tag, release]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.resolve-tag.outputs.tag }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
@@ -184,9 +221,8 @@ jobs:
 
       - name: Update version from tag
         run: |
-          VERSION=${GITHUB_REF#refs/tags/v}
           cd packages/artx-create
-          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          npm version "${{ needs.resolve-tag.outputs.version }}" --no-git-tag-version --allow-same-version
 
       - name: Publish to GitHub Packages
         working-directory: packages/artx-create
@@ -196,10 +232,12 @@ jobs:
 
   publish-storybook-addons:
     name: Publish @raynd/artx-storybook-addons to GitHub Packages
-    needs: release
+    needs: [resolve-tag, release]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.resolve-tag.outputs.tag }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
@@ -224,9 +262,8 @@ jobs:
 
       - name: Update version from tag
         run: |
-          VERSION=${GITHUB_REF#refs/tags/v}
           cd packages/artx-storybook-addons
-          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          npm version "${{ needs.resolve-tag.outputs.version }}" --no-git-tag-version --allow-same-version
 
       - name: Publish to GitHub Packages
         working-directory: packages/artx-storybook-addons
