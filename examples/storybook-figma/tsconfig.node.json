@@ -29,5 +29,6 @@
       "@build/*": ["./build/*"]
     }
   },
-  "include": ["vite.config.ts", ".storybook/**/*.ts", ".storybook/**/*.tsx"]
+  "include": ["vite.config.ts", ".storybook/**/*.ts", ".storybook/**/*.tsx"],
+  "exclude": [".storybook/manager.tsx"]
 }

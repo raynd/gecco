@@ -1,10 +1,3 @@
-// Registers the artx toolbar tools (typography spec, text box, grid,
-// spacing spec) as manager-side addons, each scoped to the one story it's
-// relevant to via `match` — Storybook's `globalTypes` toolbar has no way to
-// hide an individual item per-story, so `addons.add` with `type: types.TOOL`
-// is the only mechanism that supports it. Default values for the globals
-// these read/write live in preview.tsx's `initialGlobals`.
-
 import {
   type StorybookGlobalType,
   spacingSpecGlobalType,
@@ -12,7 +5,8 @@ import {
   typographyTextBoxGlobalType,
   verticalGridGlobalType,
 } from '@raynd/artx-storybook-addons';
-
+// biome-ignore lint: lint/correctness/noUnusedImports
+import * as React from 'react';
 import { Select } from 'storybook/internal/components';
 import { addons, types, useGlobals } from 'storybook/manager-api';
 

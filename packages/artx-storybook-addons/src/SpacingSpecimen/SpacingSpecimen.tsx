@@ -38,11 +38,21 @@ function getPropertyValues(
 
   const ordered = orderedViewports
     .filter((vp) => values[vp])
-    .map((vp) => ({ vp, value: values[vp].value, px: values[vp].px, isStatic: false }));
+    .map((vp) => ({
+      vp,
+      value: values[vp].value,
+      px: values[vp].px,
+      isStatic: false,
+    }));
   if (ordered.length > 0) return ordered;
 
   // Unrecognized viewport keys — fall back to definition order.
-  return keys.map((vp) => ({ vp, value: values[vp].value, px: values[vp].px, isStatic: false }));
+  return keys.map((vp) => ({
+    vp,
+    value: values[vp].value,
+    px: values[vp].px,
+    isStatic: false,
+  }));
 }
 
 /**
