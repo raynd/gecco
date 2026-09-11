@@ -21,4 +21,8 @@ members = [
     "crates/adapters/outbound/render-react",
     "crates/adapters/outbound/render-hbs",
     "crates/adapters/outbound/sink-fs",
+    "crates/adapters/outbound/render-layout-stage",
+    "crates/adapters/outbound/render-colors",
+    "crates/adapters/outbound/render-typography",
+    "crates/adapters/outbound/render-spacing",
 ]

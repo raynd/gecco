@@ -1,0 +1,278 @@
+/* ========================================
+   Storybook Variables — shared specimen styling (INTENTIONALLY GLOBAL).
+
+   This file is deliberately NOT a CSS module: the .sb-* classes are referenced
+   by literal class name from the specimen components, and the var(--sb-*)
+   custom properties are consumed by the per-specimen module files. Import it
+   as a side effect from each specimen's .tsx. The `sb-` prefix namespaces the
+   vocabulary so it cannot collide with consumer styles.
+   ======================================== */
+
+/* Custom properties (consumed via var() by the per-specimen modules) */
+:root {
+  --sb-font-family-sans:
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --sb-font-family-mono: "SF Mono", "Menlo", "Monaco", "Courier New", monospace;
+  --sb-font-family-base: var(--sb-font-family-sans);
+
+  /* Text colors */
+  --sb-text-primary: #111827;
+  --sb-text-secondary: #6b7280;
+  --sb-text-muted: #9ca3af;
+
+  /* Borders */
+  --sb-border: #e5e7eb;
+}
+
+/* Headings */
+.sb-h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.sb-h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+}
+
+.sb-h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.5;
+}
+
+/* Labels */
+.sb-label {
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+/* Badges */
+.sb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.6875rem;
+  font-family: var(--sb-font-family-mono);
+  color: #1e40af;
+  background-color: #eff6ff;
+  border-radius: 3px;
+  padding: 2px 8px;
+}
+
+/* Text colors */
+.sb-text-primary {
+  color: #111827;
+}
+
+.sb-text-secondary {
+  color: #6b7280;
+}
+
+.sb-text-muted {
+  color: #9ca3af;
+}
+
+/* Code */
+.sb-code {
+  font-family: var(--sb-font-family-mono);
+  font-size: 0.8125rem;
+}
+
+/* Borders */
+.sb-border {
+  border-color: #e5e7eb;
+}
+
+.sb-border-radius {
+  border-radius: 6px;
+}
+
+/* Spacing */
+.sb-sp-0 {
+  padding: 0;
+}
+.sb-sp-1 {
+  padding: 4px;
+}
+.sb-sp-2 {
+  padding: 8px;
+}
+.sb-sp-3 {
+  padding: 12px;
+}
+.sb-sp-4 {
+  padding: 16px;
+}
+.sb-sp-5 {
+  padding: 20px;
+}
+.sb-sp-6 {
+  padding: 24px;
+}
+
+/* Layout */
+.sb-flex {
+  display: flex;
+}
+
+.sb-grid {
+  display: grid;
+}
+
+.sb-flex-col {
+  flex-direction: column;
+}
+
+/* Container */
+.sb-container {
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+/* Headers */
+.sb-header {
+  padding-top: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 2px solid #3b82f6;
+}
+
+.sb-header-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #6b7280;
+  margin-bottom: 1rem;
+}
+
+/* Meta row */
+.sb-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Groups */
+.sb-group {
+  padding-top: 2rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.sb-group:last-of-type {
+  border-bottom: none;
+}
+
+.sb-group-header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.sb-group-name {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+.sb-group-count {
+  font-size: 0.7rem;
+  color: #d1d5db;
+}
+
+/* Specimen grid */
+.sb-specimen-grid {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+/* Responsive grid */
+.sb-responsive-grid {
+  display: flex;
+  gap: 0.75rem;
+}
+
+/* Cell */
+.sb-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Legend */
+.sb-legend {
+  display: flex;
+  gap: 1rem;
+  padding-top: 0.5rem;
+}
+
+.sb-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.sb-legend-label {
+  font-size: 0.65rem;
+  color: #9ca3af;
+}
+
+.sb-legend-value {
+  font-size: 0.65rem;
+  font-family: var(--sb-font-family-mono);
+  color: #374151;
+}
+
+/* Definitions list */
+.sb-definitions {
+  margin: 0;
+  padding: 0;
+}
+
+.sb-definition-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 3px;
+}
+
+.sb-definition-item:last-of-type {
+  margin-bottom: 0;
+}
+
+.sb-definition-term {
+  font-weight: 600;
+  color: #9ca3af;
+}
+
+.sb-definition-desc {
+  font-family: var(--sb-font-family-mono);
+  color: #374151;
+}
+
+/* Footer */
+.sb-footer {
+  padding-top: 1.5rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.sb-footer-note {
+  font-size: 0.6875rem;
+  color: #9ca3af;
+}

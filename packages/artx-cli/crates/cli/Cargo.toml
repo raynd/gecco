@@ -8,6 +8,9 @@ description = "Artx — Design system CLI for token generation"
 name = "artx"
 path = "src/main.rs"
 
+[features]
+domain-renderers = []
+
 [dependencies]
 artx-domain-tokens = { path = "../domain/tokens" }
 artx-domain-components = { path = "../domain/components" }
@@ -21,6 +24,10 @@ artx-adapter-render-json = { path = "../adapters/outbound/render-json" }
 artx-adapter-render-manifest = { path = "../adapters/outbound/render-manifest" }
 artx-adapter-render-dtcg = { path = "../adapters/outbound/render-dtcg" }
 artx-adapter-render-storybook = { path = "../adapters/outbound/render-storybook" }
+artx-adapter-render-layout-stage = { path = "../adapters/outbound/render-layout-stage" }
+artx-adapter-render-colors = { path = "../adapters/outbound/render-colors" }
+artx-adapter-render-typography = { path = "../adapters/outbound/render-typography" }
+artx-adapter-render-spacing = { path = "../adapters/outbound/render-spacing" }
 artx-adapter-components-json = { path = "../adapters/inbound/components-json" }
 artx-adapter-render-react = { path = "../adapters/outbound/render-react" }
 artx-adapter-render-hbs = { path = "../adapters/outbound/render-hbs" }

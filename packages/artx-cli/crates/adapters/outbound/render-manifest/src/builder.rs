@@ -21,7 +21,6 @@ use artx_port_outbound::RenderContext;
 use crate::schema::{
     Manifest, ManifestGroup, ManifestProperty, ManifestToken, ManifestValue, ManifestViewport,
 };
-use crate::wcag::wcag_for_hex;
 
 const SCHEMA_URI: &str = "https://artx.dev/schemas/manifest/v1.json";
 const MANIFEST_VERSION: &str = "1";
@@ -185,16 +184,12 @@ fn build_groups(
                     let properties =
                         build_properties(prop_map, naming, context, group_name, token_name);
 
-                    // WCAG: for color tokens, compute from the first static/static value
-                    let wcag = build_wcag(prop_map);
-
                     ManifestToken {
                         name: (*token_name).clone(),
                         description,
                         step: None, // Scale step extraction is future work
                         css_var: Some(css_var),
                         properties,
-                        wcag,
                     }
                 })
                 .collect();
@@ -292,25 +287,6 @@ fn compute_px(value: &str) -> Option<String> {
     } else {
         None
     }
-}
-
-/// Attempt to compute WCAG contrast data for color tokens.
-///
-/// Looks for a property named "value" or any property whose value looks like
-/// a hex color. Returns `None` for non-color tokens.
-fn build_wcag(
-    prop_map: &BTreeMap<String, BTreeMap<String, String>>,
-) -> Option<crate::schema::ManifestWcag> {
-    // Look for a hex color value in any property
-    for viewport_values in prop_map.values() {
-        for val in viewport_values.values() {
-            let v = val.trim();
-            if v.starts_with('#') && (v.len() == 4 || v.len() == 7) {
-                return wcag_for_hex(v);
-            }
-        }
-    }
-    None
 }
 
 #[cfg(test)]

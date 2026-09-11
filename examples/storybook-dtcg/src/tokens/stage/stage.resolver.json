@@ -1,0 +1,58 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
+  "name": "Artx Storybook — Responsive Stage Layout",
+  "version": "2025.10",
+  "description": "DTCG file/mode responsive stage layout. Base = vps (0px); each viewport context layers width and padding overrides.",
+  "sets": {
+    "base": {
+      "description": "Mobile-first base stage layout",
+      "sources": [
+        {
+          "$ref": "stage.vps.json"
+        }
+      ]
+    }
+  },
+  "modifiers": {
+    "viewport": {
+      "description": "Responsive viewport axis (context keys match breakpoints.json)",
+      "default": "vps",
+      "contexts": {
+        "vps": [],
+        "vpxs": [
+          {
+            "$ref": "stage.vpxs.json"
+          }
+        ],
+        "vpm": [
+          {
+            "$ref": "stage.vpm.json"
+          }
+        ],
+        "vpl": [
+          {
+            "$ref": "stage.vpl.json"
+          }
+        ],
+        "vpxl": [
+          {
+            "$ref": "stage.vpxl.json"
+          }
+        ],
+        "vpxxl": [
+          {
+            "$ref": "stage.vpxxl.json"
+          }
+        ]
+      }
+    }
+  },
+  "resolutionOrder": [
+    {
+      "$ref": "#/sets/base"
+    },
+    {
+      "$ref": "#/modifiers/viewport"
+    }
+  ]
+}

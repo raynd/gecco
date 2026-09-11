@@ -1,3 +1,6 @@
+import '../sb-variables.css';
+
+import clsx from 'clsx';
 import styles from './TypeSpecimen.module.css';
 import type { TypeSpecimenManifest, TypeSpecimenManifestToken } from './types.js';
 
@@ -131,30 +134,21 @@ export function TypeSpecimen({
   const rows = viewModel.buildRows();
   const scaleHeading = viewModel.scaleHeading;
 
-  const className = [
-    styles.root,
-    !showSpecValues ? styles.rootSpecimenOnly : '',
-    enableTextBoxTrim ? styles.rootTextBoxTrim : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
-
   return (
-    <div className={className}>
+    <div className={clsx('sb-container', enableTextBoxTrim && styles.rootTextBoxTrim)}>
       {showSpecValues && (
-        <div className={styles.header}>
-          <h1 className={styles.title}>{scaleHeading}</h1>
-          <div className={styles.meta}>
+        <header className="sb-header">
+          <h1 className="sb-h3">{scaleHeading}</h1>
+          <div className="sb-meta">
             {manifest.scale && (
-              <span className={styles.badge}>
+              <span className="sb-badge">
                 {manifest.scale.name} · φ = {manifest.scale.ratio}
               </span>
             )}
-            <span className={styles.badge}>{allTokens.length} steps</span>
-            <span className={styles.badge}>{manifest.viewports.length} viewports</span>
-            <span className={styles.badge}>artx {manifest.artxVersion}</span>
+            <span className="sb-badge">{allTokens.length} steps</span>
+            <span className="sb-badge">{manifest.viewports.length} viewports</span>
           </div>
-        </div>
+        </header>
       )}
 
       {/* Token rows */}

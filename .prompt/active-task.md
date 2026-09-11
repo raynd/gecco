@@ -3,15 +3,17 @@
 > **Status:** `cargo test --workspace` passes. The live Figma colors build,
 > shared Storybook addons build/lint, and Figma Storybook build are verified.
 > `examples/storybook-figma` requires `FIGMA_PAT` (no offline path); file-based
-> examples build offline. Detailed history lives in git log / commit messages,
-> not here — this file tracks current state only.
+> examples build offline. The working tree also carries the uncommitted per-domain
+> outbound-adapter change set (see Active). Detailed history lives in git log /
+> commit messages, not here — this file tracks current state only.
 
 ## Roadmap
 
 ### ✅ Complete (summary)
 
 Hexagonal restructure with the `artx-<layer>-<role>-<subject>` crate naming;
-both domains (tokens + components) with their full adapter sets; the
+the tokens domain with its full adapter set (components adapters remain stub
+scaffolds); the
 Figma → DTCG normalization (real API only, on-disk materialization, unified
 breakpoint/viewport resolution shared with the `file` source); the
 `docs-consumer`/`docs-developer` split; the shared
@@ -23,7 +25,25 @@ longer human strategy, plus `skills.md`). Full dated history:
 
 ### 🔄 Active
 
-No active implementation work. The Figma transformer is organized into private
+**Per-domain outbound adapters (uncommitted change set):** new crates
+`render-colors`, `render-typography`, `render-spacing`,
+`render-layout-stage` — each implements `TokenRenderer` for its own domain's
+"how" and delegates raw syntax output to the shared format renderers
+(`render-css`/`-scss`/`-js`; the only permitted adapter → adapter dependency).
+`ManifestRenderer` is now format-configurable and slim (WCAG contrast module
+removed — accessibility belongs to the colors domain). `examples/storybook-dtcg`
+gains a responsive `stage` domain (resolver + vps…vpxxl; formats
+`[layout-stage, manifest]`) consumed by the new `StageSpecimen`; config schema +
+`OutputFormat` accept `layout-stage`. Shared specimen styles now live in a single
+global (non-module) `sb-variables.css` — the broken `@apply`/module-scoped
+pattern was removed, and specimen TSX lint issues (incl. a conditionally-called
+hook in `StageSpecimen`) fixed. `.prompt/` docs updated to match.
+**Open:** wire domain-aware renderer selection into `artx build` — the
+`domain|format` keys are registered in the container but the build still resolves
+bare format names, and `Container::renderer`'s fallback branch is a no-op
+duplicate lookup.
+
+The Figma transformer is organized into private
 foundation modules (colors, spacing, typography, breakpoints), with shared alias,
 mapping, mode, and numeric handling. Missing configured collection names now
 fail build/validate with available API names, before the failing domain writes

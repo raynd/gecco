@@ -12,14 +12,13 @@
 //!   can consume the manifest.
 //! - **Versioned**: the `version` field enables forward-compatible schema evolution.
 //! - **Self-describing**: every token carries its CSS variable name, description,
-//!   and pre-computed convenience values (e.g., px equivalents, WCAG ratios).
+//!   and pre-computed convenience values (e.g., px equivalents).
 //!
 //! # References
 //!
 //! - serde: <https://serde.rs/>
 //! - serde_json: <https://docs.rs/serde_json/>
 //! - W3C DTCG: <https://www.designtokens.org/>
-//! - WCAG contrast algorithm: <https://www.w3.org/TR/WCAG21/#dfn-contrast-ratio>
 
 use std::collections::BTreeMap;
 
@@ -125,10 +124,6 @@ pub struct ManifestToken {
     /// Per-property definitions. Keys are CSS property names.
     /// BTreeMap ensures stable key order in JSON output.
     pub properties: BTreeMap<String, ManifestProperty>,
-
-    /// WCAG contrast data — present for color tokens only.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub wcag: Option<ManifestWcag>,
 }
 
 /// Per-property definition with viewport-scoped values.
@@ -156,34 +151,4 @@ pub struct ManifestValue {
     /// `null` for unitless values (line-height, font-weight) or non-dimension types.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub px: Option<String>,
-}
-
-/// WCAG 2.1 contrast data for a color token.
-///
-/// Contrast ratios computed against pure white (#ffffff) and pure black (#000000).
-///
-/// # References
-///
-/// - WCAG 2.1 §1.4.3 Contrast (Minimum): <https://www.w3.org/TR/WCAG21/#contrast-minimum>
-/// - Relative luminance formula: <https://www.w3.org/TR/WCAG21/#dfn-relative-luminance>
-/// - Contrast ratio formula: (L1 + 0.05) / (L2 + 0.05)
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ManifestWcag {
-    /// Contrast ratio against #000000 (black).
-    pub contrast_on_black: f64,
-    /// Contrast ratio against #ffffff (white).
-    pub contrast_on_white: f64,
-    /// Passes WCAG AA for normal text (≥4.5:1) on black.
-    pub aa_normal_on_black: bool,
-    /// Passes WCAG AA for large text (≥3.0:1) on black.
-    pub aa_large_on_black: bool,
-    /// Passes WCAG AAA for normal text (≥7.0:1) on black.
-    pub aaa_normal_on_black: bool,
-    /// Passes WCAG AA for normal text (≥4.5:1) on white.
-    pub aa_normal_on_white: bool,
-    /// Passes WCAG AA for large text (≥3.0:1) on white.
-    pub aa_large_on_white: bool,
-    /// Passes WCAG AAA for normal text (≥7.0:1) on white.
-    pub aaa_normal_on_white: bool,
 }

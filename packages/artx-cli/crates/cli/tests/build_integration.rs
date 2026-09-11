@@ -433,8 +433,9 @@ colors:
             "CSS must contain only selected colors"
         );
 
+        let manifest_renderer = ManifestRenderer::new("json");
         let manifest: Value = serde_json::from_str(
-            &ManifestRenderer
+            &manifest_renderer
                 .render(&processed, &naming, &context)
                 .expect("render colors manifest"),
         )

@@ -1,0 +1,12 @@
+[package]
+name = "artx-adapter-render-spacing"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+anyhow = "1.0"
+artx-domain-tokens = { path = "../../../domain/tokens" }
+artx-port-outbound = { path = "../../../ports/outbound" }
+artx-adapter-render-css = { path = "../render-css" }
+artx-adapter-render-js = { path = "../render-js" }
+artx-adapter-render-scss = { path = "../render-scss" }
