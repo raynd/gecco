@@ -1,5 +1,5 @@
 {
-  "$schema": "https://www.designtokens.org/dtcg/schema.json",
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
   "$description": "Responsive stage layout — tablet portrait (vpm, 768px+). DTCG file/mode responsive via resolver.",
   "stage": {
     "base": {

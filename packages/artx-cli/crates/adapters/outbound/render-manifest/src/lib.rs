@@ -74,4 +74,13 @@ impl TokenRenderer for ManifestRenderer {
     fn output_subdir(&self) -> &str {
         "manifest"
     }
+
+    fn auxiliary_files(&self) -> Vec<(&'static str, &'static str)> {
+        // Ships next to each manifest so its `$schema` reference resolves
+        // locally — no dependency on an external URL.
+        vec![(
+            "manifest.schema.json",
+            include_str!("../../../../../../../schemas/manifest.schema.json"),
+        )]
+    }
 }

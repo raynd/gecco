@@ -22,7 +22,11 @@ use crate::schema::{
     Manifest, ManifestGroup, ManifestProperty, ManifestToken, ManifestValue, ManifestViewport,
 };
 
-const SCHEMA_URI: &str = "https://artx.dev/schemas/manifest/v1.json";
+/// JSON-schema reference written into every manifest. Resolves relative to the
+/// manifest file: `artx build` ships a copy of the canonical schema into the same
+/// directory (see [`ManifestRenderer::auxiliary_files`](crate::ManifestRenderer)),
+/// so validation works offline with no external URL dependency.
+const SCHEMA_URI: &str = "./manifest.schema.json";
 const MANIFEST_VERSION: &str = "1";
 
 /// Assemble a [`Manifest`] from processed tokens and render context.

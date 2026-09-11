@@ -37,6 +37,13 @@ pub trait TokenRenderer {
 
     fn extension(&self) -> &str;
     fn output_subdir(&self) -> &str;
+
+    /// Auxiliary files written into the same directory as this renderer's
+    /// primary output (e.g. a JSON schema for offline editor validation).
+    /// Returns `(filename, content)` pairs; empty by default.
+    fn auxiliary_files(&self) -> Vec<(&'static str, &'static str)> {
+        Vec::new()
+    }
 }
 
 /// Outbound port — write content to a destination.

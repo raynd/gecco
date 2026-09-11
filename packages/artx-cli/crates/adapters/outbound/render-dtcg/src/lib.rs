@@ -219,7 +219,7 @@ fn build_file(
     let mut root = serde_json::Map::new();
     root.insert(
         "$schema".to_string(),
-        serde_json::json!("https://www.designtokens.org/dtcg/schema.json"),
+        serde_json::json!("https://www.designtokens.org/schemas/2025.10/format.json"),
     );
     root.insert(
         "$description".to_string(),

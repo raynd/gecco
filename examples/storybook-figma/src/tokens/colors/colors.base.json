@@ -1,6 +1,6 @@
 {
   "$description": "Auto-generated DTCG schema — base tokens.",
-  "$schema": "https://www.designtokens.org/dtcg/schema.json",
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
   "base": {
     "black": {
       "$description": "figma:base/black",

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://www.designtokens.org/dtcg/schema.json",
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
   "$description": "Color tokens — artx Storybook example. Ocean Blue Serenity & Monochrome Chic palette.",
 
   "colors": {

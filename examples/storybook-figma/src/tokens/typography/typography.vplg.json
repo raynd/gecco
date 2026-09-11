@@ -1,6 +1,6 @@
 {
   "$description": "Auto-generated DTCG schema — responsive override for viewport 'vplg'.",
-  "$schema": "https://www.designtokens.org/dtcg/schema.json",
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
   "type": {
     "atlas": {
       "font-size": {

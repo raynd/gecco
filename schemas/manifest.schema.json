@@ -1,0 +1,136 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "manifest.schema.json",
+  "title": "Artx Manifest",
+  "description": "Versioned, source-agnostic token manifest emitted by the artx render-manifest adapter — one per domain. The build writes this file next to each manifest (build/{domain}/manifest/) so editors validate against a local, self-contained reference. Intentionally lenient: unknown properties are permitted for forward compatibility.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string",
+      "const": "1",
+      "description": "Manifest schema version — increment on breaking changes"
+    },
+    "generatedAt": {
+      "type": "string",
+      "description": "ISO 8601 / RFC 3339 timestamp of generation"
+    },
+    "artxVersion": {
+      "type": "string",
+      "description": "The artx version that produced this manifest"
+    },
+    "domain": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Domain this manifest covers (e.g. typography, colors, spacing)"
+    },
+    "prefix": {
+      "type": "string",
+      "description": "Token prefix (e.g. ds)"
+    },
+    "subject": {
+      "type": "string",
+      "description": "Short domain label used in CSS variable names (e.g. type)"
+    },
+    "scale": {
+      "$ref": "#/definitions/scale"
+    },
+    "viewports": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/viewport" }
+    },
+    "groups": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/group" }
+    }
+  },
+  "required": [
+    "$schema",
+    "version",
+    "generatedAt",
+    "artxVersion",
+    "domain",
+    "prefix",
+    "subject",
+    "viewports",
+    "groups"
+  ],
+  "definitions": {
+    "scale": {
+      "type": "object",
+      "description": "Modular scale metadata — present for domains derived from a scale preset",
+      "properties": {
+        "name": { "type": "string" },
+        "ratio": { "type": "number" },
+        "base": { "type": "string" },
+        "baseUnit": { "type": "string" }
+      },
+      "required": ["name", "ratio", "base", "baseUnit"]
+    },
+    "viewport": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "minWidth": { "type": "string" }
+      },
+      "required": ["name", "minWidth"]
+    },
+    "group": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "tokens": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/token" }
+        }
+      },
+      "required": ["name", "tokens"]
+    },
+    "token": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "step": {
+          "type": "integer",
+          "description": "Modular scale step index"
+        },
+        "cssVar": {
+          "type": "string",
+          "description": "CSS working variable name, e.g. --ds-type-h1-font-size"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/definitions/property" }
+        }
+      },
+      "required": ["name", "properties"]
+    },
+    "property": {
+      "type": "object",
+      "properties": {
+        "cssVar": { "type": "string" },
+        "values": {
+          "type": "object",
+          "minProperties": 1,
+          "description": "Viewport-keyed values; missing viewports inherit from the previous viewport (mobile-first cascade)",
+          "additionalProperties": { "$ref": "#/definitions/value" }
+        }
+      },
+      "required": ["values"]
+    },
+    "value": {
+      "type": "object",
+      "properties": {
+        "value": { "type": "string" },
+        "px": {
+          "type": "string",
+          "description": "Pre-computed pixel equivalent; omitted for unitless values"
+        }
+      },
+      "required": ["value"]
+    }
+  }
+}

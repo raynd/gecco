@@ -1,5 +1,5 @@
 {
-  "$schema": "https://www.designtokens.org/dtcg/schema.json",
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
   "$description": "Responsive stage layout — tablet landscape (vpl, 1024px+). DTCG file/mode responsive via resolver.",
   "stage": {
     "base": {
