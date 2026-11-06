@@ -1,7 +1,7 @@
 #!/bin/sh
-# Type-checks every Storybook example (each is its own isolated pnpm project,
-# excluded from the root workspace, so this can't be a root-level `tsc`
-# invocation).
+# Type-checks every example and research-discovery prototype (each is its own
+# isolated pnpm project, excluded from the root workspace, so this can't be a
+# root-level `tsc` invocation).
 #
 # CI already runs `pnpm typecheck` per example as its own step, but that only
 # catches type errors after a push. This exists so the same class of error
@@ -12,13 +12,14 @@
 # installed locally, rather than blocking commits unrelated to that example --
 # CI is the enforced backstop either way.
 #
-# Usage: typecheck-examples.sh [example-dir ...]   (defaults to all examples/*)
+# Usage: typecheck-examples.sh [project-dir ...]
+#   (defaults to all examples/* plus research-discovery/*)
 set -e
 
 if [ "$#" -gt 0 ]; then
 	examples="$*"
 else
-	examples="examples/storybook-dtcg examples/storybook-figma examples/storybook-modular-scale"
+	examples="examples/storybook-dtcg examples/storybook-figma examples/storybook-modular-scale research-discovery/components-sandbox"
 fi
 
 status=0

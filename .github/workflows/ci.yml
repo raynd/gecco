@@ -64,6 +64,9 @@ jobs:
           node-version: "24"
           cache: "pnpm"
 
+      - name: Test release workflow
+        run: node --test scripts/test-release-workflow.mjs
+
       - name: Install dependencies
         run: pnpm install
 
@@ -303,4 +306,71 @@ jobs:
         with:
           name: storybook-modular-scale-static
           path: examples/storybook-modular-scale/storybook-static/
+          retention-days: 7
+
+  build-components-sandbox:
+    name: Build components sandbox (research)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            packages/artx-cli/target/
+          key: ${{ runner.os }}-cargo-components-sandbox-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Build artx CLI
+        working-directory: packages/artx-cli
+        run: cargo build --release
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: "pnpm"
+          cache-dependency-path: research-discovery/components-sandbox/pnpm-lock.yaml
+
+      - name: Install components sandbox dependencies
+        working-directory: research-discovery/components-sandbox
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        working-directory: research-discovery/components-sandbox
+        run: pnpm lint
+
+      - name: Type check
+        working-directory: research-discovery/components-sandbox
+        run: pnpm typecheck
+
+      - name: Unit tests
+        working-directory: research-discovery/components-sandbox
+        run: pnpm test
+
+      - name: Run artx build
+        working-directory: research-discovery/components-sandbox
+        run: ../../packages/artx-cli/target/release/artx build
+
+      - name: Build preview
+        working-directory: research-discovery/components-sandbox
+        run: pnpm build
+
+      - name: Upload preview artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: components-sandbox-dist
+          path: research-discovery/components-sandbox/dist/
           retention-days: 7

@@ -13,6 +13,7 @@
       "!**/*.min.js",
       "!**/*.min.css",
       "!examples",
+      "!research-discovery",
       "!docs-consumer",
       "!docs-developer",
       "!packages/artx-create",

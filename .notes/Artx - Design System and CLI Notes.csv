@@ -1,0 +1,19 @@
+Content,Created by
+"Die 5 neuen Säulen der Frontend-Architektur
+
+1. Design Systems als maschinenlesbare DSL
+Design Systems bestehen nicht mehr nur aus UI-Komponenten und CSS Custom Properties, sondern aus Schema-Katalogen. Architekten definieren, welche Props ein Agent zusammenstellen darf und welche Constraints gelten (Design Tokens, Accessibility, Layout-Gitter).
+
+2. Dual-Interface Engineering
+Jede Frontend-Funktion muss zwei Konsumenten bedienen:
+Human Interface: Visuelle Feedback-Schleifen, Animationen, Touch/Pointer-Targets.
+Agentic Interface: WebMCP-Action-Registry mit klaren Eingabe-/Ausgabe-Schemas.
+
+3. Progressive Hydration & Streamed Generative Surfaces
+Anstelle von statischem SSR/SSG tritt das Streaming von UI-Spezifikationen über Server-Sent Events (SSE) oder WebSockets. Oberflächen bauen sich flüssig und kontextabhängig auf, während der Agent im Hintergrund Daten aggregiert.
+
+4. Client-Side Schema Validation & Security Guards
+Das Frontend wird zur Sicherheits-Firewall gegen Prompt Injection und fehlerhafte Agenten-Outputs. Jedes generierte UI-Spezifikationspaket passiert strenge Runtime-Parsings, bevor es im DOM gemountet wird.
+
+5. Native Platform Supremacy
+Um generative Oberflächen ohne Latenz-Bremse zu rendern, rücken native Browser-Features in den Fokus: Native CSS Container Queries, CSS @scope, @layer, View Transitions und schlanke WASM/Rust-Engines zur lokalen Datenverarbeitung.",Andreas Kuthe

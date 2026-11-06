@@ -182,7 +182,7 @@ async function release() {
     console.log('\n🚀 Artx Release Script (GitHub Flow)\n');
 
     // Check branch
-    const currentBranch = exec('git rev-parse --abbrev-ref HEAD').trim();
+    const currentBranch = exec('git branch --show-current').trim();
     if (currentBranch !== 'main') {
       console.error(`❌ Error: Releases must be created from 'main' branch`);
       console.error(`Currently on: ${currentBranch}\n`);

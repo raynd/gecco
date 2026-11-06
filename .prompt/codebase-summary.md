@@ -19,7 +19,8 @@ Core products: `packages/artx-cli` (Rust engine + CLI), `packages/artx-typograph
 (modular-scale presets), `packages/artx-create` (TS scaffolder),
 `packages/artx-storybook-addons` (shared specimens), `docs-consumer/` +
 `docs-developer/` (Astro/Starlight, split by audience — see ADR 0001),
-`examples/storybook-*` (consumers).
+`examples/storybook-*` (consumers), `research-discovery/*` (approach-phase
+prototypes, e.g. `components-sandbox`).
 
 Primary lifecycle: **ingest** (inbound adapters) → **construct** a pure domain
 value → **process** source-agnostically (resolve, evaluate, validate) → **render +

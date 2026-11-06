@@ -61,6 +61,12 @@ renderers). Storybook is manifest-driven (no hardcoded token values); the
 - `examples/storybook-dtcg/` — hand-authored file/resolver tokens; the parity
   reference (generated `build/` is gitignored + reproducible via `pnpm artx:build`)
 - `examples/storybook-modular-scale/` — modular-scale generation
+- `research-discovery/` — approach-phase prototypes, not consumer examples
+  - `components-sandbox/` — Vite + TS sandbox for hand-built, token-driven UI
+    components (Button suite: `@layer`/`@scope` CSS, vanilla state machine,
+    micro-components). Offline foundations from the Figma example's committed
+    DTCG snapshot; component values provisional until the Figma Button
+    collections are ingested.
 - `docs-consumer/` — Astro/Starlight consumer docs app (usage-facing)
 - `docs-developer/` — Astro/Starlight developer docs app (architecture, ADRs,
   contributing, generated rustdoc under `/rustdoc/`)
@@ -151,6 +157,8 @@ cd examples/storybook-dtcg && pnpm typecheck
 cd examples/storybook-figma && pnpm typecheck
 cd examples/storybook-modular-scale && pnpm typecheck
 
+# Components sandbox (lint + typecheck + Vitest + Vite build)
+cd research-discovery/components-sandbox && pnpm lint && pnpm typecheck && pnpm test && pnpm artx:build && pnpm build
 # Shared Storybook specimen package
 pnpm --filter @raynd/artx-storybook-addons build
 

@@ -18,6 +18,7 @@ export default defineConfig({
           label: 'About Artx',
           items: [
             { label: 'Vision', slug: 'platform/vision' },
+            { label: 'Features', slug: 'platform/features' },
             { label: 'Roadmap', slug: 'platform/roadmap' },
           ],
         },

@@ -167,6 +167,12 @@ Run from the repo root:
 | `pnpm cli -- <args>`      | Runs the CLI via `cargo run`                                                                                                                   |
 | `pnpm release`            | Cuts a release via `scripts/release.mjs`                                                                                                       |
 
+To retry a release, run the **Release** workflow on `main` with the existing
+`vX.Y.Z` tag as its `tag` input. Existing release notes are preserved and
+binary assets are replaced; package versions already published are skipped.
+Other publishing errors fail the workflow. A successful skip confirms only
+that the version exists, not that its contents match the current build.
+
 Each TypeScript package (`docs-consumer`, `docs-developer`, `artx-create`,
 `artx-storybook-addons`, and every example) owns its **own** `biome.json`
 extending the shared `biome.base.json` — the root Biome config only lints

@@ -27,18 +27,21 @@ jobs:
         id: resolve
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TAG="${{ inputs.tag }}"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
           else
-            TAG="${{ github.ref_name }}"
+            TAG="$REF_NAME"
           fi
 
           # Defensive: strip any accidental leading/trailing whitespace from
           # manually-entered input (e.g. from copy-paste).
           TAG="$(printf '%s' "$TAG" | xargs)"
 
-          echo "Event: ${{ github.event_name }}"
+          echo "Event: $EVENT_NAME"
           echo "Resolved tag (raw, quoted): '$TAG'"
 
           if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -50,8 +53,8 @@ jobs:
           # tags that were never pushed). Uses the GitHub API (authenticated
           # via GH_TOKEN) rather than git ls-remote, since this is a private
           # repo and no checkout has happened in this job yet.
-          if ! gh api "repos/${{ github.repository }}/git/refs/tags/$TAG" >/dev/null 2>&1; then
-            echo "::error::Tag '$TAG' does not exist on origin. Push the tag first (git push origin $TAG) or check for typos."
+          if ! gh api "repos/${{ github.repository }}/git/ref/tags/$TAG" >/dev/null; then
+            echo "::error::Unable to verify tag '$TAG' on origin. Check that the tag exists and that the workflow has access to it."
             exit 1
           fi
 
@@ -143,26 +146,22 @@ jobs:
       - name: List release assets
         run: ls -la release-assets/
 
-      - name: Delete existing release (from failed runs)
+      - name: Create or update release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.resolve-tag.outputs.tag }}
         run: |
-          if gh release view "$TAG" --repo "${{ github.repository }}" 2>/dev/null; then
-            echo "Deleting existing release $TAG..."
-            gh release delete "$TAG" --repo "${{ github.repository }}" --yes
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null; then
+            gh release upload "$TAG" release-assets/* \
+              --repo "${{ github.repository }}" --clobber
+          else
+            gh release create "$TAG" \
+              --repo "${{ github.repository }}" \
+              release-assets/* \
+              --verify-tag \
+              --title "Release $TAG" \
+              --generate-notes
           fi
-
-      - name: Create Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.resolve-tag.outputs.tag }}
-        run: |
-          gh release create "$TAG" \
-            --repo "${{ github.repository }}" \
-            release-assets/* \
-            --title "Release $TAG" \
-            --generate-notes
 
   publish-cli:
     name: Publish @raynd/artx-cli to GitHub Packages
@@ -197,9 +196,24 @@ jobs:
 
       - name: Publish to GitHub Packages
         working-directory: packages/artx-cli
-        run: npm publish || echo "⚠️ Publish failed (version may already exist)"
+        shell: bash
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: &publish_package |
+          log="$(mktemp)"
+          trap 'rm -f "$log"' EXIT
+          if npm publish 2>&1 | tee "$log"; then
+            exit 0
+          fi
+          name="$(node -p "require('./package.json').name")"
+          version="$(node -p "require('./package.json').version")"
+          if grep -Fq "You cannot publish over the previously published versions: $version." "$log" &&
+             [ "$(npm view "$name@$version" version)" = "$version" ]; then
+            echo "::notice::$name@$version is already published; skipping."
+          else
+            echo "::error::Failed to publish $name@$version."
+            exit 1
+          fi
 
   publish-create:
     name: Publish @raynd/artx-create to GitHub Packages
@@ -244,9 +258,10 @@ jobs:
 
       - name: Publish to GitHub Packages
         working-directory: packages/artx-create
-        run: npm publish || echo "⚠️ Publish failed (version may already exist)"
+        shell: bash
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: *publish_package
 
   publish-storybook-addons:
     name: Publish @raynd/artx-storybook-addons to GitHub Packages
@@ -285,6 +300,7 @@ jobs:
 
       - name: Publish to GitHub Packages
         working-directory: packages/artx-storybook-addons
-        run: npm publish || echo "⚠️ Publish failed (version may already exist)"
+        shell: bash
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: *publish_package

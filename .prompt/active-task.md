@@ -23,7 +23,17 @@ longer human strategy, plus `skills.md`). Full dated history:
 
 ### 🔄 Active
 
-No active implementation work. The Figma transformer is organized into private
+**Button component suite** in `research-discovery/components-sandbox` (uncommitted):
+token CSS (`--artx-button-*`), `@layer artx.components` + `@scope` styles,
+framework-agnostic state machine, `renderButtonText` / `renderButtonIcon` /
+`renderButtonWithIcon`, Vite preview. Lint, typecheck, Vitest, Vite build and a
+Chromium visual/interaction check pass. Open: component values are provisional
+(Figma Button collections not ingested — needs a valid `FIGMA_PAT`); the CSS
+projection in `crates/domain/tokens/src/ast/render.rs` treats the third segment
+of `type.button.<scale>.<prop>` as the viewport, so button typography was
+hand-materialized in the sandbox.
+
+The Figma transformer is organized into private
 foundation modules (colors, spacing, typography, breakpoints), with shared alias,
 mapping, mode, and numeric handling. Missing configured collection names now
 fail build/validate with available API names, before the failing domain writes

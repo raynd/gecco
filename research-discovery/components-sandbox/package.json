@@ -1,0 +1,23 @@
+{
+  "name": "components-sandbox",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "biome check .",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "artx:cli:build": "pnpm -C ../../ --filter @raynd/artx-cli build",
+    "artx:build": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx clean && ../../packages/artx-cli/target/release/artx build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.11",
+    "happy-dom": "~21.0.3",
+    "typescript": "~6.0.2",
+    "vite": "^8.1.1",
+    "vitest": "^4.1.10"
+  }
+}

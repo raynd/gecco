@@ -68,7 +68,7 @@ if echo "$staged" | grep -q '^packages/artx-storybook-addons/'; then
 else
   changed_examples=$(
     echo "$staged" |
-      grep -o '^examples/[^/]*' |
+      grep -oE '^(examples|research-discovery)/[^/]+/' | sed 's:/$::' |
       sort -u |
       tr '\n' ' '
   )

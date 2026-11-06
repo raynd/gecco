@@ -1,0 +1,57 @@
+# Foundations for the component sandbox.
+#
+# Re-ingests the Figma-materialized DTCG snapshot committed under
+# `examples/storybook-figma/src/tokens` through the `file` source, so the
+# sandbox builds offline (no FIGMA_PAT) while staying byte-identical to the
+# live Figma pipeline. Variable names match the Figma example.
+settings:
+  prefix: "ds"
+  output: ./build
+  viewports:
+    - names: [vpxs]
+    - names: [vpsm]
+    - names: [vpmd]
+    - names: [vplg]
+    - names: [vpxl]
+    - names: [vpxxl]
+
+domains:
+  breakpoints:
+    source:
+      type: file
+      config: ../../examples/storybook-figma/src/tokens/breakpoints/breakpoints.base.json
+    output:
+      directory: breakpoints
+      filename: breakpoints
+      formats: [css]
+    naming:
+      static: "{prefix}-bp-{name}-{property}"
+      working: "{prefix}-bp-{name}-{property}"
+    subject: breakpoint
+
+  colors:
+    source:
+      type: file
+      config: ../../examples/storybook-figma/src/tokens/colors/colors.base.json
+    output:
+      directory: colors
+      filename: colors
+      formats: [css]
+    naming:
+      static: "{prefix}-color-{name}-{property}"
+      working: "{prefix}-color-{name}-{property}"
+    subject: color
+
+  spacing:
+    source:
+      type: file
+      resolver: ../../examples/storybook-figma/src/tokens/spacing/spacing.resolver.json
+      viewport_modifier: viewport
+    output:
+      directory: spacing
+      filename: spacing
+      formats: [css]
+    naming:
+      static: "{prefix}-space-{name}-{property}-{viewport}"
+      working: "{prefix}-space-{name}-{property}"
+    subject: space

@@ -1,0 +1,129 @@
+---
+title: Features
+description: Everything Artx can do today — CLI commands, token sources, output formats, and configuration — with an honest status for each.
+---
+
+import { CardGrid, LinkCard, Aside, Badge } from '@astrojs/starlight/components';
+
+> **Status:** Current State
+
+A single-page tour of what Artx does today. Each capability is marked so you
+know what is production-ready versus still landing.
+
+**Legend:** <Badge text="Working" variant="success" /> shipping and used by the
+examples · <Badge text="Experimental" variant="caution" /> works in a limited
+form · <Badge text="In progress" variant="danger" /> not usable yet.
+
+## CLI commands
+
+Artx is driven entirely by the `artx` command. Run `artx <command> --help` for
+all flags.
+
+| Command | Description | Status |
+| --- | --- | --- |
+| `artx init [DIR]` | Scaffold a new project (`--template`, `--prefix`, `--force`). | <Badge text="Working" variant="success" /> |
+| `artx build [DOMAIN]` | Build one or all token domains to the configured formats (`--format`, `--dry-run`). | <Badge text="Working" variant="success" /> |
+| `artx validate [DOMAIN]` | Validate configuration and token sources. | <Badge text="Working" variant="success" /> |
+| `artx clean [DOMAIN]` | Remove generated output for one or all domains. | <Badge text="Working" variant="success" /> |
+| `artx convert <in> [out]` | Convert token files between JSON and YAML (`--format`, `--stdout`). | <Badge text="Working" variant="success" /> |
+| `artx generate [DOMAIN]` | Generate DTCG tokens from a scale preset. Currently **typography only**. | <Badge text="Experimental" variant="caution" /> |
+| `artx component <in> [out]` | Render a component spec to TSX/Handlebars. Parser is still a stub — no code is emitted yet. | <Badge text="In progress" variant="danger" /> |
+
+Full reference: [CLI Commands](/cli/commands/).
+
+## Token sources (inputs)
+
+Every source normalizes into the same model, so they are interchangeable
+downstream.
+
+| Source | `source.type` | Description | Status |
+| --- | --- | --- | --- |
+| DTCG files | `file` | DTCG-compliant JSON/YAML, including the 2025.10 responsive resolver. | <Badge text="Working" variant="success" /> |
+| Figma Variables | `figma` | Live Figma API: collections, modes, aliases, responsive values (needs `FIGMA_PAT`). | <Badge text="Working" variant="success" /> |
+| Generated scales | `generate:` block | Typographic/spacing scales from a strategy + base (e.g. `major-third`). | <Badge text="Working" variant="success" /> |
+
+References: [DTCG](/tokens/dtcg/) · [Figma Adapter](/adapters/figma/) ·
+[Scale Generator](/adapters/scale-generator/).
+
+## Output formats (renderers)
+
+A domain can emit any combination of these in one build via `output.formats`.
+
+| Format | Description | Status |
+| --- | --- | --- |
+| `css` | CSS custom properties for the browser. | <Badge text="Working" variant="success" /> |
+| `scss` | SCSS variables for Sass pipelines. | <Badge text="Working" variant="success" /> |
+| `js` | JavaScript / CSS-in-JS consumption. | <Badge text="Working" variant="success" /> |
+| `json` | Structured data for tooling. | <Badge text="Working" variant="success" /> |
+| `manifest` | The stable, versioned consumer contract. | <Badge text="Working" variant="success" /> |
+| `storybook` | Manifest-driven Storybook specimens. | <Badge text="Working" variant="success" /> |
+
+```bash
+artx build --format css
+artx build --format storybook
+```
+
+<Aside type="note">
+Storybook output is manifest-driven, so a domain that targets `storybook`
+should also emit `manifest`.
+</Aside>
+
+## Configuration (`artx.config.yaml`)
+
+One config file declares global `settings` and one or more `domains`.
+
+### Global settings
+
+| Field | Description | Status |
+| --- | --- | --- |
+| `version` | Config schema version (currently `1`). | <Badge text="Working" variant="success" /> |
+| `settings.prefix` | Prefix applied to generated variable names. | <Badge text="Working" variant="success" /> |
+| `settings.output` | Base output directory for all domains. | <Badge text="Working" variant="success" /> |
+| `settings.viewports` | Ordered viewport axis (stop 0 = base, no media query). | <Badge text="Working" variant="success" /> |
+| `settings.viewport_aliases` | Map canonical viewport names to source-specific names. | <Badge text="Working" variant="success" /> |
+| `settings.breakpoints` | Project-wide breakpoints file. | <Badge text="Working" variant="success" /> |
+
+### Per-domain (`domains.<name>`)
+
+| Field | Description | Status |
+| --- | --- | --- |
+| `source.type` | `file` or `figma`. | <Badge text="Working" variant="success" /> |
+| `source.config` / `overrides` / `resolver` | File-source token inputs and DTCG resolver. | <Badge text="Working" variant="success" /> |
+| `source.figma` | Figma `file_key`, `pat_env`, `collections`, `mode`, `base_url`, type mappings. | <Badge text="Working" variant="success" /> |
+| `output.directory` / `filename` | Output path and base file name. | <Badge text="Working" variant="success" /> |
+| `output.formats` | Which renderers run for this domain. | <Badge text="Working" variant="success" /> |
+| `naming.static_pattern` / `working_pattern` | Variable-name patterns for static vs. responsive tokens. | <Badge text="Working" variant="success" /> |
+| `generate` | Scale/preset generation (`strategy`, `scale`, `base`, `steps`, `responsive`, `breakpoints`). | <Badge text="Experimental" variant="caution" /> |
+
+```yaml
+version: 1
+settings:
+  prefix: "ds"
+  output: ./build
+domains:
+  colors:
+    source:
+      type: file
+      config: ./tokens/colors.tokens.yaml
+    output:
+      directory: colors
+      filename: tokens
+      formats: [css, manifest, storybook]
+```
+
+Full field reference: [CLI Configuration](/cli/configuration/) and
+[Artx Config](/platform/artx-config/).
+
+## Component generation <Badge text="In progress" variant="danger" />
+
+The component domain and its React (TSX) and Handlebars + Zag.js renderers
+exist, but the `artx component` CLI command still uses a stub parser and does
+not emit code yet. Track it on the [Roadmap](/platform/roadmap/).
+
+## Where to go next
+
+<CardGrid>
+  <LinkCard title="Quick Start" description="Install and run your first build." href="/getting-started/quick-start/" />
+  <LinkCard title="Vision" description="Where Artx is heading as a design-system compiler." href="/platform/vision/" />
+  <LinkCard title="Roadmap" description="Current baseline and what comes next." href="/platform/roadmap/" />
+</CardGrid>

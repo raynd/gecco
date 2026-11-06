@@ -3,7 +3,7 @@
 # Validate branch name follows GitHub Flow convention
 # Allowed: main, feature/*, fix/*
 
-BRANCH=$(git rev-parse --abbrev-ref HEAD)
+BRANCH=$(git branch --show-current)
 
 # Allow main branch without restriction
 if [ "$BRANCH" = "main" ]; then

@@ -6,6 +6,7 @@ packages:
   - "docs-consumer"
   - "docs-developer"
   - '!examples/**'
+  - '!research-discovery/**'
 allowBuilds:
   "@biomejs/biome": set this to true or false
   esbuild: true
