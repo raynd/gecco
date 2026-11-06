@@ -283,7 +283,7 @@
         "formats": {
           "type": "array",
           "items": {
-            "enum": ["css", "scss", "js", "json", "manifest", "storybook"]
+            "enum": ["css", "scss", "js", "json", "manifest", "storybook", "layout-stage"]
           },
           "default": ["css"],
           "uniqueItems": true

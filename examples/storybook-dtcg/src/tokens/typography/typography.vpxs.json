@@ -1,5 +1,5 @@
 {
-  "$schema": "https://www.designtokens.org/dtcg/schema.json",
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
   "$description": "Responsive typography override \u2014 vpxs (font-size only).",
   "h1": {
     "h1": {

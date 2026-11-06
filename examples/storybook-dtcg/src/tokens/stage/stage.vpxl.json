@@ -1,0 +1,48 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+  "$description": "Responsive stage layout — desktop (vpxl, 1280px+). DTCG file/mode responsive via resolver.",
+  "stage": {
+    "base": {
+      "$type": "dimension",
+      "$value": "1280px",
+      "$description": "Base container width"
+    },
+    "base-half": {
+      "$type": "dimension",
+      "$value": "640px",
+      "$description": "Half of base width"
+    },
+    "read": {
+      "$type": "dimension",
+      "$value": "12rem",
+      "$description": "Read column width"
+    },
+    "breakout": {
+      "$type": "dimension",
+      "$value": "10rem",
+      "$description": "Breakout column width"
+    }
+  },
+  "stage-padding": {
+    "fullwidth": {
+      "$type": "dimension",
+      "$value": "4.8rem",
+      "$description": "Fullwidth padding"
+    },
+    "breakout": {
+      "$type": "dimension",
+      "$value": "5rem",
+      "$description": "Breakout padding"
+    },
+    "base": {
+      "$type": "dimension",
+      "$value": "3rem",
+      "$description": "Base padding"
+    },
+    "read": {
+      "$type": "dimension",
+      "$value": "1rem",
+      "$description": "Read padding"
+    }
+  }
+}

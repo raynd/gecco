@@ -12,12 +12,14 @@
 //! | json     | JsonRenderer    | .json           |
 //! | manifest | ManifestRenderer| .manifest.json  |
 //! | storybook| StorybookRenderer| .stories.tsx   |
+//! | layout-stage| LayoutStageRenderer| .css        |
 
 use anyhow::{bail, Result};
 
 use artx_adapter_render_css::CssRenderer;
 use artx_adapter_render_js::JsRenderer;
 use artx_adapter_render_json::JsonRenderer;
+use artx_adapter_render_layout_stage::LayoutStageRenderer;
 use artx_adapter_render_manifest::ManifestRenderer;
 use artx_adapter_render_scss::ScssRenderer;
 use artx_adapter_render_storybook::StorybookRenderer;
@@ -32,6 +34,7 @@ pub enum OutputFormat {
     Json,
     Manifest,
     Storybook,
+    LayoutStage,
 }
 
 impl OutputFormat {
@@ -52,8 +55,9 @@ impl OutputFormat {
             "json" => Ok(Self::Json),
             "manifest" => Ok(Self::Manifest),
             "storybook" | "stories" => Ok(Self::Storybook),
+            "layout-stage" => Ok(Self::LayoutStage),
             _ => bail!(
-                "Unknown format '{}' — supported: css, scss, js, json, manifest, storybook",
+                "Unknown format '{}' — supported: css, scss, js, json, manifest, storybook, layout-stage",
                 s
             ),
         }
@@ -68,6 +72,7 @@ impl OutputFormat {
             Self::Json => "json",
             Self::Manifest => "manifest",
             Self::Storybook => "storybook",
+            Self::LayoutStage => "layout-stage",
         }
     }
 }
@@ -79,7 +84,8 @@ pub fn select_renderer(format: &OutputFormat) -> Box<dyn TokenRenderer> {
         OutputFormat::Scss => Box::new(ScssRenderer),
         OutputFormat::Js => Box::new(JsRenderer),
         OutputFormat::Json => Box::new(JsonRenderer),
-        OutputFormat::Manifest => Box::new(ManifestRenderer),
+        OutputFormat::Manifest => Box::new(ManifestRenderer::new("json")),
         OutputFormat::Storybook => Box::new(StorybookRenderer),
+        OutputFormat::LayoutStage => Box::new(LayoutStageRenderer::new("css")),
     }
 }

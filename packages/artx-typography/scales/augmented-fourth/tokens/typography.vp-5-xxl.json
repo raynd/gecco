@@ -1,5 +1,5 @@
 {
-  "$schema": "https://www.designtokens.org/dtcg/schema.json",
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
   "$description": "Responsive typography (Augmented Fourth 1.414) — override — vpxxl (font-size only). DTCG file/mode responsive via resolver.",
   "h1": {
     "h1": {

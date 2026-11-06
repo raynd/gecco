@@ -1,6 +1,6 @@
 {
   "$description": "Auto-generated DTCG schema — responsive override for viewport 'vpxxl'.",
-  "$schema": "https://www.designtokens.org/dtcg/schema.json",
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
   "space": {
     "2xl": {
       "$description": "figma:space/2xl",

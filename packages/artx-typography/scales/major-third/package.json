@@ -2,9 +2,21 @@
   "name": "@artx/typography-scale-major-third",
   "version": "0.1.0",
   "description": "Major Third (1.250) — Classic typographic modular scale ratio for the Artx design token system",
+  "keywords": [
+    "design-tokens",
+    "dtcg",
+    "typography",
+    "modular-scale",
+    "major-third",
+    "artx"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/raynd/artx.git",
+    "directory": "packages/artx-typography/scales/major-third"
+  },
+  "license": "MIT",
   "type": "module",
-  "main": "./index.js",
-  "types": "./index.d.ts",
   "exports": {
     ".": {
       "types": "./index.d.ts",
@@ -14,26 +26,14 @@
     "./tokens/typography.resolver.json": "./tokens/typography.resolver.json",
     "./tokens/*": "./tokens/*"
   },
+  "main": "./index.js",
+  "types": "./index.d.ts",
   "files": [
     "index.js",
     "index.d.ts",
     "scale.json",
     "tokens"
   ],
-  "keywords": [
-    "design-tokens",
-    "dtcg",
-    "typography",
-    "modular-scale",
-    "major-third",
-    "artx"
-  ],
-  "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/raynd/artx.git",
-    "directory": "packages/artx-typography/scales/major-third"
-  },
   "publishConfig": {
     "access": "public"
   }

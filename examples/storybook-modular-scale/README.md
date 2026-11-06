@@ -20,11 +20,11 @@ modular-scale generator preset for typography (this example).
 
 ## Prerequisites
 
-| Tool | Version |
-|------|---------|
+| Tool                                | Version              |
+| ----------------------------------- | -------------------- |
 | [artx CLI](../../packages/artx-cli) | built from workspace |
-| Node.js | >= 20 |
-| pnpm | >= 10 |
+| Node.js                             | >= 20                |
+| pnpm                                | >= 10                |
 
 `pnpm artx:build*` scripts compile the workspace CLI and then run the generated binary.
 
@@ -62,10 +62,12 @@ artx.config.yaml (+ generator) -+                build/typography/manifest/typog
 ```
 
 **Inbound adapters** (configured in `artx.config.yaml`):
+
 - File source — `tokens/<set>/*.json` DTCG-compliant token files (colors, spacing)
 - Generator preset — golden-ratio modular scale for typography (no source file needed)
 
 **Outbound adapters**:
+
 - `css` — CSS custom properties with responsive media queries
 - `manifest` — structured JSON consumed by Storybook stories
 
@@ -79,28 +81,28 @@ All build behaviour is driven by `artx.config.yaml` at the root of this example:
 typography:
   generate:
     strategy: modular-scale
-    scale: golden-ratio        # phi = 1.618
+    scale: golden-ratio # phi = 1.618
     base: { value: 1.0, unit: rem }
     steps:
       overline: -2
       caption: -1
-      body:     0
-      button:   0.3
-      lead:     1
+      body: 0
+      button: 0.3
+      lead: 1
       subheading: 2
       h3: 3
       h2: 4
       h1: 5
     responsive:
-      vps:  0.85
+      vps: 0.85
       vpxs: 0.90
-      vpm:  1.00               # reference
-      vpl:  1.10
+      vpm: 1.00 # reference
+      vpl: 1.10
       vpxl: 1.20
       vpxxl: 1.30
 
 colors:
-  source: tokens/colors/colors.json   # DTCG file — ink, gold, neutral, semantic palettes
+  source: tokens/colors/colors.json # DTCG file — ink, gold, neutral, semantic palettes
 
 spacing:
   source: tokens/spacing/spacing.json # DTCG file — 4px base, 13 steps
@@ -146,17 +148,18 @@ examples/storybook-modular-scale/
 
 ## Stories
 
-| Path | What it shows |
-|------|---------------|
+| Path                    | What it shows                                                           |
+| ----------------------- | ----------------------------------------------------------------------- |
 | `Foundation/Typography` | Golden-ratio type scale — responsive font-size per step + viewport grid |
-| `Foundation/Colors` | Ink/gold/neutral/semantic palettes with per-shade WCAG contrast badges |
-| `Foundation/Spacing` | 4px base spacing scale — proportional bars, CSS var names from manifest |
+| `Foundation/Colors`     | Ink/gold/neutral/semantic palettes with per-shade WCAG contrast badges  |
+| `Foundation/Spacing`    | 4px base spacing scale — proportional bars, CSS var names from manifest |
 
 ---
 
 ## Token sources
 
 ### Typography — generator preset
+
 No source file. artx computes the golden-ratio scale from `artx.config.yaml`:
 
 ```
@@ -167,36 +170,44 @@ h1       ->  step  5  ->  11.09rem  (base * phi^5)  @ vpm
 ```
 
 ### Colors — DTCG JSON (`tokens/colors/colors.json`)
+
 Four palettes: `ink` (brand navy/indigo), `gold` (luxury accent), `neutral`, `semantic`.
 
 ### Spacing — DTCG JSON (`tokens/spacing/spacing.json`)
+
 13 steps on a 4px base: `0.25rem` -> `8rem`.
 
 ---
 
 ## Manifest schema
 
-Each `artx build` domain produces a `*.manifest.json`:
+Each `artx build` domain produces a `*.manifest.json`, plus a
+`manifest.schema.json` written next to it so the `$schema` reference resolves
+locally (no external URL dependency):
 
 ```json
 {
-  "$schema": "https://artx.dev/schemas/manifest/v1.json",
+  "$schema": "./manifest.schema.json",
   "domain": "typography",
-  "groups": [{
-    "name": "h1",
-    "tokens": [{
-      "cssVar": "--ds-type-h1-font-size",
-      "properties": {
-        "font-size": {
-          "values": {
-            "vps":  { "value": "5.826rem", "px": "93.22px" },
-            "vpm":  { "value": "6.854rem", "px": "109.66px" },
-            "vpxxl":{ "value": "8.91rem",  "px": "142.56px" }
+  "groups": [
+    {
+      "name": "h1",
+      "tokens": [
+        {
+          "cssVar": "--ds-type-h1-font-size",
+          "properties": {
+            "font-size": {
+              "values": {
+                "vps": { "value": "5.826rem", "px": "93.22px" },
+                "vpm": { "value": "6.854rem", "px": "109.66px" },
+                "vpxxl": { "value": "8.91rem", "px": "142.56px" }
+              }
+            }
           }
         }
-      }
-    }]
-  }]
+      ]
+    }
+  ]
 }
 ```
 

@@ -26,8 +26,11 @@ see §8 for the exact precedence/rules and
 `docs-developer/src/content/docs/architecture/viewport-model.mdx` for the
 spec.
 
-Two independent domains (tokens, components) are processed through shared port
-infrastructure. All hexagonal boundaries are enforced at compile time.
+The **tokens domain is fully wired end-to-end**; the **components domain is a
+scaffold** — domain types + validation exist, but `ComponentSpecSource`/
+`components-json` and `render-react`/`-hbs` are stubs (no working component
+pipeline yet). Both share the port infrastructure; all hexagonal boundaries are
+enforced at compile time.
 
 - **Domains:** `artx-domain-tokens` (DTCG model, resolution, math, handlers),
   `artx-domain-components` (component AST, props, slots, validation).
@@ -35,17 +38,24 @@ infrastructure. All hexagonal boundaries are enforced at compile time.
   `artx-port-outbound` (`TokenRenderer`, `FileSink`, `ComponentRenderer`,
   `TokenSink`/`TokenPublish`/`TokenReport` stubs).
 - **Inbound adapters:** `tokens-file`, `tokens-preset`, `tokens-scale`,
-  `tokens-figma`, `components-json`.
-- **Outbound adapters:** `render-css`, `-scss`, `-js`, `-json`, `-manifest`,
-  `-storybook`, `-react`, `-hbs`, `sink-fs`, and `render-dtcg` (the
+  `tokens-figma` (all live); `components-json` is a stub scaffold.
+- **Outbound adapters:** shared _format_ renderers `render-css`, `-scss`,
+  `-js`, `-json`; per-domain renderers `render-colors`, `render-typography`,
+  `render-spacing`, `render-layout-stage` (each owns its own domain's "how" and
+  delegates raw syntax output to the shared format renderers — the only permitted
+  adapter → adapter dependency); plus `-manifest` (thin, domain-agnostic),
+  `-storybook`, `sink-fs` (`-react`/`-hbs` are stub scaffolds — no component
+  rendering yet), and `render-dtcg` (the
   `DtcgWriter` port that materializes a `TokenRegistry` to on-disk DTCG schema
-  files).
+  files). Per-domain renderers are where domain-specific rendering business logic
+  accumulates as it grows.
 - **CLI:** `artx-cli` composition root with Container-based DI.
 
-Output formats: CSS, SCSS, JavaScript, JSON, Manifest, Storybook (+ component
-renderers). Storybook is manifest-driven (no hardcoded token values); the
-`@raynd/artx-storybook-addons` specimen package (`TypeSpecimen`,
-`ColorPalette`, `SpacingScale`) makes types/colors/spacing visible.
+Output formats: CSS, SCSS, JavaScript, JSON, Manifest, Storybook, Layout-Stage
+(grid-container CSS) (+ component renderers). Storybook is manifest-driven (no
+hardcoded token values); the `@raynd/artx-storybook-addons` specimen package
+(`TypeSpecimen`, `ColorPalette`, `SpacingScale`, `StageSpecimen`) makes
+types/colors/spacing/layout stage visible.
 
 ## 3) Repo map (high-value only)
 
@@ -54,12 +64,14 @@ renderers). Storybook is manifest-driven (no hardcoded token values); the
   - `crates/domain/{tokens,components}/`
   - `crates/ports/{inbound,outbound}/`
   - `crates/adapters/inbound/{tokens-file,tokens-preset,tokens-scale,tokens-figma,components-json}/`
-  - `crates/adapters/outbound/{render-css,render-scss,render-js,render-json,render-manifest,render-storybook,render-react,render-hbs,render-dtcg,sink-fs}/`
+  - `crates/adapters/outbound/{render-colors,render-css,render-dtcg,render-hbs,render-js,render-json,render-layout-stage,render-manifest,render-react,render-scss,render-spacing,render-storybook,render-typography,sink-fs}/`
 - `examples/storybook-figma/` — live Figma source (colors/typography/spacing/
   breakpoints; `FIGMA_PAT`; commits materialized DTCG artifacts; live-verified
   2026-08-31)
 - `examples/storybook-dtcg/` — hand-authored file/resolver tokens; the parity
-  reference (generated `build/` is gitignored + reproducible via `pnpm artx:build`)
+  reference (generated `build/` is gitignored + reproducible via `pnpm artx:build`).
+  Also carries a responsive `stage` domain (grid container) rendered via the
+  `layout-stage` + manifest formats and consumed by `StageSpecimen`.
 - `examples/storybook-modular-scale/` — modular-scale generation
 - `research-discovery/` — approach-phase prototypes, not consumer examples
   - `components-sandbox/` — Vite + TS sandbox for hand-built, token-driven UI
@@ -87,16 +99,22 @@ Strict hexagonal architecture with two independent domains.
 **Token domain pipeline:**
 `parse (TokenSource) → resolve → render (TokenRenderer) → sink (FileSink)`
 
-**Component domain pipeline:**
+**Component domain pipeline** _(scaffold — not yet functional):_
 `parse (ComponentSpecSource) → validate → render (ComponentRenderer) → sink`
+The domain model + validation are real; `parse_spec` and both renderers are
+stubs, so there is no working component pipeline yet.
 
 **Architecture invariants (enforced by Cargo.toml):**
 
 - Domains have **zero external dependencies** (pure logic only).
 - Ports have **no concrete implementations** (interface definitions only).
-- Adapters have **port dependencies only** (no domain cross-references).
+- Adapters have **port dependencies only** (no domain cross-references) — one
+  deliberate exception: per-domain renderers may also depend on the shared
+  _format_ renderer crates (`render-css`/`-scss`/`-js`) as formatting building
+  blocks.
 - CLI has **port + adapter dependencies** (composition root).
-- No adapter → adapter dependencies (all go through ports/domains).
+- No other adapter → adapter dependencies (all go through ports/domains; no
+  adapter depends on `cli`).
 
 ## 5) Build config mental model
 
@@ -105,7 +123,13 @@ Config file: `artx.config.yaml` (`version: 1`).
 - domain-centric config (`domains.<name>`); each domain has `source`, `output`,
   optional `generate`, optional `naming`.
 - `source.type`: `file` (config/resolver) or `figma`.
-- `output.formats`: `css`, `scss`, `js`, `json`, `manifest`, `storybook`.
+- `output.formats`: `css`, `scss`, `js`, `json`, `manifest`, `storybook`,
+  `layout-stage`.
+- **Per-domain renderer selection:** the container registers renderers under
+  both `domain|format` keys (e.g. `colors|css`) and bare format names; today
+  `artx build` resolves by **bare** name, so colors/typography/spacing flow
+  through the shared renderers and only `layout-stage` selects a domain renderer
+  (wiring qualified selection is an open item — see `active-task.md`).
 - breakpoints/viewports flow through the render context; the DTCG resolver
   (`resolver::resolve_responsive`) is the single breakpoint-resolution mechanism.
 - **Breakpoint contract:** a domain named `breakpoints` is the project-wide
@@ -124,14 +148,15 @@ Config file: `artx.config.yaml` (`version: 1`).
 - `crates/adapters/inbound/tokens-file/src/lib.rs` + `resolver.rs` — parsing + DTCG 2025.10 responsive resolver
 - `crates/adapters/inbound/tokens-figma/src/lib.rs` + `transform/mod.rs` — Figma adapter; `transform/foundation/` separates colors, spacing, typography, and breakpoint mappings/conversions; aliases, numeric conversion, collection selection, and modes stay shared
 - `crates/adapters/outbound/render-dtcg/src/lib.rs` — DTCG materialization (`DtcgWriter`)
+- `crates/adapters/outbound/render-colors/src/lib.rs` (and `-typography`/`-spacing`/`-layout-stage`) — per-domain renderer template: one crate per domain's "how", delegating syntax output to the shared format renderers
 - `crates/adapters/outbound/render-manifest/src/lib.rs` — manifest contract
 - `crates/adapters/outbound/render-storybook/src/lib.rs` — Storybook generation
 
-**Component domain:**
+**Component domain:** _(scaffold)_
 
-- `crates/domain/components/src/lib.rs` — component AST
-- `crates/adapters/inbound/components-json/src/lib.rs` — spec parsing
-- `crates/adapters/outbound/render-{react,hbs}/src/lib.rs` — rendering
+- `crates/domain/components/src/lib.rs` — component AST (types + validation)
+- `crates/adapters/inbound/components-json/src/lib.rs` — spec parsing (**stub**)
+- `crates/adapters/outbound/render-{react,hbs}/src/lib.rs` — rendering (**stubs**)
 
 **CLI composition:**
 
@@ -181,6 +206,16 @@ cd examples/storybook-figma && FIGMA_PAT=... pnpm artx:build
 - **Domains are zero-dependency** — don't add serde/IO to domains; move parsing to adapters.
 - **CLI is the only composition root** — all DI via `Container` in `crates/cli/src/container.rs`.
 - **Ports are zero-implementation** — implementations live in adapter crates.
+- **Per-domain renderers own the "how" for their domain** — put
+  domain-specific rendering logic (e.g. contrast grouping, grid structure) in
+  the domain renderer (`render-colors` & co.), not in shared renderers or the
+  manifest; those stay domain-agnostic. Their only permitted dependency on
+  sibling adapters is the shared format renderers (`render-css`/`-scss`/`-js`).
+  Today all four are thin key-value delegations.
+- **Renderer selection is bare-name today** — `artx build` looks up renderers in
+  the container by bare format name; the `domain|format` keys are registered but
+  not yet selected (`Container::renderer`'s fallback branch is a no-op duplicate
+  lookup). Wiring domain-aware selection is an open item (see `active-task.md`).
 - **Manifest must exist for Storybook** — token config requires `formats: [css, manifest, storybook]`.
 - **Generated manifest imports:** DTCG/Figma Storybook TypeScript resolves
   `@build/*` through its local `tsconfig` and has a declaration fallback while
@@ -252,7 +287,7 @@ cd examples/storybook-figma && FIGMA_PAT=... pnpm artx:build
 
 ## 10) Guardrails
 
-- Hexagonal architecture is law — Cargo.toml dependency order enforces it; no shortcuts.
+- Hexagonal architecture is law — Cargo.toml dependency order enforces it; no shortcuts (the single adapter → adapter exception is per-domain renderers depending on shared format renderers).
 - Don't describe storybook/manifest as future work (both are current state).
 - Keep `.prompt/context.md`, `codebase-summary.md`, and `active-task.md` in sync with code.
 - Apply the matching role/principles from `.prompt/skills.md` for the area you're touching.

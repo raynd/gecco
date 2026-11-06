@@ -409,6 +409,19 @@ fn build_domain(
                 .with_context(|| format!("Failed to write file: {}", out_path.display()))?;
             written += 1;
 
+            // Auxiliary files (e.g. the manifest JSON schema) land in the same
+            // directory as the primary output so their relative references —
+            // like a manifest's `$schema` key — resolve offline.
+            for (filename, content) in renderer.auxiliary_files() {
+                let aux_path = out_path.with_file_name(filename);
+                sink.write(&aux_path, content).with_context(|| {
+                    format!("Failed to write auxiliary file: {}", aux_path.display())
+                })?;
+                if !options.quiet {
+                    println!("  ✓ {}", aux_path.display());
+                }
+            }
+
             if !options.quiet {
                 println!("  ✓ {}", out_path.display());
             }

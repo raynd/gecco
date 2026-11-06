@@ -3,13 +3,17 @@
 //! This container manages the concrete implementations of ports, allowing
 //! the CLI to switch adapters without changing business logic in commands.
 
+use artx_adapter_render_colors::ColorsRenderer;
 use artx_adapter_render_css::CssRenderer;
 use artx_adapter_render_dtcg::DtcgFileWriter;
 use artx_adapter_render_js::JsRenderer;
 use artx_adapter_render_json::JsonRenderer;
+use artx_adapter_render_layout_stage::LayoutStageRenderer;
 use artx_adapter_render_manifest::ManifestRenderer;
 use artx_adapter_render_scss::ScssRenderer;
+use artx_adapter_render_spacing::SpacingRenderer;
 use artx_adapter_render_storybook::StorybookRenderer;
+use artx_adapter_render_typography::TypographyRenderer;
 use artx_adapter_sink_fs::FileSystemSink;
 use artx_adapter_tokens_figma::FigmaAdapter;
 use artx_adapter_tokens_file::DtcgAdapter;
@@ -43,6 +47,62 @@ impl Container {
         );
 
         let mut renderers = HashMap::new();
+
+        // Domain-specific renderers for layout-stage
+        renderers.insert(
+            "layout-stage|css".to_string(),
+            Box::new(LayoutStageRenderer::new("css")) as Box<dyn TokenRenderer>,
+        );
+        renderers.insert(
+            "layout-stage|scss".to_string(),
+            Box::new(LayoutStageRenderer::new("scss")) as Box<dyn TokenRenderer>,
+        );
+
+        // Domain-specific renderers for colors
+        renderers.insert(
+            "colors|css".to_string(),
+            Box::new(ColorsRenderer::new("css")) as Box<dyn TokenRenderer>,
+        );
+        renderers.insert(
+            "colors|scss".to_string(),
+            Box::new(ColorsRenderer::new("scss")) as Box<dyn TokenRenderer>,
+        );
+        renderers.insert(
+            "colors|js".to_string(),
+            Box::new(ColorsRenderer::new("js")) as Box<dyn TokenRenderer>,
+        );
+
+        // Domain-specific renderers for typography
+        renderers.insert(
+            "typography|css".to_string(),
+            Box::new(TypographyRenderer::new("css")) as Box<dyn TokenRenderer>,
+        );
+        renderers.insert(
+            "typography|scss".to_string(),
+            Box::new(TypographyRenderer::new("scss")) as Box<dyn TokenRenderer>,
+        );
+        renderers.insert(
+            "typography|js".to_string(),
+            Box::new(TypographyRenderer::new("js")) as Box<dyn TokenRenderer>,
+        );
+
+        // Domain-specific renderers for spacing
+        renderers.insert(
+            "spacing|css".to_string(),
+            Box::new(SpacingRenderer::new("css")) as Box<dyn TokenRenderer>,
+        );
+        renderers.insert(
+            "spacing|scss".to_string(),
+            Box::new(SpacingRenderer::new("scss")) as Box<dyn TokenRenderer>,
+        );
+
+        // Domain-agnostic renderers (can be used for any domain)
+        renderers.insert(
+            "manifest|json".to_string(),
+            Box::new(ManifestRenderer::new("json")) as Box<dyn TokenRenderer>,
+        );
+
+        // Fallback renderers for backwards compatibility
         renderers.insert(
             "css".to_string(),
             Box::new(CssRenderer) as Box<dyn TokenRenderer>,
@@ -61,11 +121,15 @@ impl Container {
         );
         renderers.insert(
             "manifest".to_string(),
-            Box::new(ManifestRenderer) as Box<dyn TokenRenderer>,
+            Box::new(ManifestRenderer::new("json")) as Box<dyn TokenRenderer>,
         );
         renderers.insert(
             "storybook".to_string(),
             Box::new(StorybookRenderer) as Box<dyn TokenRenderer>,
+        );
+        renderers.insert(
+            "layout-stage".to_string(),
+            Box::new(LayoutStageRenderer::new("css")) as Box<dyn TokenRenderer>,
         );
 
         let mut sinks = HashMap::new();
@@ -106,7 +170,14 @@ impl Container {
     }
 
     /// Lookup a token renderer by format name.
+    /// Supports both "format" (legacy) and "domain|format" naming schemes.
     pub fn renderer(&self, name: &str) -> Option<&Box<dyn TokenRenderer>> {
+        // First try exact match (domain|format or just format)
+        if let Some(renderer) = self.renderers.get(name) {
+            return Some(renderer);
+        }
+
+        // Fall back to format-only lookup for backwards compatibility
         self.renderers.get(name)
     }
 
@@ -119,4 +190,11 @@ impl Container {
     pub fn handlers(&self) -> &artx_domain_tokens::handlers::DomainRegistry {
         &self.handlers
     }
+}
+
+#[cfg(feature = "domain-renderers")]
+pub mod domain_renderers {
+    pub use artx_adapter_render_colors::ColorsRenderer;
+    pub use artx_adapter_render_spacing::SpacingRenderer;
+    pub use artx_adapter_render_typography::TypographyRenderer;
 }

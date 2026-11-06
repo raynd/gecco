@@ -1,0 +1,48 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+  "$description": "Responsive stage layout — tablet landscape (vpl, 1024px+). DTCG file/mode responsive via resolver.",
+  "stage": {
+    "base": {
+      "$type": "dimension",
+      "$value": "980px",
+      "$description": "Base container width"
+    },
+    "base-half": {
+      "$type": "dimension",
+      "$value": "490px",
+      "$description": "Half of base width"
+    },
+    "read": {
+      "$type": "dimension",
+      "$value": "10rem",
+      "$description": "Read column width"
+    },
+    "breakout": {
+      "$type": "dimension",
+      "$value": "8rem",
+      "$description": "Breakout column width"
+    }
+  },
+  "stage-padding": {
+    "fullwidth": {
+      "$type": "dimension",
+      "$value": "3.2rem",
+      "$description": "Fullwidth padding"
+    },
+    "breakout": {
+      "$type": "dimension",
+      "$value": "4rem",
+      "$description": "Breakout padding"
+    },
+    "base": {
+      "$type": "dimension",
+      "$value": "3rem",
+      "$description": "Base padding"
+    },
+    "read": {
+      "$type": "dimension",
+      "$value": "2rem",
+      "$description": "Read padding"
+    }
+  }
+}

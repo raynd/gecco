@@ -1,0 +1,13 @@
+[package]
+name = "artx-adapter-render-layout-stage"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+anyhow = "1"
+artx-domain-tokens = { path = "../../../domain/tokens" }
+artx-port-outbound = { path = "../../../ports/outbound" }
+artx-adapter-render-css = { path = "../render-css" }
+
+[dev-dependencies]
+artx-domain-tokens = { path = "../../../domain/tokens" }

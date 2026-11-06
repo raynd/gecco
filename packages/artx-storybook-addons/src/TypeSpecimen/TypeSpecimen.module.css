@@ -1,31 +1,17 @@
 .root {
-  font-family: var(--ds-type-font-family-sans);
-  color: #2e3438;
-  --spec-surface-0: #ffffff;
-  --spec-surface-1: #f6f9fc;
-  --spec-surface-2: #edf2f7;
-  --spec-border: #d9e3ea;
-  --spec-text-strong: #2e3438;
-  --spec-text: #3c434a;
-  --spec-text-muted: #66717d;
-  --spec-text-subtle: #8591a0;
   width: 100%;
   padding: 0;
 }
 
 .header {
-  padding: 0 0 0.75rem;
-  border-bottom: none;
   margin-bottom: 0.5rem;
 }
 
 .title {
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--spec-text-muted);
-  margin: 0 0 0.75rem;
+  letter-spacing: -0.01em;
+  line-height: 1.5;
 }
 
 .meta {
@@ -37,18 +23,18 @@
 .badge {
   display: inline-flex;
   align-items: center;
-  font-size: 0.75rem;
-  font-family: var(--ds-type-font-family-mono);
-  color: var(--spec-text);
-  background: var(--spec-surface-1);
-  border: 1px solid var(--spec-border);
-  border-radius: 4px;
+  gap: 0.25rem;
+  font-size: 0.6875rem;
+  font-family: var(--sb-font-family-mono);
+  color: #1e40af;
+  background-color: #eff6ff;
+  border-radius: 3px;
   padding: 2px 8px;
 }
 
 /* ── Token row ── */
 .row {
-  border-bottom: 1px solid var(--spec-border);
+  border-bottom: var(--sb-border);
   padding: 2.5rem 0;
   display: flex;
   flex-direction: column;
@@ -91,27 +77,25 @@
 }
 
 .stepName {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--spec-text-muted);
-  min-width: 0;
+  color: #6b7280;
 }
 
 .stepVar {
-  font-family: var(--ds-type-font-family-mono);
+  font-family: var(--sb-font-family-mono);
   font-size: 0.7rem;
-  color: var(--spec-text);
-  background: var(--spec-surface-1);
-  border: 1px solid var(--spec-border);
+  color: var(--sb-text-primary);
+  background-color: #f3f4f6;
   border-radius: 3px;
   padding: 1px 5px;
 }
 
 .specimenText {
-  font-family: var(--ds-type-font-family-sans);
-  color: var(--spec-text-strong);
+  font-family: var(--sb-font-family-sans);
+  color: var(--sb-text-primary);
   word-break: break-word;
   overflow-wrap: break-word;
   line-height: 1.2;
@@ -134,11 +118,11 @@
 }
 
 .responsiveLabel {
-  font-size: 0.65rem;
+  font-size: 0.625rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--spec-text-subtle);
+  color: #6b7280;
 }
 
 /* Grid: 3 cols wide */
@@ -146,8 +130,8 @@
   display: flex;
   flex-wrap: nowrap;
   gap: 1px;
-  background: var(--spec-border);
-  border: 1px solid var(--spec-border);
+  background-color: var(--sb-border);
+  border: 1px solid var(--sb-border);
   border-radius: 6px;
   overflow-x: auto;
 }
@@ -159,39 +143,39 @@
   flex-direction: column;
   gap: 2px;
   padding: 8px 10px;
-  background: var(--spec-surface-0);
-  transition: background 0.12s;
+  background-color: white;
+  transition: background-color 0.12s;
   position: relative;
 
   &:hover {
-    background: var(--spec-surface-2);
+    background-color: var(--sb-border);
   }
 }
 
 .vpName {
-  font-family: var(--ds-type-font-family-mono);
-  font-size: 0.62rem;
-  font-weight: 700;
-  color: var(--spec-text-muted);
-  letter-spacing: 0.04em;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #6b7280;
 }
 
 .vpValue {
-  font-family: var(--ds-type-font-family-mono);
+  font-family: var(--sb-font-family-mono);
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--spec-text);
+  color: var(--sb-text-primary);
 }
 
 .vpPx {
-  font-family: var(--ds-type-font-family-mono);
+  font-family: var(--sb-font-family-mono);
   font-size: 0.62rem;
-  color: var(--spec-text-subtle);
+  color: var(--sb-text-muted);
 }
 
 .vpLineHeight {
   margin-top: 2px;
-  font-family: var(--ds-type-font-family-mono);
+  font-family: var(--sb-font-family-mono);
   font-size: 0.62rem;
-  color: var(--spec-text-muted);
+  color: var(--sb-text-muted);
 }

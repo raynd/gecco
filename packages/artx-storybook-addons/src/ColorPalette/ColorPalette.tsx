@@ -1,4 +1,4 @@
-import { computeWcag, textOnBackground } from '../wcag.js';
+import '../sb-variables.css';
 import styles from './ColorPalette.module.css';
 import type { ColorPaletteManifest, ColorPaletteManifestToken } from './types.js';
 
@@ -8,40 +8,53 @@ interface ColorPaletteProps {
 
 const PALETTE_ORDER = ['ink', 'gold', 'neutral', 'semantic'];
 
-function WcagBadge({ passes, label }: { passes: boolean; label: string }) {
-  return (
-    <span className={passes ? styles.badgePass : styles.badgeFail}>
-      {label} {passes ? '✓' : '✗'}
-    </span>
-  );
+/// Convert camelCase to kebab-case */
+function toKebabCase(str: string): string {
+  // Handle consecutive capitals (e.g., "CSS" -> "css")
+  return str
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2')
+    .toLowerCase();
 }
 
 function ColorSwatch({ hex, shade, cssVar }: { hex: string; shade: string; cssVar: string }) {
-  const wcag = computeWcag(hex);
-  const textColor = textOnBackground(hex);
+  // Determine text color for contrast on the swatch background
+  const getTextColor = (bgHex: string) => {
+    // Simple heuristic: darker backgrounds get white text, lighter get black
+    const h = bgHex.replace('#', '');
+    const r = parseInt(h.slice(0, 2), 16);
+    const g = parseInt(h.slice(2, 4), 16);
+    const b = parseInt(h.slice(4, 6), 16);
+    // YIQ formula for brightness
+    const yiq = (r * 299 + g * 587 + b * 114) / 1000;
+    return yiq >= 128 ? '#0a0a14' : '#ffffff';
+  };
+
+  const textColor = getTextColor(hex);
+
+  // Convert camelCase property name to kebab-case for CSS variable display
+  const displayVar = cssVar ? toKebabCase(cssVar) : '';
 
   return (
     <div className={styles.swatch}>
       <div className={styles.swatchColor} style={{ background: hex }} title={`${shade}: ${hex}`}>
-        <span
-          className={styles.swatchHex}
-          style={{ color: textColor === 'white' ? '#ffffff' : '#0a0a14' }}
-        >
+        <span className={styles.swatchHex} style={{ color: textColor }}>
           {shade}
         </span>
       </div>
       <div className={styles.swatchMeta}>
-        <code className={styles.swatchHexVal}>{hex}</code>
-        <code className={styles.swatchVar}>{cssVar}</code>
-        {wcag && (
-          <div className={styles.wcagRow}>
-            <span className={styles.wcagContrast} title="Contrast on white">
-              {wcag.contrastOnWhite.toFixed(1)}:1
-            </span>
-            <WcagBadge passes={wcag.aaNormalOnWhite} label="AA" />
-            <WcagBadge passes={wcag.aaaNormalOnWhite} label="AAA" />
+        <dl className={styles.legendList}>
+          <div className={styles.legendItem}>
+            <dt>Value</dt>
+            <dd>{hex}</dd>
           </div>
-        )}
+          {displayVar && (
+            <div className={styles.legendItem}>
+              <dt>CSS Variable</dt>
+              <dd>{displayVar}</dd>
+            </div>
+          )}
+        </dl>
       </div>
     </div>
   );
@@ -100,34 +113,30 @@ function getOrderedTokens(
 
 export function ColorPalette({ manifest }: ColorPaletteProps) {
   const orderedTokens = getOrderedTokens(manifest);
-  // Qualify headings only when multiple manifest groups need disambiguation.
+
+  // Check if multiple groups exist (only for disambiguation)
   const hasMultipleGroups = new Set(orderedTokens.map((entry) => entry.groupName)).size > 1;
 
   return (
-    <div className={styles.root}>
+    <div className="sb-container">
       {/* Header */}
-      <div className={styles.header}>
-        <h1 className={styles.title}>Color Palette</h1>
-        <div className={styles.meta}>
-          <span className={styles.badge}>{orderedTokens.length} scales</span>
-          <span className={styles.badge}>WCAG 2.1</span>
-          <span className={styles.badge}>artx {manifest.artxVersion}</span>
-        </div>
-      </div>
+      <header className="sb-header">
+        <h1 className="sb-header-title">Color Palette</h1>
+      </header>
 
       {/* Palette groups — one section per token, across all manifest groups */}
       {orderedTokens.map(({ groupName, token }) => {
         const shades = extractShades(token);
         if (shades.length === 0) return null;
         return (
-          <div key={`${groupName}/${token.name}`} className={styles.group}>
-            <div className={styles.groupHeader}>
-              <span className={styles.groupName}>
+          <div key={`${groupName}/${token.name}`} className="sb-group">
+            <div className="sb-group-header">
+              <span className="sb-group-name">
                 {hasMultipleGroups ? `${groupName} · ${token.name}` : token.name}
               </span>
-              <span className={styles.groupCount}>{shades.length} shades</span>
+              <span className="sb-group-count">{shades.length} shades</span>
             </div>
-            <div className={styles.swatches}>
+            <div className="sb-specimen-grid">
               {shades.map(({ shade, hex, cssVar }) => (
                 <ColorSwatch key={shade} shade={shade} hex={hex} cssVar={cssVar} />
               ))}
@@ -135,17 +144,6 @@ export function ColorPalette({ manifest }: ColorPaletteProps) {
           </div>
         );
       })}
-
-      {/* WCAG legend */}
-      <div className={styles.legend}>
-        <span className={styles.legendTitle}>Contrast ratios against white background</span>
-        <span className={styles.legendItem}>
-          <WcagBadge passes={true} label="AA" /> ≥ 4.5:1 normal text
-        </span>
-        <span className={styles.legendItem}>
-          <WcagBadge passes={true} label="AAA" /> ≥ 7.0:1 enhanced
-        </span>
-      </div>
     </div>
   );
 }

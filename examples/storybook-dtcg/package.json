@@ -1,23 +1,23 @@
 {
   "name": "storybook-dtcg",
-  "private": true,
   "version": "0.0.0",
+  "private": true,
   "type": "module",
   "scripts": {
-    "lint": "biome check .",
-    "typecheck": "tsc -b",
-    "preview": "vite preview",
-    "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build",
-    "artx:cli:build": "pnpm -C ../../ --filter @raynd/artx-cli build",
     "artx:build": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx clean && ../../packages/artx-cli/target/release/artx build",
-    "artx:build:typography": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build typography",
     "artx:build:colors": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build colors",
-    "artx:build:spacing": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build spacing",
     "artx:build:responsive": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build responsive",
+    "artx:build:spacing": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build spacing",
     "artx:build:spacing-responsive": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build spacing-responsive",
+    "artx:build:typography": "pnpm artx:cli:build && ../../packages/artx-cli/target/release/artx build typography",
+    "artx:cli:build": "pnpm -C ../../ --filter @raynd/artx-cli build",
+    "prebuild-storybook": "pnpm -C ../../ --filter @raynd/artx-storybook-addons build",
+    "build-storybook": "storybook build",
+    "lint": "biome check .",
+    "preview": "vite preview",
     "prestorybook": "pnpm -C ../../ --filter @raynd/artx-storybook-addons build",
-    "prebuild-storybook": "pnpm -C ../../ --filter @raynd/artx-storybook-addons build"
+    "storybook": "storybook dev -p 6006",
+    "typecheck": "tsc -b"
   },
   "dependencies": {
     "@raynd/artx-storybook-addons": "link:../../packages/artx-storybook-addons",
@@ -25,6 +25,7 @@
     "react-dom": "^19.2.7"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.5.11",
     "@chromatic-com/storybook": "^5.2.1",
     "@storybook/addon-a11y": "^10.5.0",
     "@storybook/addon-docs": "^10.5.0",
@@ -37,7 +38,6 @@
     "@vitejs/plugin-react": "^6.0.3",
     "@vitest/browser-playwright": "^4.1.10",
     "@vitest/coverage-v8": "^4.1.10",
-    "@biomejs/biome": "2.5.11",
     "playwright": "^1.61.1",
     "storybook": "^10.5.0",
     "typescript": "~6.0.2",

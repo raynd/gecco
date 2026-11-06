@@ -1,5 +1,7 @@
 ## Fetch all at once
 
+figd_sCHRicXJp1CAR0jGgACPlnsLf7fWberlYJ-KMvzR
+
 ```bash
 export FIGMA_PAT=YOUR FIGMA PAT
 export FILE_KEY=YOUR FIGMA FILE KEY

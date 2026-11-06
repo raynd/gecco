@@ -5,8 +5,8 @@ description: Generates a versioned JSON manifest from ProcessedTokens — the da
 
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
-> **Status:** Stable Spec  
-> **Last verified:** 2026-07-10  
+> **Status:** Stable Spec
+> **Last verified:** 2026-07-10
 > **Owner:** Core maintainers
 
 `renderer-manifest` implements `TokenRenderer` and emits a structured, versioned JSON manifest
@@ -60,9 +60,13 @@ Output path: `build/{domain}/manifest/{domain}.manifest.json`
 
 ## Manifest schema
 
+The `$schema` key points at a `manifest.schema.json` that the build writes next
+to each manifest — a local, self-contained reference with no external URL
+dependency. Open the manifest in an editor and it validates offline.
+
 ```json
 {
-  "$schema": "https://artx.dev/schemas/manifest/v1.json",
+  "$schema": "./manifest.schema.json",
   "version": "1",
   "generatedAt": "2026-07-09T17:00:00Z",
   "artxVersion": "0.9.1",

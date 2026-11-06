@@ -11,9 +11,11 @@ CLI (`artx-cli`). It transforms design inputs into production outputs across two
 independent domains:
 
 1. **Design tokens** — ingest DTCG sources/presets/Figma, resolve + evaluate, and
-   emit CSS, SCSS, JS, JSON, a versioned manifest, and Storybook stories.
-2. **UI components** — ingest component specs and emit framework code
-   (React/TSX, Handlebars + Zag.js), driven by the same hexagonal engine.
+   emit CSS, SCSS, JS, JSON, a versioned manifest, Storybook stories, and
+   layout-stage grid CSS.
+2. **UI components** — _scaffold_: component AST domain (types + validation) with
+   stub adapters; the target is spec → framework code (React/TSX, Handlebars +
+   Zag.js) through the same hexagonal engine. No working pipeline yet.
 
 Core products: `packages/artx-cli` (Rust engine + CLI), `packages/artx-typography`
 (modular-scale presets), `packages/artx-create` (TS scaffolder),
@@ -53,7 +55,10 @@ Strict **ports-and-adapters** with **two pure domains**:
 
 1. Domains depend on nobody outside their domain. No adapter/port/IO in their `[dependencies]`.
 2. Ports depend only on their domain(s).
-3. Adapters depend only on ports. Adapters never depend on each other or on `cli`.
+3. Adapters depend only on ports — with one deliberate exception: per-domain renderers may
+   additionally depend on the shared _format_ renderer crates (`render-css`/`-scss`/`-js`) as
+   formatting building blocks. No other adapter → adapter edge exists, and no adapter depends
+   on `cli`.
 4. CLI depends on everything (the only crate that knows concrete adapters).
 
 Direction of dependency arrows always points inward toward the domains.
@@ -63,6 +68,18 @@ concern; new formats/sources/frameworks are added by writing an adapter that
 implements a port, never by editing a domain. Two domains stay independent
 (tokens never import components and vice versa); cross-domain composition happens
 in the CLI via ports.
+
+**Outbound rendering is organized per domain (decided):** every token domain has a
+dedicated renderer crate implementing `TokenRenderer` for _that_ domain's "how"
+(`render-colors`, `render-typography`, `render-spacing`, `render-layout-stage`).
+Domain renderers delegate raw syntax output to the shared _format_ renderer crates
+(`render-css`/`-scss`/`-js` — the only permitted adapter → adapter dependency), so
+format concerns are reused, not duplicated. Simple domains stay thin key-value
+delegations (e.g. `render-colors` today), and the domain renderer is the unit where
+domain-specific rendering business logic accumulates as it grows (contrast grouping,
+grid-container structure); shared format renderers and `render-manifest` remain
+domain-agnostic. This keeps each domain's output concerns local, flexible,
+scalable, and clean — instead of one mega-renderer special-casing every domain.
 
 After a domain value is constructed, all downstream processing is
 **source-agnostic** — stable regardless of input origin (YAML/JSON/Figma) or
@@ -90,8 +107,12 @@ this?" before "what port/adapter exposes it?":
 
 `artx build` token pipeline: parse config → inbound `TokenSource` adapter builds a
 `TokenRegistry` → `artx-domain-tokens` resolves aliases + evaluates expressions +
-runs handlers → outbound renderers (`render-css`/`-scss`/`-js`/`-json`/
-`-manifest`/`-storybook`) → `sink-fs` persists.
+runs handlers → outbound renderers (shared `render-css`/`-scss`/`-js`/`-json`,
+per-domain `render-colors`/`-typography`/`-spacing`/`-layout-stage`,
+`render-manifest`/`-storybook`) → `sink-fs` persists. The container registers
+domain renderers under both `domain|format` keys (e.g. `colors|css`) and bare
+names; today the build resolves by **bare** format name (open item: wire
+domain-aware selection — see `active-task.md`).
 
 For `source.type: figma`, ingest is **two-stage**: fetch from the live Figma API
 (no offline/fixture path exists — a PAT is always required) → normalize into a
@@ -108,11 +129,16 @@ single source of viewport names + pixel thresholds (fallbacks: the
 `settings.breakpoints` file → `source.breakpoints` → `generate.breakpoints`);
 a declared viewport axis then canonicalizes names and orders the cascade.
 
-`artx component` pipeline: parse config → `artx-adapter-components-json` reads a
-spec → `artx-domain-components` builds/validates the AST → `render-react` (TSX) /
-`render-hbs` (Handlebars + Zag.js) → `sink-fs` persists.
+`artx component` pipeline (**scaffold — not yet functional**): the domain model
+and validation exist in `artx-domain-components`, but `ComponentSpecSource`'s
+`parse_spec` and the JSON adapter are stubs (no AST is parsed), `render-react`/
+`render-hbs` return empty strings and are not registered in the container, so
+`artx component` currently only prints an empty parse summary. Intended pipeline:
+spec → `components-json` → validate (domain) → `render-react`(TSX)/
+`render-hbs`(HBS+Zag) → `sink-fs`.
 
-Supported token output formats: css, scss, js, json, manifest, storybook.
+Supported token output formats: css, scss, js, json, manifest, storybook,
+layout-stage.
 Manifest is the stable consumer contract; Storybook is manifest-driven.
 
 ## 4 — Crate map
@@ -135,31 +161,37 @@ crates/
      │    ├── tokens-preset/   → artx-adapter-tokens-preset         # scale/preset generation
      │    ├── tokens-scale/    → artx-adapter-tokens-scale          # modular-scale computation
      │    ├── tokens-figma/    → artx-adapter-tokens-figma          # Figma Variables API → tokens
-     │    └── components-json/ → artx-adapter-components-json        # spec JSON → component AST
+     │    └── components-json/ → artx-adapter-components-json        # spec JSON (stub — no parsing yet)
      └── outbound/
-          ├── render-css/ render-scss/ render-js/ render-json/
-          ├── render-manifest/   → versioned manifest contract
+          ├── render-css/ render-scss/ render-js/ render-json/   # shared format renderers (domain-agnostic syntax)
+          ├── render-colors/       → per-domain "how" (delegates to shared format renderers)
+          ├── render-typography/   → per-domain "how" (delegates to shared format renderers)
+          ├── render-spacing/      → per-domain "how" (delegates to shared format renderers)
+          ├── render-layout-stage/ → per-domain "how" (css/scss only; delegates to css)
+          ├── render-manifest/   → versioned manifest contract (thin, domain-agnostic)
           ├── render-storybook/  → manifest-driven stories
-          ├── render-react/      → component AST → TSX
-          ├── render-hbs/        → component AST → Handlebars + Zag.js
+          ├── render-react/      → component AST → TSX (stub)
+          ├── render-hbs/        → component AST → Handlebars + Zag.js (stub)
           ├── render-dtcg/       → DtcgWriter: registry → on-disk DTCG schema files
           └── sink-fs/           → filesystem writer
 ```
 
 Responsibility split: **domain** = the _what_ (pure types + computation);
 **ports** = the _contracts_ (traits only, depend only on domains); **adapters** =
-the _how_ (I/O, formats, frameworks; depend only on ports); **cli** = the
+the _how_ (I/O, formats, frameworks; depend only on ports, except per-domain
+renderers which may also use the shared format-renderer crates); **cli** = the
 _orchestrator_ (depends on everything, wires adapters to ports).
 
 Naming convention: (1) `artx-` prefix on every crate; (2) no redundant `_adapter`
-suffix; (3) role noun + trailing tech subject; (4) ports split by direction
-(`outbound` is the umbrella over `render`/`sink`/`publish`/`report`); (5)
-layer-first ordering.
+suffix; (3) role noun + trailing tech subject — for renderers the subject is either
+an output format (`render-css`) or a domain (`render-colors`; compound for
+`render-layout-stage`); (4) ports split by direction (`outbound` is the umbrella
+over `render`/`sink`/`publish`/`report`); (5) layer-first ordering.
 
 ## 5 — Adapters and contracts
 
 **Inbound ports:** `TokenSource` (→ `TokenRegistry`), `ComponentSpecSource`
-(→ component AST).
+(stub — `parse_spec` returns no AST yet).
 
 **Outbound ports:** `TokenRenderer` (tokens → target format), `DtcgWriter`
 (registry → on-disk DTCG 2025.10 schema files named after the domain's
@@ -171,8 +203,8 @@ hand-authored set), `ComponentRenderer`
 
 **Inbound adapters:** `tokens-file` (DTCG JSON/YAML + 2025.10 resolver),
 `tokens-preset` / `tokens-scale` (modular-scale generation), `tokens-figma`
-(Figma Variables API), `components-json` (spec JSON). All converge on a pure
-domain value; downstream is source-agnostic.
+(Figma Variables API); `components-json` (spec JSON — **stub scaffold**). All
+_token_ sources converge on a pure domain value; downstream is source-agnostic.
 The Figma adapter keeps its public `transform::FigmaTransformer` API over private
 `transform/foundation/{colors,spacing,typography,breakpoints}.rs` modules. These
 own foundation-specific scope/config type mappings and distinct literal
@@ -187,10 +219,21 @@ domain does not materialize DTCG or write fallback CSS/manifest artifacts. Build
 and validate surface this error; the optional breakpoint-contract fallback also
 includes the underlying cause in its warning.
 
-**Outbound adapters:** token renderers `render-css`/`-scss`/`-js`/`-json`/
-`-manifest`/`-storybook`; DTCG materialization `render-dtcg`; component code
-renderers `render-react` (TSX), `render-hbs` (Handlebars + Zag.js); persistence
-`sink-fs`. Adapters never depend on one another — only on ports.
+**Outbound adapters (two-tier rendering):** token rendering splits into shared
+_format_ renderers (`render-css`/`-scss`/`-js`/`-json` — domain-agnostic syntax
+output over `ProcessedTokens`) and per-domain renderers (`render-colors`/
+`-typography`/`-spacing`/`-layout-stage`) that own each domain's "how": they
+delegate raw output to the shared format renderers (the only permitted adapter →
+adapter dependency) and are the unit where domain-specific rendering logic
+accumulates as domains grow — colors/typography/spacing are thin key-value
+delegations today, and `render-layout-stage` is a css/scss-only delegation of
+the same kind (the seam for future grid-specific rendering logic).
+`render-manifest` is a thin, domain-agnostic serializer (its former `wcag`
+contrast module was removed; accessibility now belongs to the colors domain —
+`ColorToken.accessibility`). DTCG materialization `render-dtcg`; component
+renderers `render-react`/`-hbs` are **stub scaffolds** (no framework code
+emitted yet); persistence `sink-fs`. No adapter → adapter dependency exists outside the per-domain → shared-
+format-renderer edge.
 
 **Stable contracts:** manifest schema (versioned consumer contract), renderer/
 source traits (the extension seam), CLI config schema
@@ -199,8 +242,8 @@ source traits (the extension seam), CLI config schema
 
 **Consumer surfaces:** Storybook examples consume generated CSS + manifest data;
 the `@raynd/artx-storybook-addons` specimen package (`TypeSpecimen`,
-`ColorPalette`, `SpacingScale`) makes types/colors/spacing visible and is
-manifest-driven (no hardcoded token values). Grid-overlay and text-box-trim are
+`ColorPalette`, `SpacingScale`, `StageSpecimen`) makes types/colors/spacing/layout
+stage visible and is manifest-driven (no hardcoded token values). Grid-overlay and text-box-trim are
 consumer-side inspection controls — they don't change renderer contracts.
 The Figma example selects only `Color Primitives` at ingestion. Source-agnostic
 render projection treats two-part numeric color paths (`cyan.100`) as scale +
@@ -231,6 +274,6 @@ contracts, CI/release behavior, or crate topology / the naming convention must
 update this summary + `.prompt/context.md`.
 
 **Boundary enforcement:** the dependency rules in §2 are compiler-enforced via
-`Cargo.toml` dependency lists. A domain depending on an adapter (or one adapter
-on another) is an architecture violation even if it compiles by accident —
-reviewers must reject it.
+`Cargo.toml` dependency lists. A domain depending on an adapter (or one adapter on
+another, beyond the permitted per-domain → shared format-renderer edge) is an
+architecture violation even if it compiles by accident — reviewers must reject it.

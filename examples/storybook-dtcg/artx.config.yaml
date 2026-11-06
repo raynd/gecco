@@ -45,3 +45,18 @@ domains:
       static: "{prefix}-space-{name}-{property}-{viewport}"
       working: "{prefix}-space-{name}-{property}"
     subject: space
+
+  stage:
+    source:
+      type: file
+      resolver: ./src/tokens/stage/stage.resolver.json
+      viewport_modifier: viewport
+      breakpoints: ./src/tokens/breakpoints/breakpoints.json
+    output:
+      directory: stage
+      filename: stage
+      formats: [layout-stage, manifest]
+    naming:
+      static: "{prefix}-stage-{name}-{property}"
+      working: "{prefix}-stage-{name}-{property}"
+    subject: stage
