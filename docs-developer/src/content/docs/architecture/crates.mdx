@@ -5,17 +5,23 @@ description: Current hexagonal workspace structure using ports & adapters.
 
 import { Badge } from "@astrojs/starlight/components";
 
-> **Status:** Stable Spec  
-> **Last verified:** 2026-08-11  
+> **Status:** Token command application boundaries and dependency checks implemented
+>
+> **Last verified:** 2026-11-11
+>
 > **Owner:** Core maintainers
 
-Artx CLI is a Cargo workspace organized into domains, ports, adapters, and a CLI composition root.
+Artx CLI is a Cargo workspace organized into domains, application use cases,
+ports, adapters and a CLI composition root. The extraction described in
+[ADR 0005](/decisions/0005-token-command-use-cases/) completes the existing token
+command boundaries, following the project build extraction in ADR 0004.
 
 ## Workspace tree
 
 ```text
 packages/artx-cli/crates/
 ├── cli/                          → artx-cli (composition root)
+├── application/tokens/           → artx-application-tokens (token use cases + preparation)
 ├── domain/tokens/                → artx-domain-tokens (DTCG domain)
 ├── domain/components/            → artx-domain-components (component domain)
 ├── ports/inbound/                → artx-port-inbound (source traits)
@@ -24,6 +30,7 @@ packages/artx-cli/crates/
     ├── inbound/
     │   ├── tokens-file/          → artx-adapter-tokens-file
     │   ├── tokens-preset/        → artx-adapter-tokens-preset
+    │   ├── tokens-scale/         → artx-adapter-tokens-scale
     │   ├── tokens-figma/         → artx-adapter-tokens-figma
     │   └── components-json/      → artx-adapter-components-json
     └── outbound/
@@ -32,7 +39,12 @@ packages/artx-cli/crates/
         ├── render-js/            → artx-adapter-render-js
         ├── render-json/          → artx-adapter-render-json
         ├── render-manifest/      → artx-adapter-render-manifest
+        ├── render-dtcg/          → artx-adapter-render-dtcg
         ├── render-storybook/     → artx-adapter-render-storybook
+        ├── render-colors/        → artx-adapter-render-colors
+        ├── render-typography/    → artx-adapter-render-typography
+        ├── render-spacing/       → artx-adapter-render-spacing
+        ├── render-layout-stage/  → artx-adapter-render-layout-stage
         ├── render-react/         → artx-adapter-render-react (planned)
         ├── render-hbs/           → artx-adapter-render-hbs (planned)
         └── sink-fs/              → artx-adapter-sink-fs
@@ -40,10 +52,49 @@ packages/artx-cli/crates/
 
 ## Dependency rules
 
-- **Domains** depend on nothing (pure business logic)
-- **Ports** depend only on domains
-- **Adapters** depend only on ports
-- **CLI** depends on everything (composition root)
+- **Domains** have no dependencies on application, ports, adapters or CLI;
+  general-purpose dependencies such as `serde` and `anyhow` are allowed.
+- **Application** depends on domain types and required driven contracts, never
+  CLI or concrete adapters. The token application uses `artx-domain-tokens`,
+  `artx-port-outbound` and `anyhow`; its metadata-test JSON dependency is dev-only.
+- **Ports** depend on domain types and general-purpose libraries, not adapters.
+- **Adapters** depend on ports and domain types. Source loaders implement the
+  application-owned `TokenLoader`, so they also depend inward on the application
+  crate. Specialized renderers reuse shared format adapters.
+- **CLI** composes concrete dependencies and calls application use cases.
+  Build, validate, generate, convert and clean are thin driving adapters.
+
+`application/tokens/tests/architecture.rs` checks these rules against Cargo's
+normal/build declarations, including optional and target-specific edges. Inner
+external dependencies are allow-listed; dev-only dependencies are separate.
+It also guards concrete adapter and common direct-I/O references in all five
+token command modules.
+The existing workspace test CI runs these checks; no new runner is required.
+
+## Application crate
+
+### `artx-application-tokens` <Badge text="Application" variant="caution" />
+
+`prepare_tokens` resolves aliases and expressions, then processes and validates
+through an injected `DomainHandler`. It returns processed tokens, the original
+resolved registry and typed warnings. It does not import CLI configuration,
+parse files, call the network, write artifacts or print messages.
+Its `ports` module owns the driven `TokenLoader` retrieval contract, implemented
+by configured source adapters (see [ADR 0003](/decisions/0003-configured-token-loading/)).
+
+`build::build_project` owns project sequencing, breakpoint/viewport policy,
+rendering and primary/auxiliary delivery. `TokenGenerator`, `BreakpointLoader`
+and `RendererRegistry` complete its driven dependencies; `BuildReporter` carries
+events to the driver. Pure models/policies live in `viewport.rs` and `output.rs`.
+The application has no CLI configuration, concrete adapters or direct I/O.
+
+`validate`, `convert`, `generate` and `clean` own the remaining token command
+use cases. `ValidationSource` keeps validation separate from materializing
+loaders; `ValidationCheck` supports configured and auxiliary checks.
+`TokenSerializer` retains the distinct conversion/demo document shapes.
+`DirectoryProbe` and `ArtifactRemover` are implemented by the filesystem adapter.
+Single-document use cases return `ArtifactOutput`; validation and cleanup stream
+typed events so earlier progress survives later failures.
 
 ## Domain crates
 
@@ -62,13 +113,13 @@ UI component AST and validation.
 
 - Component specs: props, states, slots, variants
 - Token bindings: references to resolved tokens
-- No direct token dependency (references via ports)
+- No direct dependency on the tokens domain
 
 ## Port crates
 
 ### `artx-port-inbound` <Badge text="Contract" variant="tip" />
 
-Inbound adapter traits:
+Historically named inbound; `TokenSource` is a driven parsing dependency:
 
 - `TokenSource` — parse token sources
 - `ComponentSpecSource` (planned)
@@ -80,16 +131,23 @@ Outbound adapter traits:
 - `TokenRenderer` — render tokens to output formats
 - `ComponentRenderer` (planned)
 - `FileSink` — persist artifacts
+- `DtcgWriter` — materialize registries as DTCG source files
 - `TokenPublish`, `TokenReport` (future)
 
 ## Adapter crates
 
 ### Inbound adapters
 
-- **`artx-adapter-tokens-file`** — JSON/YAML token parsing
+- **`artx-adapter-tokens-file`** — JSON/YAML parsing, configured file/resolver
+  loading and materialization/re-ingestion via injected loader/writer ports;
+  validation retrieval and document serialization profiles
 - **`artx-adapter-tokens-preset`** — scale generation
-- **`artx-adapter-tokens-scale`** — scale generation (alternative)
-- **`artx-adapter-tokens-figma`** — Figma Variables API ingestion
+- **`artx-adapter-tokens-scale`** — scale computation plus `preset::PresetTokenGenerator`,
+  configured source-file generation/delivery, shared generation-config guards
+  and the standalone demo loader
+- **`artx-adapter-tokens-figma`** — Figma Variables API ingestion through a
+  configured `FigmaTokenLoader`, non-materializing validation retrieval and
+  existing payload/transform APIs
 - **`artx-adapter-components-json`** — component spec parsing
 
 The Figma adapter exposes the unchanged `transform::FigmaTransformer` API through
@@ -122,20 +180,25 @@ introduce a transformer-selection setting or change the public API.
 - **`artx-adapter-render-storybook`** — manifest-driven stories
 - **`artx-adapter-render-react`** (planned) — React TSX components
 - **`artx-adapter-render-hbs`** (planned) — Handlebars templates
-- **`artx-adapter-sink-fs`** — filesystem writer
+- **`artx-adapter-sink-fs`** — filesystem writer, artifact removal and writability probes
 
-### `artx-cli` <Badge text="Application" variant="caution" />
+### `artx-cli` <Badge text="Driving adapter" variant="caution" />
 
-Composition root and command orchestration.
+Composition root and command presentation.
 
 - Container-based dependency injection
 - Commands: `build`, `generate`, `convert`, `validate`, `init`, `clean`
-- Config loading and output writing
+- Config loading, path/adapter-option translation and terminal presentation
+- `container/build.rs` composes `BuildProject`; `commands/build/mod.rs` invokes it
+- `container/commands.rs` composes the other token use-case dependencies
+- Delegates all five token commands to `artx-application-tokens`
+- Initialization remains template scaffolding; components remain unimplemented
 
 ## Naming convention
 
-Every crate follows `artx-<layer>-<role>-<subject>`:
+Names follow `artx-<layer>-<role>-<subject>` where applicable, with shorter
+domain/application names and the `artx-cli` composition root:
 
-- **layer**: `domain`, `port`, `adapter`, (implicit for `cli`)
+- **layer**: `domain`, `application`, `port`, `adapter`, (implicit for `cli`)
 - **role**: `tokens`, `components`, `render`, `sink`
 - **subject**: target technology (`css`, `js`, `react`, `hbs`, etc.)

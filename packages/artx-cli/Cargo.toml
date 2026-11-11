@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/cli",
+    "crates/application/tokens",
     "crates/domain/tokens",
     "crates/domain/components",
     "crates/ports/inbound",

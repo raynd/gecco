@@ -14,7 +14,7 @@
 .swatchColor {
   --_color-swatch-width: var(--color-swatch-width);
   --_color-swatch-height: var(--color-swatch-height);
-  --_color-swatch-border: var(color-swatch-border-radius);
+  --_color-swatch-border: var(--color-swatch-border-radius);
 
   width: var(--_color-swatch-width);
   height: var(--_color-swatch-height);

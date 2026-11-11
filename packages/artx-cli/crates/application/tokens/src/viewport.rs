@@ -1,18 +1,76 @@
 //! Viewport / responsive-context subsystem.
 //!
-//! Builds the `RenderContext` pieces a domain needs: breakpoints, the ordered
-//! viewport list, and viewport → alias mappings. Pure except `load_breakpoints`,
-//! which consumes an in-build contract (a `breakpoints` domain's registry) or
-//! reads a breakpoints token file via the `TokenSource` port.
+//! Breakpoint precedence, scope normalization and render-context planning.
 
 use std::collections::HashMap;
-use std::path::Path;
 
 use anyhow::{bail, Context, Result};
 
-use crate::config::{DomainConfig, ViewportScale};
-use crate::container::Container;
+use crate::build::{BuildDomain, BuildSettings};
+use crate::ports::BreakpointLoader;
+use crate::report::{BuildEvent, BuildReporter};
 use artx_domain_tokens::ast::{project_registry_tokens, RenderScope, TokenRegistry, TokenValue};
+
+#[derive(Debug, Clone)]
+pub struct Viewport {
+    /// First name is canonical; remaining names identify the same stop.
+    pub names: Vec<String>,
+    pub min_width: Option<String>,
+}
+
+/// Validated, ordered responsive axis. Stop zero is the base.
+#[derive(Debug, Clone, Default)]
+pub struct ViewportScale {
+    stops: Vec<Viewport>,
+}
+
+impl ViewportScale {
+    pub fn new(stops: Vec<Viewport>) -> Result<Self> {
+        let mut seen = HashMap::new();
+        for (index, stop) in stops.iter().enumerate() {
+            if stop.names.is_empty() {
+                bail!(
+                    "settings.viewports[{}]: every stop needs at least one name",
+                    index
+                );
+            }
+            for name in &stop.names {
+                if let Some(other) = seen.insert(name.clone(), index) {
+                    bail!(
+                        "settings.viewports: name '{}' is claimed by both stop {} and stop {} — a name must map to exactly one stop",
+                        name, other, index
+                    );
+                }
+            }
+        }
+        Ok(Self { stops })
+    }
+
+    pub fn resolve(&self, name: &str) -> Option<usize> {
+        self.stops
+            .iter()
+            .position(|stop| stop.names.iter().any(|candidate| candidate == name))
+    }
+
+    pub fn len(&self) -> usize {
+        self.stops.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.stops.is_empty()
+    }
+
+    pub fn canonical(&self, index: usize) -> &str {
+        &self.stops[index].names[0]
+    }
+
+    pub fn labels(&self) -> Vec<String> {
+        self.stops
+            .iter()
+            .map(|stop| stop.names[0].clone())
+            .collect()
+    }
+}
 
 /// Loads breakpoint tokens for a domain. Precedence:
 /// 1. **In-build contract** — a project that declares a `breakpoints` domain
@@ -35,47 +93,37 @@ use artx_domain_tokens::ast::{project_registry_tokens, RenderScope, TokenRegistr
 /// the renderers' media queries. When the project declares a viewport axis
 /// (`settings.viewports`), the map is funneled through [`apply_axis`] before
 /// being returned, so every consumer sees the axis's canonical labels.
-pub(crate) fn load_breakpoints(
-    container: &Container,
-    config: &crate::config::Config,
-    domain: &DomainConfig,
+pub fn load_breakpoints(
+    settings: &BuildSettings,
+    domain: &BuildDomain<'_>,
     contract: Option<&HashMap<String, String>>,
+    reporter: &mut dyn BuildReporter,
 ) -> Result<HashMap<String, String>> {
-    let source = container.get_tokens_file_source();
-
     let mut map = HashMap::new();
 
     if let Some(contract) = contract {
-        // In-build contract from the `breakpoints` domain's registry — the
-        // preferred source: same build, same source as the values themselves.
         map = contract.clone();
-    } else if let Some(path) = &config.settings.breakpoints {
-        // Project-wide breakpoints take precedence over the per-domain and
-        // generate fallbacks — the single source of truth when no
-        // `breakpoints` domain is declared.
-        if path.exists() {
-            map = read_breakpoints_file(source.as_ref(), path)?;
+    } else if let Some(source) = &settings.breakpoints {
+        if let Some(loaded) = read_breakpoints(source.as_ref())? {
+            map = loaded;
         } else {
-            eprintln!(
-                "⚠ Project-wide breakpoints file '{}' not found — continuing without a breakpoint contract (axis `min_width` literals, if declared, fill the gaps)",
-                path.display()
-            );
+            reporter.report(BuildEvent::ProjectWarning(format!(
+                "Project-wide breakpoints file '{}' not found — continuing without a breakpoint contract (axis `min_width` literals, if declared, fill the gaps)",
+                source.label()
+            )));
         }
-    } else if let Some(path) = &domain.source.breakpoints {
-        // Per-domain fallback: a domain may pin its own breakpoints file.
-        // Unlike the project-wide file, a pinned file is expected to exist.
-        map = read_breakpoints_file(source.as_ref(), path)?;
-    } else if let Some(ref gen_config) = domain.generate {
-        // Fall back to a domain's `generate.breakpoints` (a static preset for
-        // scale-based generation only), preserving the legacy behavior.
-        if let Some(ref breakpoints) = gen_config.breakpoints {
-            map = breakpoints.clone();
-        }
+    } else if let Some(source) = &domain.breakpoints {
+        map = read_breakpoints(source.as_ref())?.ok_or_else(|| {
+            anyhow::anyhow!(
+                "Breakpoint source '{}' did not provide tokens",
+                source.label()
+            )
+        })?;
+    } else if let Some(breakpoints) = &domain.generated_breakpoints {
+        map = breakpoints.clone();
     }
 
-    // A declared axis canonicalizes the map onto its stops; without one the
-    // map is returned unchanged (legacy contract-derived behavior).
-    apply_axis(&config.settings.viewports, map)
+    apply_axis(&settings.viewports, map, reporter)
 }
 
 /// Applies the project's canonical viewport axis (if declared) to a loaded
@@ -98,9 +146,10 @@ pub(crate) fn load_breakpoints(
 ///   threshold merely survives as data (e.g. breakpoint tokens).
 /// - An empty scale (no axis declared) returns the map unchanged — the
 ///   legacy contract-derived behavior is preserved byte-identically.
-pub(crate) fn apply_axis(
+pub fn apply_axis(
     scale: &ViewportScale,
     map: HashMap<String, String>,
+    reporter: &mut dyn BuildReporter,
 ) -> Result<HashMap<String, String>> {
     if scale.is_empty() {
         return Ok(map);
@@ -124,9 +173,9 @@ pub(crate) fn apply_axis(
                 }
             }
             None => {
-                eprintln!(
-                    "⚠ breakpoints: name '{name}' is not claimed by any settings.viewports stop — dropping it (add it to a stop's `names` to keep it)"
-                );
+                reporter.report(BuildEvent::ProjectWarning(format!(
+                    "breakpoints: name '{name}' is not claimed by any settings.viewports stop — dropping it (add it to a stop's `names` to keep it)"
+                )));
             }
         }
     }
@@ -169,7 +218,7 @@ pub(crate) fn apply_axis(
 ///
 /// Callers must only invoke this when an axis is declared; with an empty
 /// scale it is a no-op, preserving the legacy pass-through.
-pub(crate) fn normalize_scopes(
+pub fn normalize_scopes(
     registry: &mut TokenRegistry,
     scale: &ViewportScale,
     domain_label: &str,
@@ -205,14 +254,10 @@ pub(crate) fn normalize_scopes(
     Ok(())
 }
 
-/// Parses a DTCG breakpoints file (`breakpoint.<name>` tokens with length
-/// values) into an ordered-independent `name → threshold` map.
-fn read_breakpoints_file(
-    source: &dyn artx_port_inbound::TokenSource,
-    path: &Path,
-) -> Result<HashMap<String, String>> {
-    let mut resolved = artx_adapter_tokens_file::parse_file_with_source(source, path)
-        .with_context(|| format!("Failed to parse breakpoints: {}", path.display()))?;
+fn read_breakpoints(source: &dyn BreakpointLoader) -> Result<Option<HashMap<String, String>>> {
+    let Some(mut resolved) = source.load()? else {
+        return Ok(None);
+    };
     resolved
         .resolve_aliases()
         .context("Failed to resolve breakpoint tokens")?;
@@ -220,7 +265,7 @@ fn read_breakpoints_file(
         .evaluate_expressions()
         .context("Failed to evaluate breakpoint token expressions")?;
 
-    Ok(breakpoints_from_registry(&resolved))
+    Ok(Some(breakpoints_from_registry(&resolved)))
 }
 
 /// Builds a `name → threshold` map from a resolved registry's
@@ -229,7 +274,7 @@ fn read_breakpoints_file(
 /// Shared by the file-based contract readers and the in-build contract (a
 /// `breakpoints` domain's own registry) so the whole contract machinery has
 /// one name-derivation rule.
-pub(crate) fn breakpoints_from_registry(registry: &TokenRegistry) -> HashMap<String, String> {
+pub fn breakpoints_from_registry(registry: &TokenRegistry) -> HashMap<String, String> {
     registry
         .tokens
         .iter()
@@ -254,7 +299,7 @@ pub(crate) fn breakpoints_from_registry(registry: &TokenRegistry) -> HashMap<Str
 /// define viewports that differ (e.g. Figma declares `vpxs/vps/…` while the
 /// design system uses `xs/md/lg`), every domain must resolve against this one
 /// order so responsive output is consistent across the whole build.
-pub(crate) fn project_viewport_order(breakpoints: &HashMap<String, String>) -> Vec<String> {
+pub fn project_viewport_order(breakpoints: &HashMap<String, String>) -> Vec<String> {
     let mut pairs: Vec<(String, f64)> = breakpoints
         .iter()
         .map(|(name, value)| (name.clone(), parse_length_value(value)))
@@ -264,7 +309,7 @@ pub(crate) fn project_viewport_order(breakpoints: &HashMap<String, String>) -> V
 }
 
 /// Maps configured viewport aliases onto the resolved viewport order.
-pub(crate) fn resolve_viewport_aliases(
+pub fn resolve_viewport_aliases(
     configured: &HashMap<String, String>,
     ordered: &[String],
 ) -> HashMap<String, String> {
@@ -346,16 +391,16 @@ mod tests {
     }
 
     fn scale(stops: &[(&[&str], Option<&str>)]) -> ViewportScale {
-        use crate::config::Viewport;
-        ViewportScale {
-            stops: stops
+        ViewportScale::new(
+            stops
                 .iter()
                 .map(|(names, min_width)| Viewport {
                     names: names.iter().map(|s| s.to_string()).collect(),
                     min_width: min_width.map(|s| s.to_string()),
                 })
                 .collect(),
-        }
+        )
+        .unwrap()
     }
 
     #[test]
@@ -364,7 +409,8 @@ mod tests {
         map.insert("sm".to_string(), "576px".to_string());
         map.insert("weird".to_string(), "1px".to_string());
 
-        let result = apply_axis(&ViewportScale::default(), map).unwrap();
+        let result =
+            apply_axis(&ViewportScale::default(), map, &mut |_: BuildEvent<'_>| {}).unwrap();
 
         assert_eq!(result.get("sm").map(String::as_str), Some("576px"));
         assert_eq!(result.get("weird").map(String::as_str), Some("1px"));
@@ -383,7 +429,15 @@ mod tests {
         map.insert("vps".to_string(), "0px".to_string());
         map.insert("bogus".to_string(), "1px".to_string());
 
-        let result = apply_axis(&scale, map).unwrap();
+        let mut warnings = Vec::new();
+        let result = apply_axis(&scale, map, &mut |event: BuildEvent<'_>| {
+            if let BuildEvent::ProjectWarning(message) = event {
+                warnings.push(message);
+            }
+        })
+        .unwrap();
+        assert_eq!(warnings.len(), 1);
+        assert!(warnings[0].contains("'bogus'"));
 
         assert_eq!(
             result.len(),
@@ -408,7 +462,7 @@ mod tests {
         let mut map = HashMap::new();
         map.insert("vps".to_string(), "0px".to_string());
 
-        let result = apply_axis(&scale, map).unwrap();
+        let result = apply_axis(&scale, map, &mut |_: BuildEvent<'_>| {}).unwrap();
 
         assert_eq!(
             result.get("vps").map(String::as_str),
@@ -433,7 +487,7 @@ mod tests {
         map.insert("xs".to_string(), "375px".to_string());
         map.insert("vpxs".to_string(), "500px".to_string());
 
-        let result = apply_axis(&scale, map).unwrap();
+        let result = apply_axis(&scale, map, &mut |_: BuildEvent<'_>| {}).unwrap();
 
         assert_eq!(result.get("vpxs").map(String::as_str), Some("500px"));
     }
@@ -444,7 +498,9 @@ mod tests {
         let mut map = HashMap::new();
         map.insert("vps".to_string(), "0px".to_string());
 
-        let err = apply_axis(&scale, map).unwrap_err().to_string();
+        let err = apply_axis(&scale, map, &mut |_: BuildEvent<'_>| {})
+            .unwrap_err()
+            .to_string();
         assert!(err.contains("min_width"), "{err}");
         assert!(err.contains("weird"), "{err}");
     }

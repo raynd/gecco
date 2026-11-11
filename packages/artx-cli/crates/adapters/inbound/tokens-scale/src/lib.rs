@@ -25,6 +25,8 @@
 //! let tokens = generate(config)?;
 //! ```
 
+pub mod demo;
+pub mod preset;
 pub mod scale;
 pub mod typography;
 

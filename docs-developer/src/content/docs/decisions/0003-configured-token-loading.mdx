@@ -1,0 +1,106 @@
+---
+title: 0003 — Load Configured Token Sources Through a Driven Port
+description: Isolate build ingestion from file, Figma and DTCG materialization details without changing source behavior.
+---
+
+## Status
+
+Accepted — 2026-11-11
+
+## Context
+
+[ADR 0002](/decisions/0002-token-application-boundary/) established the application
+boundary and extracted token preparation. Build ingestion still selected sources,
+called concrete Figma/file helpers and coordinated materialization inside a CLI
+command module. `TokenSource::parse(&str)` could not represent that operation:
+it parses a payload, not a configured source.
+
+The shared responsive path must remain intact. Figma output is written as DTCG
+files and re-ingested through the file resolver. Source loading can therefore
+write files even under `--dry-run`; it is not just a transport read.
+
+## Decision
+
+Define `TokenLoader` in `artx-application-tokens::ports`:
+
+```rust
+pub trait TokenLoader: Send + Sync {
+    fn load(&self, viewport_order: &[String]) -> Result<TokenRegistry>;
+    fn name(&self) -> &'static str;
+}
+```
+
+It is a **driven retrieval contract**, distinct from the existing payload parser.
+Paths, credentials, Figma options and source selection are already configured
+when the use case receives a loader. Its only runtime input is the shared
+viewport order; scope canonicalization and token preparation follow loading.
+An empty order preserves legacy source ordering.
+
+Use the existing adapter crates, not a new umbrella infrastructure crate:
+
+- `tokens-file::FileTokenLoader` reads a configured resolver, or a base file
+  followed by overrides in configuration order. Resolver precedence is unchanged.
+- `tokens-figma::FigmaTokenLoader` fetches and transforms through the existing
+  Figma client. It has no file-materialization dependency.
+- `tokens-file::MaterializedTokenLoader` composes any `TokenLoader` with an
+  injected `DtcgWriter` and payload parser. It orders emitted viewports by the
+  contract, retains unlisted viewports in appearance order, writes DTCG files,
+  then re-ingests through the file/resolver path.
+
+`Container::token_loader` is the composition root. It maps CLI configuration to
+these adapter values, wrapping the Figma loader in the materializing loader.
+Both per-domain builds and breakpoint-contract ingestion invoke the resulting
+trait object. No concrete fetch, merge or materialization logic remains in the
+build command's source module; that module is removed.
+
+DTCG filename functions move to `artx-port-outbound::dtcg`, the shared writer/
+reader contract. The writer adapter re-exports its old helper names, preserving
+callers without introducing a file-adapter dependency on a concrete renderer.
+
+### Dependency direction
+
+Source adapters depend inward on the application crate to implement its owned
+port, as well as existing domain and parser/writer contracts. The application
+still has no CLI or adapter dependencies. The materializing loader imports
+neither the Figma adapter nor the DTCG writer implementation: composition uses
+traits, not new adapter-to-adapter dependencies.
+
+### Deliberate limits
+
+Generation remains a CLI pre-step **before** breakpoint loading. Moving it into
+`load` would change that order and could change which generated files are
+available to viewport setup. Its extraction belongs with the remaining
+project-level coordination, not an unrelated lifecycle method added to every
+source.
+
+`validate` retains its existing behavior: its Figma branch checks directory
+writability and fetches without materializing the selected domain. Replacing
+that branch with the build loader would introduce writes. It still shares
+breakpoint-contract loading, which now uses `TokenLoader`.
+
+Viewport-file reads, breakpoint fallback policy, environment prechecks,
+generation, renderer selection, output delivery and CLI reporting have not all
+moved into application use cases. This decision completes the build-ingestion
+boundary, not the whole architecture refactor.
+
+## Alternatives considered
+
+- **Extend `TokenSource::parse` with paths/API options.** Rejected: mixes payload
+  parsing with configured retrieval and exposes source-specific options inward.
+- **Make the Figma adapter depend on file and DTCG-renderer adapters.** Rejected:
+  materialization is composed through contracts, keeping the fetcher reusable.
+- **Copy source dispatch into the application crate.** Rejected: an application
+  switch on CLI `SourceType` plus concrete adapters would preserve the coupling.
+- **Always materialize, including validation and plain-file input.** Rejected:
+  changes side effects rather than preserving the existing pipeline.
+
+## Consequences
+
+Offline fixtures can replace the upstream loader or writer independently.
+Failures propagate with existing context; failed retrieval prevents
+materialization, and failed materialization prevents re-ingestion. Existing
+output parity, source-error and viewport tests remain relevant.
+
+The source boundary is exercised by both responsive in-process round trips and
+a successful local mock-Figma CLI build, including the legacy dry-run source
+writes. No live credentials or tracked Figma example files are needed.

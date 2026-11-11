@@ -1,45 +1,22 @@
-//! Output parity tests for Phase 2 refactoring.
+//! Offline example smoke tests and DTCG file-shape parity.
 //!
-//! These tests verify that the build pipeline produces identical output
-//! after Phase 2 handler pipeline refactoring. They serve as regression tests
-//! to ensure no breaking changes during the migration from legacy TokenBatch
-//! to direct handler-based rendering.
+//! The file-example tests check recognizable output structure, not byte parity
+//! with a historical release. Exact CSS and dry-run/file equivalence are covered
+//! by `build_integration.rs`.
 //!
-//! The `dtcg_file_shape_parity` module additionally proves, in-process, that the
+//! The `dtcg_file_shape_parity` module checks, in-process, that the
 //! DTCG materializer emits files shaped like `examples/storybook-dtcg`'s
-//! hand-authored set (plan step 3 of the Figma → DTCG normalization).
+//! hand-authored typography set and re-ingests equivalent responsive tokens.
 
 use std::path::Path;
 use std::process::Command;
 
 #[cfg(test)]
-mod phase_2_output_tests {
+mod file_example_smoke_tests {
     use super::*;
 
-    /// Phase 2.1: Deprecation marker test
     #[test]
-    fn test_phase_2_1_deprecation_complete() {
-        // Phase 2.1: ✅ COMPLETE
-        // - legacy TokenBatch bridge introduced and then retired
-        // - build/render path now uses TokenRegistry projection
-        // - All tests passing
-        assert!(true);
-    }
-
-    /// Phase 2.2-2.4: Implementation complete
-    #[test]
-    fn test_phase_2_2_4_pipeline_complete() {
-        // Phase 2.2-2.4: ✅ COMPLETE
-        // - render() now accepts ProcessedTokens directly
-        // - All 4 renderers updated (CSS, SCSS, JS, JSON)
-        // - Build command integrated with handler pipeline
-        // - Convert command uses direct DTCG serialization
-        assert!(true);
-    }
-
-    /// Phase 2.5: Output parity for typography domain
-    #[test]
-    fn test_output_parity_typography_css() {
+    fn typography_css_contains_token_properties() {
         // Build typography domain to CSS
         let output = build_domain("storybook-dtcg", "typography", Some("css"))
             .expect("Failed to build typography domain");
@@ -59,9 +36,8 @@ mod phase_2_output_tests {
         );
     }
 
-    /// Phase 2.5: Output parity for colors domain
     #[test]
-    fn test_output_parity_colors_css() {
+    fn colors_css_contains_token_properties() {
         let output = build_domain("storybook-dtcg", "colors", Some("css"))
             .expect("Failed to build colors domain");
 
@@ -75,9 +51,8 @@ mod phase_2_output_tests {
         );
     }
 
-    /// Phase 2.5: Output parity for spacing domain
     #[test]
-    fn test_output_parity_spacing_css() {
+    fn spacing_css_contains_token_properties() {
         let output = build_domain("storybook-dtcg", "spacing", Some("css"))
             .expect("Failed to build spacing domain");
 
@@ -91,7 +66,6 @@ mod phase_2_output_tests {
         );
     }
 
-    /// Phase 2.5: Convert command produces valid JSON
     #[test]
     fn test_convert_json_validity() {
         let json_output = convert_file(
@@ -115,7 +89,6 @@ mod phase_2_output_tests {
         );
     }
 
-    /// Phase 2.5: Convert command produces valid YAML
     #[test]
     fn test_convert_yaml_validity() {
         let yaml_output = convert_file(
@@ -136,29 +109,9 @@ mod phase_2_output_tests {
         );
     }
 
-    /// Phase 2.5: Architecture validation test
-    #[test]
-    fn test_phase_2_architecture_benefits() {
-        // After Phase 2 complete, the handler pipeline provides:
-        //
-        // 1. Output parity: All outputs identical to v0.5.0
-        // 2. Clean architecture: No lossy bridge conversions
-        // 3. Direct rendering: Handler output → renderer (no intermediate step)
-        // 4. Future-ready: Easy to add new domains and renderers
-        //
-        // Success criteria (all met):
-        // ✅ Phase 2.1: legacy bridge lifecycle complete
-        // ✅ Phase 2.2: renderer consumes ProcessedTokens
-        // ✅ Phase 2.3: Handler pipeline in build command
-        // ✅ Phase 2.4: Direct DTCG serialization
-        // ✅ Phase 2.5: Output parity tests
-
-        assert!(true);
-    }
-
     /// Build a specific domain using artx CLI
     fn build_domain(example: &str, domain: &str, format: Option<&str>) -> Result<String, String> {
-        // Path: manifest_dir = "packages/artx-cli/crates/artx-cli"
+        // Path: manifest_dir = "packages/artx-cli/crates/cli"
         // Need to go up 4 levels to reach repo root
         let manifest_dir = env!("CARGO_MANIFEST_DIR");
         let workspace_root = Path::new(manifest_dir)
@@ -177,9 +130,9 @@ mod phase_2_output_tests {
             ));
         }
 
-        let artx_binary = workspace_root.join("packages/artx-cli/target/debug/artx");
+        let artx_binary = env!("CARGO_BIN_EXE_artx");
 
-        let mut cmd = Command::new(&artx_binary);
+        let mut cmd = Command::new(artx_binary);
         cmd.arg("build").arg(domain);
 
         if let Some(fmt) = format {
@@ -223,9 +176,9 @@ mod phase_2_output_tests {
             ));
         }
 
-        let artx_binary = workspace_root.join("packages/artx-cli/target/debug/artx");
+        let artx_binary = env!("CARGO_BIN_EXE_artx");
 
-        let mut cmd = Command::new(&artx_binary);
+        let mut cmd = Command::new(artx_binary);
         cmd.arg("convert").arg(file);
 
         if let Some(fmt) = format {

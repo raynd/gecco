@@ -12,6 +12,7 @@ path = "src/main.rs"
 domain-renderers = []
 
 [dependencies]
+artx-application-tokens = { path = "../application/tokens" }
 artx-domain-tokens = { path = "../domain/tokens" }
 artx-domain-components = { path = "../domain/components" }
 artx-port-inbound = { path = "../ports/inbound" }

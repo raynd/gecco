@@ -5,8 +5,12 @@
 
 pub mod client;
 pub mod errors;
+pub mod source;
 pub mod transform;
 pub mod types;
+pub mod validation;
+
+pub use source::FigmaTokenLoader;
 
 use anyhow::{Context, Result};
 use artx_domain_tokens::TokenRegistry;

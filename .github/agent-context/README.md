@@ -1,7 +1,9 @@
-# .prompt/
+# .github/agent-context/
 
 Short, precise jump-in context for AI coding agents working in this repo.
 Longer-form human strategy/vision lives in `.notes/` instead.
+Start with the repository-wide [`copilot-instructions.md`](../copilot-instructions.md);
+task-specific, discoverable skills live in [`skills/`](../skills/).
 
 | File | Read for |
 | --- | --- |

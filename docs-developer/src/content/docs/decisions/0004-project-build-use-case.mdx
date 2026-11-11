@@ -1,0 +1,128 @@
+---
+title: 0004 - Coordinate Project Builds in the Application Layer
+description: Complete the token build boundary with configured dependencies, streamed events and automated dependency rules.
+---
+
+## Status
+
+Accepted - 2026-11-11
+
+## Context
+
+[ADR 0002](/decisions/0002-token-application-boundary/) extracted preparation;
+[ADR 0003](/decisions/0003-configured-token-loading/) extracted configured source
+retrieval. Project ordering, generation, breakpoint policy, viewport planning
+and artifact delivery still lived in the CLI. Merely moving those functions
+while retaining concrete adapters or CLI configuration would not invert their
+dependencies.
+
+The existing build is sequential and non-transactional. Generation precedes
+breakpoint-file reads; a successful breakpoint-domain registry is reused, but
+its selected-domain generation pre-step still runs again. Format validation is
+late: an invalid second format must not prevent the first artifact being
+written. These are compatibility constraints, not new policy endorsements.
+
+## Decision
+
+Expose `artx-application-tokens::build::build_project` as the driving entry point.
+It accepts a source-neutral `BuildProject`, build options, a `RendererRegistry`,
+the existing `FileSink` contract and a `BuildReporter`. It owns:
+
+- domain selection and deterministic ordering;
+- optional contract loading, fallback diagnostics and successful-registry reuse;
+- generation before breakpoint reads and ingestion;
+- viewport normalization, preparation and render-context construction;
+- sequential format normalization, rendering and primary/auxiliary delivery.
+
+`prepare_tokens` remains the reusable preparation use case. The application
+depends only on domain/shared port crates and general-purpose libraries, never
+the CLI, concrete adapters or direct filesystem/network/environment/terminal I/O.
+
+### Real driven boundaries
+
+Keep `TokenLoader`, `TokenRenderer`, `DtcgWriter` and `FileSink`. Add only the
+contracts required by the remaining build:
+
+| Contract | Responsibility |
+| --- | --- |
+| `TokenGenerator` | Run an already configured generation/source-delivery pre-step; return optional renderer metadata. |
+| `BreakpointLoader` | Retrieve an external breakpoint registry; distinguish an absent optional source from a parse/read error. |
+| `RendererRegistry` | Look up a renderer by canonical format, without exposing the composition container. |
+| `BuildReporter` | Receive progress, warning, preview and artifact events as they occur, including before a later failure. |
+
+`tokens-scale::preset::PresetTokenGenerator` owns scale options, validation,
+the existing YAML serialization and delivery through an injected `FileSink`.
+`tokens-file::breakpoints::BreakpointFileLoader` owns file existence checks and
+payload parsing. Alias/expression resolution and breakpoint precedence stay
+in the application. Missing required sources are errors, never empty registries.
+
+`ViewportScale` and `OutputPlan` are application models, not YAML models.
+The axis is constructed through validation; raw YAML/path resolution remains
+in CLI configuration. The CLI re-exports these types for its existing callers.
+
+### Composition and presentation
+
+`Container::build_project` translates resolved CLI configuration into configured
+dependencies. It injects handlers, optional connection labels and a snapshot of
+the optional contract's availability diagnostic. Only the outer composition
+layer checks the credential environment; credential values never enter the plan.
+A fresh plan is composed for each invocation.
+
+Source construction errors remain deferred until ingestion, so an unselected
+domain cannot fail a selected build and generation/breakpoint error timing is
+unchanged. This small deferred-loader wrapper calls the same source factory as
+`Container::token_loader`; it contains no build sequencing.
+
+The build command now just calls the use case and presents events. It owns
+quiet/dry-run presentation and elapsed time. Project-level warnings remain
+visible under quiet mode; handler/threshold warnings remain suppressible.
+Preview events preserve format spelling, ordering, separators and newlines.
+Only primary artifacts count toward the completion total.
+
+### Automated dependency policy
+
+`crates/application/tokens/tests/architecture.rs` runs in the existing Cargo
+workspace test job. It inspects `cargo metadata --no-deps` declarations, including
+optional and target-specific normal/build dependencies:
+
+- domain crates are independent of all other workspace layers;
+- application crates depend on domains, contracts or other application crates;
+- port crates depend only on domains/contracts;
+- adapters depend inward; specialized token renderers may reuse the shared
+  CSS/SCSS/JS renderers, but arbitrary adapter-to-adapter edges are rejected;
+- CLI composition may depend on all layers;
+- inner-layer external libraries use an explicit general-purpose allow-list.
+
+Dev-only dependencies are separate: the DTCG writer's file-reader contract tests
+are legitimate. Negative policy tests guard this distinction. A small lexical
+guard also rejects concrete adapter references under the CLI build-command
+module. These checks enforce declared boundaries, not all possible function
+calls or direct standard-library I/O; runtime review and injected-dependency
+tests remain necessary.
+
+## Alternatives considered
+
+- **Pass `Container` or CLI `Config` into the application.** Rejected: exposes
+  source-specific options and concrete wiring to the use case.
+- **Put generation inside `TokenLoader::load`.** Rejected: changes its timing
+  relative to breakpoint reads.
+- **Prevalidate every format or buffer all artifacts/events.** Rejected:
+  changes failure timing, partial writes and diagnostics before an error.
+- **Introduce a trait for every pure helper.** Rejected: public functions are
+  sufficient driving APIs; viewport/format policies need no adapter seam.
+
+## Consequences and scope
+
+The normal token build can run entirely with in-memory dependencies. Offline
+CLI fixtures retain exact output, source-write, metadata and warning behavior.
+No new YAML options or output schemas are introduced.
+
+This completes the **project build** application boundary, not every command:
+`validate`, standalone `generate`/`convert`, `clean` and other command-specific
+paths remain outside this extraction. Validation shares contract/viewport
+policies, but its selected-domain Figma path still fetches without materializing.
+Components remain a scaffold.
+
+Handler fail-open behavior, bare-format renderer dispatch, dry-run source writes
+and non-transactional output are unchanged. Any change to those policies needs
+an explicit behavioral decision and focused regression coverage.

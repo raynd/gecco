@@ -29,11 +29,29 @@ spec.
 The **tokens domain is fully wired end-to-end**; the **components domain is a
 scaffold** — domain types + validation exist, but `ComponentSpecSource`/
 `components-json` and `render-react`/`-hbs` are stubs (no working component
-pipeline yet). Both share the port infrastructure; all hexagonal boundaries are
-enforced at compile time.
+pipeline yet). Both share port infrastructure. The application workspace tests
+enforce declared normal/build dependency rules; Cargo alone is not that policy.
+`artx-application-tokens::build::build_project` owns the project build (ADR 0004),
+including generation, contract/viewport policy and sequential output delivery.
+`Container::build_project` supplies configured adapters; the CLI presents events.
+Source retrieval uses `TokenLoader` (ADR 0003), including injected-writer
+materialization. `TokenGenerator`, `BreakpointLoader` and `RendererRegistry`
+cover remaining driven boundaries; no direct infrastructure I/O reaches the
+application. `prepare_tokens` (ADR 0002) remains reusable and returns processed
+tokens, the pre-handler registry and typed warnings. ADR 0005 extracts the
+remaining token commands: validation, conversion, standalone generation and
+cleanup. `container/commands.rs` composes their dependencies; validation's
+`ValidationSource` keeps selected-domain Figma retrieval non-materializing.
+`TokenSerializer` retains legacy document shapes, and `ArtifactRemover` and
+`DirectoryProbe` keep removal/probes in the filesystem adapter.
+The [runtime baseline](../../docs-developer/src/content/docs/architecture/overview.mdx)
+maps those calls, known failure/side-effect gaps and the offline regression
+suites to keep stable during application-layer extraction.
 
 - **Domains:** `artx-domain-tokens` (DTCG model, resolution, math, handlers),
   `artx-domain-components` (component AST, props, slots, validation).
+- **Application:** `artx-application-tokens` (project build + preparation;
+  owns use-case driven contracts; no CLI/adapter dependencies).
 - **Ports:** `artx-port-inbound` (`TokenSource`, `ComponentSpecSource`),
   `artx-port-outbound` (`TokenRenderer`, `FileSink`, `ComponentRenderer`,
   `TokenSink`/`TokenPublish`/`TokenReport` stubs).
@@ -61,6 +79,7 @@ types/colors/spacing/layout stage visible.
 
 - `packages/artx-cli/` (Rust workspace, hexagonal layout)
   - `crates/cli/` → composition root, DI container, commands
+  - `crates/application/tokens/` → project build, preparation, viewport/output policies
   - `crates/domain/{tokens,components}/`
   - `crates/ports/{inbound,outbound}/`
   - `crates/adapters/inbound/{tokens-file,tokens-preset,tokens-scale,tokens-figma,components-json}/`
@@ -88,31 +107,44 @@ types/colors/spacing/layout stage visible.
   dependency)
 - `biome.base.json` — shared Biome policy; each TypeScript app owns a thin
   `biome.json` and a local `lint` command, while root lint orchestrates them
-- `.prompt/` — AI jump-in context (this file, `codebase-summary.md`,
-  `skills.md`, `active-task.md`; see `.prompt/README.md`)
+- `.github/agent-context/` — AI jump-in context (this file, `codebase-summary.md`,
+  `skills.md`, `active-task.md`; see `.github/agent-context/README.md`)
 - `.notes/` — human-facing strategy/vision memos (longer-form; see `.notes/README.md`)
 
 ## 4) Architecture model (must preserve)
 
-Strict hexagonal architecture with two independent domains.
+Hexagonal architecture is the target, with two independent domains; see the
+current limitations below.
 
 **Token domain pipeline:**
-`parse (TokenSource) → resolve → render (TokenRenderer) → sink (FileSink)`
+`application build_project: generation → breakpoint policy → ingest → prepare → render → deliver`
+
+Build retrieval uses configured `TokenLoader` implementations. `TokenSource`
+remains the lower-level payload parser; the materializing loader composes
+an upstream loader and `DtcgWriter`, without importing concrete adapters.
 
 **Component domain pipeline** _(scaffold — not yet functional):_
 `parse (ComponentSpecSource) → validate → render (ComponentRenderer) → sink`
 The domain model + validation are real; `parse_spec` and both renderers are
 stubs, so there is no working component pipeline yet.
 
-**Architecture invariants (enforced by Cargo.toml):**
+**Architecture guardrails and current boundaries:**
 
-- Domains have **zero external dependencies** (pure logic only).
+- Domains should remain independent of infrastructure; they currently use
+  general-purpose dependencies including `serde` and `anyhow`.
+- Application use cases depend inward on domains and required contracts, not
+  the CLI or concrete adapters. Build I/O uses injected contracts; the inner
+  dependency allow-list is enforced in `tests/architecture.rs`.
 - Ports have **no concrete implementations** (interface definitions only).
-- Adapters have **port dependencies only** (no domain cross-references) — one
+- Adapters depend on ports and, where needed, domain types; source loaders
+  depend on the application crate for its owned retrieval port. One
   deliberate exception: per-domain renderers may also depend on the shared
   _format_ renderer crates (`render-css`/`-scss`/`-js`) as formatting building
   blocks.
-- CLI has **port + adapter dependencies** (composition root).
+- CLI has **application + port + adapter dependencies** (composition root).
+  Build translates config to a plan and presents application events. Other
+  commands still contain concrete helpers. `TokenSource` is a driven parser
+  despite its historical inbound name.
 - No other adapter → adapter dependencies (all go through ports/domains; no
   adapter depends on `cli`).
 
@@ -133,7 +165,7 @@ Config file: `artx.config.yaml` (`version: 1`).
 - breakpoints/viewports flow through the render context; the DTCG resolver
   (`resolver::resolve_responsive`) is the single breakpoint-resolution mechanism.
 - **Breakpoint contract:** a domain named `breakpoints` is the project-wide
-  contract (ingested up-front in `build/mod.rs::load_contract`; soft-fails to
+  contract (ingested up-front in application `build.rs::load_contract`; soft-fails to
   the file/generate fallbacks when its source is unreachable).
 - The optional **viewport axis** (`settings.viewports`) is the naming-agnostic
   source of order + canonical names when declared; without it, legacy
@@ -145,6 +177,11 @@ Config file: `artx.config.yaml` (`version: 1`).
 **Token domain:**
 
 - `crates/domain/tokens/src/lib.rs` — DTCG model
+- `crates/application/tokens/src/{build,lib,ports,report,viewport,output}.rs` — build,
+  preparation, driven contracts/events and pure policy/models
+- `crates/application/tokens/tests/{build,architecture}.rs` — in-memory use-case
+  regressions and Cargo dependency checks
+- `crates/adapters/inbound/tokens-{file,figma}/src/source.rs` — configured loaders
 - `crates/adapters/inbound/tokens-file/src/lib.rs` + `resolver.rs` — parsing + DTCG 2025.10 responsive resolver
 - `crates/adapters/inbound/tokens-figma/src/lib.rs` + `transform/mod.rs` — Figma adapter; `transform/foundation/` separates colors, spacing, typography, and breakpoint mappings/conversions; aliases, numeric conversion, collection selection, and modes stay shared
 - `crates/adapters/outbound/render-dtcg/src/lib.rs` — DTCG materialization (`DtcgWriter`)
@@ -162,10 +199,14 @@ Config file: `artx.config.yaml` (`version: 1`).
 
 - `crates/cli/src/main.rs` — command router (`run_configured` helper)
 - `crates/cli/src/lib.rs` — Container setup + DI
-- `crates/cli/src/commands/build/{mod,generation,source,viewport}.rs` — build pipeline (`mod.rs` = orchestration + `load_contract`; `viewport.rs` = contract/axis/scopes)
-- `crates/cli/src/config.rs` — config model + `FigmaSourceConfig` + `ViewportScale`
+- `crates/cli/src/container/build.rs` — configured application plan composition
+- `crates/cli/src/commands/build/mod.rs` — driving adapter and event presentation
+- `crates/cli/src/config.rs` — YAML/path translation + `FigmaSourceConfig`;
+  re-exports application `ViewportScale`/`OutputPlan` and adapter generation options
+- `crates/adapters/inbound/tokens-scale/src/preset.rs` — configured generation/source delivery
+- `crates/adapters/inbound/tokens-file/src/breakpoints.rs` — optional/required breakpoint-file retrieval
 
-**Planning context:** see `.prompt/README.md` for the full index (context,
+**Planning context:** see `.github/agent-context/README.md` for the full index (context,
 codebase-summary, skills, active-task).
 
 ## 7) Validation commands (fast path)
@@ -191,7 +232,8 @@ pnpm --filter @raynd/artx-storybook-addons build
 cd packages/artx-cli && cargo test -p artx-domain-components
 
 # Docs build (Astro)
-pnpm --filter docs build
+pnpm --filter @raynd/artx-docs-consumer build
+pnpm --filter @raynd/artx-docs-developer build
 
 # Token generation smoke test
 cd examples/storybook-dtcg && pnpm artx:build
@@ -202,8 +244,11 @@ cd examples/storybook-figma && FIGMA_PAT=... pnpm artx:build
 
 ## 8) Known pitfalls / gotchas
 
-- **Cargo.toml dependency graph is the law** — compiler enforces hexagonal boundaries.
-- **Domains are zero-dependency** — don't add serde/IO to domains; move parsing to adapters.
+- **Review the Cargo.toml dependency graph** — Cargo enforces declared
+  dependencies, not architectural intent.
+- **Keep domains infrastructure-independent** — existing general-purpose
+  dependencies include `serde` and `anyhow`; avoid adding filesystem, network
+  or adapter coupling.
 - **CLI is the only composition root** — all DI via `Container` in `crates/cli/src/container.rs`.
 - **Ports are zero-implementation** — implementations live in adapter crates.
 - **Per-domain renderers own the "how" for their domain** — put
@@ -225,7 +270,7 @@ cd examples/storybook-figma && FIGMA_PAT=... pnpm artx:build
   package's local `lint` script. Shared rules belong in `biome.base.json`;
   root lint delegates to nested package configs because Biome does not permit
   one scan to cross configuration roots.
-- **Docs stay current** — keep `.prompt/` + `docs-consumer/`/`docs-developer/` in sync with code changes (the change policy in `codebase-summary.md` §6).
+- **Docs stay current** — keep `.github/agent-context/` + `docs-consumer/`/`docs-developer/` in sync with code changes (the change policy in `codebase-summary.md` §6).
 - **Keep examples in sync** — `examples/` use current CLI/rendering; update configs when outputs change.
 - **`figma` domains are live-only** — the fixture/offline path was removed
   2026-08-27; a missing `FIGMA_PAT` fails the build by design.
@@ -287,7 +332,8 @@ cd examples/storybook-figma && FIGMA_PAT=... pnpm artx:build
 
 ## 10) Guardrails
 
-- Hexagonal architecture is law — Cargo.toml dependency order enforces it; no shortcuts (the single adapter → adapter exception is per-domain renderers depending on shared format renderers).
+- Review dependency direction explicitly; Cargo alone does not enforce
+  hexagonal boundaries. Existing adapter reuse is described in §4.
 - Don't describe storybook/manifest as future work (both are current state).
-- Keep `.prompt/context.md`, `codebase-summary.md`, and `active-task.md` in sync with code.
-- Apply the matching role/principles from `.prompt/skills.md` for the area you're touching.
+- Keep `.github/agent-context/context.md`, `codebase-summary.md`, and `active-task.md` in sync with code.
+- Apply the matching role/principles from `.github/agent-context/skills.md` for the area you're touching.

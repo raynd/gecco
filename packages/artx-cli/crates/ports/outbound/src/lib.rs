@@ -2,6 +2,8 @@
 //!
 //! These traits define how the system emits data to the outside world.
 
+pub mod dtcg;
+
 use anyhow::Result;
 use artx_domain_tokens::{ProcessedTokens, TokenNaming, TokenRegistry};
 use std::collections::HashMap;

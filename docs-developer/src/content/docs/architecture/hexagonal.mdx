@@ -5,11 +5,21 @@ description: Ports-and-adapters with separate token and component domains.
 
 import { Aside } from '@astrojs/starlight/components';
 
-> **Status:** Stable Spec  
-> **Last verified:** 2026-08-11  
+> **Status:** Existing token commands use application boundaries
+>
+> **Last verified:** 2026-11-11
+>
 > **Owner:** Core maintainers
 
-Artx follows ports-and-adapters by keeping domain logic pure and moving I/O concerns into dedicated adapter layers. Two independent domains (tokens, components) share a single port infrastructure.
+Artx targets ports-and-adapters with infrastructure-independent domains and
+application use cases. The token application now coordinates the project build
+through configured sources, generation, renderer and sink contracts. The CLI
+composes dependencies and presents events. See
+[ADR 0005](/decisions/0005-token-command-use-cases/) and the
+[runtime overview](/architecture/overview/) for what actually runs.
+Validation, conversion, standalone generation and cleanup also use application
+entry points. Initialization remains outer scaffolding; component generation
+remains unimplemented.
 
 ## Architecture layers
 
@@ -18,48 +28,87 @@ Artx follows ports-and-adapters by keeping domain logic pure and moving I/O conc
 - **`artx-domain-tokens`** — DTCG token model, resolution, handlers
 - **`artx-domain-components`** — UI component AST, props, validation
 
+### Application (use cases)
+
+- **`artx-application-tokens`** — `build::build_project`: domain/format ordering,
+  breakpoint/viewport policy, generation, preparation and artifact delivery
+  through injected contracts. `prepare_tokens` remains independently reusable.
+- **Validation, conversion, standalone generation and cleanup** have separate
+  use cases with injected retrieval, serialization, checking and removal ports.
+- Public use-case functions are driving entry points. A separate trait is unnecessary
+  until multiple use-case implementations need substitution.
+
 ### Ports (contracts)
 
-- **`artx-port-inbound`** — `TokenSource` trait
-- **`artx-port-outbound`** — `TokenRenderer`, `FileSink` traits
+- **`artx-port-inbound`** — `TokenSource` parses a payload; despite the historical
+  name, it is driven by orchestration, not a driving application entry point.
+- **`artx-port-outbound`** — `TokenRenderer`, `DtcgWriter`, `FileSink` and other
+  driven contracts. Renderers format data; writers/sinks persist it.
+- **`DomainHandler`** remains an internal domain contract, not an I/O port.
+- **`artx-application-tokens::ports::TokenLoader`** retrieves a configured source;
+  transport, paths and source materialization stay in adapters. See
+  [ADR 0003](/decisions/0003-configured-token-loading/).
+- **Application-owned `TokenGenerator`, `BreakpointLoader`, `RendererRegistry`**
+  isolate configured generation, optional breakpoint reads and format lookup.
+  `report::BuildReporter` streams events without application terminal I/O.
+- **`ValidationSource`, `ValidationCheck`, `DirectoryProbe`, `TokenSerializer`,
+  `ArtifactRemover`** separate validation retrieval/checks, filesystem probes,
+  document formatting and artifact removal from use-case sequencing.
 
 ### Adapters (I/O implementations)
 
-**Inbound (sources):**
-- `artx-adapter-tokens-file` — JSON/YAML parser
+**Driving adapter:** the CLI translates commands/configuration, composes
+dependencies and presents results. All existing token command orchestration is
+in the application; configuration and template scaffolding remain outside.
+
+**Source adapters** (currently under `adapters/inbound`):
+- `artx-adapter-tokens-file` — parser, file/resolver loader and a composable
+  materializing loader using an injected `DtcgWriter`
 - `artx-adapter-tokens-preset` — scale/preset generator
-- `artx-adapter-components-json` — component spec parser
+- `artx-adapter-tokens-scale` — configured scale generation and source delivery
+- `artx-adapter-tokens-figma` — Figma API normalization
+- `artx-adapter-components-json` — component spec parser scaffold
 
 **Outbound (renders/sinks):**
 - `artx-adapter-render-css`, `-scss`, `-js`, `-json` — format renderers
 - `artx-adapter-render-manifest` — versioned manifest contract
 - `artx-adapter-render-storybook` — manifest-driven stories
-- `artx-adapter-sink-fs` — filesystem writer
+- `artx-adapter-sink-fs` — filesystem writer, artifact removal and exclusive writability probes
 
 ## Port contract example
 
 ```rust
 pub trait TokenRenderer {
-    fn render(&self, batch: &ResolvedTokenBatch, context: &RenderContext)
-        -> Result<String>;
+    fn render(
+        &self,
+        tokens: &ProcessedTokens,
+        naming: &TokenNaming,
+        context: &RenderContext,
+    ) -> Result<String>;
     fn extension(&self) -> &str;
+    fn output_subdir(&self) -> &str;
 }
 ```
 
-No domain knowledge in adapters; adapters only know port interfaces.
+This excerpt omits the default `auxiliary_files` method. Adapters legitimately
+use domain types as well as ports. Infrastructure-specific transformation lives
+in adapters; domain rules must not depend on them.
 
 ## Token pipeline
 
 ```text
-token file → parse → resolve → render → output file
-(JSON/YAML) (tokens-file) (domain-tokens) (render-css/js/...) (sink-fs)
+CLI config → configured BuildProject → application build_project → events → CLI
+                                      │
+               generation / source / renderer / sink contracts
+                                      │
+                                driven adapters
 ```
 
 With optional generation:
 
 ```text
-generate config → preset/scale → token file → ...
-(artx-adapter-tokens-preset)
+TokenGenerator → tokens-scale::preset → source file → TokenLoader
+               (injected FileSink)
 ```
 
 ## Component pipeline (planned)
@@ -71,11 +120,15 @@ spec file → parse → validate → render → output file
 
 ## Why this helps
 
-1. Domains stay format-agnostic (no JSON/YAML/CSS in token model)
-2. New sources/targets bolt on without touching core logic
+1. Domains stay independent of source transport and output infrastructure.
+2. Application use cases can run in memory with injected dependencies.
 3. Token and component domains evolve independently
-4. Validation lives in domain logic, not adapters
+4. Domain invariants stay separate from transport/configuration validation.
 
 <Aside type="tip">
-The port boundary is the key: renderers never import domain types directly. They only see the `TokenRenderer` trait and `ResolvedTokenBatch`. Swapping an implementation (e.g., CSS to PostCSS) is a single adapter swap.
+Dependency direction is the key, not the folder label. Domain and application
+code must not import concrete adapters; adapters may depend on domain types and
+the contracts they implement. Cargo metadata policy tests enforce declared
+normal/build edges, with explicit renderer-reuse and dev-test exceptions.
+They do not prove every runtime call or standard-library I/O boundary.
 </Aside>

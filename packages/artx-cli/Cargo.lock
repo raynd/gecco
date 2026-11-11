@@ -225,6 +225,7 @@ name = "artx-adapter-sink-fs"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "artx-application-tokens",
  "artx-port-outbound",
 ]
 
@@ -233,6 +234,7 @@ name = "artx-adapter-tokens-figma"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "artx-application-tokens",
  "artx-domain-tokens",
  "artx-port-inbound",
  "mockito",
@@ -247,8 +249,10 @@ name = "artx-adapter-tokens-file"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "artx-application-tokens",
  "artx-domain-tokens",
  "artx-port-inbound",
+ "artx-port-outbound",
  "nom",
  "serde",
  "serde_json",
@@ -270,9 +274,22 @@ name = "artx-adapter-tokens-scale"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "artx-application-tokens",
  "artx-domain-tokens",
  "artx-port-inbound",
+ "artx-port-outbound",
  "serde",
+ "serde_yaml",
+]
+
+[[package]]
+name = "artx-application-tokens"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "artx-domain-tokens",
+ "artx-port-outbound",
+ "serde_json",
 ]
 
 [[package]]
@@ -298,6 +315,7 @@ dependencies = [
  "artx-adapter-tokens-figma",
  "artx-adapter-tokens-file",
  "artx-adapter-tokens-scale",
+ "artx-application-tokens",
  "artx-domain-components",
  "artx-domain-tokens",
  "artx-port-inbound",

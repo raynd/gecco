@@ -36,7 +36,7 @@
 //!     subject: type
 //! ```
 
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result};
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -220,92 +220,9 @@ pub struct Settings {
     pub breakpoints: Option<std::path::PathBuf>,
 }
 
-/// One stop on the canonical responsive axis.
-#[derive(Debug, Clone)]
-pub struct Viewport {
-    /// Every name that maps to this stop (Figma mode label, resolver context
-    /// key, or breakpoint variable name). The first is the canonical label that
-    /// gets emitted into outputs.
-    pub names: Vec<String>,
-    /// Optional explicit threshold (e.g. `"576px"`). A value resolvable from the
-    /// breakpoint contract wins; this literal only fills stops ≥ 1 when no source
-    /// supplies a value for the stop.
-    pub min_width: Option<String>,
-}
-
-/// The project's canonical responsive axis — an ordered list of stops, smallest
-/// → largest (stop 0 = the base). Position is identity; names are aliases, so
-/// sources may use any designer's vocabulary (`sm/md/…` vs `vpxs/vpsm/…`).
-/// An empty scale means "no axis declared" and preserves the legacy
-/// contract-derived behavior. See
-/// `docs-developer/src/content/docs/architecture/viewport-model.mdx`.
-#[derive(Debug, Clone, Default)]
-pub struct ViewportScale {
-    pub stops: Vec<Viewport>,
-}
-
-impl ViewportScale {
-    /// Resolves a known name (from any source vocabulary) to its stop index.
-    pub fn resolve(&self, name: &str) -> Option<usize> {
-        self.stops
-            .iter()
-            .position(|stop| stop.names.iter().any(|candidate| candidate == name))
-    }
-
-    pub fn len(&self) -> usize {
-        self.stops.len()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.stops.is_empty()
-    }
-
-    /// The canonical (emitted) label of a stop: its first listed name.
-    pub fn canonical(&self, index: usize) -> &str {
-        &self.stops[index].names[0]
-    }
-
-    /// All canonical labels in declared (mobile-first) order.
-    pub fn labels(&self) -> Vec<String> {
-        self.stops
-            .iter()
-            .map(|stop| stop.names[0].clone())
-            .collect()
-    }
-
-    /// Validates raw stops: each stop needs ≥ 1 name; a name may be claimed by
-    /// at most one stop (a duplicate would make resolution ambiguous).
-    fn from_raw(stops: Vec<RawViewport>) -> Result<Self> {
-        let mut seen: HashMap<String, usize> = HashMap::new();
-        for (index, stop) in stops.iter().enumerate() {
-            if stop.names.is_empty() {
-                bail!(
-                    "settings.viewports[{}]: every stop needs at least one name",
-                    index
-                );
-            }
-            for name in &stop.names {
-                if let Some(other) = seen.get(name).copied() {
-                    bail!(
-                        "settings.viewports: name '{}' is claimed by both stop {} and stop {} — a name must map to exactly one stop",
-                        name, other, index
-                    );
-                } else {
-                    seen.insert(name.clone(), index);
-                }
-            }
-        }
-        Ok(Self {
-            stops: stops
-                .into_iter()
-                .map(|raw| Viewport {
-                    names: raw.names,
-                    min_width: raw.min_width,
-                })
-                .collect(),
-        })
-    }
-}
+pub use artx_adapter_tokens_scale::preset::GenerateConfig;
+pub use artx_application_tokens::output::OutputPlan as OutputConfig;
+pub use artx_application_tokens::viewport::{Viewport, ViewportScale};
 
 #[derive(Debug, Clone)]
 pub struct DomainConfig {
@@ -314,29 +231,6 @@ pub struct DomainConfig {
     pub output: OutputConfig,
     pub naming: NamingConfig,
     pub subject: String,
-}
-
-/// Configuration for token generation (optional — only for scale-based domains).
-#[derive(Debug, Clone)]
-pub struct GenerateConfig {
-    /// Generation strategy (currently only "scale")
-    pub strategy: String,
-    /// Scale preset name (e.g., "major-third") or numeric ratio
-    pub scale: String,
-    /// Base font size value
-    pub base_value: f64,
-    /// Base font size unit
-    pub base_unit: String,
-    /// Named steps to generate: name → step number
-    pub steps: HashMap<String, f64>,
-    /// Font family (optional)
-    pub font_family: Option<Vec<String>>,
-    /// Viewport names (ordered)
-    pub viewports: Option<Vec<String>>,
-    /// Responsive multipliers per viewport
-    pub responsive: Option<HashMap<String, f64>>,
-    /// Breakpoint values per viewport (e.g., "md" → "768px")
-    pub breakpoints: Option<HashMap<String, String>>,
 }
 
 #[derive(Debug, Clone)]
@@ -429,14 +323,6 @@ impl FigmaSourceConfig {
 }
 
 #[derive(Debug, Clone)]
-pub struct OutputConfig {
-    pub directory: PathBuf,
-    pub filename: String,
-    pub formats: Vec<String>,
-    pub paths: HashMap<String, PathBuf>,
-}
-
-#[derive(Debug, Clone)]
 pub struct NamingConfig {
     pub static_pattern: Option<String>,
     pub working_pattern: Option<String>,
@@ -514,11 +400,17 @@ fn resolve(raw: RawConfig, base_dir: &Path) -> Result<Config> {
             .as_ref()
             .and_then(|s| s.viewport_aliases.clone())
             .unwrap_or_default(),
-        viewports: ViewportScale::from_raw(
+        viewports: ViewportScale::new(
             raw.settings
                 .as_ref()
                 .and_then(|s| s.viewports.clone())
-                .unwrap_or_default(),
+                .unwrap_or_default()
+                .into_iter()
+                .map(|raw| Viewport {
+                    names: raw.names,
+                    min_width: raw.min_width,
+                })
+                .collect(),
         )?,
         // Project-wide breakpoints file (relative → absolute). The contract
         // fallback when no `breakpoints` domain is declared; see
@@ -690,17 +582,6 @@ fn infer_subject(domain_name: &str) -> String {
         "colors" | "colour" | "color" => "color".to_string(),
         "spacing" => "space".to_string(),
         _ => domain_name.to_string(),
-    }
-}
-
-impl OutputConfig {
-    /// Resolves the output path for a given format.
-    pub fn output_path_for(&self, format: &str, output_subdir: &str, extension: &str) -> PathBuf {
-        self.paths.get(format).cloned().unwrap_or_else(|| {
-            self.directory
-                .join(output_subdir)
-                .join(format!("{}.{}", self.filename, extension))
-        })
     }
 }
 

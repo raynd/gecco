@@ -52,6 +52,22 @@ export default defineConfig({
               label: '0001 — Split Consumer & Developer Docs',
               slug: 'decisions/0001-two-documentation-apps',
             },
+            {
+              label: '0002 — Token Application Boundary',
+              slug: 'decisions/0002-token-application-boundary',
+            },
+            {
+              label: '0003 — Configured Token Loading',
+              slug: 'decisions/0003-configured-token-loading',
+            },
+            {
+              label: '0004 — Project Build Use Case',
+              slug: 'decisions/0004-project-build-use-case',
+            },
+            {
+              label: '0005 — Token Command Use Cases',
+              slug: 'decisions/0005-token-command-use-cases',
+            },
           ],
         },
         {

@@ -1,7 +1,7 @@
 # Notes
 
 Human-facing strategy and vision memos. These are longer-form and narrative —
-for the short, precise context AI coding agents load, see `.prompt/` instead.
+for the short, precise context AI coding agents load, see `.github/agent-context/` instead.
 
 | File | Answers | Status |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ for the short, precise context AI coding agents load, see `.prompt/` instead.
 - **`docs-developer/.../decisions/`** holds accepted architecture decisions
   (ADRs) once a proposal in these memos is actually adopted. A memo idea
   graduates into an ADR when it's decided, not before.
-- **`.prompt/`** is the condensed, AI-oriented counterpart of this folder.
+- **`.github/agent-context/`** is the condensed, AI-oriented counterpart of this folder.
 
 ## Roadmap (Phase 0–4)
 
@@ -32,8 +32,8 @@ Nunjucks, Handlebars), and CMS platforms (e.g. AEM).
 ### Phase 0 — Prerequisite setup & documentation — done
 
 - [x] Consolidate draft memos into structured tracking docs — this file,
-      plus `.prompt/README.md` (AI-facing context split from human-facing
-      strategy) and `.prompt/skills.md` (role-based best practices).
+      plus `.github/agent-context/README.md` (AI-facing context split from human-facing
+      strategy) and `.github/agent-context/skills.md` (role-based best practices).
 - [x] Split documentation by audience: **consumer docs**
       (`docs-consumer/`, `@raynd/artx-docs-consumer` — overview, setup,
       usage guides) and **developer docs** (`docs-developer/`,

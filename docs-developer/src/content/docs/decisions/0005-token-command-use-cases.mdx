@@ -1,0 +1,66 @@
+---
+title: 0005 - Complete the Token Command Application Boundary
+description: Move validation, conversion, standalone generation and cleanup behind application use cases.
+---
+
+## Status
+
+Accepted - 2026-11-11
+
+## Decision
+
+Following [ADR 0004](/decisions/0004-project-build-use-case/), move the remaining
+token command sequencing into `artx-application-tokens`: `validate_project`,
+`convert_tokens`, `generate_tokens` and `clean_project`. CLI commands translate
+options, request configured dependencies from the composition root and present
+typed results/events. Configuration loading and adapter selection stay outside.
+
+Validation uses a separate `ValidationSource` contract: preflight, optional
+viewport-order requirements and optional registry retrieval. It cannot
+accidentally substitute a materializing build loader. The application owns
+generation-config check ordering, breakpoint planning, alias/expression
+resolution, auxiliary checks and per-domain error aggregation. Source adapters
+own transport, file existence/parsing, format-specific root-type checks and
+credential checks. Shared breakpoint-contract loading intentionally retains its
+existing generation/materialization side effects.
+
+Conversion and standalone generation use injected loaders, document serializers
+and `FileSink`. They return preview content or a written-path receipt; no
+reporting port is needed for a single result. File-format adapters retain the
+two distinct legacy document shapes: conversion exports the registry structure,
+whereas standalone generation exports nested DTCG values. Neither silently
+changes to the other representation.
+
+Cleanup uses an injected `ArtifactRemover`, not filesystem calls in the
+application. It preserves configured-domain ordering, whole-directory removal
+when no output-path overrides exist, and per-format file removal otherwise.
+It preserves late format validation and partial cleanup on a later error.
+Events are streamed so earlier successes remain visible if a later domain fails.
+
+### Compatibility and safety
+
+- Standalone generation remains the fixed four-step typography demo, not
+  project-config generation. It does not acquire the build's eight-step guard.
+- Conversion still resolves aliases/expressions before choosing its format.
+- Neither conversion nor standalone generation creates missing output parents.
+  Their existing top-level write-error contexts remain; shared `FileSink`
+  additionally supplies the failing path.
+- Validation still attempts later domains after a failed domain and does not
+  invoke build handlers. Resolver/Figma validation still skips plain-file
+  auxiliary checks; absent generated sources remain valid.
+- Figma validation probes directory writability without materializing tokens.
+  The filesystem adapter creates its own probe exclusively and removes only
+  that file, rather than overwriting an existing `.artx-write-probe`.
+- Cleanup still leaves renderer sidecars when cleaning explicit output paths.
+  Changing that policy is separate work.
+
+Extend the dependency/reference checks to all five token command driving
+adapters. Add offline CLI and in-memory regressions for operation order,
+failure propagation, output shapes and source-file preservation.
+
+## Scope
+
+This completes application orchestration for the existing token commands.
+Project initialization remains an outer template-scaffolding utility;
+the component command remains a nonfunctional scaffold. This decision does not
+implement new component features, change renderer dispatch or release anything.

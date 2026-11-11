@@ -15,14 +15,19 @@ use artx_adapter_render_spacing::SpacingRenderer;
 use artx_adapter_render_storybook::StorybookRenderer;
 use artx_adapter_render_typography::TypographyRenderer;
 use artx_adapter_sink_fs::FileSystemSink;
-use artx_adapter_tokens_figma::FigmaAdapter;
-use artx_adapter_tokens_file::DtcgAdapter;
+use artx_adapter_tokens_figma::{FigmaAdapter, FigmaTokenLoader};
+use artx_adapter_tokens_file::{DtcgAdapter, FileTokenLoader, MaterializedTokenLoader};
+use artx_application_tokens::TokenLoader;
 use artx_port_inbound::TokenSource;
 use artx_port_outbound::{DtcgWriter, FileSink, TokenRenderer};
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use crate::config::{DomainConfig, FigmaSourceConfig, SourceType};
 use crate::handlers::initialize_handlers;
+
+mod build;
+mod commands;
 
 /// The Composition Root's dependency container.
 pub struct Container {
@@ -154,6 +159,11 @@ impl Container {
         &*self.dtcg_writer
     }
 
+    /// Compose an already configured source behind the application retrieval port.
+    pub fn token_loader(&self, domain: &DomainConfig) -> anyhow::Result<Box<dyn TokenLoader + '_>> {
+        compose_token_loader(self.get_tokens_file_source(), self.dtcg_writer(), domain)
+    }
+
     /// Returns the source adapter for file-based tokens (DTCG).
     pub fn get_tokens_file_source(&self) -> Arc<dyn TokenSource> {
         self.source("file").expect("file source registered")
@@ -189,6 +199,47 @@ impl Container {
     /// Access the domain handler registry.
     pub fn handlers(&self) -> &artx_domain_tokens::handlers::DomainRegistry {
         &self.handlers
+    }
+}
+
+fn compose_token_loader<'a>(
+    parser: Arc<dyn TokenSource>,
+    writer: &'a dyn DtcgWriter,
+    domain: &DomainConfig,
+) -> anyhow::Result<Box<dyn TokenLoader + 'a>> {
+    match domain.source.source_type {
+        SourceType::File => Ok(Box::new(FileTokenLoader {
+            parser,
+            config: domain.source.config.clone(),
+            resolver: domain.source.resolver.clone(),
+            overrides: domain.source.overrides.clone(),
+            viewport_modifier: domain.source.viewport_modifier.clone(),
+        })),
+        SourceType::Figma => {
+            let figma = domain.source.figma.as_ref().ok_or_else(|| {
+                anyhow::anyhow!(
+                    "Domain source.type is 'figma' but source.figma config block is missing"
+                )
+            })?;
+            let input = figma_loader(figma);
+            Ok(Box::new(MaterializedTokenLoader {
+                input: Box::new(input),
+                parser,
+                writer,
+                directory: figma.tokens_dir.clone(),
+                filename: domain.output.filename.clone(),
+                viewport_modifier: domain.source.viewport_modifier.clone(),
+            }))
+        }
+    }
+}
+
+fn figma_loader(figma: &FigmaSourceConfig) -> FigmaTokenLoader {
+    FigmaTokenLoader {
+        file_key: figma.file_key.clone(),
+        pat_env: figma.pat_env.clone(),
+        options: figma.to_source_options(),
+        mode: figma.mode.clone(),
     }
 }
 

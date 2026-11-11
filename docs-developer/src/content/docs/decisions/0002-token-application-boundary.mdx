@@ -1,0 +1,125 @@
+---
+title: 0002 — Extract Token Application Use Cases Incrementally
+description: Separate token use cases from CLI and infrastructure while preserving observable behavior during migration.
+---
+
+## Status
+
+Accepted — 2026-11-11
+
+## Context
+
+Artx has domain, port and adapter crates, but `artx build` still combines
+composition, source-specific I/O, token processing, output orchestration and
+terminal reporting. Moving those files unchanged into an application directory
+would not fix the dependency direction.
+
+The [runtime overview](/architecture/overview/) records the v1.3.2 behavior
+baseline and its offline regression coverage. Figma ingestion materializes
+DTCG files before re-ingestion; viewport ordering, handler warnings and
+sequential output writes are observable behavior. A structural refactor must
+not silently change them.
+
+## Decision
+
+Introduce `crates/application/tokens` (`artx-application-tokens`) for token use
+cases. Extract cohesive stages incrementally rather than relocating the CLI
+wholesale.
+
+### Dependency direction and ownership
+
+- **Domain:** token types, resolution, expressions and `DomainHandler` rules.
+  No dependencies on application, ports, CLI or concrete infrastructure.
+- **Application:** use-case sequencing and decisions about invoking domain
+  rules and driven contracts. No CLI, adapter, environment, filesystem,
+  network or terminal-output dependencies. General-purpose libraries are allowed.
+- **Driving adapters:** CLI today, potentially HTTP or other integrations later.
+  They translate external input into application calls and present results.
+- **Driven adapters:** source retrieval, rendering and persistence implementations.
+  They implement contracts needed by the application, not the other way around.
+- **Composition root:** the CLI constructs concrete adapters, selects handlers
+  and supplies dependencies. Domain and application code never construct them.
+
+Application entry points are **driving ports**, but need not be Rust traits:
+a public function with domain-oriented input and a typed result is sufficient.
+Use traits for replaceable dependencies, not for every function or layer.
+
+`DomainHandler` remains domain-owned. Use-case-specific driven contracts are
+owned by the application boundary; the existing shared port crates may continue
+to house reusable contracts such as `TokenRenderer`, `DtcgWriter` and `FileSink`.
+Ownership means the inner consumer defines its requirements, not that every
+trait must physically move into one crate.
+
+The existing `TokenSource::parse(&str)` is a **driven parser contract**, despite
+the `inbound` directory name. It is not a complete retrieval port. A later
+ingestion extraction must introduce a contract that returns a domain registry
+from an already configured source. Figma credentials, API options, file formats
+and resolver paths belong in configured adapters, not an application-level
+`file | figma` switch. Do not invent that contract or rename all port directories
+before its actual ingestion requirements have been isolated.
+
+### First increment: token preparation
+
+`prepare_tokens` accepts an ingested, scope-normalized `TokenRegistry`, a domain
+name, `TokenNaming` and an optional injected `DomainHandler`. It:
+
+1. Resolves aliases, then evaluates expressions.
+2. Processes and validates through the supplied handler, if present.
+3. Returns the resolved pre-handler registry, processed tokens and typed warnings.
+
+Keeping the pre-handler registry is intentional: current viewport planning and
+empty-output detection use it, even if a handler transforms its own registry.
+Fatal resolution errors retain their context and causes. Handler failures
+retain the legacy warn-and-continue behavior, but the application always returns
+the warning; only the CLI applies `--quiet` and terminal formatting.
+
+No YAML configuration, Clap types, container/service locator or concrete adapter
+enters this API. This increment needs no driven I/O port: adding an unused
+source, renderer or sink abstraction would add structure without a boundary.
+
+### Remaining migration
+
+Next, isolate configured source retrieval and its generation/materialization
+effects behind a real driven contract. Then move project-level orchestration
+(breakpoint-contract loading, domain/format ordering and artifact delivery)
+into application use cases that consume those contracts. CLI configuration and
+reporting remain driving-adapter responsibilities.
+
+The first increment does **not** make the complete build hexagonal. Source
+orchestration, viewport configuration, renderer selection and output writes
+remain in the CLI until their own extraction.
+
+Keep configuration, output bytes/order, diagnostics and failure timing stable
+during structural changes. Handler fail-open behavior, dry-run source writes,
+qualified renderer selection and non-transactional output are known issues,
+not architectural endorsements. Changing those policies requires a separate,
+explicit behavior decision and regression coverage.
+
+## Alternatives considered
+
+- **One large build/config/port migration.** Rejected: too many independent
+  failure and side-effect changes to distinguish regressions from restructuring.
+- **Move CLI commands into an application crate unchanged.** Rejected: imports
+  of concrete adapters and CLI configuration would preserve the coupling.
+- **Put orchestration in the token domain.** Rejected: application sequencing,
+  integration policy and reporting are not token business rules.
+- **Create a trait, crate or configurable strategy for every stage.** Rejected:
+  use the smallest real boundary; do not introduce service locators or unused
+  abstractions to make the folder tree look hexagonal.
+
+## Consequences
+
+Token preparation can be exercised in memory without the CLI or source/render
+adapters. Its tests use injected handlers to verify sequencing, error
+propagation, processed-versus-resolved data and compatibility warnings. Existing
+CLI suites continue guarding outputs and wiring.
+
+There is temporarily a split orchestrator: token preparation in application,
+the remaining build in CLI. This is explicit migration debt, not the final
+architecture. A new small crate is justified by the independently callable
+use case and the subsequent extractions, not by a naming convention alone.
+
+Review normal Cargo dependencies as well as runtime calls at each increment.
+Cargo enforces its dependency graph, but does not automatically enforce these
+layer rules. Moving interfaces and adding dependency-policy enforcement remain
+separate work; this ADR does not claim either has already happened.

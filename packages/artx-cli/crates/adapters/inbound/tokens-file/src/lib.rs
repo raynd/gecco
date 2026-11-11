@@ -8,10 +8,16 @@ use artx_domain_tokens::TokenRegistry;
 use artx_port_inbound::TokenSource;
 use std::path::Path;
 
+pub mod breakpoints;
+pub mod document;
 pub mod errors;
 pub mod json_parser;
 pub mod resolver;
+pub mod source;
+pub mod validation;
 pub mod yaml_parser;
+
+pub use source::{FileTokenLoader, MaterializedTokenLoader};
 
 /// DTCG inbound adapter (JSON + YAML).
 pub struct DtcgAdapter;

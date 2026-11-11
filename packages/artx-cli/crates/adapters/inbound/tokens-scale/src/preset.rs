@@ -5,25 +5,67 @@
 //! domain's `source.config` path. It owns the scale/ratio/strategy/steps guards
 //! and the nested-DTCG YAML serialization.
 
-use std::path::Path;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
+use crate::{ScaleConfig, ScaleGenerator, TypographyGenerator};
 use anyhow::{Context, Result};
-use artx_adapter_tokens_scale::{ScaleConfig, ScaleGenerator, TypographyGenerator};
+use artx_application_tokens::ports::{MissingGenerationTarget, TokenGenerator};
 use artx_domain_tokens::ast::{
     DimensionValue, FontFamilyValue, TokenRegistry, TokenType, TokenValue,
 };
 use artx_port_outbound::FileSink;
 
-use crate::config::GenerateConfig;
+#[derive(Debug, Clone)]
+pub struct GenerateConfig {
+    pub strategy: String,
+    pub scale: String,
+    pub base_value: f64,
+    pub base_unit: String,
+    pub steps: HashMap<String, f64>,
+    pub font_family: Option<Vec<String>>,
+    pub viewports: Option<Vec<String>>,
+    pub responsive: Option<HashMap<String, f64>>,
+    pub breakpoints: Option<HashMap<String, String>>,
+}
+
+/// Configured generation and source delivery, separate from subsequent ingestion.
+pub struct PresetTokenGenerator {
+    pub config: GenerateConfig,
+    pub output_path: Option<PathBuf>,
+    pub sink: Arc<dyn FileSink>,
+    pub include_metadata: bool,
+}
+
+impl TokenGenerator for PresetTokenGenerator {
+    fn generate(&self) -> Result<HashMap<String, String>> {
+        let target = self.output_path.as_deref().ok_or(MissingGenerationTarget)?;
+        run_generation(&self.config, target, self.sink.as_ref())?;
+        let mut metadata = HashMap::new();
+        if self.include_metadata {
+            metadata.insert("scale_name".into(), self.config.scale.clone());
+            metadata.insert(
+                "scale_ratio".into(),
+                resolve_scale_ratio(&self.config.scale)?.to_string(),
+            );
+            metadata.insert(
+                "scale_base".into(),
+                format!("{}{}", self.config.base_value, self.config.base_unit),
+            );
+        }
+        Ok(metadata)
+    }
+}
 
 /// Minimum number of steps a typography scale must define.
 ///
 /// Shared with the `validate` command's generation-config guard.
-pub(crate) const MIN_TYPOGRAPHY_STEPS: usize = 8;
+const MIN_TYPOGRAPHY_STEPS: usize = 8;
 
 /// Generates tokens from a scale preset and writes them to `output_path`
 /// through the `FileSink` port (all I/O goes through adapters).
-pub(crate) fn run_generation(
+fn run_generation(
     gen_config: &GenerateConfig,
     output_path: &Path,
     sink: &dyn FileSink,
@@ -76,7 +118,7 @@ pub(crate) fn run_generation(
 /// Resolves a scale name or numeric string to a ratio (`f64`).
 ///
 /// Shared with the `validate` command's generation-config guard.
-pub(crate) fn resolve_scale_ratio(scale: &str) -> Result<f64> {
+fn resolve_scale_ratio(scale: &str) -> Result<f64> {
     TypographyGenerator::preset_ratio(scale).or_else(|_| {
         scale
             .parse::<f64>()
@@ -85,10 +127,7 @@ pub(crate) fn resolve_scale_ratio(scale: &str) -> Result<f64> {
 }
 
 /// Ensures the generation strategy is one the pipeline supports.
-pub(crate) fn ensure_supported_generation_strategy(
-    strategy: &str,
-    domain_name: &str,
-) -> Result<()> {
+fn ensure_supported_generation_strategy(strategy: &str, domain_name: &str) -> Result<()> {
     if !matches!(strategy, "scale" | "modular-scale") {
         anyhow::bail!(
             "Unsupported generation strategy for '{}': {}",
@@ -100,10 +139,7 @@ pub(crate) fn ensure_supported_generation_strategy(
 }
 
 /// Ensures a typography scale defines at least `MIN_TYPOGRAPHY_STEPS` steps.
-pub(crate) fn ensure_minimum_typography_steps(
-    gen_config: &GenerateConfig,
-    domain_name: &str,
-) -> Result<()> {
+fn ensure_minimum_typography_steps(gen_config: &GenerateConfig, domain_name: &str) -> Result<()> {
     if gen_config.steps.len() < MIN_TYPOGRAPHY_STEPS {
         anyhow::bail!(
             "Typography generation for '{}' requires at least {} steps; found {}",
@@ -118,10 +154,7 @@ pub(crate) fn ensure_minimum_typography_steps(
 /// Validates a generation config the same way the build pipeline enforces it,
 /// without running generation. Shared by the `validate` command so the two
 /// commands agree on which configs are acceptable.
-pub(crate) fn validate_generate_config(
-    domain_name: &str,
-    gen_config: &GenerateConfig,
-) -> Result<()> {
+pub fn validate_generate_config(domain_name: &str, gen_config: &GenerateConfig) -> Result<()> {
     ensure_supported_generation_strategy(&gen_config.strategy, domain_name)?;
     ensure_minimum_typography_steps(gen_config, domain_name)?;
 

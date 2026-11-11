@@ -29,7 +29,9 @@ value → **process** source-agnostically (resolve, evaluate, validate) → **re
 persist** (outbound adapters) → **consume** in apps/docs/component systems.
 
 Main outcomes: deterministic artifacts, a stable manifest contract, two pure
-domains, an extensible adapter model, and a compiler-enforced hexagonal boundary.
+domains, and an extensible adapter model. Crate separation supports boundary
+review; application integration tests now enforce declared dependency policy.
+Cargo compilation alone is not architectural enforcement.
 
 **Direction (not yet built, shapes today's design):** ARTX targets a
 tech-agnostic design-system compiler. Inbound adapters (Figma, file today)
@@ -38,34 +40,59 @@ whatever a consumer needs (CSS today; CSS-in-JS/other JSON shapes planned).
 Component generation is meant to grow the same way — one spec/AST compiling
 to multiple targets, not one framework hardcoded into the domain. A
 Mitosis-style compile approach is one candidate idea for that, not a decided
-implementation. See `.prompt/skills.md` ("Vision this project is building
+implementation. See `.github/agent-context/skills.md` ("Vision this project is building
 toward") and `.notes/ai-native-vision.md` for the full picture.
 
 ## 2 — Hexagonal principles (must preserve)
 
-Strict **ports-and-adapters** with **two pure domains**:
+The intended model is **ports-and-adapters** with two independent domains:
 
-- **Domains** (`crates/domain/*`): pure logic + types, zero I/O, zero external deps.
+- **Domains** (`crates/domain/*`): domain logic + types, intended to stay
+  infrastructure-independent; they already use general-purpose dependencies
+  including `serde` and `anyhow`.
+- **Application** (`crates/application/tokens`): `build::build_project` owns
+  project ordering, contract/viewport policy and generation/render/delivery
+  through injected contracts (ADR 0004). `prepare_tokens` sequences alias
+  and expression resolution, processing and validation through an injected
+  `DomainHandler`. Returns processed data, the pre-handler registry and typed
+  warnings; no direct I/O, raw configuration or CLI/adapter dependencies (ADR 0002).
+  Owns `TokenLoader` (ADR 0003), generation/breakpoint/renderer-lookup contracts
+  and build-report events.
 - **Ports** (`crates/ports/*`): trait contracts, split `inbound`/`outbound`, no implementations.
 - **Inbound adapters** (`crates/adapters/inbound/*`): read external input → domain values.
 - **Outbound adapters** (`crates/adapters/outbound/*`): domain values → rendered/persisted output.
-- **CLI** (`crates/cli`): the sole composition root — DI wires adapters to ports at runtime.
+- **CLI** (`crates/cli`): composition root and driving adapter for project builds.
+  `container/build.rs` maps config to application plans; `commands/build/mod.rs`
+  invokes the use case and presents events. `container/commands.rs` composes
+  validate/generate/convert/clean dependencies; those commands also delegate
+  orchestration to application use cases (ADR 0005).
 
-**Dependency rules (compiler-enforced in Cargo.toml):**
+**Dependency guardrails (review against Cargo.toml and actual call paths):**
 
-1. Domains depend on nobody outside their domain. No adapter/port/IO in their `[dependencies]`.
-2. Ports depend only on their domain(s).
-3. Adapters depend only on ports — with one deliberate exception: per-domain renderers may
+1. Domains must not depend on application, ports, adapters or infrastructure; they do have
+   general-purpose external dependencies.
+2. Ports depend on their domain(s) and general-purpose libraries, not adapters.
+3. Adapters depend on ports and domain types; source loaders depend inward on
+   the application-owned retrieval port. Per-domain renderers may
    additionally depend on the shared _format_ renderer crates (`render-css`/`-scss`/`-js`) as
-   formatting building blocks. No other adapter → adapter edge exists, and no adapter depends
-   on `cli`.
-4. CLI depends on everything (the only crate that knows concrete adapters).
+   formatting building blocks. No other normal adapter → adapter edge exists,
+   and no adapter depends on `cli` (`render-dtcg` uses `tokens-file` in tests).
+4. Application depends on domains and required driven contracts, never CLI or
+   concrete adapters. The build uses shared renderer/sink contracts.
+5. CLI composes concrete adapters and presents events. Project/output
+   orchestration for all five token commands is in the application.
+   Initialization stays outer scaffolding; components remain unimplemented.
 
-Direction of dependency arrows always points inward toward the domains.
+The dependency policy is checked against Cargo normal/build declarations by
+`application/tokens/tests/architecture.rs`, including optional/target edges and
+an inner external-library allow-list; dev-only dependencies are separate.
+`TokenSource` lives in the current `inbound` crate, but as a
+source contract used to retrieve data it is driven in conventional hexagonal
+terminology. Distinguish code dependencies from runtime data flow.
 
-Design rules: core never reads files or makes network calls; `serde` is an adapter
-concern; new formats/sources/frameworks are added by writing an adapter that
-implements a port, never by editing a domain. Two domains stay independent
+Design rules: core should not read files or make network calls; new
+formats/sources/frameworks should use adapters implementing ports where the
+existing contracts suffice. Two domains stay independent
 (tokens never import components and vice versa); cross-domain composition happens
 in the CLI via ports.
 
@@ -105,14 +132,29 @@ this?" before "what port/adapter exposes it?":
 
 ## 3 — CLI runtime flow
 
-`artx build` token pipeline: parse config → inbound `TokenSource` adapter builds a
-`TokenRegistry` → `artx-domain-tokens` resolves aliases + evaluates expressions +
-runs handlers → outbound renderers (shared `render-css`/`-scss`/`-js`/`-json`,
+`artx build` token pipeline: parse config → compose `BuildProject` → call
+application `build_project` → generation/contract/viewport policy → ingest builds a
+`TokenRegistry` → `artx-application-tokens::prepare_tokens` sequences token-domain
+resolution + expression evaluation + injected handlers → outbound renderers
+(shared `render-css`/`-scss`/`-js`/`-json`,
 per-domain `render-colors`/`-typography`/`-spacing`/`-layout-stage`,
 `render-manifest`/`-storybook`) → `sink-fs` persists. The container registers
 domain renderers under both `domain|format` keys (e.g. `colors|css`) and bare
 names; today the build resolves by **bare** format name (open item: wire
 domain-aware selection — see `active-task.md`).
+`Container::token_loader` selects a configured `FileTokenLoader`, or a
+`MaterializedTokenLoader` wrapping `FigmaTokenLoader` and an injected
+`DtcgWriter`. Build and breakpoint ingestion call the application-owned port;
+file/resolver/fetch details reside in the adapters. Payload parsing still uses
+`TokenSource`. Validation retains its non-materializing Figma path.
+The application streams `BuildEvent`s; the CLI owns formatting, quiet filtering
+and elapsed-time presentation. Project/axis warnings still survive quiet mode;
+handler/threshold warnings do not. Preparation also returns typed warnings.
+Legacy fail-open behavior remains a compatibility policy, not the intended final
+error policy. `TokenGenerator` runs before breakpoint reads; the scale adapter
+owns configuration/serialization. `BreakpointLoader` distinguishes optional
+absence from errors. Formats are validated one at a time; later failures leave
+earlier writes intact.
 
 For `source.type: figma`, ingest is **two-stage**: fetch from the live Figma API
 (no offline/fixture path exists — a PAT is always required) → normalize into a
@@ -121,7 +163,9 @@ mode; `mode:` selects a static theme) → **materialize on-disk DTCG schema
 files** via the outbound `render-dtcg` adapter (`DtcgWriter`) into
 `source.figma.tokens_dir` → re-ingest through the same file/resolver path a
 hand-authored token set uses, so `figma` and `file` sources share one
-breakpoint-resolution mechanism.
+breakpoint-resolution mechanism. The file adapter's materializing loader imports
+neither Figma nor the concrete DTCG writer. Shared filenames live in
+`artx-port-outbound::dtcg`, re-exported by the writer for compatibility.
 
 The **breakpoint contract** feeds every stage: when the config declares a
 `breakpoints` domain, the build ingests it up-front and its registry is the
@@ -149,6 +193,7 @@ by layer/direction; names are globally unique, publishable, greppable.
 ```
 crates/
 ├── cli/                       → artx-cli                          # composition root (bin, DI)
+├── application/tokens/        → artx-application-tokens            # project build + preparation + driven contracts
 ├── domain/
 │    ├── tokens/               → artx-domain-tokens                 # DTCG AST, resolution, math, handlers
 │    └── components/           → artx-domain-components              # UI component AST (props/states/slots)
@@ -259,9 +304,9 @@ runs crate build/test gates plus type-checked Storybook builds for DTCG, Figma
 (when its live API secret is available), and modular scale; release runs npm
 package workflows + platform binary strategy.
 
-**Documentation:** `.prompt/codebase-summary.md` is the internal source of truth;
+**Documentation:** `.github/agent-context/codebase-summary.md` is the internal source of truth;
 `docs-consumer/` (usage) and `docs-developer/` (architecture, ADRs, rustdoc)
-pages are maintained from these references; `.prompt/context.md` and
+pages are maintained from these references; `.github/agent-context/context.md` and
 `active-task.md` provide LLM task grounding.
 
 **Quality:** deterministic output, explicit contracts over implicit behavior,
@@ -271,9 +316,10 @@ behavior.
 
 **Change policy:** any change to ports/adapters, pipeline stages, output
 contracts, CI/release behavior, or crate topology / the naming convention must
-update this summary + `.prompt/context.md`.
+update this summary + `.github/agent-context/context.md`.
 
-**Boundary enforcement:** the dependency rules in §2 are compiler-enforced via
-`Cargo.toml` dependency lists. A domain depending on an adapter (or one adapter on
-another, beyond the permitted per-domain → shared format-renderer edge) is an
-architecture violation even if it compiles by accident — reviewers must reject it.
+**Boundary enforcement:** `application/tokens/tests/architecture.rs` enforces
+declared normal/build edges in the existing Cargo test CI, with negative-policy
+cases and a lexical concrete-adapter guard on the CLI build module. This is not
+a proof of every runtime call or standard-library I/O boundary; inspect those
+as well. The DTCG writer's file-reader dev dependency remains legitimate.

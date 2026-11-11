@@ -16,6 +16,8 @@
 //!   <name>.<viewport>.json      # mobile-first base + per-viewport overrides
 //! ```
 //!
+//! Generated JSON files are pretty-printed and end with a newline.
+//!
 //! The base file is the complete mobile-first state: every static
 //! (`scope = None`) token plus the first (smallest) viewport's values, with
 //! the viewport value winning on a path conflict. Each additional viewport
@@ -32,28 +34,13 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use artx_domain_tokens::ast::{ColorValue, TokenRegistry, TokenType, TokenValue};
+pub use artx_port_outbound::dtcg::{resolver_file_name, static_file_name, viewport_file_name};
 use artx_port_outbound::DtcgWriter;
 
 use std::fs;
 
 /// DTCG schema version emitted by this writer.
 const DTCG_VERSION: &str = "2025.10";
-
-/// File name for a registry with no responsive viewports.
-pub fn static_file_name(name: &str) -> String {
-    format!("{name}.base.json")
-}
-
-/// File name for a responsive viewport. The first viewport's file is the
-/// mobile-first base; every later viewport file is an override.
-pub fn viewport_file_name(name: &str, viewport: &str) -> String {
-    format!("{name}.{viewport}.json")
-}
-
-/// Resolver document file name.
-pub fn resolver_file_name(name: &str) -> String {
-    format!("{name}.resolver.json")
-}
 
 /// Writes a `TokenRegistry` to DTCG 2025.10 schema files on disk.
 pub struct DtcgFileWriter;
@@ -332,7 +319,7 @@ fn build_resolver(name: &str, viewports: &[String]) -> String {
 
 /// Writes `content` to `path`, returning the path.
 fn write_file(path: &Path, content: &str) -> Result<PathBuf> {
-    fs::write(path, content)
+    fs::write(path, format!("{content}\n"))
         .with_context(|| format!("Failed to write DTCG file {}", path.display()))?;
     Ok(path.to_path_buf())
 }
@@ -502,6 +489,7 @@ mod tests {
         assert_eq!(written[0].file_name().unwrap(), "tokens.base.json");
 
         let content = fs::read_to_string(written[0].as_path()).unwrap();
+        assert!(content.ends_with("}\n"));
         assert!(content.contains("\"$type\": \"number\""));
         assert!(content.contains("\"colors\""));
         assert!(!content.contains("resolver.json"));
@@ -541,6 +529,15 @@ mod tests {
         assert!(names.contains(&"tokens.vps.json".to_string()));
         assert!(names.contains(&"tokens.vpm.json".to_string()));
         assert!(names.contains(&"tokens.resolver.json".to_string()));
+
+        for path in &written {
+            let content = fs::read_to_string(path).unwrap();
+            assert!(
+                content.ends_with("}\n"),
+                "{} must end with a single newline",
+                path.display()
+            );
+        }
 
         let base = fs::read_to_string(dir.join("tokens.vps.json")).unwrap();
         // The base carries the first viewport's value even though no static

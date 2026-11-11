@@ -9,9 +9,10 @@ the code does.
 
 Applies to `packages/artx-cli/**`.
 
-- Hexagonal boundaries are non-negotiable: domains stay pure (zero I/O, zero
-  external deps); ports are trait-only; adapters depend only on ports; never
-  widen a domain's dependency graph to make one adapter's job easier.
+- Keep domains independent of infrastructure; existing general-purpose
+  dependencies include `serde` and `anyhow`. Ports are trait-only, adapters
+  depend on ports and domain types, and the CLI currently calls some concrete
+  source adapters. Avoid widening domain dependencies for adapter convenience.
 - **Design decisions are domain-driven.** Hexagonal architecture decides
   *where* code goes (dependency direction); domain-driven design decides
   *what the domain models*. Before writing an adapter/port change, ask "is
@@ -59,9 +60,9 @@ represent a design system," not just "does a component look right."
   tools like Mitosis (one spec compiles to many targets) — but no specific
   tool or intermediate format is committed to yet; treat "Mitosis," "MDX
   authoring," and "Mitosis-JSX intermediate" below as one candidate shape,
-  not a fixed decision. Today's real targets: React (TSX) and
-  Handlebars + Zag.js. Exploring, not yet decided: Angular, Solid, and/or a
-  Nunjucks-style server-rendered HTML target. When adding component-spec
+  not a fixed decision. React (TSX) and Handlebars + Zag.js are intended
+  targets, but their adapters are stubs. Exploring, not yet decided: Angular,
+  Solid, and/or a Nunjucks-style server-rendered HTML target. When adding component-spec
   fields, ask "does this stay meaningful across other possible targets?"
   before shipping it.
 - DTCG alignment (see Rust Developer role) applies to schema decisions too —
@@ -97,15 +98,15 @@ previews, manifest-typed stories), not just the docs sites.
 
 ## Role: Technical Writer / Docs Maintainer
 
-Applies to `docs-consumer/`, `docs-developer/`, `.prompt/`, `.notes/`.
+Applies to `docs-consumer/`, `docs-developer/`, `.github/agent-context/`, `.notes/`.
 
 - Match the reader: `docs-consumer` = "how do I use ARTX"; `docs-developer` =
   "how/why does it work this way" (architecture, ADRs, rustdoc);
-  `.prompt` = short/precise context for AI agents; `.notes` = longer-form
+  `.github/agent-context` = short/precise context for AI agents; `.notes` = longer-form
   human strategy/vision.
 - A real architectural decision gets an ADR in
   `docs-developer/.../decisions/`, not just a paragraph in a memo.
-- Keep `.prompt/*` in sync with code on every architecturally relevant
+- Keep `.github/agent-context/*` in sync with code on every architecturally relevant
   change — stale AI context is worse than none. Delete/condense prompt
   content once it's fully achieved and absorbed into current-state facts;
   don't let finished work-logs linger and inflate every future prompt.
@@ -120,7 +121,7 @@ is a **tech-agnostic design-system compiler**: pluggable inbound adapters
 DTCG-grounded domain model, which pluggable outbound renderers turn into
 whatever a consumer needs (CSS today; CSS-in-JS and other JSON shapes
 planned) — and, on the component side, a single spec/AST compiles to
-multiple targets (React/TSX and Handlebars+Zag.js today; Angular and Solid
+multiple targets (React/TSX and Handlebars+Zag.js are planned; Angular and Solid
 under consideration). A Mitosis-style compile approach (potentially
 MDX-authored, potentially a Mitosis-JSX intermediate) is one candidate idea
 for how to get there, **not a decided implementation** — evaluate

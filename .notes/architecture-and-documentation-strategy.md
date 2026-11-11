@@ -100,7 +100,7 @@ what ARTX is, where the domain model and ports/adapters live, how tokens
 enter the system (file/preset/scale/Figma), how aliases resolve, how to add a
 new renderer, what architectural constraints exist, and why the architecture
 looks the way it does. The goal isn't more documentation — it's making the
-architecture *explicit*. In practice this means: keep `.prompt/` accurate and
+architecture *explicit*. In practice this means: keep `.github/agent-context/` accurate and
 short, write ADRs for real decisions, and keep source code, design model,
 architecture model, and ADRs mutually consistent rather than treating
 "documentation" as a separate deliverable from the code.

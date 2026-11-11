@@ -1,90 +1,187 @@
 ---
 title: Architecture Overview
-description: Hexagonal, multi-domain design with pure domains and adapter-driven I/O.
+description: Current token build flow, dependency boundaries, and the regression baseline for architecture refactoring.
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-> **Status:** Stable Spec  
-> **Last verified:** 2026-08-11  
+> **Status:** Existing token commands extracted; dependency policy enforced
+>
+> **Behavior baseline:** v1.3.2
+>
 > **Owner:** Core maintainers
 
-Artx is a hexagonal, multi-domain engine for design tokens and component specifications. Domains stay pure; I/O happens through ports and adapters.
+The token build runs through `artx-application-tokens::build::build_project`,
+independently of the CLI and concrete adapters. The CLI supplies configured
+dependencies and presents events; the application owns project sequencing,
+breakpoint/viewport policy, preparation and artifact delivery through ports.
+See [ADR 0004](/decisions/0004-project-build-use-case/), following
+[ADR 0002](/decisions/0002-token-application-boundary/) and
+[ADR 0003](/decisions/0003-configured-token-loading/).
+[ADR 0005](/decisions/0005-token-command-use-cases/) completes validation,
+conversion, standalone generation and cleanup. Initialization remains outer
+scaffolding; the component pipeline is not implemented.
 
-## Core principles
+## Current boundaries
 
 <CardGrid>
-  <Card title="Pure domains" icon="open-book">
-    `artx-domain-tokens` and `artx-domain-components` contain all business logic and validation.
+  <Card title="Domain rules" icon="open-book">
+    `artx-domain-tokens` owns token types, alias/expression resolution and domain
+    handlers. Domain crates have no port or adapter dependencies, but do use
+    general-purpose libraries such as `serde` and `anyhow`.
   </Card>
   <Card title="Port contracts" icon="puzzle">
-    Input (`TokenSource`) and output (`TokenRenderer`) are defined in `artx-port-inbound/outbound`.
+    `TokenSource` parses payloads; application-owned `TokenLoader` retrieves
+    configured sources. `TokenRenderer`, `DtcgWriter` and `FileSink` cover
+    rendering, DTCG materialization and final artifact writes.
   </Card>
-  <Card title="Format adapters" icon="seti:rust">
-    JSON, YAML, CSS, SCSS, JS, JSON, React, Handlebars—each in its own adapter crate.
+  <Card title="Adapter wiring" icon="seti:rust">
+    `crates/cli/src/container.rs` constructs adapters and the handler registry.
+    It composes file or Figma loaders, with a materializing wrapper for Figma.
+    `container/build.rs` maps resolved CLI config to the application build plan.
+    `container/commands.rs` composes validation, document loaders/serializers
+    and cleanup dependencies; command modules only invoke and present use cases.
   </Card>
-  <Card title="Composable generation" icon="document">
-    Scale and preset generation via `artx-adapter-tokens-preset` before token processing.
+  <Card title="Application use cases" icon="document">
+    `artx-application-tokens` sequences the complete project build, using injected
+    sources, generation, renderers and sinks. It emits events without printing
+    and performs no direct infrastructure I/O or YAML configuration parsing.
+    Validation, conversion, standalone generation and cleanup follow the same boundary.
   </Card>
 </CardGrid>
 
-## Token processing pipeline
+The CLI is a **driving adapter**. Source retrieval, rendering and persistence are
+**driven dependencies** of the build use case. `TokenSource` currently lives in
+`artx-port-inbound`, despite being called by orchestration rather than exposing
+an application entry point. `DomainHandler` is an internal token-domain contract,
+not an external integration port.
+
+The application depends on domain types and shared driven contracts, never
+concrete adapters. Ports depend on domain types; source/generation adapters
+depend inward on the application-owned contracts. Specialized renderers reuse
+shared format adapters. The workspace's `architecture.rs` test checks declared
+normal/build dependencies, with separate allowances for dev-only contract tests.
+
+## Token data flow
+
+This diagram shows **data flow**, not dependency direction. The application coordinates
+these stages; not every arrow represents a port.
 
 ```mermaid
 flowchart TD
-    CLI["CLI Composition Root<br/><code>artx-cli</code>"]
-    Preset["artx-adapter-tokens-preset<br/>(scale/preset generation)"]
-    File["artx-adapter-tokens-file<br/>(JSON/YAML parsing)"]
-    Domain["artx-domain-tokens<br/>(resolve → ResolvedTokenBatch)"]
-    Render["Renderer adapters (TokenRenderer)<br/>render-css · render-scss · render-js · render-json · render-manifest · ..."]
-    Sink["artx-adapter-sink-fs<br/>(filesystem writer)"]
+    Preset["TokenGenerator<br/>optional preset/scale generation"]
+    subgraph Loading["Driven source: TokenLoader"]
+      Figma["FigmaTokenLoader<br/>fetch + transform"]
+      DTCG["MaterializedTokenLoader<br/>DtcgWriter + file re-ingestion"]
+      File["FileTokenLoader<br/>resolver or file + overrides"]
+      Figma --> DTCG
+    end
+    Registry["TokenRegistry<br/>application canonicalizes scopes"]
+    subgraph Application["Application: prepare_tokens"]
+      Resolve["Resolve aliases + evaluate expressions"]
+      Handler["DomainHandler<br/>ProcessedTokens + typed warnings"]
+    end
+    Render["TokenRenderer<br/>selected by bare format"]
+    Output["stdout in dry-run<br/>or FileSink + filesystem adapter"]
 
-    CLI -->|optional| Preset
-    Preset -->|generated token file| File
-    CLI --> File
-    File --> Domain
-    Domain --> Render
-    Render --> Sink
+    Preset -->|generated source file| File
+    DTCG --> Registry
+    File --> Registry --> Resolve --> Handler --> Render --> Output
 ```
 
-<Aside type="tip" title="Diagram roadmap">
-  This diagram is hand-maintained Mermaid, rendered client-side via
-  [`astro-mermaid`](https://github.com/joesaby/astro-mermaid). The planned
-  next step is a single [Structurizr](https://structurizr.com/) DSL model
-  (`workspace.dsl`) describing crates/ports/adapters as C4 elements, exported
-  via `structurizr-cli export -format mermaid` so system-level diagrams
-  regenerate from one source of truth instead of being redrawn by hand
-  whenever a crate is added or renamed.
+### Runtime trace
+
+Paths below are relative to `packages/artx-cli/crates/`.
+
+| Stage | Current implementation |
+| --- | --- |
+| Entry and wiring | `cli/src/main.rs` parses arguments and loads configuration; `container/build.rs` composes the application plan. `commands/build/mod.rs` calls the use case and presents events. |
+| Build selection | `application/tokens/src/build.rs::build_project` sorts selected domain names, loads the project-wide breakpoint contract up front, then builds domains sequentially. A successfully loaded `breakpoints` registry is reused for that domain. |
+| Generation and viewports | The application invokes `TokenGenerator` before breakpoint reads. `tokens-scale::preset` generates and delivers the source file through `FileSink`; application `viewport.rs` owns precedence/order, with reads behind `BreakpointLoader`. |
+| Source ingestion | Composition supplies deferred loaders using the same factory as `Container::token_loader`. `FileTokenLoader` prefers the resolver over plain-file parsing and ordered overrides. For Figma, `MaterializedTokenLoader` calls the injected fetcher, writes through `DtcgWriter`, then re-ingests. Build and breakpoint-contract loading invoke only `TokenLoader::load`. |
+| Token preparation | The application canonicalizes scopes and rejects unclaimed scopes, then calls `prepare_tokens`: aliases, expressions and the injected handler. Resolution errors propagate with context. |
+| Handlers and context | Composition selects the handler by name. Preparation retains the pre-handler registry for planning/empty checks. The application builds `RenderContext`; the CLI presents warning events. |
+| Rendering and output | Application `OutputFormat` normalizes each format just before `RendererRegistry` lookup by bare format. Each result becomes a preview event or an immediate `FileSink` write, followed by auxiliary files. |
+
+The breakpoint precedence is: successfully loaded `breakpoints` domain,
+`settings.breakpoints`, per-domain `source.breakpoints`, then generated
+breakpoints. Contract-loading failures warn and fall back. A missing
+project-wide breakpoint file also warns; a missing pinned per-domain file fails.
+An explicit viewport axis controls order and canonical names, with `min_width`
+fallbacks for later stops. Without an axis, legacy breakpoint-value ordering
+applies. See the [viewport model](/architecture/viewport-model/) for details.
+
+### Other token commands
+
+| Use case | Driven dependencies and retained behavior |
+| --- | --- |
+| `validate::validate_project` | `ValidationSource` separates preflight/retrieval from materializing build loads. The application orders generation checks, viewport planning, resolution and auxiliary checks, then aggregates domain failures. Selected-domain Figma validation probes writability without materializing; shared breakpoint-contract loading retains its existing side effects. |
+| `convert::convert_tokens` | `TokenLoader`, `TokenSerializer` and `FileSink` export the resolved registry structure as JSON/YAML, not nested DTCG. Returns preview content or a written-path receipt; missing parents are not created. |
+| `generate::generate_tokens` | A scale adapter supplies the fixed four-step typography demo. A document serializer retains its nested dimension-object representation, distinct from configured project generation and conversion. Uses `FileSink` without creating missing parents. |
+| `clean::clean_project` | `RendererRegistry` supplies output metadata; `ArtifactRemover` performs removal. No path overrides means whole-directory removal; otherwise only configured primary files are removed, leaving sidecars. Later errors do not roll back earlier removals. |
+
+### Known gaps, not desired contracts
+
+<Aside type="caution" title="Refactor without silently changing behavior">
+  These limitations describe the baseline, not guarantees to institutionalize.
+  Correcting them requires an explicit behavior decision and focused regression
+  coverage, separate from moving code.
 </Aside>
 
+| Limitation | Observable behavior today |
+| --- | --- |
+| Fail-open handlers | The application returns processing/validation warnings and continues with generic resolved or handler-processed tokens. The CLI suppresses warning presentation under `--quiet`. This compatibility policy differs from fatal parsing, alias, expression and sink errors. |
+| Renderer registration versus selection | `colors\|css`, `typography\|css` and other qualified keys are registered but not requested by `artx build`. Bare `css` uses the shared renderer; bare `layout-stage` selects its specialized renderer. The container's fallback is a duplicate lookup, not domain-aware selection. |
+| Dry-run side effects | `--dry-run` skips final artifact writes, but optional generation and Figma DTCG materialization can still write source files, including during breakpoint-contract loading. |
+| Partial writes | Domains and formats are processed sequentially. A later failure does not roll back earlier artifacts or source materialization. |
+| Time-dependent manifest | `generatedAt` changes on each render. Compare semantic content after removing only that field, not raw bytes across invocations. |
 
-## Component pipeline (planned)
+## Offline regression baseline
 
-```text
-spec file → parse → validate → render → output file
-(JSON)      (components-json) (domain-components) (render-react/hbs) (sink-fs)
+Observable-output checks are not exhaustive historical parity. CLI tests live
+under `packages/artx-cli/crates/cli/tests/`; application unit/integration tests
+live in `crates/application/tokens/`. Dependency checks complement runtime tests,
+not replace review of actual calls.
+
+| Suite | Coverage |
+| --- | --- |
+| `artx-application-tokens` unit tests | Resolution before handlers, fatal error causes, unchanged pre-handler registry, generic domains and explicitly returned handler warnings. No CLI, files or concrete adapters are required. |
+| Application `tests/build.rs` | In-memory domain ordering, one contract load, preserved generation timing, viewport/metadata propagation, preview events, fallback diagnostics and partial failures across generation/source/render/sink stages. Also covers document serialization boundaries, validation preflight/resolution ordering and partial cleanup. |
+| Application `tests/architecture.rs` | Actual Cargo normal/build dependency declarations, including optional/target edges; negative-policy examples; lexical adapter/direct-infrastructure guards on all five token command modules. Runs in existing Rust CI. |
+| `tokens-file::source` unit tests | Missing source configuration fails; failed retrieval never invokes the writer; writer failures propagate before re-ingestion. |
+| `build_integration.rs` | Exact CSS ordering/bytes (`build_colors_css_matches_expected`); CSS/SCSS/JS/JSON dry-run versus file equality, format override and repeated-render stability (`selected_format_writes_identical_bytes_and_no_other_formats`); plain-file overrides before alias resolution. |
+| `build_integration.rs` | Manifest content equality excluding `generatedAt`, plus the exact local schema sidecar; malformed source/missing alias preserve existing output; sink failures return nonzero even with `--quiet`. These checks do not imply whole-build atomicity. |
+| `build_integration.rs` | Legacy handler warnings still reach the CLI unless `--quiet` is set; warning presentation does not change rendered bytes. |
+| `build_integration.rs` | Generated sources exist before breakpoint reads even during dry-run; scale metadata/guard errors survive extraction. Multi-format separators, late-format partial writes and missing optional/required breakpoint-file behavior are preserved. |
+| `build_integration.rs` | Axis order/canonical names, inheritance, legacy-equivalent axis bytes and unclaimed-scope failure. Materialized-loader round trips preserve responsive values and contract order; resolvers take precedence over plain files/overrides. An in-process Figma fixture covers color transformation through rendering. |
+| `figma_collections.rs` | Local mock HTTP responses exercise successful loading/materialization (also during dry-run), successful non-materializing selected-domain validation, preservation of a pre-existing `.artx-write-probe`, missing-collection build/validate errors and preservation of existing artifacts. No live API or real credential is needed. |
+| `commands_integration.rs` | Conversion registry shape and alias resolution; demo generation shape; stdout/file equality; missing-parent failures; validation aggregation, optional generated sources and root guards; cleanup sidecars and partial failure order. |
+| `output_parity.rs` | File-example CSS/conversion smoke checks and structural parity of materialized responsive typography with the committed DTCG example, including re-ingestion equivalence. The smoke checks do not assert historical byte parity. |
+
+Run from the repository root:
+
+```sh
+cargo test --manifest-path packages/artx-cli/Cargo.toml -p artx-application-tokens
+cargo test --manifest-path packages/artx-cli/Cargo.toml -p artx-adapter-tokens-file
+cargo test --manifest-path packages/artx-cli/Cargo.toml -p artx-cli \
+  --test build_integration --test commands_integration --test figma_collections --test output_parity
 ```
 
-## Build flow
+Binary-spawning tests use Cargo's `CARGO_BIN_EXE_artx`, not a hardcoded debug
+binary that might be stale. The mock HTTP suite logs a skip if local sockets
+cannot be bound; inspect that output in restricted environments. These suites
+do not rebuild or overwrite the live Figma example's tracked token files.
 
-**Current (tokens):**
-```text
-file → parse → resolve → render → write
-```
-
-**With generation:**
-```text
-generate → file → parse → resolve → render → write
-```
-
-**Future (components):**
-```text
-spec → parse → validate → render → write
-```
+Existing token command coordination and declared-dependency enforcement are complete.
+Validation's distinct selected-domain Figma behavior is not replaced by a build
+loader that would introduce materialization writes. Component implementation
+and intentional policy changes remain separate work.
 
 ## Format support
 
-- **Input:** JSON, YAML, generated presets
-- **Output:** CSS, SCSS, JavaScript, JSON, manifest, Storybook, (planned: React TSX, Handlebars)
-
-Domains stay independent of formats by routing all I/O through adapter boundaries.
+- **Implemented input:** DTCG JSON/YAML, resolver composition, generated presets,
+  Figma API normalization.
+- **Implemented output:** CSS, SCSS, JavaScript, JSON, manifest, Storybook,
+  layout-stage CSS.
+- **Not implemented end to end:** component outputs (React/Handlebars), Penpot,
+  token publishing and an agent-facing API.

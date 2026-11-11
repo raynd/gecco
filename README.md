@@ -6,10 +6,14 @@ renders them to CSS, SCSS, JavaScript, JSON, versioned manifests, and
 Storybook specimens — plus a set of TypeScript packages that consume that
 output (a project scaffolder and shared Storybook addons).
 
-The engine is built on **hexagonal architecture (ports & adapters)**: pure
-domain logic never talks to a file, an HTTP API, or a specific output format
-directly — everything crosses a port trait, so new input sources and output
-renderers are additive, not invasive.
+The token build follows **hexagonal architecture (ports & adapters)**:
+`artx-application-tokens::build::build_project` coordinates configured sources,
+generation, domain processing and artifact delivery through injected contracts.
+The CLI composes adapters and presents events; Cargo tests enforce dependency
+rules. Validation, conversion, standalone generation and cleanup also use
+application use cases; initialization stays outer scaffolding and components
+remain a scaffold. See [ADR 0005](docs-developer/src/content/docs/decisions/0005-token-command-use-cases.mdx)
+and the [runtime overview](docs-developer/src/content/docs/architecture/overview.mdx).
 
 ## Tech stack
 
@@ -28,6 +32,7 @@ renderers are additive, not invasive.
 packages/
 ├── artx-cli/                # Rust CLI engine — the core product
 │   └── crates/
+│       ├── application/     # project build + preparation, injected I/O contracts
 │       ├── domain/          # tokens, components — pure business logic
 │       ├── ports/           # inbound/outbound trait contracts
 │       ├── adapters/        # Figma, file, scale, and every renderer
@@ -108,21 +113,23 @@ it's always in sync with the last `cargo doc` run.
 
 ## AI-driven development
 
-This repo is built with AI coding agents in the loop, not just written for
-one. The `.prompt/` folder is the entry point an agent should read first:
+This repo is built with AI coding agents in the loop. Repository-wide
+instructions live in [`.github/copilot-instructions.md`](.github/copilot-instructions.md);
+task-specific agent skills live in [`.github/skills/`](.github/skills/).
+Additional context is available in [`.github/agent-context/`](.github/agent-context/):
 
-| File                                                         | Read for                                                                                            |
-| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| [`.prompt/context.md`](.prompt/context.md)                   | One-sentence summary, repo map, architecture invariants, validation commands, pitfalls              |
-| [`.prompt/codebase-summary.md`](.prompt/codebase-summary.md) | Deep architecture reference — hexagonal + domain-driven model, crate map, ports/adapters            |
-| [`.prompt/skills.md`](.prompt/skills.md)                     | Role-based best-practice lenses (Rust, design system, TS/frontend, docs) + cross-cutting principles |
-| [`.prompt/active-task.md`](.prompt/active-task.md)           | Current focus + backlog                                                                             |
+| File | Read for |
+| --- | --- |
+| [`context.md`](.github/agent-context/context.md) | Repo map, architecture, validation commands and pitfalls |
+| [`codebase-summary.md`](.github/agent-context/codebase-summary.md) | Detailed architecture and crate map |
+| [`skills.md`](.github/agent-context/skills.md) | Role-based principles |
+| [`active-task.md`](.github/agent-context/active-task.md) | Current focus and backlog |
 
 Longer-form human strategy/vision (not meant for every prompt) lives in
 [`.notes/`](.notes/) instead, kept separate so agent context stays small.
 
 **Best practice when prompting an LLM against this repo:** point it at
-`.prompt/context.md` (and `codebase-summary.md` for anything architectural)
+`.github/agent-context/context.md` (and `codebase-summary.md` for anything architectural)
 before asking for a change, keep those files updated whenever an
 architecturally relevant decision is made, and prefer small, verifiable
 steps (build/test after each change) over large speculative diffs — this
@@ -135,7 +142,7 @@ codebase.
 turns a folder into a single LLM-ready prompt (with an optional file tree,
 line numbers, and token count), and can also render just a **token map** —
 a per-directory breakdown of how many tokens a scan would cost. It's useful
-here to sanity-check that a `.prompt/` doc still matches reality, or to
+here to sanity-check that a `.github/agent-context/` doc still matches reality, or to
 gauge how much context a given crate/package would burn before pasting it
 into a model.
 

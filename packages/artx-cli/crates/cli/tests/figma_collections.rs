@@ -1,4 +1,4 @@
-//! CLI regressions for a configured Figma collection that was renamed in the API.
+//! Offline CLI coverage for configured Figma retrieval and collection failures.
 
 use std::fs;
 use std::io::{ErrorKind, Read, Write};
@@ -14,7 +14,21 @@ const RESPONSE: &str = r#"{
     "modes": [{"modeId": "mode-1", "name": "Default"}], "variableIds": []
   }}, "variables": {}}}"#;
 
+const VALID_RESPONSE: &str = r#"{
+  "status": 200, "error": false, "meta": {"variableCollections": {"collection-1": {
+    "id": "collection-1", "name": "Color Primitives", "defaultModeId": "mode-1",
+    "modes": [{"modeId": "mode-1", "name": "Default"}], "variableIds": ["color-1"]
+  }}, "variables": {"color-1": {
+    "id": "color-1", "name": "cyan/500", "variableCollectionId": "collection-1",
+    "resolvedType": "COLOR", "scopes": ["ALL_SCOPES"],
+    "valuesByMode": {"mode-1": {"r": 0.0, "g": 0.8, "b": 1.0, "a": 1.0}}
+  }}}}"#;
+
 const SENTINELS: &[(&str, &[u8])] = &[
+    (
+        "tokens/colors/.artx-write-probe",
+        b"user-owned probe-name file",
+    ),
     (
         "tokens/colors/colors.base.json",
         b"{\"sentinel\": \"dtcg\"}\n",
@@ -37,7 +51,7 @@ impl Drop for Workdir {
     }
 }
 
-fn serve_once(listener: TcpListener) {
+fn serve_once(listener: TcpListener, response: &str) {
     let deadline = Instant::now() + Duration::from_secs(5);
     let mut stream = loop {
         assert!(Instant::now() < deadline, "mock accept timed out");
@@ -68,13 +82,22 @@ fn serve_once(listener: TcpListener) {
     write!(
         stream,
         "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-        RESPONSE.len(),
-        RESPONSE
+        response.len(),
+        response
     )
     .expect("write mock response");
 }
 
 fn run_cli(command: &str, existing_files: bool) -> Option<(Workdir, Output)> {
+    run_cli_with_response(command, existing_files, RESPONSE, &[])
+}
+
+fn run_cli_with_response(
+    command: &str,
+    existing_files: bool,
+    response: &'static str,
+    extra_args: &[&str],
+) -> Option<(Workdir, Output)> {
     // Match the adapter client test's behavior in sandboxes that prohibit local ports.
     let listener = match TcpListener::bind("127.0.0.1:0") {
         Ok(listener) => listener,
@@ -131,9 +154,10 @@ domains:
             fs::write(path, bytes).unwrap();
         }
     }
-    let server = thread::spawn(move || serve_once(listener));
+    let server = thread::spawn(move || serve_once(listener, response));
     let mut child = Command::new(env!("CARGO_BIN_EXE_artx"))
         .args([command, "colors"])
+        .args(extra_args)
         .current_dir(&dir.0)
         .env("ARTX_TEST_FIGMA_COLLECTIONS_PAT", "test-token")
         .env("NO_PROXY", "127.0.0.1")
@@ -156,6 +180,40 @@ domains:
     server.join().expect("mock server failed");
     assert!(!timed_out, "{command} timed out: {output:?}");
     Some((dir, output))
+}
+
+#[test]
+fn configured_figma_loader_materializes_before_rendering_even_in_dry_run() {
+    for dry_run in [false, true] {
+        let args: &[&str] = if dry_run {
+            &["--dry-run", "--format", "css"]
+        } else {
+            &[]
+        };
+        let Some((dir, output)) = run_cli_with_response("build", false, VALID_RESPONSE, args)
+        else {
+            return;
+        };
+        assert!(output.status.success(), "{output:?}");
+        assert!(output.stderr.is_empty(), "{output:?}");
+        let dtcg: serde_json::Value = serde_json::from_slice(
+            &fs::read(dir.0.join("tokens/colors/colors.base.json")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(dtcg.pointer("/cyan/500/$value").unwrap(), "#00ccff");
+        if dry_run {
+            assert!(!dir.0.join("build").exists());
+            assert!(String::from_utf8_lossy(&output.stdout).contains("#00ccff"));
+        } else {
+            let css = fs::read_to_string(dir.0.join("build/colors/css/colors.css")).unwrap();
+            assert!(css.contains("#00ccff"), "{css}");
+            let manifest: serde_json::Value = serde_json::from_slice(
+                &fs::read(dir.0.join("build/colors/manifest/colors.manifest.json")).unwrap(),
+            )
+            .unwrap();
+            assert_eq!(manifest["domain"], "colors");
+        }
+    }
 }
 
 fn assert_missing_collection(output: &Output) {
@@ -205,6 +263,35 @@ fn failed_build_creates_no_dtcg_or_output() {
     assert_missing_collection(&output);
     for path in ["tokens", "build"] {
         assert!(!dir.0.join(path).exists(), "failed build created {path}");
+    }
+}
+
+#[test]
+fn successful_validation_does_not_materialize_selected_figma_tokens() {
+    for existing_files in [false, true] {
+        let Some((dir, output)) =
+            run_cli_with_response("validate", existing_files, VALID_RESPONSE, &["--quiet"])
+        else {
+            return;
+        };
+        assert!(output.status.success(), "{output:?}");
+        assert!(output.stdout.is_empty(), "{output:?}");
+        assert!(output.stderr.is_empty(), "{output:?}");
+        if existing_files {
+            for (path, bytes) in SENTINELS {
+                assert_eq!(
+                    fs::read(dir.0.join(path)).unwrap(),
+                    *bytes,
+                    "changed {path}"
+                );
+            }
+        } else {
+            assert_eq!(
+                fs::read_dir(dir.0.join("tokens/colors")).unwrap().count(),
+                0
+            );
+            assert!(!dir.0.join("build").exists());
+        }
     }
 }
 

@@ -1,0 +1,232 @@
+//! Check declared production dependencies, including optional and target edges.
+
+use serde_json::Value;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Layer {
+    Domain,
+    Application,
+    Port,
+    Adapter,
+    Cli,
+}
+
+fn layer(manifest: &Path, root: &Path) -> Layer {
+    let relative = manifest
+        .strip_prefix(root.join("crates"))
+        .expect("workspace crate location");
+    match relative
+        .components()
+        .next()
+        .unwrap()
+        .as_os_str()
+        .to_str()
+        .unwrap()
+    {
+        "domain" => Layer::Domain,
+        "application" => Layer::Application,
+        "ports" => Layer::Port,
+        "adapters" => Layer::Adapter,
+        "cli" => Layer::Cli,
+        other => panic!("Unclassified architecture layer: {other}"),
+    }
+}
+
+fn permitted(
+    from_name: &str,
+    from: Layer,
+    to_name: &str,
+    to: Option<Layer>,
+    kind: Option<&str>,
+) -> bool {
+    if kind == Some("dev") {
+        return true;
+    }
+    if let Some(to) = to {
+        match from {
+            Layer::Domain => false,
+            Layer::Application => matches!(to, Layer::Domain | Layer::Port | Layer::Application),
+            Layer::Port => matches!(to, Layer::Domain | Layer::Port),
+            Layer::Adapter => {
+                matches!(to, Layer::Domain | Layer::Application | Layer::Port)
+                    || (matches!(
+                        from_name,
+                        "artx-adapter-render-colors"
+                            | "artx-adapter-render-typography"
+                            | "artx-adapter-render-spacing"
+                            | "artx-adapter-render-layout-stage"
+                    ) && matches!(
+                        to_name,
+                        "artx-adapter-render-css"
+                            | "artx-adapter-render-scss"
+                            | "artx-adapter-render-js"
+                    ))
+            }
+            Layer::Cli => true,
+        }
+    } else {
+        matches!(from, Layer::Adapter | Layer::Cli)
+            || matches!(
+                to_name,
+                "anyhow" | "serde" | "serde_json" | "nom" | "thiserror"
+            )
+    }
+}
+
+fn workspace() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(3)
+        .unwrap()
+        .to_path_buf()
+}
+
+#[test]
+fn production_cargo_dependencies_point_inward() {
+    let root = workspace();
+    let output = Command::new(env!("CARGO"))
+        .args([
+            "metadata",
+            "--offline",
+            "--locked",
+            "--format-version",
+            "1",
+            "--no-deps",
+        ])
+        .arg("--manifest-path")
+        .arg(root.join("Cargo.toml"))
+        .output()
+        .expect("run cargo metadata");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let metadata: Value = serde_json::from_slice(&output.stdout).expect("Cargo metadata JSON");
+    let packages = metadata["packages"].as_array().expect("workspace packages");
+    let layers: HashMap<_, _> = packages
+        .iter()
+        .map(|package| {
+            let name = package["name"].as_str().unwrap();
+            let manifest = Path::new(package["manifest_path"].as_str().unwrap());
+            (name, layer(manifest, &root))
+        })
+        .collect();
+    let mut violations = Vec::new();
+    for package in packages {
+        let from = package["name"].as_str().unwrap();
+        for dependency in package["dependencies"].as_array().unwrap() {
+            let to = dependency["name"].as_str().unwrap();
+            let kind = dependency["kind"].as_str();
+            if !permitted(from, layers[from], to, layers.get(to).copied(), kind) {
+                violations.push(format!(
+                    "{from} -> {to} ({}, target: {})",
+                    kind.unwrap_or("normal"),
+                    dependency["target"]
+                ));
+            }
+        }
+    }
+    assert!(
+        violations.is_empty(),
+        "Architecture violations:\n{}",
+        violations.join("\n")
+    );
+}
+
+#[test]
+fn policy_rejects_outward_edges_without_blocking_dev_contract_tests() {
+    for kind in [None, Some("build")] {
+        assert!(!permitted(
+            "app",
+            Layer::Application,
+            "adapter",
+            Some(Layer::Adapter),
+            kind
+        ));
+        assert!(!permitted(
+            "domain",
+            Layer::Domain,
+            "port",
+            Some(Layer::Port),
+            kind
+        ));
+        assert!(!permitted(
+            "port",
+            Layer::Port,
+            "app",
+            Some(Layer::Application),
+            kind
+        ));
+        assert!(!permitted(
+            "adapter",
+            Layer::Adapter,
+            "cli",
+            Some(Layer::Cli),
+            kind
+        ));
+        assert!(!permitted("app", Layer::Application, "reqwest", None, kind));
+        assert!(!permitted(
+            "artx-adapter-tokens-file",
+            Layer::Adapter,
+            "artx-adapter-render-css",
+            Some(Layer::Adapter),
+            kind
+        ));
+    }
+    assert!(permitted(
+        "artx-adapter-render-colors",
+        Layer::Adapter,
+        "artx-adapter-render-css",
+        Some(Layer::Adapter),
+        None
+    ));
+    assert!(permitted(
+        "artx-adapter-render-dtcg",
+        Layer::Adapter,
+        "artx-adapter-tokens-file",
+        Some(Layer::Adapter),
+        Some("dev")
+    ));
+}
+
+fn check_command_module(path: &Path) {
+    if path.is_dir() {
+        for entry in std::fs::read_dir(path).expect("read command directory") {
+            check_command_module(&entry.unwrap().path());
+        }
+    } else if path.extension().is_some_and(|extension| extension == "rs") {
+        let source = std::fs::read_to_string(path).unwrap();
+        for forbidden in [
+            "artx_adapter_",
+            "std::fs",
+            "std::net",
+            "std::env",
+            "serde_json::",
+            "serde_yaml::",
+        ] {
+            assert!(
+                !source.contains(forbidden),
+                "{} must delegate infrastructure to adapters, not reference {forbidden}",
+                path.display(),
+            );
+        }
+    }
+}
+
+#[test]
+fn token_driving_adapters_have_no_concrete_infrastructure_references() {
+    let root = workspace().join("crates/cli/src/commands");
+    for path in [
+        "build",
+        "validate.rs",
+        "generate.rs",
+        "convert.rs",
+        "clean.rs",
+    ] {
+        check_command_module(&root.join(path));
+    }
+}
