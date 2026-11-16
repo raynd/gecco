@@ -31,11 +31,11 @@ pub struct RenderContext {
     pub prefix: String,
     pub subject: String,
     pub viewports: Vec<String>,
-    pub breakpoints: HashMap<String, String>,
+    pub viewport_widths: HashMap<String, String>,
 }
 ```
 
-`RenderContext` is shared runtime config (prefix, domain subject, viewport order, breakpoints). Renderers must not perform file I/O; file writing is handled by `artx-adapter-sink-fs`.
+`RenderContext` is shared runtime config (prefix, domain subject, viewport order, minimum widths). Renderers must not perform file I/O; file writing is handled by `artx-adapter-sink-fs`.
 
 ## Current renderers
 

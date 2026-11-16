@@ -3,7 +3,6 @@ use super::{collection, response, variable};
 use crate::errors::FigmaError;
 use crate::types::FigmaVariablesResponse;
 use serde_json::json;
-use std::collections::HashMap;
 
 #[test]
 fn collections_allow_list_restricts_to_named_collections() {
@@ -43,8 +42,7 @@ fn collections_allow_list_restricts_to_named_collections() {
         ],
     );
 
-    let transformer =
-        FigmaTransformer::with_options(&resp, &HashMap::new(), &["Colors".to_string()], &[]);
+    let transformer = FigmaTransformer::with_options(&resp, &["Colors".to_string()], &[]);
     let registry = transformer.transform().unwrap();
     assert_eq!(registry.tokens.len(), 1);
     assert_eq!(registry.tokens[0].path, "colors.primary");
@@ -98,12 +96,7 @@ fn assert_missing_collections(
 #[test]
 fn renamed_collection_fails_with_requested_and_available_names() {
     let resp = named_collections(&["Typography", "Color Semantics", "Spacing"]);
-    let transformer = FigmaTransformer::with_options(
-        &resp,
-        &HashMap::new(),
-        &["Color Primitives".to_string()],
-        &[],
-    );
+    let transformer = FigmaTransformer::with_options(&resp, &["Color Primitives".to_string()], &[]);
     assert_missing_collections(
         &transformer,
         &["Color Primitives"],
@@ -116,7 +109,6 @@ fn partial_collection_match_reports_all_missing_names_deterministically() {
     let resp = named_collections(&["Typography", "Spacing", "Spacing"]);
     let transformer = FigmaTransformer::with_options(
         &resp,
-        &HashMap::new(),
         &[
             "Unknown".to_string(),
             "Spacing".to_string(),
@@ -135,36 +127,21 @@ fn partial_collection_match_reports_all_missing_names_deterministically() {
 #[test]
 fn configured_collection_requires_the_same_exact_name_as_filtering() {
     let resp = named_collections(&["Color Primitives"]);
-    let transformer = FigmaTransformer::with_options(
-        &resp,
-        &HashMap::new(),
-        &["color primitives".to_string()],
-        &[],
-    );
+    let transformer = FigmaTransformer::with_options(&resp, &["color primitives".to_string()], &[]);
     assert_missing_collections(&transformer, &["color primitives"], &["Color Primitives"]);
 }
 
 #[test]
 fn configured_collection_fails_when_api_returns_no_collections() {
     let resp = response(vec![], vec![]);
-    let transformer = FigmaTransformer::with_options(
-        &resp,
-        &HashMap::new(),
-        &["Color Primitives".to_string()],
-        &[],
-    );
+    let transformer = FigmaTransformer::with_options(&resp, &["Color Primitives".to_string()], &[]);
     assert_missing_collections(&transformer, &["Color Primitives"], &[]);
 }
 
 #[test]
 fn existing_empty_collection_is_not_a_missing_collection() {
     let resp = named_collections(&["Color Primitives"]);
-    let transformer = FigmaTransformer::with_options(
-        &resp,
-        &HashMap::new(),
-        &["Color Primitives".to_string()],
-        &[],
-    );
+    let transformer = FigmaTransformer::with_options(&resp, &["Color Primitives".to_string()], &[]);
     assert!(transformer.transform().unwrap().tokens.is_empty());
     assert!(transformer
         .transform_responsive()
@@ -265,8 +242,7 @@ fn singular_collection_config_field_works() {
         ],
     );
 
-    let transformer =
-        FigmaTransformer::with_options(&resp, &HashMap::new(), &["Spacing".to_string()], &[]);
+    let transformer = FigmaTransformer::with_options(&resp, &["Spacing".to_string()], &[]);
     let registry = transformer.transform().unwrap();
     assert_eq!(registry.tokens.len(), 1);
     assert_eq!(registry.tokens[0].path, "spacing.sm");

@@ -10,12 +10,11 @@ use artx_application_tokens::output::OutputPlan;
 use artx_application_tokens::ports::{
     ArtifactRemover, DocumentFormat, RemovalKind, TokenSerializer, ValidationSource,
 };
-use artx_application_tokens::ports::{BreakpointLoader, RendererRegistry, TokenGenerator};
+use artx_application_tokens::ports::{RendererRegistry, TokenGenerator};
 use artx_application_tokens::report::{BuildEvent, BuildReporter};
 use artx_application_tokens::validate::{
     validate_project, ValidationDomain, ValidationEvent, ValidationProject,
 };
-use artx_application_tokens::viewport::{Viewport, ViewportScale};
 use artx_application_tokens::TokenLoader;
 use artx_domain_tokens::ast::{DimensionValue, ResolvedToken, TokenType, TokenValue};
 use artx_domain_tokens::handlers::DomainHandler;
@@ -98,23 +97,6 @@ impl TokenGenerator for Generator {
             bail!("generation rejected");
         }
         Ok([("generated".into(), self.name.into())].into())
-    }
-}
-
-struct Breakpoints {
-    trace: Trace,
-    name: &'static str,
-    registry: Option<TokenRegistry>,
-}
-
-impl BreakpointLoader for Breakpoints {
-    fn load(&self) -> Result<Option<TokenRegistry>> {
-        self.trace.push(format!("breakpoints:{}", self.name));
-        Ok(self.registry.clone())
-    }
-
-    fn label(&self) -> String {
-        self.name.into()
     }
 }
 
@@ -233,18 +215,18 @@ fn registry(path: &str, value: f64) -> TokenRegistry {
 }
 
 fn source(name: &'static str, trace: &Trace, fail: bool) -> Box<dyn TokenLoader> {
+    let tokens = if name == "viewports" {
+        let mut tokens = registry("viewport.base", 0.0);
+        tokens.tokens.extend(registry("viewport.md", 768.0).tokens);
+        tokens
+    } else {
+        registry("value", 768.0)
+    };
     Box::new(Source {
         name,
         trace: trace.clone(),
         fail,
-        registry: registry(
-            if name == "breakpoints" {
-                "breakpoint.md"
-            } else {
-                "value"
-            },
-            768.0,
-        ),
+        registry: tokens,
     })
 }
 
@@ -386,10 +368,6 @@ impl ValidationSource for ValidationInput {
         Ok(())
     }
 
-    fn needs_viewport_order(&self) -> bool {
-        true
-    }
-
     fn load(&self, order: &[String]) -> Result<Option<TokenRegistry>> {
         self.source.load(order).map(Some)
     }
@@ -398,12 +376,6 @@ impl ValidationSource for ValidationInput {
 #[test]
 fn validation_orders_checks_and_continues_after_preflight_failure_without_loading_that_source() {
     let trace = Trace::default();
-    let mut build = project(&["zeta", "alpha"], &trace);
-    build.settings.breakpoints = Some(Box::new(Breakpoints {
-        trace: trace.clone(),
-        name: "global",
-        registry: Some(registry("breakpoint.md", 768.0)),
-    }));
     let domains = ["zeta", "alpha"]
         .into_iter()
         .map(|name| {
@@ -425,7 +397,6 @@ fn validation_orders_checks_and_continues_after_preflight_failure_without_loadin
                         },
                         preflight_fails: name == "alpha",
                     }),
-                    breakpoints: Some(source("auxiliary", &trace, false)),
                     scales: Some(Box::new(move || {
                         scales_trace.push(format!("scales:{name}"));
                         Ok(())
@@ -435,18 +406,17 @@ fn validation_orders_checks_and_continues_after_preflight_failure_without_loadin
             )
         })
         .collect();
-    let result =
-        validate_project(
-            &ValidationProject { build, domains },
-            None,
-            &mut |event| match event {
-                ValidationEvent::Failed { domain, error } => {
-                    trace.push(format!("failed:{domain}:{error}"))
-                }
-                ValidationEvent::Validated { domain, .. } => trace.push(format!("valid:{domain}")),
-                ValidationEvent::Build(_) => panic!("unexpected build event"),
-            },
-        );
+    let result = validate_project(
+        &ValidationProject { domains },
+        None,
+        &mut |event| match event {
+            ValidationEvent::Failed { domain, error } => {
+                trace.push(format!("failed:{domain}:{error}"))
+            }
+            ValidationEvent::Validated { domain, .. } => trace.push(format!("valid:{domain}")),
+            ValidationEvent::Build(_) => panic!("unexpected build event"),
+        },
+    );
     assert_eq!(
         result.unwrap_err().to_string(),
         "One or more domains failed validation"
@@ -459,9 +429,7 @@ fn validation_orders_checks_and_continues_after_preflight_failure_without_loadin
             "failed:alpha:preflight rejected",
             "check:zeta",
             "preflight:zeta",
-            "breakpoints:global",
-            "load:zeta:base,md",
-            "load:auxiliary:",
+            "load:zeta:",
             "scales:zeta",
             "valid:zeta",
         ]
@@ -485,7 +453,6 @@ fn validation_generation_and_resolution_failures_stop_before_later_checks() {
             preflight_fails: false,
         };
         let project = ValidationProject {
-            build: project(&["alpha"], &trace),
             domains: [(
                 "alpha".into(),
                 ValidationDomain {
@@ -497,7 +464,6 @@ fn validation_generation_and_resolution_failures_stop_before_later_checks() {
                         Ok(())
                     })),
                     source: Box::new(input),
-                    breakpoints: Some(source("must-not-load", &trace, false)),
                     scales: Some(Box::new(|| bail!("must not check scales"))),
                     source_description: None,
                 },
@@ -516,7 +482,7 @@ fn validation_generation_and_resolution_failures_stop_before_later_checks() {
             vec![
                 "check",
                 "preflight:alpha",
-                "load:alpha:base,md",
+                "load:alpha:",
                 "failed:Failed to resolve token references",
             ]
         };
@@ -600,19 +566,6 @@ fn project(names: &[&'static str], trace: &Trace) -> BuildProject<'static> {
     BuildProject {
         settings: BuildSettings {
             prefix: "ds".into(),
-            viewports: ViewportScale::new(vec![
-                Viewport {
-                    names: vec!["base".into()],
-                    min_width: None,
-                },
-                Viewport {
-                    names: vec!["md".into(), "medium".into()],
-                    min_width: Some("640px".into()),
-                },
-            ])
-            .unwrap(),
-            viewport_aliases: [("md".into(), "tablet".into())].into(),
-            breakpoints: None,
         },
         domains: names
             .iter()
@@ -623,8 +576,6 @@ fn project(names: &[&'static str], trace: &Trace) -> BuildProject<'static> {
                         source: source(name, trace, false),
                         generator: None,
                         handler: None,
-                        breakpoints: None,
-                        generated_breakpoints: None,
                         naming: TokenNaming::new(None, None),
                         subject: "value".into(),
                         output: OutputPlan {
@@ -634,7 +585,6 @@ fn project(names: &[&'static str], trace: &Trace) -> BuildProject<'static> {
                             paths: HashMap::new(),
                         },
                         source_description: None,
-                        contract_unavailable: None,
                     },
                 )
             })
@@ -645,15 +595,10 @@ fn project(names: &[&'static str], trace: &Trace) -> BuildProject<'static> {
 #[test]
 fn builds_in_order_and_reuses_contract_ingestion_but_preserves_generation() {
     let mut trace = Trace::default();
-    let mut project = project(&["zeta", "breakpoints", "alpha"], &trace);
-    for name in ["breakpoints", "alpha"] {
+    let mut project = project(&["zeta", "viewports", "alpha"], &trace);
+    for name in ["viewports", "alpha"] {
         project.domains.get_mut(name).unwrap().generator = Some(generator(name, &trace, false));
     }
-    project.settings.breakpoints = Some(Box::new(Breakpoints {
-        name: "must-not-load",
-        trace: trace.clone(),
-        registry: None,
-    }));
     let renderers = Renderers::new(&trace);
     let sink = Sink {
         trace: trace.clone(),
@@ -681,18 +626,17 @@ fn builds_in_order_and_reuses_contract_ingestion_but_preserves_generation() {
     assert_eq!(
         stages,
         [
-            "generate:breakpoints",
-            "load:breakpoints:base,md",
+            "generate:viewports",
+            "load:viewports:",
             "generate:alpha",
             "load:alpha:base,md",
             "render:alpha:css",
-            "generate:breakpoints",
-            "render:breakpoints:css",
+            "generate:viewports",
+            "render:viewports:css",
             "load:zeta:base,md",
             "render:zeta:css",
         ]
     );
-    assert!(!events.iter().any(|event| event.starts_with("breakpoints:")));
     assert!(events.windows(4).any(|events| events
         == [
             "write:out/alpha.css",
@@ -703,10 +647,10 @@ fn builds_in_order_and_reuses_contract_ingestion_but_preserves_generation() {
     let contexts = renderers.0["css"].contexts.lock().unwrap();
     assert!(contexts
         .iter()
-        .all(|context| context.breakpoints["md"] == "768px"));
+        .all(|context| context.viewport_widths["md"] == "768px"));
     assert!(contexts
         .iter()
-        .all(|context| context.viewport_aliases["md"] == "tablet"));
+        .all(|context| context.viewports == ["base", "md"]));
     assert_eq!(
         renderers.0["css"].metadata.lock().unwrap()[0]["generated"],
         "alpha"
@@ -740,7 +684,7 @@ fn preview_still_generates_and_loads_but_never_delivers_final_artifacts() {
     assert!(sink.files.lock().unwrap().is_empty());
     let events = trace.events();
     assert!(events.contains(&"generate:alpha".into()));
-    assert!(events.contains(&"load:alpha:base,md".into()));
+    assert!(events.contains(&"load:alpha:".into()));
     assert!(events.contains(&"preview:css:true:alpha-css".into()));
     assert!(events.contains(&"preview:javascript:true:alpha-js".into()));
     assert!(!events.iter().any(|event| event.starts_with("ensure:")
@@ -756,11 +700,6 @@ fn generation_and_source_failures_stop_before_rendering_or_later_domains() {
         let domain = project.domains.get_mut("alpha").unwrap();
         domain.generator = Some(generator("alpha", &trace, fail_generation));
         domain.source = source("alpha", &trace, true);
-        domain.breakpoints = Some(Box::new(Breakpoints {
-            name: "pinned",
-            trace: trace.clone(),
-            registry: Some(registry("breakpoint.md", 800.0)),
-        }));
         let sink = Sink::default();
         let error = build_project(
             &project,
@@ -783,15 +722,10 @@ fn generation_and_source_failures_stop_before_rendering_or_later_domains() {
             .iter()
             .any(|event| event.starts_with("render:") || event.contains("zeta")));
         assert!(sink.files.lock().unwrap().is_empty());
-        assert_eq!(
-            events.iter().any(|event| event == "breakpoints:pinned"),
-            !fail_generation
-        );
         if !fail_generation {
             assert!(events
-                .windows(3)
-                .any(|events| events
-                    == ["generate:alpha", "breakpoints:pinned", "load:alpha:base,md",]));
+                .windows(2)
+                .any(|events| events == ["generate:alpha", "load:alpha:",]));
         }
     }
 }
@@ -869,7 +803,7 @@ fn auxiliary_failure_retains_primary_and_does_not_report_success_or_render_next_
 }
 
 #[test]
-fn empty_checks_and_threshold_diagnostics_use_the_pre_handler_registry() {
+fn empty_checks_use_the_pre_handler_registry() {
     struct ClearingHandler;
     impl DomainHandler for ClearingHandler {
         fn name(&self) -> &'static str {
@@ -886,21 +820,9 @@ fn empty_checks_and_threshold_diagnostics_use_the_pre_handler_registry() {
     for empty_input in [true, false] {
         let mut trace = Trace::default();
         let mut project = project(&["alpha"], &trace);
-        project.settings.viewports = ViewportScale::new(vec![
-            Viewport {
-                names: vec!["base".into()],
-                min_width: None,
-            },
-            Viewport {
-                names: vec!["md".into()],
-                min_width: None,
-            },
-        ])
-        .unwrap();
         let domain = project.domains.get_mut("alpha").unwrap();
         domain.handler = Some(&ClearingHandler);
         let mut tokens = registry("value", 768.0);
-        tokens.tokens[0].scope = Some("md".into());
         if empty_input {
             tokens.tokens.clear();
             domain.output.formats = vec!["unsupported".into()];
@@ -922,70 +844,108 @@ fn empty_checks_and_threshold_diagnostics_use_the_pre_handler_registry() {
         assert_eq!(count, usize::from(!empty_input));
         let events = trace.events();
         assert!(events.contains(&"domain-warning:validation warning: handler diagnostic".into()));
-        assert_eq!(
-            events
-                .iter()
-                .any(|event| event.contains("no breakpoint threshold")),
-            !empty_input
-        );
     }
 }
 
 #[test]
-fn unavailable_contract_warns_and_missing_project_source_does_not_use_pinned_fallback() {
-    for preflight in [true, false] {
+fn unavailable_or_invalid_contract_fails_before_dependent_sources_or_outputs() {
+    for unavailable in [true, false] {
         let mut trace = Trace::default();
-        let mut project = project(&["breakpoints", "alpha"], &trace);
-        let contract = project.domains.get_mut("breakpoints").unwrap();
-        contract.source = source("breakpoints", &trace, true);
-        contract.generator = Some(generator("breakpoints", &trace, false));
-        contract.contract_unavailable = preflight.then(|| "credential unavailable".into());
-        project.settings.breakpoints = Some(Box::new(Breakpoints {
-            name: "missing-project",
+        let mut project = project(&["viewports", "alpha"], &trace);
+        project.domains.get_mut("viewports").unwrap().source = Box::new(Source {
+            name: "viewports",
             trace: trace.clone(),
-            registry: None,
-        }));
-        project.domains.get_mut("alpha").unwrap().breakpoints = Some(Box::new(Breakpoints {
-            name: "must-not-load",
-            trace: trace.clone(),
-            registry: Some(registry("breakpoint.md", 900.0)),
-        }));
+            registry: registry("viewport.md", 768.0),
+            fail: unavailable,
+        });
         let renderers = Renderers::new(&trace);
-        build_project(
+        let sink = Sink::default();
+        let error = build_project(
             &project,
             &BuildOptions {
                 domain: Some("alpha".into()),
                 ..BuildOptions::default()
             },
             &renderers,
-            &Sink::default(),
+            &sink,
             &mut trace,
         )
-        .unwrap();
+        .unwrap_err();
         let events = trace.events();
-        assert_eq!(
-            events
-                .iter()
-                .filter(|event| event.starts_with("project-warning:"))
-                .count(),
-            2
-        );
-        assert_eq!(
-            events.iter().any(|event| event == "generate:breakpoints"),
-            !preflight
-        );
-        assert_eq!(
-            events
-                .iter()
-                .any(|event| event == "load:breakpoints:base,md"),
-            !preflight
-        );
+        assert!(format!("{error:#}").contains(if unavailable {
+            "Failed to load domains.viewports"
+        } else {
+            "0px"
+        }));
         assert!(!events
             .iter()
-            .any(|event| event == "breakpoints:must-not-load"));
-        assert_eq!(
-            renderers.0["css"].contexts.lock().unwrap()[0].breakpoints["md"],
-            "640px"
-        );
+            .any(|event| event.starts_with("load:alpha") || event.starts_with("render:")));
+        assert!(sink.files.lock().unwrap().is_empty());
     }
+}
+
+#[test]
+fn contract_expressions_resolve_before_width_order_is_derived() {
+    let mut trace = Trace::default();
+    let mut project = project(&["viewports"], &trace);
+    let mut tokens = registry("viewport.base", 0.0);
+    tokens.tokens.extend(registry("viewport.md", 768.0).tokens);
+    let mut larger = registry("viewport.lg", 0.0);
+    larger.tokens[0].value = TokenValue::String("{viewport.md} * 2".into());
+    tokens.tokens.extend(larger.tokens);
+    project.domains.get_mut("viewports").unwrap().source = Box::new(Source {
+        name: "viewports",
+        trace: trace.clone(),
+        registry: tokens,
+        fail: false,
+    });
+    let loaded = artx_application_tokens::build::load_contract(&project, &mut trace)
+        .unwrap()
+        .unwrap();
+    assert_eq!(loaded.contract.names(), ["base", "md", "lg"]);
+    assert_eq!(loaded.contract.min_widths()["lg"], "1536px");
+}
+
+#[test]
+fn validation_loads_contract_once_through_validation_sources_before_selected_domain() {
+    let trace = Trace::default();
+    let domains = ["viewports", "alpha"]
+        .into_iter()
+        .map(|name| {
+            let mut tokens = registry("value", 1.0);
+            if name == "viewports" {
+                tokens = registry("viewport.base", 0.0);
+                tokens.tokens.extend(registry("viewport.md", 768.0).tokens);
+            } else {
+                tokens.tokens[0].scope = Some("md".into());
+            }
+            (
+                name.into(),
+                ValidationDomain {
+                    generation: None,
+                    source: Box::new(ValidationInput {
+                        source: Source {
+                            name,
+                            trace: trace.clone(),
+                            registry: tokens,
+                            fail: false,
+                        },
+                        preflight_fails: false,
+                    }),
+                    scales: None,
+                    source_description: None,
+                },
+            )
+        })
+        .collect();
+    validate_project(&ValidationProject { domains }, Some("alpha"), &mut |_| {}).unwrap();
+    assert_eq!(
+        trace.events(),
+        [
+            "preflight:viewports",
+            "load:viewports:",
+            "preflight:alpha",
+            "load:alpha:base,md"
+        ]
+    );
 }

@@ -4,15 +4,23 @@ version: 1
 
 settings:
   prefix: "{{tokenPrefix}}"
-  viewport_order: [vpxs, vps, vpm, vpl, vpxl, vpxxl]
 
 domains:
+  viewports:
+    source:
+      type: file
+      config: ./tokens/viewports.yaml
+    output:
+      directory: ./build/viewports
+      filename: viewports
+      formats: [css]
+    subject: viewport
+
   typography:
     source:
       type: file
       config: ./tokens/typography.tokens.yaml
       scales: ./tokens/scales.yaml
-      breakpoints: ./tokens/breakpoints.yaml
     output:
       directory: ./build/typography
       filename: tokens

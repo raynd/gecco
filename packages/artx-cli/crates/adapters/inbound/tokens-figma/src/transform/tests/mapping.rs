@@ -2,7 +2,6 @@ use super::super::{FigmaTransformer, FigmaTypeMapping};
 use super::{collection, response, type_mapping, value_response, variable};
 use artx_domain_tokens::ast::{FontFamilyValue, FontWeightValue, TokenType, TokenValue};
 use serde_json::json;
-use std::collections::HashMap;
 
 #[test]
 fn matching_primitive_scopes_agree_and_conflicting_primitive_scopes_fall_back() {
@@ -359,8 +358,7 @@ fn scope_filter_restricts_to_matching_scopes() {
         ],
     );
 
-    let transformer =
-        FigmaTransformer::with_options(&resp, &HashMap::new(), &[], &["FONT_SIZE".to_string()]);
+    let transformer = FigmaTransformer::with_options(&resp, &[], &["FONT_SIZE".to_string()]);
     let registry = transformer.transform().unwrap();
     assert_eq!(registry.tokens.len(), 1);
     assert_eq!(registry.tokens[0].path, "typography.font-size");

@@ -16,6 +16,9 @@ Use this skill for architecture reviews and changes under `packages/artx-cli`.
    `container/commands.rs` composes their driven dependencies.
    `ValidationSource` deliberately differs from materializing `TokenLoader`.
    `TokenSource` is a payload parser, not retrieval.
+   ADR 0006 replaces optional breakpoint/axis fallbacks with one `viewports`
+   contract; its invariants live in the token domain. Validation loads it through
+   non-materializing `ValidationSource`, independently of build loaders.
 2. Separate **data flow** from **dependency direction**. An application-facing
    use-case interface is driving; a source, renderer or sink needed by the
    application is driven, irrespective of the current directory name.

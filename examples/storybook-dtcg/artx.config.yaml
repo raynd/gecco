@@ -3,12 +3,21 @@ settings:
   output: ./build
 
 domains:
+  viewports:
+    source:
+      type: file
+      config: ./src/tokens/viewports/viewports.json
+    output:
+      directory: viewports
+      filename: viewports
+      formats: [css, manifest]
+    subject: viewport
+
   typography:
     source:
       type: file
       resolver: ./src/tokens/typography/typography.resolver.json
       viewport_modifier: viewport
-      breakpoints: ./src/tokens/breakpoints/breakpoints.json
     output:
       directory: typography
       filename: typography
@@ -36,7 +45,6 @@ domains:
       type: file
       resolver: ./src/tokens/spacing/spacing.resolver.json
       viewport_modifier: viewport
-      breakpoints: ./src/tokens/breakpoints/breakpoints.json
     output:
       directory: spacing
       filename: spacing
@@ -51,7 +59,6 @@ domains:
       type: file
       resolver: ./src/tokens/stage/stage.resolver.json
       viewport_modifier: viewport
-      breakpoints: ./src/tokens/breakpoints/breakpoints.json
     output:
       directory: stage
       filename: stage

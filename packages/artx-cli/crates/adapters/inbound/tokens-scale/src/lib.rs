@@ -85,7 +85,6 @@ mod tests {
                 line_heights: None,
                 viewports: None,
                 responsive: None,
-                breakpoints: None,
                 step_responsive: None,
             },
         };

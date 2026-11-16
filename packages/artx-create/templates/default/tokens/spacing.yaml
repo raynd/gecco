@@ -1,7 +1,7 @@
 # Spacing Tokens
 # DTCG-compliant: https://www.designtokens.org/tr/2025.10/format/
 # Canonical scale uses 2xs..7xl. Semantic aliases are mapped under spacing.aliases.
-# Responsive rule: if only "vpxs" is defined, it is treated as the default for all breakpoints.
+# Responsive rule: if only "vpxs" is defined, it is treated as the default for all viewports.
 
 spacing:
   2xs:

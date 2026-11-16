@@ -2,20 +2,22 @@
 
 > **Status:** All five existing token commands use application orchestration
 > under ADRs 0002-0005; the CLI composes dependencies and presents results.
-> Last full Rust workspace run: 272 passed, 1 intentionally ignored doc-test; strict
-> application Clippy, release/package builds, both docs/rustdoc builds,
-> example typechecks, 28 sandbox tests/build and 6 workflow regressions pass.
-> Workspace Clippy completes with existing warnings. Twenty-five offline
-> before/after command cases match (normalizing only added sink path context).
-> Root lint and all three Storybook builds now pass. The shared swatch radius
-> references `--color-swatch-border-radius` correctly. DTCG materialization now
-> emits final newlines, with static/responsive/resolver regression checks.
-> The 16 affected Figma JSON files received only final-newline formatting;
-> every token value was preserved, and no live Figma build was run.
-> Latest focused DTCG writer/CLI run: 53 tests passed; strict writer Clippy passes.
-> Both offline example token builds pass. Existing workspace Clippy and
-> Storybook chunk-size warnings are non-blocking. Release versions and publication
-> outcomes are tracked in GitHub Releases and Actions.
+> Latest viewport-contract workspace run: 268 passed, 1 intentionally ignored
+> doc-test; strict application Clippy, CLI/addon/scaffolder builds, both
+> docs/rustdoc builds, all three example typechecks and Storybook builds pass.
+> All example token builds/validation pass offline (Figma through its committed
+> snapshot), as does sandbox token build/validation. Workspace Clippy completes
+> with existing warnings; strict workspace Clippy remains blocked by them.
+> Root lint fails on the pre-existing untracked pipeline SVG's missing accessible
+> title. All package/example/research/workflow lint passes; the root check also
+> passes with only that SVG rule skipped. Migrated YAML/JSON viewport scaffolds
+> build and validate, with permanent regressions. Full scaffold smoke checks
+> expose unchanged typography-template failures: YAML dimension objects are
+> rejected, and JSON mixed font/typography roots fail validation. These are not
+> repaired by the viewport refactor. One initial mock HTTP test timed out; two
+> subsequent full workspace runs passed. No live Figma build was run.
+> Release versions and publication outcomes are tracked in GitHub Releases and
+> Actions.
 > `examples/storybook-figma` requires `FIGMA_PAT`; file-based examples and
 > local mock/in-process fixtures work offline. Detailed history lives in git
 > log / commit messages; this file tracks current state only.
@@ -29,7 +31,7 @@ and port-driven build/validate/generate/convert/clean token use cases;
 the tokens domain with its full adapter set (components adapters remain stub
 scaffolds); the
 Figma → DTCG normalization (real API only, on-disk materialization, unified
-breakpoint/viewport resolution shared with the `file` source); the
+viewport resolution shared with the `file` source); the
 `docs-consumer`/`docs-developer` split; the shared
 `@raynd/artx-storybook-addons` package (specimens + grid/text-box-fit
 controls) consumed by all three Storybook examples; one shared, per-package
@@ -38,6 +40,36 @@ longer human strategy, plus `skills.md`). Full dated history:
 `git log --oneline`.
 
 ### 🔄 Active
+
+**Component specification experiment:** the project skill
+[`artx-ui-architecture`](../skills/artx-ui-architecture/SKILL.md) guides the next
+single-Button experiment: CEM-aligned public metadata, DTCG composite token
+bindings, a framework-neutral Rust model, decoupled functionality/markup/styling,
+layered CSS and constrained AI-readable contracts. Only guidance was added;
+component parsing/rendering remain scaffolds and the existing Button sandbox
+remains hand-authored. No component compiler or new target was implemented.
+
+**Viewport contract simplification complete (ADR 0006):** `domains.viewports` and static
+`viewport.<name>` dimension tokens replace the breakpoint domain, optional YAML
+axis, aliases, mode maps and fallback thresholds. The token domain validates
+lowercase identifiers, distinct finite non-negative px widths and one `0px`
+base. Application build/validation load the contract first; validation does not
+materialize it. Unknown responsive references fail. Examples and scaffolding
+are migrated; viewport presets remain future work. Nested static color groups
+are no longer mistaken for responsive paths; explicit color scopes remain
+validated. The user reports a successful live Figma build with the
+`Viewports` / `viewport/*` contract; no agent live fetch was performed.
+Outbound crates are restored as siblings of inbound adapters.
+
+**Viewport Storybook stories complete:** all three examples expose
+`Foundation/Viewports/Contract` through the shared `ViewportSpecimen`.
+Names, widths and order come directly from each viewport manifest. The table
+shows inclusive minima, exclusive next boundaries, the unbounded last range
+and CSS activation; active rows and iframe dimensions reuse the existing
+provider. Addon/example lint, addon build, all three typechecks and Storybook
+builds, and the consumer docs build pass. Chromium checks verified manifest
+rows, exact/before-threshold switching, live dimensions and narrow-layout
+containment in all three examples. Temporary static servers were stopped.
 
 **Hexagonal architecture refactor — token command boundaries complete:** the
 [runtime overview](../../docs-developer/src/content/docs/architecture/overview.mdx)
@@ -52,10 +84,10 @@ and `MaterializedTokenLoader` composes an upstream loader and a `DtcgWriter`.
 The container owns source selection; the old build `source.rs` is removed.
 ADR 0003 records this composition and the distinct validation semantics.
 ADR 0004 moves project ordering, contract/viewport policy and artifact delivery
-into `build::build_project`. The old CLI generation/viewport modules move to
-the scale adapter and application respectively. `TokenGenerator` remains a
-pre-step before breakpoint reads; `BreakpointLoader` handles external optional
-reads, and `RendererRegistry` exposes format lookup without the container.
+into `build::build_project`. CLI generation moved to the scale adapter; the
+former application viewport-axis module is removed by ADR 0006. `TokenGenerator` remains a
+pre-step before token ingestion; `RendererRegistry` exposes format lookup
+without the container. Viewport-contract loading now uses `TokenLoader` directly.
 In-memory tests cover ordering, contract reuse, metadata, diagnostics, preview
 and partial failures. Cargo metadata tests enforce normal/build dependencies,
 including optional/target edges, while permitting dev-only contract tests.
@@ -113,10 +145,10 @@ bare format names, and `Container::renderer`'s fallback branch is a no-op
 duplicate lookup.
 
 The Figma transformer is organized into private
-foundation modules (colors, spacing, typography, breakpoints), with shared alias,
+foundation modules (colors, spacing, typography, viewports), with shared alias,
 mapping, mode, and numeric handling. Missing configured collection names now
 fail build/validate with available API names, before the failing domain writes
-artifacts; no empty fallback outputs are generated. The Figma Storybook palette selects `Color Primitives`, with distinct
+artifacts; no empty fallback outputs are generated. The Figma Storybook palette selects `Color Semantics`, with distinct
 scale/shade identity in CSS and the manifest. Figma `spacing/none = 0px` is accepted
 by the spacing handler; negative values remain invalid.
 

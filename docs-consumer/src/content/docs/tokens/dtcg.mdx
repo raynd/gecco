@@ -86,9 +86,8 @@ materializes as `<name>.base.json`; a responsive registry materializes as one
 downstream — once the registry is built, `figma` and `file` domains are
 indistinguishable.
 
-A project-wide responsive axis (`settings.viewports`) and a declared
-`breakpoints` domain unify any source vocabulary. The build uses that domain's
-registry as the breakpoint contract; `settings.breakpoints`,
-`source.breakpoints`, and `generate.breakpoints` remain compatibility
-fallbacks for projects without it. See the
+A declared `viewports` domain supplies the single project-wide contract of
+`viewport.<name>` dimension tokens. The build loads it first, derives order
+from minimum widths and rejects unknown responsive names. There are no
+configured axes, alias maps or threshold fallbacks. See the
 [viewport model](https://raynd.github.io/artx-developer/architecture/viewport-model).

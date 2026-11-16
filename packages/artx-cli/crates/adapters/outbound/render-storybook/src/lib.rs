@@ -209,8 +209,7 @@ mod tests {
             prefix: "ds".to_string(),
             subject: "type".to_string(),
             viewports: vec![],
-            breakpoints: HashMap::new(),
-            viewport_aliases: HashMap::new(),
+            viewport_widths: HashMap::new(),
         };
         let naming = TokenNaming::default();
         let out = renderer.render(&processed, &naming, &context).unwrap();

@@ -19,16 +19,26 @@ renderers + one renderer per domain). Like its siblings (`-colors`, `-spacing`,
 
 ## Usage
 
-Declare the `layout-stage` format on a stage domain in `artx.config.yaml`:
+Declare a shared `viewports` contract and the `layout-stage` format on a stage
+domain in `artx.config.yaml`:
 
 ```yaml
 domains:
+  viewports:
+    source:
+      type: file
+      config: ./src/tokens/viewports/viewports.json
+    output:
+      directory: viewports
+      filename: viewports
+      formats: [css, manifest]
+    subject: viewport
+
   stage:
     source:
       type: file
       resolver: ./src/tokens/stage/stage.resolver.json
       viewport_modifier: viewport
-      breakpoints: ./src/tokens/breakpoints/breakpoints.json
     output:
       directory: stage
       filename: stage

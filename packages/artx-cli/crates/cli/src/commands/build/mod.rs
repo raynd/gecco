@@ -64,7 +64,7 @@ impl BuildReporter for ConsoleBuildReporter {
                 contract,
             } if !self.quiet => {
                 if contract {
-                    println!("✓ Connected to {description} for breakpoint contract");
+                    println!("✓ Connected to {description} for viewport contract");
                 } else {
                     println!("  ✓ connected to {description}");
                 }

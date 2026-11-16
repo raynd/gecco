@@ -1,6 +1,7 @@
 import '../sb-variables.css';
 
 import clsx from 'clsx';
+import { useCurrentViewportName } from '../CurrentViewport/CurrentViewportProvider.js';
 import styles from './TypeSpecimen.module.css';
 import type { TypeSpecimenManifest, TypeSpecimenManifestToken } from './types.js';
 
@@ -130,6 +131,7 @@ export function TypeSpecimen({
   enableTextBoxTrim = false,
 }: TypeSpecimenProps) {
   const viewModel = new TypeSpecimenViewModelBuilder(manifest);
+  const currentViewport = useCurrentViewportName();
   const allTokens = viewModel.tokens;
   const rows = viewModel.buildRows();
   const scaleHeading = viewModel.scaleHeading;
@@ -177,7 +179,13 @@ export function TypeSpecimen({
               <div className={styles.responsiveLabel}>font-size + line-height across viewports</div>
               <div className={styles.vpGrid}>
                 {viewportMetrics.map(({ vp, fontSize, px, lineHeight }) => (
-                  <div key={vp} className={styles.vpCell}>
+                  <div
+                    key={vp}
+                    className={clsx(
+                      styles.vpCell,
+                      vp === currentViewport && styles.currentViewport,
+                    )}
+                  >
                     <span className={styles.vpName}>{vp}</span>
                     <span className={styles.vpValue}>{fontSize}</span>
                     {px && <span className={styles.vpPx}>{px}</span>}

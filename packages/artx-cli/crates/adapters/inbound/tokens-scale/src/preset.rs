@@ -25,9 +25,7 @@ pub struct GenerateConfig {
     pub base_unit: String,
     pub steps: HashMap<String, f64>,
     pub font_family: Option<Vec<String>>,
-    pub viewports: Option<Vec<String>>,
     pub responsive: Option<HashMap<String, f64>>,
-    pub breakpoints: Option<HashMap<String, String>>,
 }
 
 /// Configured generation and source delivery, separate from subsequent ingestion.
@@ -88,9 +86,12 @@ fn run_generation(
             .map(|f| FontFamilyValue::Multiple(f.clone())),
         font_weights: None,
         line_heights: None,
-        viewports: gen_config.viewports.clone(),
+        viewports: gen_config.responsive.as_ref().map(|multipliers| {
+            let mut names: Vec<_> = multipliers.keys().cloned().collect();
+            names.sort();
+            names
+        }),
         responsive: gen_config.responsive.clone(),
-        breakpoints: gen_config.breakpoints.clone(),
         step_responsive: None,
     };
 

@@ -15,17 +15,7 @@ pub struct RenderContext {
     pub prefix: String,
     pub subject: String,
     pub viewports: Vec<String>,
-    pub breakpoints: HashMap<String, String>,
-    pub viewport_aliases: HashMap<String, String>,
-}
-
-impl RenderContext {
-    pub fn output_viewport<'a>(&'a self, viewport: &'a str) -> &'a str {
-        self.viewport_aliases
-            .get(viewport)
-            .map(String::as_str)
-            .unwrap_or(viewport)
-    }
+    pub viewport_widths: HashMap<String, String>,
 }
 
 /// Outbound port for rendering computed tokens.
@@ -103,7 +93,7 @@ pub trait ComponentRenderer {
 /// disk as DTCG schema files (a resolver document + per-viewport override
 /// files, plus a base file for static tokens). The normal `file` ingest
 /// path then reads those files back through `resolver::resolve_responsive`,
-/// so `figma` and `file` sources share a single breakpoint-resolution path.
+/// so `figma` and `file` sources share a single viewport-resolution path.
 ///
 /// Implementations must be pure with respect to the registry: the emitted
 /// files, when re-parsed, must reproduce the same token values and
@@ -119,7 +109,7 @@ pub trait DtcgWriter: Send + Sync {
     /// share one file shape.
     ///
     /// `viewports` is the ordered, de-duplicated (mobile-first) list of
-    /// responsive breakpoints to emit as resolver modifier contexts. The
+    /// responsive viewports to emit as resolver modifier contexts. The
     /// first viewport's values merge into the base file (the complete
     /// mobile-first state); each additional viewport gets one override
     /// file. When the registry carries no responsive tokens (all

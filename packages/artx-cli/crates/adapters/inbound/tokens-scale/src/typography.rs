@@ -57,7 +57,6 @@ impl TypographyGenerator {
             } else {
                 Some(responsive_multipliers)
             },
-            breakpoints: None,
             step_responsive: None,
         };
 
@@ -143,7 +142,6 @@ mod tests {
             line_heights: None,
             viewports: None,
             responsive: None,
-            breakpoints: None,
             step_responsive: None,
         };
 

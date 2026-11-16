@@ -50,7 +50,7 @@ pnpm storybook
 ```
 tokens/colors/colors.json     -+
 tokens/spacing/spacing.json    |-> artx build -> build/typography/css/typography.css
-tokens/breakpoints/*.json      |                 build/colors/css/colors.css
+tokens/viewports/*.json      |                 build/colors/css/colors.css
                                 |                 build/spacing/css/spacing.css
 artx.config.yaml (+ generator) -+                build/typography/manifest/typography.manifest.json
                                                   build/colors/manifest/colors.manifest.json
@@ -119,8 +119,8 @@ updates automatically.
 examples/storybook-modular-scale/
 ├── artx.config.yaml           # artx build configuration
 ├── tokens/                    # DTCG JSON token sources — one folder per set
-│   ├── breakpoints/
-│   │   └── breakpoints.json
+│   ├── viewports/
+│   │   └── viewports.json
 │   ├── colors/
 │   │   └── colors.json
 │   └── spacing/

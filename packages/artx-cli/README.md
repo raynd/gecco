@@ -53,10 +53,9 @@ settings:
 domains:
   typography:
     source:
-      type: yaml
+      type: file
       config: ./tokens/typography.yaml
       scales: ./tokens/scales.yaml
-      breakpoints: ./tokens/breakpoints.yaml
     output:
       directory: typography
       filename: tokens
@@ -66,6 +65,11 @@ domains:
       working: "{prefix}-type-{name}-{property}"
     subject: type
 ```
+
+Responsive projects also declare one `domains.viewports` source containing
+static `viewport.<name>` dimension tokens. Use lowercase identifiers, distinct
+non-negative pixel widths and one `0px` base. Widths determine order; responsive
+source names must match the contract without aliases or fallback definitions.
 
 ### Figma source
 

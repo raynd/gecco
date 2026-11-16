@@ -1,5 +1,12 @@
-import { parseVerticalGridSize, VerticalGridOverlay } from '@raynd/artx-storybook-addons';
+import {
+  CURRENT_VIEWPORT_GLOBALS,
+  CurrentViewportProvider,
+  getManifestViewports,
+  parseVerticalGridSize,
+  VerticalGridOverlay,
+} from '@raynd/artx-storybook-addons';
 import type { Preview } from '@storybook/react-vite';
+import { useGlobals } from 'storybook/preview-api';
 import { themes } from 'storybook/theming';
 
 import '@/styles/root.index.css';
@@ -20,13 +27,31 @@ const preview: Preview = {
     spacingSpec: 'show',
     typographyTextBox: 'off',
     verticalGrid: 'off',
+    [CURRENT_VIEWPORT_GLOBALS.name]: '',
+    [CURRENT_VIEWPORT_GLOBALS.width]: 0,
+    [CURRENT_VIEWPORT_GLOBALS.height]: 0,
   },
   decorators: [
-    (Story, context) => (
-      <VerticalGridOverlay size={parseVerticalGridSize(context.globals.verticalGrid)}>
-        <Story />
-      </VerticalGridOverlay>
-    ),
+    (Story, context) => {
+      const [, updateGlobals] = useGlobals();
+
+      return (
+        <CurrentViewportProvider
+          viewports={getManifestViewports(context.args)}
+          onChange={({ name, width, height }) =>
+            updateGlobals({
+              [CURRENT_VIEWPORT_GLOBALS.name]: name ?? '',
+              [CURRENT_VIEWPORT_GLOBALS.width]: width,
+              [CURRENT_VIEWPORT_GLOBALS.height]: height,
+            })
+          }
+        >
+          <VerticalGridOverlay size={parseVerticalGridSize(context.globals.verticalGrid)}>
+            <Story />
+          </VerticalGridOverlay>
+        </CurrentViewportProvider>
+      );
+    },
   ],
   parameters: {
     docs: {
@@ -40,6 +65,16 @@ const preview: Preview = {
     },
     a11y: {
       test: 'todo',
+    },
+    options: {
+      storySort: {
+        order: [
+          'Foundation',
+          ['Viewports', 'Colors', 'Spacing', 'Typography', '*'],
+          'Headless',
+          'Components',
+        ],
+      },
     },
   },
 };

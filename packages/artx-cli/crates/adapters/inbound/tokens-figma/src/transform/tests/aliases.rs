@@ -2,7 +2,6 @@ use super::super::FigmaTransformer;
 use super::{collection, response, type_mapping, variable};
 use artx_domain_tokens::ast::{ColorValue, TokenType, TokenValue};
 use serde_json::json;
-use std::collections::HashMap;
 
 #[test]
 fn filtered_cross_domain_alias_retains_original_type_and_selected_mode() {
@@ -30,12 +29,11 @@ fn filtered_cross_domain_alias_retains_original_type_and_selected_mode() {
         ],
     );
     let resp = response(vec![("c", col)], vec![("a", alias), ("b", target)]);
-    let transformer =
-        FigmaTransformer::with_options(&resp, &HashMap::new(), &[], &["LINE_HEIGHT".to_string()])
-            .with_type_mappings(vec![
-                type_mapping("LINE_HEIGHT", "lineHeight"),
-                type_mapping("GAP", "spacing"),
-            ]);
+    let transformer = FigmaTransformer::with_options(&resp, &[], &["LINE_HEIGHT".to_string()])
+        .with_type_mappings(vec![
+            type_mapping("LINE_HEIGHT", "lineHeight"),
+            type_mapping("GAP", "spacing"),
+        ]);
     for (registry, expected) in [
         (transformer.transform().unwrap(), 1.2),
         (transformer.transform_for_mode("dark").unwrap(), 1.6),
@@ -221,8 +219,7 @@ fn alias_to_filtered_out_collection_inlines_literal_value() {
     );
 
     // Exclude the alias target's collection from the output.
-    let transformer =
-        FigmaTransformer::with_options(&resp, &HashMap::new(), &["Semantic".to_string()], &[]);
+    let transformer = FigmaTransformer::with_options(&resp, &["Semantic".to_string()], &[]);
     let registry = transformer.transform().unwrap();
 
     assert_eq!(

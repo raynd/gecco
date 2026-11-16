@@ -1,34 +1,34 @@
 {
   "$description": "Auto-generated DTCG schema — base tokens.",
   "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
-  "breakpoint": {
+  "viewport": {
     "vplg": {
-      "$description": "figma:breakpoint/vplg",
+      "$description": "figma:viewport/vplg",
       "$type": "dimension",
       "$value": "768px"
     },
     "vpmd": {
-      "$description": "figma:breakpoint/vpmd",
+      "$description": "figma:viewport/vpmd",
       "$type": "dimension",
       "$value": "640px"
     },
     "vpsm": {
-      "$description": "figma:breakpoint/vpsm",
+      "$description": "figma:viewport/vpsm",
       "$type": "dimension",
       "$value": "480px"
     },
     "vpxl": {
-      "$description": "figma:breakpoint/vpxl",
+      "$description": "figma:viewport/vpxl",
       "$type": "dimension",
       "$value": "1024px"
     },
     "vpxs": {
-      "$description": "figma:breakpoint/vpxs",
+      "$description": "figma:viewport/vpxs",
       "$type": "dimension",
       "$value": "0px"
     },
     "vpxxl": {
-      "$description": "figma:breakpoint/vpxxl",
+      "$description": "figma:viewport/vpxxl",
       "$type": "dimension",
       "$value": "1440px"
     }

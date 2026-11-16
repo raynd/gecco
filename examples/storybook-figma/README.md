@@ -8,15 +8,15 @@ Figma API** — every domain in `artx.config.yaml` is `type: figma`:
 | `colors`      | `Color Primitives` | Static primitive palette (collection default mode)              |
 | `typography`  | `Typography`       | Responsive — one value per Figma mode (viewport fan-out)        |
 | `spacing`     | `Spacing`          | Responsive — one value per Figma mode (viewport fan-out)        |
-| `breakpoints` | `Breakpoints`      | Static dimension values (single mode) — the breakpoint contract |
+| `viewports`   | `Viewports`        | Static dimension values (single mode) — the viewport contract |
 
 Each domain is fetched, normalized, and **materialized to on-disk DTCG schema
 files** under `src/tokens/<domain>/` (the committed artifacts you see in this
 repo), then re-ingested through the same 2025.10 resolver path a hand-authored
 `file` source uses — so these domains are pipeline-level drop-in replacements
 for file domains. The responsive domains' `@media` thresholds come from the
-`breakpoints` domain's in-build registry, unified by the naming-agnostic
-`settings.viewports` axis. The contract is loaded before domain builds, so it
+`viewports` domain's in-build registry. Widths define order and names are shared
+directly with responsive modes. The contract is loaded before domain builds, so it
 does not depend on a materialized file or YAML domain order.
 
 The colors CSS and manifest contain only variables belonging to `Color
@@ -26,6 +26,11 @@ After changing the collection, run `pnpm artx:build:colors` to refresh both the
 materialized tokens and the generated palette output.
 
 ## Prerequisites
+
+Before the next live build, rename the former Figma `Breakpoints` collection to
+`Viewports` and its `breakpoint/*` variable group to `viewport/*`. The checked-in
+DTCG snapshot has migrated; this repository change cannot rename the live Figma
+collection. Keep the existing widths and matching typography/spacing mode names.
 
 You need a Figma **Personal Access Token (PAT)** with access to the source
 file referenced in `artx.config.yaml` (`file_key`). There is no offline or
@@ -87,13 +92,9 @@ the committed tokens + a PAT.
   excluding a collection whose variables are aliased _and_ the adapter
   version predates alias-inlining support — update
   `artx-adapter-tokens-figma` or widen the allow-list.
-- `⚠ Breakpoint contract unavailable`: the `breakpoints` domain could not be
-  fetched, generated, or resolved. Ensure its source is available (for this
-  example, `FIGMA_PAT` via `.env` or exported); projects without a declared
-  domain can use the documented `settings.breakpoints`,
-  `source.breakpoints`, or `generate.breakpoints` fallbacks.
-- `⚠ breakpoints: name '...' is not claimed by any settings.viewports stop`:
-  a breakpoint variable name matches no axis stop — add it to a stop's
-  `names` in `settings.viewports`.
+- `Failed to load domains.viewports`: the contract source is unavailable.
+  Correct the collection name and credentials; there are no fallback definitions.
+- `unknown viewport`: a normalized Figma mode does not match a `viewport.*`
+  token. Rename the source mode or add the missing viewport to the contract.
 - Network/proxy environments: set `source.figma.base_url` in
   `artx.config.yaml` to point at an internal Figma API proxy.

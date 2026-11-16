@@ -36,23 +36,14 @@ pub struct FigmaTransformer<'a> {
 
 impl<'a> FigmaTransformer<'a> {
     pub fn new(response: &'a FigmaVariablesResponse) -> Self {
-        Self::with_mode_aliases(response, &HashMap::new())
+        Self::with_options(response, &[], &[])
     }
 
-    /// Map raw mode names to canonical labels; unmapped names become kebab-case.
-    pub fn with_mode_aliases(
-        response: &'a FigmaVariablesResponse,
-        mode_aliases: &HashMap<String, String>,
-    ) -> Self {
-        Self::with_options(response, mode_aliases, &[], &[])
-    }
-
-    /// Configure mode aliases and exact-name collection/scope allow-lists.
+    /// Configure exact-name collection/scope allow-lists.
     /// Empty allow-lists include all collections/scopes. Transforming fails if
     /// any configured collection name is absent from the API response.
     pub fn with_options(
         response: &'a FigmaVariablesResponse,
-        mode_aliases: &HashMap<String, String>,
         collections: &[String],
         scope_filter: &[String],
     ) -> Self {
@@ -69,10 +60,7 @@ impl<'a> FigmaTransformer<'a> {
             .values()
             .flat_map(|collection| collection.modes.iter())
             .map(|mode| {
-                let canonical = mode_aliases
-                    .get(&mode.name)
-                    .cloned()
-                    .unwrap_or_else(|| normalize_segment(&mode.name));
+                let canonical = normalize_segment(&mode.name);
                 (mode.mode_id.clone(), canonical)
             })
             .collect();

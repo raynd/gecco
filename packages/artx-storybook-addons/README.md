@@ -52,11 +52,24 @@ to supply the `TypeSpecimen` text-box-fit state.
 - `TypeSpecimen` — Show typography specimens with text-box-fit control
 - `SpacingSpecimen` — Demonstrate spacing tokens in action
 - `StageSpecimen` — Layout stage debugging specimen
+- `ViewportSpecimen` — Show the viewport contract, width ranges and active preview viewport
 
 ### Manifest Types
 
 - `ColorPaletteManifest`, `SpacingScaleManifest`, `TypeSpecimenManifest`
 - `SpacingSpecimenManifest`, `StageSpecimenManifest`
+- `ViewportSpecimenManifest`
+
+### Viewport Contract Story
+
+All three examples provide `Foundation/Viewports/Contract`, importing
+`build/viewports/manifest/viewports.manifest.json` directly. The specimen shows
+minimum widths, exclusive next-range boundaries and CSS activation. Names,
+widths and their order come from the manifest, not story configuration.
+
+Wrap stories in `CurrentViewportProvider` to highlight the active row and show
+the preview iframe dimensions. The examples already install this decorator;
+`ViewportSpecimen` reuses it without adding another resize watcher.
 
 ### Global Types & Helpers
 

@@ -29,12 +29,7 @@ impl TokenRenderer for JsRenderer {
         context: &RenderContext,
     ) -> Result<String> {
         let projected = project_registry_tokens(&tokens.registry);
-        Ok(render_js(
-            &projected,
-            &context.prefix,
-            &context.subject,
-            context,
-        ))
+        Ok(render_js(&projected, &context.prefix, &context.subject))
     }
 
     fn extension(&self) -> &str {
@@ -46,12 +41,7 @@ impl TokenRenderer for JsRenderer {
     }
 }
 
-fn render_js(
-    tokens: &[RenderToken],
-    prefix: &str,
-    subject: &str,
-    context: &RenderContext,
-) -> String {
+fn render_js(tokens: &[RenderToken], prefix: &str, subject: &str) -> String {
     let mut output =
         String::from("/**\n * Do not edit directly, this file was auto-generated.\n */\n\n");
 
@@ -59,13 +49,7 @@ fn render_js(
         let base = match &token.scope {
             RenderScope::Static => format!("{}-{}-{}", prefix, subject, token.name),
             RenderScope::Responsive { viewport } => {
-                format!(
-                    "{}-{}-{}-{}",
-                    prefix,
-                    subject,
-                    token.name,
-                    context.output_viewport(viewport)
-                )
+                format!("{}-{}-{}-{}", prefix, subject, token.name, viewport)
             }
         };
         let const_name = to_pascal_case(&base);
@@ -100,10 +84,9 @@ fn to_pascal_case(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::HashMap;
 
     #[test]
-    fn uses_viewport_alias_for_responsive_exports() {
+    fn uses_contract_viewport_for_responsive_exports() {
         let tokens = vec![RenderToken {
             name: "body".to_string(),
             group: "type".to_string(),
@@ -113,17 +96,7 @@ mod tests {
                 viewport: "sm".to_string(),
             },
         }];
-        let mut viewport_aliases = HashMap::new();
-        viewport_aliases.insert("sm".to_string(), "bp-sm".to_string());
-        let context = RenderContext {
-            prefix: "ds".to_string(),
-            subject: "type".to_string(),
-            viewports: vec!["sm".to_string()],
-            breakpoints: HashMap::new(),
-            viewport_aliases,
-        };
-
-        let output = render_js(&tokens, "ds", "type", &context);
-        assert!(output.contains("DsTypeBodyBpSmFontSize"));
+        let output = render_js(&tokens, "ds", "type");
+        assert!(output.contains("DsTypeBodySmFontSize"));
     }
 }

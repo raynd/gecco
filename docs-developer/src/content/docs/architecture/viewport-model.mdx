@@ -1,118 +1,98 @@
 ---
 title: Viewport Model
-description: How Artx decouples source viewport names from a canonical, order-first responsive axis.
+description: One source-neutral viewport contract for all responsive tokens.
 ---
 
-> **Status:** Stable Spec
-> **Last verified:** 2026-09-01
-> **Owner:** Core maintainers
+Artx uses **viewport** for a named responsive range and its minimum width.
+There is one project-wide contract: `domains.viewports`. Its source is either
+a Figma collection or a DTCG token file. Responsive domains consume this contract;
+they do not define additional viewport names, aliases, orders or thresholds.
 
-Artx treats viewport handling as four different concerns:
-
-1. **Breakpoint contract** — project-wide viewport names and pixel thresholds.
-2. **Axis** — the project's responsive scale: an ordered list of stops
-   (smallest → largest), each declaring the names that map to it.
-3. **Internal order** — the sequence used for cascade, generation, and renderer traversal.
-4. **Outbound labels** — the names emitted into outputs and manifests.
-
-## Breakpoint contract (`domains.breakpoints`)
-
-A domain named `breakpoints` is the preferred project-wide breakpoint contract.
-Artx ingests it once, before all other domains, and derives the contract from
-its resolved `breakpoint.<name>` tokens. That registry supplies viewport names
-and pixel thresholds to every domain in the same build, whether it is file-,
-generated-, or Figma-sourced.
+## Contract
 
 ```yaml
 domains:
-  breakpoints:
+  viewports:
     source:
       type: file
-      config: ./tokens/breakpoints.json
+      config: ./tokens/viewports.json
     output:
-      directory: breakpoints
-      filename: breakpoints
+      directory: viewports
+      filename: viewports
       formats: [css, manifest]
-    subject: breakpoint
+    subject: viewport
 ```
 
-The source can instead be a Figma `Breakpoints` collection. The important
-contract is the domain name and its `breakpoint.<name>` token paths, not the
-input format or the order in which domains appear in YAML.
+The source contains static `viewport.<name>` dimension tokens. Names match
+`[a-z][a-z0-9-]*`. After alias and expression resolution, widths must be finite,
+non-negative pixel dimensions. Exactly one viewport starts at `0px`; all other
+widths must be distinct. Ascending minimum width determines order, independently
+of source file, JSON key or YAML domain order.
 
-Projects without a declared `breakpoints` domain retain the legacy fallback
-precedence:
-
-1. `settings.breakpoints` project-wide file
-2. `source.breakpoints` domain-local file
-3. `generate.breakpoints` domain generation map
-
-`settings.breakpoints` remains supported for migration, but it is not needed
-when the `breakpoints` domain is declared.
-
-## The naming-agnostic axis (`settings.viewports`)
-
-Designers name breakpoints differently: one declares `xs/sm/md/lg`, another
-`vpxs/vpsm/.../vpxxl`. The axis decouples *names* from *meaning*: it is an
-**ordered** list of stops, and each stop lists every name that maps to it.
-
-```yaml
-settings:
-  viewports:                 # ordered small → large; position is identity
-    - names: [vps]           # stop 0 = base — implicit, never a media query
-    - names: [vpxs, xs]      # stop 1 — first name is the canonical label
-      min_width: "375px"     # optional; a breakpoints source may also supply it
+```json
+{
+  "viewport": {
+    "vpxs": { "$type": "dimension", "$value": "0px" },
+    "vps": { "$type": "dimension", "$value": "375px" },
+    "vpm": { "$type": "dimension", "$value": "768px" }
+  }
+}
 ```
 
-- **Position is identity.** Stop order comes from the list, never from values —
-  a source-declared `0px` cannot reorder stops.
-- **Stop 0 is the base.** It renders as bare `:root` and never emits
-  `@media (min-width: ...)`; a threshold declared or resolved for it is inert
-  for query emission (its value still surfaces as data, e.g. breakpoint tokens).
-- **Names are aliases.** Every source vocabulary — Figma modes, resolver context
-  keys, breakpoint variable names — resolves to exactly one stop. A name claimed
-  by two stops is a config error; a source token carrying a name that matches no
-  stop fails the build with an actionable message.
-- **`min_width`** is optional per stop: a value resolvable from the breakpoint
-  contract (preferably the declared `breakpoints` domain registry) wins; the
-  literal serves as fallback for stops ≥ 1 whose value is absent from every
-  source.
+The base renders without a media query. Later ranges use `min-width` queries.
+The same names and widths are emitted into manifests; there are no output aliases.
+Pixels are a deliberate convention: ordering never depends on an assumed root
+font size.
 
-When no axis is declared, Artx falls back to the legacy contract-derived order
-(breakpoint keys sorted by ascending pixel threshold) — existing configs behave
-exactly as before. The axis is opt-in per project.
+## Ownership and execution
 
-## Internal order
+- The token domain's `ViewportContract` validates the contract and token scopes.
+- Application `build_project` loads the contract before dependent domains,
+  through the existing `TokenLoader` port. Successful contract ingestion is reused
+  when the `viewports` domain is rendered.
+- The CLI composes file or Figma loaders and presents errors; it does not own
+  responsive policy.
+- Figma retrieval, DTCG materialization and resolver file I/O remain adapters.
+  Outbound renderers receive the resolved names and minimum widths.
 
-The runtime resolves the ordered viewport list from (first match wins):
+A declared contract that cannot load or fails validation stops the build.
+Static-only projects may omit it. Any responsive token or resolver requires it.
+There are no file, generation-map or YAML-axis fallbacks.
 
-- `settings.viewports` — declared axis order, canonical labels
-- the breakpoint contract — keys sorted by ascending pixel threshold (legacy path)
+Validation uses `ValidationSource`, including for the viewport contract, rather
+than the build loader. It checks existing tokens without materializing Figma
+sources or generating files.
 
-That order is stable for a build and drives mobile-first output: the first stop
-renders into `:root`, each later stop renders inside
-`@media (min-width: <threshold>)` when a threshold resolves for it.
+## Figma and DTCG resolvers
 
-## Outbound labels
+Figma viewport variables use names such as `viewport/vpxs`. The example selects
+a single-mode collection called `Viewports`; its dimension tokens materialize
+as `viewports.base.json`, not as an unnecessary responsive resolver.
 
-The first name of each stop is the canonical label emitted into outputs and
-manifests. `settings.viewport_aliases` can still override a canonical label with a
-cosmetic output-only alias:
+Multi-mode typography and spacing collections use the same viewport identifiers.
+The Figma adapter normalizes ordinary casing and separators (`VPXS` becomes
+`vpxs`); it does not translate `Mobile` into `vpxs`. Such semantic mismatches fail.
 
-```yaml
-settings:
-  viewports:
-    - names: [xs]
-    - names: [sm]
-  viewport_aliases:
-    xs: bp-xs
-```
+Responsive Figma tokens materialize as per-viewport DTCG files plus a resolver,
+then re-enter the same resolver path as hand-authored tokens. Resolver contexts
+must match the contract; unknown contexts fail before composition. A domain can
+use a subset of the project viewports. Its contexts compose in contract order,
+carrying earlier values forward until overridden. Other modifiers retain their
+default-context behavior.
 
-If no alias exists, the canonical label is emitted unchanged.
+## Migration
 
-## Why this split matters
+This replaces the previous optional-axis model:
 
-- sources can name viewports arbitrarily (per designer, per Figma file); the axis unifies them
-- ordering can change without breaking consumer labels
-- labels can change without rewriting token source files
-- renderers stay deterministic while config stays consumer-friendly
+1. Rename `domains.breakpoints` to `domains.viewports` and `breakpoint.*` tokens
+   to `viewport.*`.
+2. Move any threshold definitions into that contract; include the `0px` base.
+3. Remove `settings.viewports`, `settings.viewport_aliases`,
+   `settings.breakpoints`, `source.breakpoints`, `generate.breakpoints`,
+   `generate.viewports`, and Figma `mode_map`.
+4. Rename source modes and resolver contexts to the contract identifiers.
+   Generation keeps only its per-viewport `responsive` multipliers.
+5. Update filenames, generated imports and manifests to the new domain name.
+
+Removed configuration fields are errors, not silently ignored options.
+Viewport presets are a separate future use case, not implemented here.

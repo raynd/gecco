@@ -138,7 +138,7 @@ export async function getTemplatePrompt(): Promise<string | symbol> {
       {
         value: 'default',
         label: 'Default',
-        hint: 'Full-featured setup with typography, scales, and breakpoints',
+        hint: 'Full-featured setup with typography, scales, and viewports',
       },
       {
         value: 'minimal',

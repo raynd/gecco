@@ -1,53 +1,35 @@
 {
   "$type": "dimension",
-  "$description": "Responsive breakpoint tokens for media queries",
-  "breakpoint": {
+  "$description": "Responsive viewport tokens for media queries",
+  "viewport": {
     "vpxs": {
       "$type": "dimension",
-      "$value": {
-        "value": 480,
-        "unit": "px"
-      },
-      "$description": "Viewport XS — Mobile portrait (≥480px)"
+      "$value": "0px",
+      "$description": "Viewport XS — Mobile-first base (0px+)"
     },
     "vps": {
       "$type": "dimension",
-      "$value": {
-        "value": 640,
-        "unit": "px"
-      },
+      "$value": "640px",
       "$description": "Viewport S — Mobile landscape (≥640px)"
     },
     "vpm": {
       "$type": "dimension",
-      "$value": {
-        "value": 768,
-        "unit": "px"
-      },
+      "$value": "768px",
       "$description": "Viewport M — Tablet portrait (≥768px)"
     },
     "vpl": {
       "$type": "dimension",
-      "$value": {
-        "value": 1024,
-        "unit": "px"
-      },
+      "$value": "1024px",
       "$description": "Viewport L — Laptop / small desktops (≥1024px)"
     },
     "vpxl": {
       "$type": "dimension",
-      "$value": {
-        "value": 1280,
-        "unit": "px"
-      },
+      "$value": "1280px",
       "$description": "Viewport XL — Desktop and up (≥1280px)"
     },
     "vpxxl": {
       "$type": "dimension",
-      "$value": {
-        "value": 1536,
-        "unit": "px"
-      },
+      "$value": "1536px",
       "$description": "Viewport XXL — Wide screens (≥1536px)"
     }
   }

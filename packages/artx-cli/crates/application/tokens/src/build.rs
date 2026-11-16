@@ -1,16 +1,16 @@
 //! Project build use case. All external work goes through configured ports.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 
 use anyhow::{Context, Result};
 
 use crate::output::{OutputFormat, OutputPlan};
-use crate::ports::{BreakpointLoader, MissingGenerationTarget, RendererRegistry, TokenGenerator};
+use crate::ports::{RendererRegistry, TokenGenerator};
 use crate::report::{BuildEvent, BuildReporter};
-use crate::viewport::{self, ViewportScale};
 use crate::{prepare_tokens, PreparationWarning, TokenLoader};
-use artx_domain_tokens::ast::{project_registry_tokens, RenderScope, TokenRegistry};
+use artx_domain_tokens::ast::{project_registry_tokens, TokenRegistry};
 use artx_domain_tokens::handlers::DomainHandler;
+use artx_domain_tokens::viewports::ViewportContract;
 use artx_domain_tokens::TokenNaming;
 use artx_port_outbound::{FileSink, RenderContext};
 
@@ -21,25 +21,17 @@ pub struct BuildProject<'a> {
 
 pub struct BuildSettings {
     pub prefix: String,
-    pub viewports: ViewportScale,
-    pub viewport_aliases: HashMap<String, String>,
-    pub breakpoints: Option<Box<dyn BreakpointLoader>>,
 }
 
 pub struct BuildDomain<'a> {
     pub source: Box<dyn TokenLoader + 'a>,
     pub generator: Option<Box<dyn TokenGenerator + 'a>>,
     pub handler: Option<&'a dyn DomainHandler>,
-    pub breakpoints: Option<Box<dyn BreakpointLoader>>,
-    pub generated_breakpoints: Option<HashMap<String, String>>,
     pub naming: TokenNaming,
     pub subject: String,
     pub output: OutputPlan,
     /// Optional driver-supplied label for successful source-connection events.
     pub source_description: Option<String>,
-    /// Composition-time availability diagnostic for the optional contract.
-    /// Normal selected-domain ingestion still attempts the source and fails normally.
-    pub contract_unavailable: Option<String>,
 }
 
 #[derive(Default)]
@@ -74,82 +66,37 @@ pub fn select_domain_names<'a>(
     Ok(names)
 }
 
-/// The project-wide breakpoint contract, sourced from a declared
-/// `breakpoints` domain.
-///
-/// A project whose config declares a domain named `breakpoints` needs no
-/// `settings.breakpoints` file pointer: the contract is that domain's own
-/// registry, ingested in the same build. That keeps the viewport names and
-/// pixel thresholds on one source of truth (the domain's source, e.g. the
-/// Figma API) and removes the circularity of a config pointing at one of its
-/// own domains' materialized output — and the build-order race that implies.
-pub struct BreakpointContract {
-    /// The `breakpoints` domain's resolved registry — reused when that domain
-    /// is itself selected, so its source is fetched exactly once per build.
+/// Loaded once before dependent domains; reused when rendering viewports.
+pub struct LoadedViewports {
     pub registry: TokenRegistry,
-    /// `viewport name → pixel threshold` (e.g. `vpsm → "480px"`).
-    pub map: HashMap<String, String>,
+    pub contract: ViewportContract,
 }
 
-/// Loads the project-wide breakpoint contract from a declared `breakpoints`
-/// domain, if the project has one.
-///
-/// Soft-fail on purpose: a missing PAT or a failed fetch warns and degrades to
-/// the legacy sources (`settings.breakpoints` file → `source.breakpoints` →
-/// `generate.breakpoints`), so a static-only build never breaks because the
-/// contract source is unreachable.
+/// An explicitly configured contract must be available and valid.
 pub fn load_contract(
     project: &BuildProject<'_>,
     reporter: &mut dyn BuildReporter,
-) -> Option<BreakpointContract> {
-    let domain = project.domains.get("breakpoints")?;
-
-    if let Some(reason) = &domain.contract_unavailable {
-        reporter.report(BuildEvent::ProjectWarning(format!(
-            "Breakpoint contract unavailable: {reason}"
-        )));
-        return None;
-    }
-
-    // Mirror the per-domain ingest: generation pre-step, then ingest. The
-    // order follows the declared axis (the only order source available
-    // up-front); a single-mode `breakpoints` domain — the common case — is
-    // order-independent.
-    if let Some(generator) = &domain.generator {
-        if let Err(error) = generator.generate() {
-            let message = if error.is::<MissingGenerationTarget>() {
-                "Breakpoint contract unavailable: generated `breakpoints` domain requires source.config".to_string()
-            } else {
-                format!("Breakpoint contract unavailable: generation failed for the `breakpoints` domain: {error}")
-            };
-            reporter.report(BuildEvent::ProjectWarning(message));
-            return None;
-        }
-    }
-
-    let viewport_order = project.settings.viewports.labels();
-
-    let mut registry = match domain.source.load(&viewport_order) {
-        Ok(registry) => registry,
-        Err(e) => {
-            reporter.report(BuildEvent::ProjectWarning(format!("Breakpoint contract unavailable: failed to ingest the `breakpoints` domain: {e:#} — responsive domains fall back to file/generate sources or axis `min_width` literals")));
-            return None;
-        }
+) -> Result<Option<LoadedViewports>> {
+    let Some(domain) = project.domains.get("viewports") else {
+        return Ok(None);
     };
-    if let Err(e) = registry.resolve_aliases() {
-        reporter.report(BuildEvent::ProjectWarning(format!("Breakpoint contract unavailable: failed to resolve the `breakpoints` domain's aliases: {e}")));
-        return None;
+    if let Some(generator) = &domain.generator {
+        generator
+            .generate()
+            .context("Failed to generate viewport contract")?;
     }
-    if let Err(e) = registry.evaluate_expressions() {
-        reporter.report(BuildEvent::ProjectWarning(format!("Breakpoint contract unavailable: failed to evaluate the `breakpoints` domain's expressions: {e}")));
-        return None;
-    }
-
-    let map = viewport::breakpoints_from_registry(&registry);
-    if map.is_empty() {
-        reporter.report(BuildEvent::ProjectWarning("The `breakpoints` domain emitted no `breakpoint.*` tokens — no breakpoint contract available".to_string()));
-        return None;
-    }
+    let mut registry = domain
+        .source
+        .load(&[])
+        .context("Failed to load domains.viewports")?;
+    registry
+        .resolve_aliases()
+        .context("Failed to resolve viewport aliases")?;
+    registry
+        .evaluate_expressions()
+        .context("Failed to evaluate viewport expressions")?;
+    let contract =
+        ViewportContract::from_registry(&registry).context("Invalid domains.viewports contract")?;
 
     if let Some(description) = &domain.source_description {
         reporter.report(BuildEvent::SourceLoaded {
@@ -158,7 +105,7 @@ pub fn load_contract(
         });
     }
 
-    Some(BreakpointContract { registry, map })
+    Ok(Some(LoadedViewports { registry, contract }))
 }
 
 /// Build selected domains sequentially. Earlier writes survive a later failure.
@@ -177,10 +124,11 @@ pub fn build_project(
 
     reporter.report(BuildEvent::Started(domains_to_build.len()));
 
-    // The project-wide breakpoint contract, computed once, up-front: a
-    // declared `breakpoints` domain's registry — independent of the per-domain
-    // order below and of any materialized file on disk.
-    let contract = load_contract(project, reporter);
+    let loaded = load_contract(project, reporter)?;
+    let contract = loaded
+        .as_ref()
+        .map(|loaded| loaded.contract.clone())
+        .unwrap_or_default();
 
     let mut files_written = 0usize;
 
@@ -188,11 +136,9 @@ pub fn build_project(
         let domain = &project.domains[name];
         reporter.report(BuildEvent::DomainStarted(name));
 
-        // The `breakpoints` domain serves as the contract: reuse its up-front
-        // registry instead of fetching its source twice.
-        let pre_ingested = contract
+        let pre_ingested = loaded
             .as_ref()
-            .filter(|_| name.as_str() == "breakpoints")
+            .filter(|_| name.as_str() == "viewports")
             .map(|c| &c.registry);
         files_written += build_domain(
             name,
@@ -203,7 +149,7 @@ pub fn build_project(
             sink,
             reporter,
             pre_ingested,
-            contract.as_ref().map(|c| &c.map),
+            &contract,
         )?;
     }
 
@@ -216,7 +162,7 @@ pub fn build_project(
 /// 1. **generate** — expand a scale/typography preset into a token file (pre-step)
 /// 2. **ingest** — fetch (Figma) or parse (file/resolver) into a raw registry
 /// 3. **prepare** — application use case resolves/evaluates and runs handlers
-/// 4. **context** — build the render context (breakpoints, viewports, aliases)
+/// 4. **context** — build the render context from the viewport contract
 /// 5. **render** — render each output format and write through the `FileSink`
 #[allow(clippy::too_many_arguments)]
 fn build_domain(
@@ -228,7 +174,7 @@ fn build_domain(
     sink: &dyn FileSink,
     reporter: &mut dyn BuildReporter,
     pre_ingested: Option<&TokenRegistry>,
-    contract: Option<&HashMap<String, String>>,
+    contract: &ViewportContract,
 ) -> Result<usize> {
     // 1. Generation pre-step: expand the preset into the domain's token file.
     // (Idempotent — also safe when the registry below is pre-ingested.)
@@ -238,26 +184,11 @@ fn build_domain(
         .map(|generator| generator.generate())
         .transpose()?;
 
-    // 2. Ingest: Figma fetch + DTCG materialization + re-ingest, or
-    //    file/resolver parse (+ overrides).
-    //
-    // The responsive axis order is computed *before* ingest: the resolver
-    // re-read, the DTCG materializer, and the `@media` output below must all
-    // order viewports identically. A declared axis (`settings.viewports`) is
-    // the single source of order + canonical names (position = identity, never
-    // value-derived); without one the legacy contract-derived px-sort applies.
-    let breakpoints = viewport::load_breakpoints(settings, domain, contract, reporter)?;
-    let viewport_order = if settings.viewports.is_empty() {
-        viewport::project_viewport_order(&breakpoints)
-    } else {
-        settings.viewports.labels()
-    };
-
-    let mut resolved = match pre_ingested {
-        // The `breakpoints` domain was ingested up-front as the project-wide
+    let resolved = match pre_ingested {
+        // The `viewports` domain was ingested up-front as the project-wide
         // contract — reuse that registry so its source is fetched exactly once.
         Some(registry) => registry.clone(),
-        None => domain.source.load(&viewport_order)?,
+        None => domain.source.load(contract.names())?,
     };
     if pre_ingested.is_none() {
         if let Some(description) = &domain.source_description {
@@ -268,12 +199,9 @@ fn build_domain(
         }
     }
 
-    // 2b. With a declared axis, canonicalize every responsive scope onto it
-    // (a scope no stop claims fails the build). Opt-in: without an axis the
-    // registry passes through untouched, preserving legacy behavior.
-    if !settings.viewports.is_empty() {
-        viewport::normalize_scopes(&mut resolved, &settings.viewports, name)?;
-    }
+    contract
+        .validate_tokens(&resolved)
+        .with_context(|| format!("Domain '{name}'"))?;
 
     let naming = &domain.naming;
 
@@ -292,16 +220,11 @@ fn build_domain(
     }
     let mut render_tokens = prepared.processed;
 
-    // 4. Build the render context. The breakpoints map and the project-wide
-    // viewport order were loaded before ingest (the responsive axis is shared by
-    // every stage, not just render); the responsive fields that need them are
-    // finalized after projection below.
-    let mut context = RenderContext {
+    let context = RenderContext {
         prefix: settings.prefix.clone(),
         subject: domain.subject.clone(),
-        viewports: Vec::new(),
-        breakpoints,
-        viewport_aliases: HashMap::new(),
+        viewports: contract.names().to_vec(),
+        viewport_widths: contract.min_widths().clone(),
     };
 
     let formats: Vec<String> = if let Some(ref fmt) = options.format {
@@ -315,31 +238,6 @@ fn build_domain(
     let projected = project_registry_tokens(&prepared.resolved);
     if projected.is_empty() {
         return Ok(0);
-    }
-
-    // Finalize the responsive context. The viewport order is the same
-    // project-wide (breakpoint-derived) order used at ingest, so every stage —
-    // resolver re-read, DTCG materializer, and `@media` output — stays on one
-    // breakpoint contract even when Figma collections define extra viewports.
-    context.viewports = viewport_order;
-    context.viewport_aliases =
-        viewport::resolve_viewport_aliases(&settings.viewport_aliases, &context.viewports);
-
-    // A stop with responsive tokens but no resolved threshold would otherwise
-    // emit silently `:root`-only output — the exact gap the axis exists to
-    // close, so surface it with an actionable fix hint.
-    if !settings.viewports.is_empty() {
-        let scale = &settings.viewports;
-        for (index, label) in scale.labels().iter().enumerate().skip(1) {
-            let has_tokens = projected.iter().any(|token| {
-                matches!(&token.scope, RenderScope::Responsive { viewport } if viewport == label)
-            });
-            if has_tokens && !context.breakpoints.contains_key(label) {
-                reporter.report(BuildEvent::DomainWarning(format!(
-                    "viewport stop {index} ('{label}') has responsive tokens but no breakpoint threshold — add `min_width` to settings.viewports[{index}] or declare '{label}' in the breakpoints source"
-                )));
-            }
-        }
     }
 
     if let Some(metadata) = metadata {

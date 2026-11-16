@@ -56,7 +56,7 @@ The intended model is **ports-and-adapters** with two independent domains:
   and expression resolution, processing and validation through an injected
   `DomainHandler`. Returns processed data, the pre-handler registry and typed
   warnings; no direct I/O, raw configuration or CLI/adapter dependencies (ADR 0002).
-  Owns `TokenLoader` (ADR 0003), generation/breakpoint/renderer-lookup contracts
+  Owns `TokenLoader` (ADR 0003), generation/renderer-lookup contracts
   and build-report events.
 - **Ports** (`crates/ports/*`): trait contracts, split `inbound`/`outbound`, no implementations.
 - **Inbound adapters** (`crates/adapters/inbound/*`): read external input → domain values.
@@ -152,8 +152,8 @@ and elapsed-time presentation. Project/axis warnings still survive quiet mode;
 handler/threshold warnings do not. Preparation also returns typed warnings.
 Legacy fail-open behavior remains a compatibility policy, not the intended final
 error policy. `TokenGenerator` runs before breakpoint reads; the scale adapter
-owns configuration/serialization. `BreakpointLoader` distinguishes optional
-absence from errors. Formats are validated one at a time; later failures leave
+owns configuration/serialization. The viewport contract loads through `TokenLoader`;
+validation uses non-materializing `ValidationSource`. Formats are validated one at a time; later failures leave
 earlier writes intact.
 
 For `source.type: figma`, ingest is **two-stage**: fetch from the live Figma API
@@ -167,11 +167,13 @@ breakpoint-resolution mechanism. The file adapter's materializing loader imports
 neither Figma nor the concrete DTCG writer. Shared filenames live in
 `artx-port-outbound::dtcg`, re-exported by the writer for compatibility.
 
-The **breakpoint contract** feeds every stage: when the config declares a
-`breakpoints` domain, the build ingests it up-front and its registry is the
-single source of viewport names + pixel thresholds (fallbacks: the
-`settings.breakpoints` file → `source.breakpoints` → `generate.breakpoints`);
-a declared viewport axis then canonicalizes names and orders the cascade.
+The **viewport contract** feeds every responsive stage. The build ingests
+`domains.viewports` first, resolves aliases/expressions and constructs the token
+domain's `ViewportContract`: static `viewport.<name>` dimension tokens,
+lowercase identifiers, distinct non-negative finite px widths, and one `0px`
+base. Widths determine order. Unknown responsive scopes and invalid/unavailable
+contracts fail. Static-only projects may omit it. No configured axes, alias maps,
+mode translations or threshold fallbacks remain (ADR 0006).
 
 `artx component` pipeline (**scaffold — not yet functional**): the domain model
 and validation exist in `artx-domain-components`, but `ComponentSpecSource`'s
@@ -251,7 +253,7 @@ hand-authored set), `ComponentRenderer`
 (Figma Variables API); `components-json` (spec JSON — **stub scaffold**). All
 _token_ sources converge on a pure domain value; downstream is source-agnostic.
 The Figma adapter keeps its public `transform::FigmaTransformer` API over private
-`transform/foundation/{colors,spacing,typography,breakpoints}.rs` modules. These
+`transform/foundation/{colors,spacing,typography,viewports}.rs` modules. These
 own foundation-specific scope/config type mappings and distinct literal
 conversions; spacing and breakpoint dimensions reuse shared numeric conversion.
 Collection selection, mapping precedence, aliases, naming, and modes remain
@@ -287,8 +289,12 @@ source traits (the extension seam), CLI config schema
 
 **Consumer surfaces:** Storybook examples consume generated CSS + manifest data;
 the `@raynd/artx-storybook-addons` specimen package (`TypeSpecimen`,
-`ColorPalette`, `SpacingScale`, `StageSpecimen`) makes types/colors/spacing/layout
-stage visible and is manifest-driven (no hardcoded token values). Grid-overlay and text-box-trim are
+`ColorPalette`, `SpacingScale`, `StageSpecimen`, `ViewportSpecimen`) makes
+types/colors/spacing/layout stage and the viewport contract visible and is
+manifest-driven (no hardcoded token values). `Foundation/Viewports/Contract`
+exists in all three examples, showing minimum widths, exclusive next-range
+boundaries and CSS activation. It reuses the shared viewport provider for active
+row highlighting and iframe dimensions. Grid-overlay and text-box-trim are
 consumer-side inspection controls — they don't change renderer contracts.
 The Figma example selects only `Color Primitives` at ingestion. Source-agnostic
 render projection treats two-part numeric color paths (`cyan.100`) as scale +

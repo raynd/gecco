@@ -38,9 +38,6 @@ pub struct ScaleConfig {
     /// Responsive multipliers per viewport
     pub responsive: Option<HashMap<String, f64>>,
 
-    /// Breakpoint values per viewport
-    pub breakpoints: Option<HashMap<String, String>>,
-
     /// Per-step responsive overrides (e.g., headings scale more than body)
     /// e.g., { "heading-1": { "sm": 1.0, "md": 1.2 } }
     pub step_responsive: Option<HashMap<String, HashMap<String, f64>>>,
@@ -208,7 +205,6 @@ mod tests {
             line_heights: None,
             viewports: None,
             responsive: None,
-            breakpoints: None,
             step_responsive: None,
         };
 
@@ -245,7 +241,6 @@ mod tests {
             line_heights: None,
             viewports: None,
             responsive: None,
-            breakpoints: None,
             step_responsive: None,
         };
 
@@ -277,7 +272,6 @@ mod tests {
             line_heights: None,
             viewports: Some(vec!["sm".to_string(), "md".to_string()]),
             responsive: Some(responsive),
-            breakpoints: None,
             step_responsive: None,
         };
 

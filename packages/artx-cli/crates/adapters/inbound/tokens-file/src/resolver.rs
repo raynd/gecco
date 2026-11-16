@@ -17,7 +17,7 @@
 //!
 //! ## Mobile-first cascade (transitive inheritance)
 //!
-//! When a non-empty `viewport_order` is provided, contexts are composed in
+//! Contexts are composed in
 //! **ascending viewport order** (mobile-first): for context `V` the effective
 //! token set is the merge of the base sources plus the sources of **every
 //! context `C <= V`** — last definition wins. A token value therefore carries
@@ -27,11 +27,8 @@
 //! media queries provide natively, computed once here so every renderer
 //! (CSS/SCSS/JS/JSON/manifest) sees it.
 //!
-//! The order comes from the project-wide breakpoint contract (callers pass
-//! `project_viewport_order` output); contexts not listed are appended in a
-//! deterministic alphabetical tail. An **empty** `viewport_order` preserves
-//! the legacy independent-context semantics: each context merges only base +
-//! its own sources.
+//! The order comes from the project-wide viewport contract. An empty contract
+//! or a context not listed in it is an error.
 //!
 //! Supported reference objects:
 //! - Local file `{ "$ref": "tokens/base.json" }` (relative to the resolver).
@@ -116,13 +113,9 @@ impl ResolverDoc {
 /// `default` context (a single, static selection).
 ///
 /// `viewport_order` is the ascending (mobile-first) order of viewport names,
-/// derived from the project-wide breakpoint contract.
-///
-/// - Non-empty: transitive mobile-first cascade (see module docs) — for
-///   context `V` every context at or below `V` in this order contributes its
-///   sources, so values carry forward.
-/// - Empty: legacy semantics — each context merges base + its own sources
-///   only, with no cross-context carry.
+/// derived from the project-wide viewport contract. Every context must occur
+/// in this non-empty order; earlier contexts contribute their sources to
+/// later ones through the mobile-first cascade.
 pub fn resolve_responsive(
     resolver_path: &Path,
     viewport_modifier: &str,
@@ -144,33 +137,27 @@ pub fn resolve_responsive(
         bail!("Modifier '{viewport_modifier}' has zero contexts");
     }
 
-    // Ascending context order: contract-ordered first, the remainder in a
-    // deterministic (alphabetical) tail.
-    let mut ordered: Vec<&String> = viewport_order
+    if viewport_order.is_empty() {
+        bail!("Responsive resolver requires domains.viewports with viewport.<name> tokens");
+    }
+    for name in contexts.keys() {
+        if !viewport_order.contains(name) {
+            bail!("Resolver references unknown viewport '{name}'; declare it in domains.viewports");
+        }
+    }
+    let ordered: Vec<&String> = viewport_order
         .iter()
         .filter(|name| contexts.contains_key(*name))
         .collect();
-    let mut unordered: Vec<&String> = contexts
-        .keys()
-        .filter(|name| !viewport_order.contains(*name))
-        .collect();
-    unordered.sort();
-    ordered.extend(unordered);
 
     let mut tokens = Vec::new();
 
     for (index, context_name) in ordered.iter().enumerate() {
-        // With an ordering contract: fold every context at or below this one
-        // (transitive mobile-first inheritance). Without one: independent.
-        let chain: Vec<&str> = if viewport_order.is_empty() {
-            vec![context_name.as_str()]
-        } else {
-            ordered[..=index]
-                .iter()
-                .copied()
-                .map(String::as_str)
-                .collect()
-        };
+        let chain: Vec<&str> = ordered[..=index]
+            .iter()
+            .copied()
+            .map(String::as_str)
+            .collect();
         let registry = resolve_context(&doc, order, viewport_modifier, &chain)?;
         for mut token in registry.tokens {
             token.scope = Some((*context_name).clone());
@@ -361,8 +348,17 @@ mod tests {
             }"##,
         );
 
-        // No ordering contract (empty): legacy independent-context semantics.
-        let registry = resolve_responsive(&dir.join("resolver.json"), "viewport", &[]).unwrap();
+        let error = resolve_responsive(&dir.join("resolver.json"), "viewport", &[]).unwrap_err();
+        assert!(error.to_string().contains("domains.viewports"));
+        let error = resolve_responsive(&dir.join("resolver.json"), "viewport", &["mobile".into()])
+            .unwrap_err();
+        assert!(error.to_string().contains("unknown viewport 'desktop'"));
+        let registry = resolve_responsive(
+            &dir.join("resolver.json"),
+            "viewport",
+            &["mobile".into(), "desktop".into()],
+        )
+        .unwrap();
 
         // One token per context.
         assert_eq!(registry.tokens.len(), 2);
@@ -432,8 +428,12 @@ mod tests {
             }"##,
         );
 
-        // No ordering contract (empty): legacy independent-context semantics.
-        let registry = resolve_responsive(&dir.join("resolver.json"), "viewport", &[]).unwrap();
+        let registry = resolve_responsive(
+            &dir.join("resolver.json"),
+            "viewport",
+            &["mobile".into(), "desktop".into()],
+        )
+        .unwrap();
 
         let gap = |scope: &str| {
             registry

@@ -20,22 +20,30 @@ same resolver path a hand-authored `file` source uses — figma and file
 domains are pipeline-level drop-in replacements with byte-identical
 downstream output (parity-tested).
 
-The **breakpoint contract** (declared `breakpoints` domain) and the optional
-**viewport axis** (`settings.viewports`) drive all responsive resolution —
-see §8 for the exact precedence/rules and
+The **viewport contract** (`domains.viewports`, static `viewport.<name>` tokens)
+drives all responsive resolution. Lowercase identifiers, distinct non-negative
+pixel widths and one `0px` base are required; widths determine order. There are
+no configured axes, aliases or fallback sources. See §8 and
 `docs-developer/src/content/docs/architecture/viewport-model.mdx` for the
 spec.
 
 The **tokens domain is fully wired end-to-end**; the **components domain is a
 scaffold** — domain types + validation exist, but `ComponentSpecSource`/
 `components-json` and `render-react`/`-hbs` are stubs (no working component
-pipeline yet). Both share port infrastructure. The application workspace tests
+pipeline yet). Both share port infrastructure.
+
+For the next single-Button component experiment, use
+`.github/skills/artx-ui-architecture/SKILL.md`; it separates CEM public metadata,
+DTCG design values and a framework-neutral component model. This is guidance,
+not an implemented component compiler.
+
+The application workspace tests
 enforce declared normal/build dependency rules; Cargo alone is not that policy.
 `artx-application-tokens::build::build_project` owns the project build (ADR 0004),
 including generation, contract/viewport policy and sequential output delivery.
 `Container::build_project` supplies configured adapters; the CLI presents events.
 Source retrieval uses `TokenLoader` (ADR 0003), including injected-writer
-materialization. `TokenGenerator`, `BreakpointLoader` and `RendererRegistry`
+materialization. `TokenGenerator` and `RendererRegistry`
 cover remaining driven boundaries; no direct infrastructure I/O reaches the
 application. `prepare_tokens` (ADR 0002) remains reusable and returns processed
 tokens, the pre-handler registry and typed warnings. ADR 0005 extracts the
@@ -72,8 +80,10 @@ suites to keep stable during application-layer extraction.
 Output formats: CSS, SCSS, JavaScript, JSON, Manifest, Storybook, Layout-Stage
 (grid-container CSS) (+ component renderers). Storybook is manifest-driven (no
 hardcoded token values); the `@raynd/artx-storybook-addons` specimen package
-(`TypeSpecimen`, `ColorPalette`, `SpacingScale`, `StageSpecimen`) makes
-types/colors/spacing/layout stage visible.
+(`TypeSpecimen`, `ColorPalette`, `SpacingScale`, `StageSpecimen`,
+`ViewportSpecimen`) makes types/colors/spacing/layout stage and the viewport
+contract visible. All three examples expose `Foundation/Viewports/Contract`;
+active ranges and iframe dimensions reuse the shared viewport provider.
 
 ## 3) Repo map (high-value only)
 
@@ -85,7 +95,7 @@ types/colors/spacing/layout stage visible.
   - `crates/adapters/inbound/{tokens-file,tokens-preset,tokens-scale,tokens-figma,components-json}/`
   - `crates/adapters/outbound/{render-colors,render-css,render-dtcg,render-hbs,render-js,render-json,render-layout-stage,render-manifest,render-react,render-scss,render-spacing,render-storybook,render-typography,sink-fs}/`
 - `examples/storybook-figma/` — live Figma source (colors/typography/spacing/
-  breakpoints; `FIGMA_PAT`; commits materialized DTCG artifacts; live-verified
+  viewports; `FIGMA_PAT`; commits materialized DTCG artifacts; live-verified
   2026-08-31)
 - `examples/storybook-dtcg/` — hand-authored file/resolver tokens; the parity
   reference (generated `build/` is gitignored + reproducible via `pnpm artx:build`).
@@ -117,7 +127,7 @@ Hexagonal architecture is the target, with two independent domains; see the
 current limitations below.
 
 **Token domain pipeline:**
-`application build_project: generation → breakpoint policy → ingest → prepare → render → deliver`
+`application build_project: generation → viewport contract → ingest → prepare → render → deliver`
 
 Build retrieval uses configured `TokenLoader` implementations. `TokenSource`
 remains the lower-level payload parser; the materializing loader composes
@@ -162,14 +172,13 @@ Config file: `artx.config.yaml` (`version: 1`).
   `artx build` resolves by **bare** name, so colors/typography/spacing flow
   through the shared renderers and only `layout-stage` selects a domain renderer
   (wiring qualified selection is an open item — see `active-task.md`).
-- breakpoints/viewports flow through the render context; the DTCG resolver
-  (`resolver::resolve_responsive`) is the single breakpoint-resolution mechanism.
-- **Breakpoint contract:** a domain named `breakpoints` is the project-wide
-  contract (ingested up-front in application `build.rs::load_contract`; soft-fails to
-  the file/generate fallbacks when its source is unreachable).
-- The optional **viewport axis** (`settings.viewports`) is the naming-agnostic
-  source of order + canonical names when declared; without it, legacy
-  contract-derived px-sort behavior applies. Spec:
+- Viewports flow through the render context; the DTCG resolver
+  (`resolver::resolve_responsive`) is the single responsive-resolution mechanism.
+- **Viewport contract:** `domains.viewports` is the project-wide source of names
+  and widths; unavailable or invalid declared contracts fail explicitly.
+- The **viewport contract** is loaded first through `TokenLoader`. Its domain
+  value object validates names, widths and responsive scopes; no adapter-to-adapter
+  dependency or generic dependency framework is needed. Spec:
   `docs-developer/src/content/docs/architecture/viewport-model.mdx`.
 
 ## 6) Best first files
@@ -177,7 +186,7 @@ Config file: `artx.config.yaml` (`version: 1`).
 **Token domain:**
 
 - `crates/domain/tokens/src/lib.rs` — DTCG model
-- `crates/application/tokens/src/{build,lib,ports,report,viewport,output}.rs` — build,
+- `crates/application/tokens/src/{build,lib,ports,report,output}.rs` — build,
   preparation, driven contracts/events and pure policy/models
 - `crates/application/tokens/tests/{build,architecture}.rs` — in-memory use-case
   regressions and Cargo dependency checks
@@ -202,9 +211,9 @@ Config file: `artx.config.yaml` (`version: 1`).
 - `crates/cli/src/container/build.rs` — configured application plan composition
 - `crates/cli/src/commands/build/mod.rs` — driving adapter and event presentation
 - `crates/cli/src/config.rs` — YAML/path translation + `FigmaSourceConfig`;
-  re-exports application `ViewportScale`/`OutputPlan` and adapter generation options
+  re-exports application `OutputPlan` and adapter generation options
 - `crates/adapters/inbound/tokens-scale/src/preset.rs` — configured generation/source delivery
-- `crates/adapters/inbound/tokens-file/src/breakpoints.rs` — optional/required breakpoint-file retrieval
+- `crates/domain/tokens/src/viewports.rs` — viewport contract invariants and responsive scope validation
 
 **Planning context:** see `.github/agent-context/README.md` for the full index (context,
 codebase-summary, skills, active-task).
@@ -276,13 +285,11 @@ cd examples/storybook-figma && FIGMA_PAT=... pnpm artx:build
   2026-08-27; a missing `FIGMA_PAT` fails the build by design.
   `fetch_and_transform_all_modes`/`transform_all_modes` remain as public
   multi-_theme_ API (future one-domain-per-theme), unwired from the CLI.
-- **`viewport::load_breakpoints` precedence:** in-build contract from a
-  declared `breakpoints` domain registry (computed up-front in
-  `build/mod.rs::load_contract`) → project-wide `settings.breakpoints` file
-  (missing = warning, invalid = error) → per-domain `source.breakpoints`
-  (missing = error; used by `examples/storybook-dtcg`) → `generate.breakpoints`.
-  The result is then funneled through `apply_axis` when `settings.viewports`
-  is declared.
+- **Viewport contract:** application `build::load_contract` loads
+  `domains.viewports` before selected domain builds and reuses the successful
+  registry. Invalid or unavailable declared contracts fail. Static-only projects
+  may omit the contract; responsive sources may not. Validation uses its own
+  non-materializing `ValidationSource` for the contract.
 - **Materialized DTCG files are named after the domain's `output.filename`.**
   Static registries write `<name>.base.json`; responsive registries write one
   `<name>.<viewport>.json` file per canonical viewport plus
@@ -305,16 +312,13 @@ cd examples/storybook-figma && FIGMA_PAT=... pnpm artx:build
   domain primitive type (`FONT_FAMILY`, `FONT_WEIGHT`, numeric typography and
   layout scopes); generic `resolvedType` remains the fallback for unavailable,
   unknown, or ambiguous scopes. No variable-name heuristics are used.
-- **The viewport axis is opt-in and naming-agnostic** — `settings.viewports`
-  unifies arbitrary source vocabularies (Figma modes, resolver contexts,
-  breakpoint variables) onto one ordered scale. Design rules (spec in
-  `docs-developer/.../viewport-model.mdx`): position = identity (never value-sort); stop 0
-  is the base — never emitted as a media query, even if it resolves to `0px`;
-  source-resolved threshold beats a stop's `min_width` literal; a token scope
-  claimed by no stop must fail the build (silent `:root`-only output was the
-  bug), while a breakpoint-contract name matching no stop is warned + dropped.
-  Fully wired 2026-08-31 (config → materialize → re-ingest → `normalize_scopes`
-  → render; integration test `axis_mirroring_legacy_contract_is_byte_identical`).
+- **Viewport conventions (ADR 0006):** `viewport.<name>` uses lowercase
+  identifiers. Thresholds must resolve to distinct finite non-negative px
+  dimensions with one `0px` base. Sort by width; the base has no media query.
+  Resolver contexts and normalized Figma mode names must match the contract.
+  Unknown names fail, with no translation. Removed YAML axis/mode-map/fallback
+  fields are rejected. The live Figma example needs its former collection and
+  variable group renamed to `Viewports` and `viewport/*` before fetching.
 - **Figma multi-mode collections are viewports unless `mode:` selects a theme** —
   the resolver model carries one modifier axis; don't reintroduce Figma-specific
   breakpoint paths.

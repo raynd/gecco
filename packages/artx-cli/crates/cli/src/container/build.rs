@@ -2,15 +2,13 @@
 
 use super::{compose_token_loader, Container};
 use crate::config::{Config, DomainConfig, SourceType};
-use artx_adapter_tokens_file::breakpoints::BreakpointFileLoader;
 use artx_adapter_tokens_scale::preset::PresetTokenGenerator;
 use artx_application_tokens::build::{BuildDomain, BuildProject, BuildSettings};
-use artx_application_tokens::ports::{BreakpointLoader, RendererRegistry, TokenGenerator};
+use artx_application_tokens::ports::{RendererRegistry, TokenGenerator};
 use artx_application_tokens::TokenLoader;
 use artx_domain_tokens::{TokenNaming, TokenRegistry};
 use artx_port_inbound::TokenSource;
 use artx_port_outbound::{DtcgWriter, TokenRenderer};
-use std::path::Path;
 use std::sync::Arc;
 
 impl Container {
@@ -18,13 +16,6 @@ impl Container {
         BuildProject {
             settings: BuildSettings {
                 prefix: config.settings.prefix.clone(),
-                viewports: config.settings.viewports.clone(),
-                viewport_aliases: config.settings.viewport_aliases.clone(),
-                breakpoints: config
-                    .settings
-                    .breakpoints
-                    .as_ref()
-                    .map(|path| self.breakpoint_loader(path, true)),
             },
             domains: config
                 .domains
@@ -50,15 +41,6 @@ impl Container {
                 }) as Box<dyn TokenGenerator>
             }),
             handler: self.handlers().get(name),
-            breakpoints: domain
-                .source
-                .breakpoints
-                .as_ref()
-                .map(|path| self.breakpoint_loader(path, false)),
-            generated_breakpoints: domain
-                .generate
-                .as_ref()
-                .and_then(|config| config.breakpoints.clone()),
             naming: TokenNaming::new(
                 domain.naming.static_pattern.as_deref(),
                 domain.naming.working_pattern.as_deref(),
@@ -70,25 +52,7 @@ impl Container {
                 .figma
                 .as_ref()
                 .map(|figma| format!("Figma file '{}'", figma.file_key)),
-            contract_unavailable: if name == "breakpoints" {
-                domain.source.figma.as_ref()
-                    .filter(|figma| std::env::var(&figma.pat_env).is_err())
-                    .map(|figma| format!(
-                        "environment variable '{}' (the `breakpoints` domain's PAT) is not set — responsive domains fall back to file/generate sources or axis `min_width` literals",
-                        figma.pat_env
-                    ))
-            } else {
-                None
-            },
         }
-    }
-
-    fn breakpoint_loader(&self, path: &Path, optional: bool) -> Box<dyn BreakpointLoader> {
-        Box::new(BreakpointFileLoader {
-            parser: self.get_tokens_file_source(),
-            path: path.to_path_buf(),
-            optional,
-        })
     }
 }
 
@@ -99,7 +63,7 @@ impl RendererRegistry for Container {
 }
 
 // Defer source-configuration errors until ingestion, after generation and
-// breakpoint reads. Unselected domains must not fail the selected build.
+// viewport-contract reads. Unselected domains must not fail the selected build.
 struct PlannedTokenLoader<'a> {
     parser: Arc<dyn TokenSource>,
     writer: &'a dyn DtcgWriter,

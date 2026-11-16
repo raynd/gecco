@@ -56,10 +56,6 @@ impl ValidationSource for FileValidationSource {
         Ok(())
     }
 
-    fn needs_viewport_order(&self) -> bool {
-        self.input.resolver.is_some()
-    }
-
     fn load(&self, order: &[String]) -> Result<Option<TokenRegistry>> {
         if let Some(path) = &self.input.resolver {
             return crate::resolver::resolve_responsive(path, &self.input.viewport_modifier, order)

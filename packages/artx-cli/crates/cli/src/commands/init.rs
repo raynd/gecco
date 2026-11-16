@@ -26,9 +26,9 @@ const DEFAULT_TEMPLATE_SCALES: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../../artx-create/templates/default/tokens/scales.yaml"
 ));
-const DEFAULT_TEMPLATE_BREAKPOINTS: &str = include_str!(concat!(
+const DEFAULT_TEMPLATE_VIEWPORTS: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../../artx-create/templates/default/tokens/breakpoints.yaml"
+    "/../../../artx-create/templates/default/tokens/viewports.yaml"
 ));
 const MINIMAL_TEMPLATE_CONFIG: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -112,8 +112,8 @@ fn generate_default_template(target_dir: &Path, options: &InitOptions) -> Result
     )?;
     write_file(tokens_dir.join("scales.yaml"), DEFAULT_TEMPLATE_SCALES)?;
     write_file(
-        tokens_dir.join("breakpoints.yaml"),
-        DEFAULT_TEMPLATE_BREAKPOINTS,
+        tokens_dir.join("viewports.yaml"),
+        DEFAULT_TEMPLATE_VIEWPORTS,
     )?;
 
     // .gitignore

@@ -42,7 +42,6 @@ impl TokenLoader for DemoTypographyLoader {
                 ]
                 .into(),
             ),
-            breakpoints: None,
             step_responsive: None,
         };
         ScaleGenerator::new(config).generate()

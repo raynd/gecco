@@ -1,6 +1,6 @@
 {
   "name": "@raynd/artx-cli",
-  "version": "1.3.3",
+  "version": "2.0.0",
   "description": "Artx — Design system CLI for token generation",
   "keywords": [
     "design-system",

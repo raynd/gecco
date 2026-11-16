@@ -1,48 +1,48 @@
 {
   "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
-  "$description": "Responsive stage layout — small mobile (vpxs, 375px+). DTCG file/mode responsive via resolver.",
+  "$description": "Responsive stage layout — mobile-first base (vpxs). DTCG file/mode responsive via resolver.",
   "stage": {
     "base": {
       "$type": "dimension",
       "$value": "100vw",
-      "$description": "Base container width"
+      "$description": "Base container width — full viewport on mobile"
     },
     "base-half": {
       "$type": "dimension",
       "$value": "50vw",
-      "$description": "Half of base width"
+      "$description": "Half of base width — used in calc expressions for symmetric margins"
     },
     "read": {
       "$type": "dimension",
       "$value": "0rem",
-      "$description": "Read column width"
+      "$description": "Read column width — collapsed on mobile"
     },
     "breakout": {
       "$type": "dimension",
       "$value": ".8rem",
-      "$description": "Breakout column width"
+      "$description": "Breakout column width — small side margins on mobile"
     }
   },
   "stage-padding": {
     "fullwidth": {
       "$type": "dimension",
       "$value": "2.6rem",
-      "$description": "Fullwidth padding"
+      "$description": "Fullwidth padding — mobile"
     },
     "breakout": {
       "$type": "dimension",
       "$value": "1.2rem",
-      "$description": "Breakout padding"
+      "$description": "Breakout padding — mobile"
     },
     "base": {
       "$type": "dimension",
       "$value": "1.6rem",
-      "$description": "Base padding"
+      "$description": "Base padding — mobile"
     },
     "read": {
       "$type": "dimension",
       "$value": "1.6rem",
-      "$description": "Read padding"
+      "$description": "Read padding — mobile"
     }
   }
 }

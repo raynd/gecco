@@ -219,7 +219,7 @@ mod file_example_smoke_tests {
 ///    map-equality is key-order-independent, so the token data must match
 ///    exactly.
 /// 2. **Re-ingest equivalence** — resolving the emitted resolver and the
-///    committed one through `resolve_responsive` (the single breakpoint-resolution
+///    committed one through `resolve_responsive` (the single viewport-resolution
 ///    mechanism) with the contract order yields identical token sets, so a Figma-
 ///    sourced domain renders `@media` CSS exactly like the hand-authored one.
 #[cfg(test)]
@@ -250,11 +250,11 @@ mod dtcg_file_shape_parity {
             .join(NAME)
     }
 
-    fn breakpoints_path() -> PathBuf {
+    fn viewports_path() -> PathBuf {
         repo_root()
             .join("examples")
             .join("storybook-dtcg")
-            .join("src/tokens/breakpoints/breakpoints.json")
+            .join("src/tokens/viewports/viewports.json")
     }
 
     fn load(path: &Path) -> serde_json::Value {
@@ -344,13 +344,13 @@ mod dtcg_file_shape_parity {
         trimmed.parse().unwrap_or(f64::MAX)
     }
 
-    /// The breakpoint contract's mobile-first viewport order, derived from the
-    /// example's committed `breakpoints.json` — the same input a build gives the
+    /// The viewport contract's mobile-first viewport order, derived from the
+    /// example's committed `viewports.json` — the same input a build gives the
     /// writer and `resolve_responsive`.
     fn contract_order() -> Vec<String> {
-        let root = load(&breakpoints_path());
+        let root = load(&viewports_path());
         let mut pairs: Vec<(String, f64)> = root
-            .get("breakpoint")
+            .get("viewport")
             .and_then(serde_json::Value::as_object)
             .map(|entries| {
                 entries
@@ -586,7 +586,7 @@ mod dtcg_file_shape_parity {
             "resolvers must share one structure (sets/modifiers/resolutionOrder)"
         );
 
-        // 4. Re-ingest equivalence: both resolvers through the single breakpoint-
+        // 4. Re-ingest equivalence: both resolvers through the single viewport-
         //    resolution mechanism, same contract order → identical token sets.
         let resolved_written = artx_adapter_tokens_file::resolver::resolve_responsive(
             &out_dir.join(artx_adapter_render_dtcg::resolver_file_name(NAME)),

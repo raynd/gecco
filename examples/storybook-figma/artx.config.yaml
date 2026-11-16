@@ -1,13 +1,6 @@
 settings:
   prefix: "ds"
   output: ./build
-  viewports:
-    - names: [vpxs]
-    - names: [vpsm]
-    - names: [vpmd]
-    - names: [vplg]
-    - names: [vpxl]
-    - names: [vpxxl]
 
 domains:
   colors:
@@ -33,13 +26,6 @@ domains:
         file_key: "mKha9WPkMOTMdTieDrhLIL"
         pat_env: "FIGMA_PAT"
         collection: "Typography"
-        mode_map:
-          "VPXS": "vpxs"
-          "VPSM": "vpsm"
-          "VPMD": "vpmd"
-          "VPLG": "vplg"
-          "VPXL": "vpxl"
-          "VPXXL": "vpxxl"
     output:
       directory: typography
       filename: typography
@@ -56,13 +42,6 @@ domains:
         file_key: "mKha9WPkMOTMdTieDrhLIL"
         pat_env: "FIGMA_PAT"
         collection: "Spacing"
-        mode_map:
-          "VPXS": "vpxs"
-          "VPSM": "vpsm"
-          "VPMD": "vpmd"
-          "VPLG": "vplg"
-          "VPXL": "vpxl"
-          "VPXXL": "vpxxl"
     output:
       directory: spacing
       filename: spacing
@@ -72,18 +51,18 @@ domains:
       working: "{prefix}-space-{name}-{property}"
     subject: space
 
-  breakpoints:
+  viewports:
     source:
       type: figma
       figma:
         file_key: "mKha9WPkMOTMdTieDrhLIL"
         pat_env: "FIGMA_PAT"
-        collection: "Breakpoints"
+        collection: "Viewports"
     output:
-      directory: breakpoints
-      filename: breakpoints
+      directory: viewports
+      filename: viewports
       formats: [css, manifest]
     naming:
-      static: "{prefix}-bp-{name}-{property}"
-      working: "{prefix}-bp-{name}-{property}"
-    subject: breakpoint
+      static: "{prefix}-viewport-{name}-{property}"
+      working: "{prefix}-viewport-{name}-{property}"
+    subject: viewport

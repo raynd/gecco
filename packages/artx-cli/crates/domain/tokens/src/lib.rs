@@ -3,6 +3,7 @@ pub mod errors;
 pub mod expr;
 pub mod handlers;
 pub mod resolve;
+pub mod viewports;
 
 pub use ast::registry::TokenRegistry;
 pub use ast::resolved::ResolvedToken;

@@ -5,6 +5,15 @@ touching, pair with the facts in `context.md`/`codebase-summary.md`. This
 file states principles, not project facts — it shouldn't need to change when
 the code does.
 
+## Component architecture skill
+
+Use [artx-ui-architecture](../skills/artx-ui-architecture/SKILL.md) when
+designing component specifications, CEM interoperability, DTCG compound token
+bindings, framework-neutral Rust models, layered frontend artifacts or
+AI-ready component contracts. It scopes the first experiment to one Button
+and distinguishes the planned compiler from the existing hand-authored sandbox.
+Pair it with the architecture, token-pipeline and UI/docs skills as applicable.
+
 ## Role: Professional Rust Developer
 
 Applies to `packages/artx-cli/**`.

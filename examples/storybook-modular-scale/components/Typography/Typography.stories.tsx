@@ -1,6 +1,6 @@
 /**
  * Typography story — reads directly from the artx manifest.
- * All values (font-size, line-height, viewport breakpoints) come from
+ * All values (font-size, line-height, viewport widths) come from
  * `build/typography/manifest/typography.manifest.json` — zero hardcoded data.
  *
  * Run `artx build` to regenerate the manifest from DTCG JSON sources.

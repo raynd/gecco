@@ -46,7 +46,7 @@ npm run validate
 ├── tokens/
 │   ├── typography.tokens.yaml   # Typography token definitions
 │   ├── scales.yaml       # Modular scale ratios
-│   └── breakpoints.yaml  # Responsive breakpoints
+│   └── viewports.yaml    # Shared viewport contract
 └── build/                # Generated output (after build)
     └── typography/
         ├── tokens.css
@@ -119,15 +119,16 @@ Edit `tokens/scales.yaml` to set a different active scale:
 active: perfect-fourth  # More dramatic size progression
 ```
 
-### Adding Breakpoints
+### Adding Viewports
 
-Edit `tokens/breakpoints.yaml` to add or modify breakpoints:
+Edit `tokens/viewports.yaml` to add or modify viewports. Keep one `0px` base
+and distinct non-negative pixel widths:
 
 ```yaml
-breakpoints:
+viewport:
   custom:
-    minWidth: 900
-    unit: px
+    $type: dimension
+    $value: "900px"
 ```
 
 ### Adding Typography Tokens

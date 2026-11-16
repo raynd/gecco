@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "viewports.schema.json",
+  "title": "Artx Viewports",
+  "description": "Viewport minimum widths. Artx requires a unique 0px base and distinct non-negative px widths after alias and expression resolution.",
+  "type": "object",
+  "required": ["viewport"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "$type": { "const": "dimension" },
+    "$description": { "type": "string" },
+    "viewport": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["$type", "$value"],
+        "properties": {
+          "$type": { "const": "dimension" },
+          "$description": { "type": "string" },
+          "$value": {
+            "oneOf": [
+              { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?px$" },
+              { "type": "string", "pattern": "^\\{viewport\\.[a-z][a-z0-9-]*\\}.*$" }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

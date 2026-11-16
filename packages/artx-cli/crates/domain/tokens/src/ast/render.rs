@@ -72,6 +72,12 @@ pub fn project_registry_tokens(registry: &TokenRegistry) -> Vec<RenderToken> {
             }
 
             let parsed = match parts.as_slice() {
+                [group, _name, _property, ..] if token.token_type == TokenType::Color => (
+                    (*group).to_string(),
+                    parts[1..parts.len() - 1].join("."),
+                    parts[parts.len() - 1].to_string(),
+                    None,
+                ),
                 [group, _name, _viewport, _property, ..] => (
                     (*group).to_string(),
                     parts[1..parts.len() - 2].join("."),
@@ -204,6 +210,29 @@ mod tests {
         assert_eq!(root.property, grouped.property);
         assert_eq!(root.value, grouped.value);
         assert_eq!(root.scope, grouped.scope);
+    }
+
+    #[test]
+    fn nested_color_groups_are_static_unless_explicitly_scoped() {
+        let mut registry = TokenRegistry::new();
+        registry.add(color_token("colors.neutral.gray.100", "#f5f5f5"));
+        let mut scoped = color_token("colors.neutral.gray.200", "#eeeeee");
+        scoped.scope = Some("mobile".into());
+        registry.add(scoped);
+
+        let tokens = project_registry_tokens(&registry);
+        for token in &tokens {
+            assert_eq!(token.group, "colors");
+            assert_eq!(token.name, "neutral.gray");
+        }
+        assert_eq!(tokens[0].property, "100");
+        assert_eq!(tokens[0].scope, RenderScope::Static);
+        assert_eq!(
+            tokens[1].scope,
+            RenderScope::Responsive {
+                viewport: "mobile".into()
+            }
+        );
     }
 
     #[test]

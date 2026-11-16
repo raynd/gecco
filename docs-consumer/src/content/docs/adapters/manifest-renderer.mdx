@@ -149,9 +149,10 @@ and deterministic across builds.
 The builder pre-computes pixel equivalents for every rem value (base: 1 rem = 16 px).
 Consumers can render both `rem` (CSS) and `px` (design tooling) without additional maths.
 
-### Missing breakpoints
-If a viewport has no configured breakpoint, the builder falls back to `0px` for the first
-viewport or preserves the last known ordering data from `RenderContext`.
+### Viewport contract
+Configured builds validate `domains.viewports` before rendering. Every responsive
+name must have a contract threshold; invalid or missing definitions fail rather
+than becoming fallback widths. Manifests use the contract's ascending width order.
 
 ### WCAG per colour token
 For colour domain tokens the builder runs WCAG 2.1 contrast computation (`wcag.rs`)

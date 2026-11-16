@@ -48,8 +48,9 @@ remains unimplemented.
 - **`artx-application-tokens::ports::TokenLoader`** retrieves a configured source;
   transport, paths and source materialization stay in adapters. See
   [ADR 0003](/decisions/0003-configured-token-loading/).
-- **Application-owned `TokenGenerator`, `BreakpointLoader`, `RendererRegistry`**
-  isolate configured generation, optional breakpoint reads and format lookup.
+- **Application-owned `TokenGenerator`, `RendererRegistry`**
+  isolate configured generation and format lookup. The viewport contract loads
+  through `TokenLoader`; its invariants belong to the token domain (ADR 0006).
   `report::BuildReporter` streams events without application terminal I/O.
 - **`ValidationSource`, `ValidationCheck`, `DirectoryProbe`, `TokenSerializer`,
   `ArtifactRemover`** separate validation retrieval/checks, filesystem probes,

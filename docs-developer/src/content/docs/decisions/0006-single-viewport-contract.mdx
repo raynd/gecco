@@ -1,0 +1,42 @@
+---
+title: "ADR 0006: Single viewport contract"
+description: Replace configurable responsive axes and fallbacks with one convention-based contract.
+---
+
+## Status
+
+Accepted. Supersedes the breakpoint fallback and optional-axis policies described
+in ADRs 0003 and 0004; their port and application boundaries remain unchanged.
+
+## Context
+
+Viewport names and widths were spread across a breakpoint domain, optional YAML
+axis definitions, source files, generation maps and mode translations. Multiple
+authorities made responsive ordering and failures difficult to understand.
+
+## Decision
+
+Use one `domains.viewports` contract of static `viewport.<name>` dimension
+tokens, sourced from Figma or DTCG. Names are lowercase identifiers; thresholds
+are distinct, finite, non-negative pixel widths, including one `0px` base.
+Thresholds determine order. Responsive references must match exactly after
+ordinary Figma name normalization.
+
+Contract invariants belong to the token domain. The application loads and
+validates the contract before dependent builds through existing ports.
+Adapters handle transport, materialization and document parsing, not fallback
+policy. Validation uses non-materializing sources.
+
+Remove viewport-axis configuration, output aliases, mode maps and threshold
+fallbacks. Keep generation's responsive multipliers as token-generation inputs.
+No new dependency framework, port or viewport preset system is introduced.
+
+## Consequences
+
+This is a breaking source/configuration change. Existing Figma variable groups,
+resolver contexts, token paths and generated imports must migrate. A configured
+but unavailable contract fails instead of producing partial responsive behavior.
+Static-only projects can omit the contract.
+
+Outbound adapter crates remain siblings of inbound adapters. They do not belong
+inside a specific input adapter such as `tokens-scale`.

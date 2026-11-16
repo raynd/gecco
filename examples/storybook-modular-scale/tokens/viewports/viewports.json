@@ -1,14 +1,14 @@
 {
   "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
-  "$description": "Responsive breakpoints — artx Storybook example.",
+  "$description": "Responsive viewports — artx Storybook example.",
 
-  "breakpoint": {
-    "vps": {
+  "viewport": {
+    "vpxs": {
       "$type": "dimension",
       "$value": "0px",
       "$description": "Extra small — all mobile (0px+)"
     },
-    "vpxs": { "$type": "dimension", "$value": "375px", "$description": "Small mobile (375px+)" },
+    "vps": { "$type": "dimension", "$value": "375px", "$description": "Small mobile (375px+)" },
     "vpm": {
       "$type": "dimension",
       "$value": "768px",

@@ -12,7 +12,7 @@ description: Change or investigate Artx DTCG tokens, Figma or file ingestion, al
    through `artx-application-tokens::build::build_project`. The CLI composes its
    dependencies and presents events; it does not coordinate these stages.
 2. Preserve DTCG types, naming, deterministic ordering, resolver behavior,
-   viewport ordering and breakpoint precedence. Prefer domain-neutral models
+   viewport ordering and the single viewport contract. Prefer domain-neutral models
    and do not hardcode a framework or output format into domain behavior.
 3. Build ingestion uses `TokenLoader`: `FigmaTokenLoader` fetches, while
    `MaterializedTokenLoader` writes through an injected `DtcgWriter` and re-reads
@@ -20,9 +20,13 @@ description: Change or investigate Artx DTCG tokens, Figma or file ingestion, al
    writes during dry-run. `TokenSource` only parses payloads. Do not route
    validation through a materializing loader: its selected-domain Figma path
    intentionally fetches without materializing.
-   Generation is a separate `TokenGenerator` pre-step before breakpoint reads.
+   `domains.viewports` loads first; domain `ViewportContract` validates static
+   `viewport.<name>` dimensions, lowercase names, distinct finite non-negative px
+   widths and one `0px` base (ADR 0006). Thresholds determine order; unknown
+   responsive names fail. No YAML axes, mode translations or fallback thresholds.
+   Generation is a separate `TokenGenerator` pre-step before domain ingestion.
    Preserve successful contract reuse, repeated generation for a selected
-   breakpoint domain, late format validation and sequential partial writes.
+   viewport domain, late format validation and sequential partial writes.
    Other token commands also have application use cases (ADR 0005).
    Preserve the distinct conversion registry and standalone-demo document shapes,
    validation preflight/aggregation order and explicit-path cleanup's sidecar policy.

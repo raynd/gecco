@@ -12,9 +12,6 @@
 //!
 //! settings:
 //!   prefix: "ds"
-//!   viewports:               # optional naming-agnostic responsive axis (ordered small → large)
-//!     - names: [vps]         # stop 0 = base — rendered as :root, never a media query
-//!     - names: [vpxs, xs]    # first name = canonical output label; any listed name resolves here
 //!
 //!
 //! domains:
@@ -23,7 +20,6 @@
 //!       type: file
 //!       config: ./tokens/typography.tokens.yaml
 //!       scales: ./tokens/scales.yaml
-//!       breakpoints: ./tokens/breakpoints.yaml
 //!     output:
 //!       directory: typography
 //!       filename: tokens
@@ -58,24 +54,10 @@ struct RawConfig {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawSettings {
     prefix: Option<String>,
     output: Option<PathBuf>,
-    viewport_aliases: Option<HashMap<String, String>>,
-    /// Naming-agnostic responsive axis (ordered small → large).
-    viewports: Option<Vec<RawViewport>>,
-    /// Project-wide breakpoints definition file (relative to the config
-    /// base). When set, it is the single source of truth for breakpoint names
-    /// and pixel thresholds shared by every domain — even domains sourced from
-    /// Figma derive their responsive axis from this, not from per-domain tokens.
-    breakpoints: Option<PathBuf>,
-}
-
-/// Raw form of one stop on the responsive axis (`settings.viewports`).
-#[derive(Debug, Clone, Deserialize)]
-struct RawViewport {
-    names: Vec<String>,
-    min_width: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -88,15 +70,14 @@ struct RawDomain {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawGenerate {
     strategy: String,
     scale: String,
     base: RawBase,
     steps: HashMap<String, f64>,
     font_family: Option<Vec<String>>,
-    viewports: Option<Vec<String>>,
     responsive: Option<HashMap<String, f64>>,
-    breakpoints: Option<HashMap<String, String>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -106,12 +87,12 @@ struct RawBase {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawSource {
     #[serde(rename = "type")]
     source_type: String,
     config: Option<PathBuf>,
     scales: Option<PathBuf>,
-    breakpoints: Option<PathBuf>,
     overrides: Option<Vec<PathBuf>>,
     resolver: Option<PathBuf>,
     viewport_modifier: Option<String>,
@@ -119,6 +100,7 @@ struct RawSource {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawFigmaSource {
     file_key: Option<String>,
     pat_env: Option<String>,
@@ -126,8 +108,6 @@ struct RawFigmaSource {
     collections: Vec<String>,
     #[serde(default)]
     scope_filter: Vec<String>,
-    #[serde(default)]
-    mode_map: HashMap<String, String>,
     #[serde(default)]
     published_only: bool,
     /// Optional canonical mode/theme name (e.g. "light"/"dark") to select for
@@ -209,20 +189,10 @@ pub struct Settings {
     pub prefix: String,
     #[allow(dead_code)]
     pub output: Option<PathBuf>,
-    /// Naming-agnostic responsive axis (ordered small → large).
-    /// An empty scale means "no axis declared" — legacy contract-derived behavior.
-    pub viewports: ViewportScale,
-    pub viewport_aliases: HashMap<String, String>,
-    /// Project-wide breakpoints token file (absolute path). The breakpoint
-    /// contract for projects without a `breakpoints` domain (a declared
-    /// domain's registry takes precedence — see `viewport::load_breakpoints`);
-    /// drives every domain's responsive axis.
-    pub breakpoints: Option<std::path::PathBuf>,
 }
 
 pub use artx_adapter_tokens_scale::preset::GenerateConfig;
 pub use artx_application_tokens::output::OutputPlan as OutputConfig;
-pub use artx_application_tokens::viewport::{Viewport, ViewportScale};
 
 #[derive(Debug, Clone)]
 pub struct DomainConfig {
@@ -238,7 +208,6 @@ pub struct SourceConfig {
     pub source_type: SourceType,
     pub config: Option<PathBuf>,
     pub scales: Option<PathBuf>,
-    pub breakpoints: Option<PathBuf>,
     pub overrides: Vec<PathBuf>,
     /// DTCG resolver document (file/mode-based responsive composition).
     pub resolver: Option<PathBuf>,
@@ -265,8 +234,6 @@ pub struct FigmaSourceConfig {
     pub collections: Vec<String>,
     /// Optional allow-list of Figma variable scopes; empty means all.
     pub scope_filter: Vec<String>,
-    /// Raw Figma mode name -> canonical mode name (e.g. "Mode 1" -> "light").
-    pub mode_map: HashMap<String, String>,
     /// Whether to fetch the `variables/published` endpoint instead of `variables/local`.
     pub published_only: bool,
     /// Canonical mode/theme to select for this domain (e.g. "light"). When
@@ -306,7 +273,6 @@ impl FigmaSourceConfig {
         artx_adapter_tokens_figma::FigmaSourceOptions {
             collections: self.collections.clone(),
             scope_filter: self.scope_filter.clone(),
-            mode_map: self.mode_map.clone(),
             published_only: self.published_only,
             base_url: self.base_url.clone(),
             types: self
@@ -395,30 +361,6 @@ fn resolve(raw: RawConfig, base_dir: &Path) -> Result<Config> {
             .settings
             .as_ref()
             .and_then(|s| s.output.as_ref().map(|p| base_dir.join(p))),
-        viewport_aliases: raw
-            .settings
-            .as_ref()
-            .and_then(|s| s.viewport_aliases.clone())
-            .unwrap_or_default(),
-        viewports: ViewportScale::new(
-            raw.settings
-                .as_ref()
-                .and_then(|s| s.viewports.clone())
-                .unwrap_or_default()
-                .into_iter()
-                .map(|raw| Viewport {
-                    names: raw.names,
-                    min_width: raw.min_width,
-                })
-                .collect(),
-        )?,
-        // Project-wide breakpoints file (relative → absolute). The contract
-        // fallback when no `breakpoints` domain is declared; see
-        // `viewport::load_breakpoints`.
-        breakpoints: raw
-            .settings
-            .as_ref()
-            .and_then(|s| s.breakpoints.as_ref().map(|p| base_dir.join(p))),
     };
 
     let mut domains = HashMap::new();
@@ -426,6 +368,9 @@ fn resolve(raw: RawConfig, base_dir: &Path) -> Result<Config> {
     // Handle new format: domains section
     if let Some(raw_domains) = raw.domains {
         for (name, raw_domain) in raw_domains {
+            if name == "breakpoints" {
+                anyhow::bail!("domains.breakpoints has been replaced by domains.viewports; rename tokens to viewport.<name>");
+            }
             let domain = resolve_domain(&name, raw_domain, base_dir, &settings)?;
             domains.insert(name, domain);
         }
@@ -478,7 +423,6 @@ fn resolve_domain(
                     cols
                 },
                 scope_filter: raw_figma.scope_filter,
-                mode_map: raw_figma.mode_map,
                 published_only: raw_figma.published_only,
                 mode: raw_figma.mode,
                 base_url: raw_figma.base_url.unwrap_or_default(),
@@ -515,9 +459,7 @@ fn resolve_domain(
         base_unit: g.base.unit,
         steps: g.steps,
         font_family: g.font_family,
-        viewports: g.viewports,
         responsive: g.responsive,
-        breakpoints: g.breakpoints,
     });
 
     Ok(DomainConfig {
@@ -528,7 +470,6 @@ fn resolve_domain(
             source_type,
             config: raw.source.config.map(|p| base_dir.join(p)),
             scales: raw.source.scales.map(|p| base_dir.join(p)),
-            breakpoints: raw.source.breakpoints.map(|p| base_dir.join(p)),
             overrides: raw
                 .source
                 .overrides
@@ -616,14 +557,6 @@ version: 1
 settings:
   prefix: ds
   output: ./build
-  viewports:
-    - names: [xs]
-    - names: [sm, bp-sm]
-    - names: [md]
-      min_width: "768px"
-  viewport_aliases:
-    xs: bp-xs
-    sm: bp-sm
 domains:
   typography:
     source:
@@ -645,20 +578,6 @@ domains:
 
         let config = resolve(raw, Path::new("/repo")).expect("config should resolve");
         assert_eq!(config.version, 1);
-        // The axis: declared order (position = identity) and canonical labels.
-        assert_eq!(config.settings.viewports.labels(), vec!["xs", "sm", "md"]);
-        assert_eq!(config.settings.viewports.resolve("bp-sm"), Some(1));
-        assert_eq!(config.settings.viewports.resolve("md"), Some(2));
-        assert_eq!(config.settings.viewports.resolve("nope"), None);
-        assert_eq!(
-            config
-                .settings
-                .viewport_aliases
-                .get("xs")
-                .map(String::as_str),
-            Some("bp-xs")
-        );
-
         let domain = config.domains.get("typography").expect("domain exists");
         assert_eq!(
             domain.output.paths.get("css").map(PathBuf::as_path),
@@ -688,36 +607,26 @@ domains:
     }
 
     #[test]
-    fn viewport_scale_rejects_duplicate_names() {
-        let raw: RawConfig = serde_yaml::from_str(
-            r#"
-settings:
-  viewports:
-    - names: [sm]
-    - names: [md, sm]
-domains: {}
-"#,
+    fn rejects_removed_viewport_configuration_instead_of_ignoring_it() {
+        for field in [
+            "viewports: []",
+            "viewport_aliases: {}",
+            "breakpoints: ./old.json",
+        ] {
+            let yaml = format!("settings:\n  {field}\ndomains: {{}}");
+            let error = serde_yaml::from_str::<RawConfig>(&yaml).unwrap_err();
+            assert!(error.to_string().contains("unknown field"), "{error}");
+        }
+        let error = serde_yaml::from_str::<RawFigmaSource>(
+            "file_key: example\npat_env: FIGMA_PAT\nmode_map: {Mobile: vpxs}",
         )
-        .expect("config should parse");
-
-        let err = resolve(raw, Path::new("/repo")).expect_err("duplicate name must fail");
-        let message = err.to_string();
-        assert!(message.contains("'sm'"), "unexpected error: {message}");
-        assert!(message.contains("stop 0"), "unexpected error: {message}");
-        assert!(message.contains("stop 1"), "unexpected error: {message}");
-    }
-
-    #[test]
-    fn viewport_scale_requires_at_least_one_name() {
-        let raw: RawConfig =
-            serde_yaml::from_str("settings:\n  viewports:\n    - names: []\ndomains: {}\n")
-                .expect("config should parse");
-
-        let err = resolve(raw, Path::new("/repo")).expect_err("empty stop must fail");
-        assert!(
-            err.to_string().contains("at least one name"),
-            "unexpected error: {err}"
-        );
+        .unwrap_err();
+        assert!(error.to_string().contains("mode_map"));
+        let error = serde_yaml::from_str::<RawSource>(
+            "type: file\nconfig: tokens.json\nbreakpoints: old.json",
+        )
+        .unwrap_err();
+        assert!(error.to_string().contains("breakpoints"));
     }
 
     #[test]
@@ -857,7 +766,7 @@ domains:
     }
 
     #[test]
-    fn phase9_backward_compatible_with_phase1_6_config() {
+    fn resolves_figma_theme_selection_without_mode_translation() {
         let raw: RawConfig = serde_yaml::from_str(
             r#"
 version: 1
@@ -870,8 +779,6 @@ domains:
         pat_env: "FIGMA_PAT"
         collections: ["Color Semantic"]
         scope_filter: ["COLOR"]
-        mode_map:
-          "Mode 1": "light"
         mode: "light"
     output:
       directory: colors

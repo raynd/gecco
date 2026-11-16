@@ -1,0 +1,87 @@
+---
+title: Viewports
+description: Define one viewport contract for responsive token output.
+---
+
+Responsive typography, spacing and layout share one **viewports contract**.
+Define it once, either as DTCG tokens or as a Figma collection.
+
+## DTCG contract
+
+Create `tokens/viewports.json`:
+
+```json
+{
+  "viewport": {
+    "vpxs": { "$type": "dimension", "$value": "0px" },
+    "vps": { "$type": "dimension", "$value": "375px" },
+    "vpm": { "$type": "dimension", "$value": "768px" }
+  }
+}
+```
+
+Register it in `artx.config.yaml`:
+
+```yaml
+domains:
+  viewports:
+    source:
+      type: file
+      config: ./tokens/viewports.json
+    output:
+      directory: viewports
+      filename: viewports
+      formats: [css, manifest]
+    subject: viewport
+```
+
+Names use lowercase letters, digits and hyphens, beginning with a letter.
+Widths are non-negative `px` dimensions, with one `0px` base and no duplicate
+thresholds. Artx derives order from widths; do not repeat it in configuration.
+
+## Figma contract
+
+Instead of a file, select a Figma collection containing single-mode dimension
+variables named `viewport/vpxs`, `viewport/vps`, and so on. The example calls
+this collection `Viewports`.
+
+Typography and spacing modes use matching identifiers. Ordinary Figma casing
+is normalized (`VPXS` becomes `vpxs`), but names are not translated or aliased.
+See the [Figma adapter](/adapters/figma/).
+
+## Responsive domains
+
+Point typography or spacing at a DTCG resolver, or use a multi-mode Figma
+collection. Resolver contexts and normalized Figma mode names must exist in the
+viewport contract. A domain can use a subset of viewports.
+
+Artx loads the contract first, even for a selected-domain build. Resolver values
+carry forward in ascending viewport order until overridden. CSS uses bare
+`:root` for the base and `min-width` media queries for later ranges.
+
+Unknown names, missing contracts and invalid thresholds fail explicitly.
+Static-only projects need no viewport contract.
+
+## Inspecting the contract in Storybook
+
+All three examples include **Foundation / Viewports / Contract**. The shared
+`ViewportSpecimen` reads `build/viewports/manifest/viewports.manifest.json`
+and displays the ordered names, minimum widths, width ranges and CSS activation.
+No viewport values are hardcoded in the story.
+Foundation navigation is ordered as Viewports, Colors, Spacing, then Typography.
+
+Resize the preview to highlight the active range and see the iframe dimensions.
+The specimen shares the same viewport provider as the toolbar, typography and
+spacing specimens. Each range includes its minimum and excludes the next
+minimum; the final range has no upper limit.
+
+## Migrating older configuration
+
+Rename the `breakpoints` domain to `viewports`, and `breakpoint.*` tokens to
+`viewport.*`. Remove `settings.viewports`, `settings.viewport_aliases`,
+`settings.breakpoints`, per-domain `source.breakpoints`, `generate.breakpoints`,
+`generate.viewports` and Figma `mode_map`. Move thresholds into the contract and
+use its identifiers directly in sources.
+
+Typography presets still support `generate.responsive` multipliers keyed by
+viewport name. Viewport presets are not implemented.

@@ -57,6 +57,68 @@ fn domain(name: &str, source: &str, output: &str) -> String {
 }
 
 #[test]
+fn scaffold_viewport_contracts_build_and_validate() {
+    for (extension, tokens) in [
+        (
+            "yaml",
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../../artx-create/templates/default/tokens/viewports.yaml"
+            )),
+        ),
+        (
+            "json",
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../../artx-create/templates/default-json/tokens/viewports.json"
+            )),
+        ),
+    ] {
+        let fixture = Fixture::new();
+        fixture.write(&format!("tokens/viewports.{extension}"), tokens);
+        fixture.write(
+            "artx.config.yaml",
+            &format!(
+                "domains:\n{}",
+                domain(
+                    "viewports",
+                    &format!("      config: ./tokens/viewports.{extension}\n"),
+                    "      formats: [css, manifest]\n"
+                )
+            ),
+        );
+        for command in ["build", "validate"] {
+            let result = fixture.run(&[command, "viewports", "--quiet"]);
+            assert!(result.status.success(), "{extension} {command}: {result:?}");
+        }
+    }
+}
+
+#[test]
+fn nested_static_colors_build_and_validate_without_a_viewport_contract() {
+    let fixture = Fixture::new();
+    fixture.write(
+        "tokens/colors.json",
+        r##"{"colors":{"neutral":{"gray":{"100":{"$type":"color","$value":"#f5f5f5"}}}}}"##,
+    );
+    fixture.write(
+        "artx.config.yaml",
+        &format!(
+            "domains:\n{}",
+            domain(
+                "colors",
+                "      config: ./tokens/colors.json\n",
+                "      formats: [css, manifest]\n"
+            )
+        ),
+    );
+    for command in ["build", "validate"] {
+        let result = fixture.run(&[command, "--quiet"]);
+        assert!(result.status.success(), "{command}: {result:?}");
+    }
+}
+
+#[test]
 fn conversion_resolves_values_preserves_registry_shape_and_matches_written_bytes() {
     let fixture = Fixture::new();
     fixture.write("input.yaml", TOKENS);
@@ -232,7 +294,7 @@ fn validation_aggregates_failures_and_resolver_preflight_precedes_breakpoint_rea
     fixture.write(
         "artx.config.yaml",
         &format!(
-            "settings:\n  breakpoints: ./bad.yaml\ndomains:\n{}",
+            "domains:\n{}",
             domain(
                 "alpha",
                 "      resolver: ./missing.resolver.json\n",

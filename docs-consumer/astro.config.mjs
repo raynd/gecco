@@ -45,7 +45,7 @@ export default defineConfig({
             { label: 'DTCG Specification', slug: 'tokens/dtcg' },
             { label: 'Typography Tokens', slug: 'tokens/typography' },
             { label: 'Scales', slug: 'tokens/scales' },
-            { label: 'Breakpoints', slug: 'tokens/breakpoints' },
+            { label: 'Viewports', slug: 'tokens/viewports' },
           ],
         },
         {

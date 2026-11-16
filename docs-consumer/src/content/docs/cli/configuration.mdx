@@ -4,7 +4,7 @@ description: Reference for the current artx.config.yaml format.
 ---
 
 > **Status:** Stable Spec
-> **Last verified:** 2026-09-01
+> **Last verified:** 2026-11-16
 > **Owner:** Core maintainers
 
 Artx reads `artx.config.yaml` and builds one or more domains.
@@ -20,20 +20,18 @@ version: 1
 settings:
   prefix: "ds"
   output: ./build
-  viewports:                   # ordered small → large; stop 0 = base (no media query)
-    - names: [xs]
-    - names: [sm]
-    - names: [md]
-    - names: [lg]
-    - names: [xl]
-  viewport_aliases:
-    xs: bp-xs
-    sm: bp-sm
-    md: bp-md
-    lg: bp-lg
-    xl: bp-xl
 
 domains:
+  viewports:
+    source:
+      type: file
+      config: ./tokens/viewports.json
+    output:
+      directory: viewports
+      filename: viewports
+      formats: [css, manifest]
+    subject: viewport
+
   typography:
     generate:
       strategy: scale
@@ -42,16 +40,18 @@ domains:
         value: 1
         unit: rem
       steps:
+        caption: -2
+        small: -1
         body: 0
-        heading: 2
-      viewports: [sm, md, lg]
+        lead: 1
+        h4: 2
+        h3: 3
+        h2: 4
+        h1: 5
       responsive:
         sm: 1.0
         md: 1.067
         lg: 1.15
-      breakpoints:
-        md: 768px
-        lg: 1024px
     source:
       type: file
       config: ./tokens/typography.tokens.yaml
@@ -85,38 +85,34 @@ domains:
 |---|---|---|
 | `prefix` | No | Global token prefix (default `ds`) |
 | `output` | No | Shared output root used by domain directories |
-| `viewports` | No | Naming-agnostic responsive axis: ordered stops (smallest → largest), each with accepted names + optional `min_width` (see [Viewport Model](https://raynd.github.io/artx-developer/architecture/viewport-model)) |
-| `viewport_aliases` | No | Internal-to-output viewport labels (for example `xs -> bp-xs`) |
-| `breakpoints` | No | Legacy project-wide breakpoint file fallback. A declared `breakpoints` domain takes precedence. |
 
-## Breakpoint contract
+## Viewport contract
 
-Declare a `breakpoints` domain to define the project-wide viewport contract.
+Declare a `viewports` domain to define the project-wide viewport contract.
 The build ingests this domain first and derives every domain's viewport names
-and pixel thresholds from its resolved `breakpoint.<name>` tokens:
+and pixel thresholds from its resolved `viewport.<name>` tokens:
 
 ```yaml
 domains:
-  breakpoints:
+  viewports:
     source:
       type: file
-      config: ./tokens/breakpoints.json
+      config: ./tokens/viewports.json
     output:
-      directory: breakpoints
-      filename: breakpoints
+      directory: viewports
+      filename: viewports
       formats: [css, manifest]
-    subject: breakpoint
+    subject: viewport
 ```
 
 The contract is independent of YAML domain order and source type; for example,
-the `breakpoints` domain may fetch a live Figma collection. Do not point
-`settings.breakpoints` back at materialized output from this domain.
+the `viewports` domain may fetch a live Figma collection. Names are lowercase
+identifiers, widths are distinct non-negative `px` dimensions, and one viewport
+must start at `0px`. Widths determine order. Responsive references must match the
+contract; there are no aliases or fallback definitions.
 
-Projects without a declared `breakpoints` domain use this compatibility order:
-
-1. `settings.breakpoints`
-2. `source.breakpoints`
-3. `generate.breakpoints`
+Static-only projects can omit the contract. See [Viewports](/tokens/viewports/)
+for token examples and migration from the old breakpoint/axis configuration.
 
 ## Evaluation order
 
@@ -128,9 +124,9 @@ When Artx loads a config file it:
 4. resolves domain output directories relative to `settings.output` when present
 5. keeps `output.paths` as explicit file overrides relative to the config file
 6. applies per-domain generation settings when present
-7. passes viewport order + aliases into the render context
+7. loads the viewport contract before dependent builds and passes its names and widths to renderers
 
-This keeps the config file declarative while the runtime owns ordering and label resolution.
+This keeps the config file declarative while the token contract determines responsive behavior.
 
 ## Source fields
 
@@ -142,7 +138,6 @@ This keeps the config file declarative while the runtime owns ordering and label
 | `viewport_modifier` | No | Resolver modifier whose `contexts` form the viewport axis (default `viewport`). |
 | `overrides` | No | Ordered token override files merged onto `config` (last wins) |
 | `scales` | No | Optional scales file path (legacy/optional workflows) |
-| `breakpoints` | No | Domain-local breakpoint file fallback when no project `breakpoints` domain or `settings.breakpoints` file supplies the contract. |
 | `figma` | Conditional | Figma source options, required when `type: figma`. See [Figma Adapter](/adapters/figma/) for the full field reference. |
 
 ## DTCG resolver (file-based responsive)
@@ -158,7 +153,6 @@ responsive:
     type: file
     resolver: ./tokens/responsive/typography.resolver.json
     viewport_modifier: viewport
-    breakpoints: ./tokens/breakpoints.json
   output:
     directory: responsive
     formats: [css, manifest]
@@ -195,10 +189,10 @@ each layer per-viewport override files:
 ```
 
 artx enumerates each context of the `viewport_modifier`, merges the base set with
-that context's override files (last source wins), and tags the resulting tokens
+all earlier contexts' override files in contract order (last source wins), and tags the resulting tokens
 with the context name as their viewport — producing the same per-viewport CSS
 custom properties and media queries as any other responsive domain. A worked
-example lives in `examples/storybook/tokens/responsive/`.
+example lives in `examples/storybook-dtcg/src/tokens/`.
 
 ## Generate section (optional)
 
@@ -210,9 +204,7 @@ When present, generation runs before parse/resolve/build.
 | `scale` | Yes | Preset name or ratio string |
 | `base.value` / `base.unit` | Yes | Base size |
 | `steps` | Yes | Named step map (`name -> step`) |
-| `viewports` | No | Ordered viewport list (consumer-defined names) |
-| `responsive` | No | Viewport multipliers keyed by viewport name |
-| `breakpoints` | No | Viewport breakpoint map keyed by viewport name |
+| `responsive` | No | Multipliers keyed by existing viewport names; these keys select the generated responsive variants |
 | `font_family` | No | Optional generated font families |
 
 ## Output fields
@@ -241,12 +233,9 @@ Viewport keys are intentionally consumer-defined. You can use:
 - `vpxs, vps, vpm, vpl, vpxl, vpxxl`
 - or any consistent custom naming.
 
-The compiler resolves order from the declared `settings.viewports` axis or, when
-no axis is declared, the project breakpoint contract. Avoid hardcoding specific
-viewport keys in consumer code.
-
-If you need different consumer-facing labels, configure `settings.viewport_aliases`.
-Example: internal `xs`/`sm` can be emitted as `bp-xs`/`bp-sm` in generated outputs.
+The compiler derives order from the `domains.viewports` token widths. Use
+lowercase identifiers consistently across all sources and consumers; there is
+no alias or translation layer.
 
 See also: [Viewport Model](https://raynd.github.io/artx-developer/architecture/viewport-model/).
 

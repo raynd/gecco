@@ -61,12 +61,20 @@ pub struct MaterializedTokenLoader<'a> {
 impl TokenLoader for MaterializedTokenLoader<'_> {
     fn load(&self, viewport_order: &[String]) -> Result<TokenRegistry> {
         let registry = self.input.load(viewport_order)?;
+        let projected = project_registry_tokens(&registry);
+        for (original, token) in registry.tokens.iter().zip(&projected) {
+            if let artx_domain_tokens::ast::RenderScope::Responsive { viewport } = &token.scope {
+                if !viewport_order.contains(viewport) {
+                    anyhow::bail!("Token '{}' references unknown viewport '{viewport}'; declare it in domains.viewports before materialization", original.path);
+                }
+            }
+        }
         let name = if self.filename.is_empty() {
             "tokens"
         } else {
             &self.filename
         };
-        let mut viewports = collect_viewports(&project_registry_tokens(&registry));
+        let mut viewports = collect_viewports(&projected);
         order_viewports_by_contract(&mut viewports, viewport_order);
         self.writer
             .write_responsive(&self.directory, name, &registry, &viewports)
@@ -132,6 +140,7 @@ mod tests {
 
     struct Input {
         fails: bool,
+        scope: Option<&'static str>,
     }
 
     impl TokenLoader for Input {
@@ -140,7 +149,15 @@ mod tests {
             if self.fails {
                 anyhow::bail!("fetch failed");
             }
-            Ok(TokenRegistry::new())
+            let mut registry = TokenRegistry::new();
+            if let Some(scope) = self.scope {
+                registry = crate::parse_string(
+                    r#"{"space":{"gap":{"$type":"dimension","$value":"1rem"}}}"#,
+                    "json",
+                )?;
+                registry.tokens[0].scope = Some(scope.into());
+            }
+            Ok(registry)
         }
 
         fn name(&self) -> &'static str {
@@ -168,6 +185,25 @@ mod tests {
     }
 
     #[test]
+    fn unknown_responsive_scope_fails_before_materialization() {
+        let writer = FailingWriter(AtomicUsize::new(0));
+        let loader = MaterializedTokenLoader {
+            input: Box::new(Input {
+                fails: false,
+                scope: Some("missing"),
+            }),
+            parser: Arc::new(DtcgAdapter),
+            writer: &writer,
+            directory: PathBuf::from("unused"),
+            filename: "tokens".into(),
+            viewport_modifier: "viewport".into(),
+        };
+        let error = loader.load(&["small".into(), "large".into()]).unwrap_err();
+        assert!(error.to_string().contains("unknown viewport 'missing'"));
+        assert_eq!(writer.0.load(Ordering::Relaxed), 0);
+    }
+
+    #[test]
     fn file_loader_requires_a_config_or_resolver() {
         let loader = FileTokenLoader {
             parser: Arc::new(DtcgAdapter),
@@ -188,7 +224,7 @@ mod tests {
         for fails in [true, false] {
             let writer = FailingWriter(AtomicUsize::new(0));
             let loader = MaterializedTokenLoader {
-                input: Box::new(Input { fails }),
+                input: Box::new(Input { fails, scope: None }),
                 parser: Arc::new(DtcgAdapter),
                 writer: &writer,
                 directory: PathBuf::from("unused"),

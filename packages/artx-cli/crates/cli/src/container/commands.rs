@@ -41,9 +41,8 @@ impl Container {
         Box::new(FileSystemSink)
     }
 
-    pub fn validation_project<'a>(&'a self, config: &'a Config) -> ValidationProject<'a> {
+    pub fn validation_project(&self, config: &Config) -> ValidationProject {
         ValidationProject {
-            build: self.build_project(config),
             domains: config
                 .domains
                 .iter()
@@ -88,18 +87,6 @@ impl Container {
                     as Box<dyn ValidationCheck>
             }),
             source,
-            breakpoints: domain
-                .source
-                .breakpoints
-                .as_ref()
-                .filter(|_| plain_file)
-                .map(|path| {
-                    Box::new(DocumentTokenLoader {
-                        parser: self.get_tokens_file_source(),
-                        path: path.clone(),
-                        context: Some(format!("Failed to parse {}", path.display())),
-                    }) as Box<dyn TokenLoader>
-                }),
             scales: domain
                 .source
                 .scales

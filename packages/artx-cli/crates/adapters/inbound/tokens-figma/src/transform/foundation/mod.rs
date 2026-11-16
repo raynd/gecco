@@ -1,9 +1,9 @@
 //! Foundation mappings and value conversion, independent of collections and modes.
 
-mod breakpoints;
 mod colors;
 mod spacing;
 mod typography;
+mod viewports;
 
 use super::numeric;
 use anyhow::{anyhow, Result};
@@ -19,7 +19,7 @@ pub(super) fn domain_type_to_token_type(domain_type: &str) -> Option<TokenType> 
     colors::domain_type_to_token_type(domain_type)
         .or_else(|| spacing::domain_type_to_token_type(domain_type))
         .or_else(|| typography::domain_type_to_token_type(domain_type))
-        .or_else(|| breakpoints::domain_type_to_token_type(domain_type))
+        .or_else(|| viewports::domain_type_to_token_type(domain_type))
         .or_else(|| numeric::domain_type_to_token_type(domain_type))
 }
 

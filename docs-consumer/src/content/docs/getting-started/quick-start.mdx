@@ -40,7 +40,7 @@ Before you begin, make sure you have:
   - tokens/
     - typography.tokens.yaml
     - scales.yaml
-    - breakpoints.yaml
+    - viewports.yaml
   - build/
 </FileTree>
 
@@ -60,12 +60,21 @@ settings:
   output: ./build
 
 domains:
+  viewports:
+    source:
+      type: file
+      config: ./tokens/viewports.yaml
+    output:
+      directory: viewports
+      filename: viewports
+      formats: [css, manifest]
+    subject: viewport
+
   typography:
     source:
       type: file
       config: ./tokens/typography.tokens.yaml
       scales: ./tokens/scales.yaml
-      breakpoints: ./tokens/breakpoints.yaml
     output:
       directory: typography
       filename: tokens
@@ -97,7 +106,22 @@ typography:
           md: 1.5
 ```
 
-3. **Build**
+3. **Create the viewport contract**
+
+```yaml title="tokens/viewports.yaml"
+viewport:
+  sm:
+    $type: dimension
+    $value: "0px"
+  md:
+    $type: dimension
+    $value: "768px"
+```
+
+Use the same viewport names in every responsive domain. See
+[Viewports](/tokens/viewports/) for Figma sources and contract conventions.
+
+4. **Build**
 
 ```bash
 artx build

@@ -2,26 +2,26 @@
   "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
   "name": "Artx Storybook — Responsive Spacing",
   "version": "2025.10",
-  "description": "DTCG file/mode responsive spacing. Base = vps (0px); each viewport context layers a scaled spacing override. Produces per-viewport tokens.",
+  "description": "DTCG file/mode responsive spacing. Base = vpxs (0px); each viewport context layers a scaled spacing override. Produces per-viewport tokens.",
   "sets": {
     "base": {
       "description": "Mobile-first base spacing",
       "sources": [
         {
-          "$ref": "spacing.vps.json"
+          "$ref": "spacing.vpxs.json"
         }
       ]
     }
   },
   "modifiers": {
     "viewport": {
-      "description": "Responsive viewport axis (context keys match breakpoints.json)",
-      "default": "vps",
+      "description": "Responsive viewport axis (context keys match viewports.json)",
+      "default": "vpxs",
       "contexts": {
-        "vps": [],
-        "vpxs": [
+        "vpxs": [],
+        "vps": [
           {
-            "$ref": "spacing.vpxs.json"
+            "$ref": "spacing.vps.json"
           }
         ],
         "vpm": [

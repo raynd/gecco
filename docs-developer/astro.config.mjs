@@ -68,6 +68,10 @@ export default defineConfig({
               label: '0005 — Token Command Use Cases',
               slug: 'decisions/0005-token-command-use-cases',
             },
+            {
+              label: '0006 — Single Viewport Contract',
+              slug: 'decisions/0006-single-viewport-contract',
+            },
           ],
         },
         {

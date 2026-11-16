@@ -379,18 +379,15 @@ colors:
     }
 
     #[test]
-    fn missing_global_breakpoints_warn_even_when_quiet_but_missing_pinned_file_fails() {
+    fn declared_viewport_source_failure_is_fatal_even_for_selected_static_domain() {
         let dir = setup_workdir();
         let config_path = dir.join("artx.config.yaml");
-        let config = std::fs::read_to_string(&config_path).unwrap().replace(
-            "config: ./tokens/colors.yaml",
-            "config: ./tokens/colors.yaml\n      breakpoints: ./missing-pinned.yaml",
-        );
+        let config = std::fs::read_to_string(&config_path).unwrap();
         std::fs::write(
             &config_path,
             config.replace(
-                "settings:",
-                "settings:\n  breakpoints: ./missing-global.yaml",
+                "domains:",
+                "domains:\n  viewports:\n    source:\n      type: file\n      config: ./missing-viewports.json\n    output:\n      directory: viewports",
             ),
         )
         .unwrap();
@@ -401,23 +398,14 @@ colors:
                 .output()
                 .unwrap()
         };
-        let optional = run();
-        assert!(optional.status.success(), "{optional:?}");
-        let warning = String::from_utf8_lossy(&optional.stderr);
+        let output = run();
+        assert!(!output.status.success(), "{output:?}");
+        let error = String::from_utf8_lossy(&output.stderr);
         assert!(
-            warning.contains("Project-wide breakpoints file"),
-            "{warning}"
+            error.contains("domains.viewports") && error.contains("missing-viewports.json"),
+            "{error}"
         );
-        assert!(warning.contains("missing-global.yaml"), "{warning}");
-        assert!(!warning.contains("missing-pinned.yaml"), "{warning}");
-        std::fs::write(config_path, config).unwrap();
-        let pinned = run();
-        assert!(!pinned.status.success(), "{pinned:?}");
-        assert!(
-            String::from_utf8_lossy(&pinned.stderr).contains("Failed to parse breakpoints:"),
-            "{pinned:?}"
-        );
-        assert!(pinned.stdout.is_empty());
+        assert!(output.stdout.is_empty());
     }
 
     fn generation_workdir() -> Workdir {
@@ -445,7 +433,6 @@ domains:
     source:
       type: file
       config: ./generated/typography.yaml
-      breakpoints: ./generated/typography.yaml
     output:
       directory: typography
       filename: type
@@ -458,7 +445,7 @@ domains:
     }
 
     #[test]
-    fn generation_writes_before_breakpoint_reads_even_in_dry_run_and_keeps_scale_metadata() {
+    fn generation_materializes_even_in_dry_run_and_keeps_scale_metadata() {
         let dir = generation_workdir();
         let manifest = build_dry_run(&dir, "typography", "manifest").unwrap();
         let manifest: serde_json::Value = serde_json::from_str(&manifest).unwrap();
@@ -804,14 +791,10 @@ domains:
             "meta": {"variableCollections": collections, "variables": variables}
         }))
         .expect("deserialize offline Figma fixture");
-        let figma = FigmaTransformer::with_options(
-            &response,
-            &HashMap::new(),
-            &["Color Primitives".to_string()],
-            &[],
-        )
-        .transform_responsive()
-        .expect("transform only Color Primitives");
+        let figma =
+            FigmaTransformer::with_options(&response, &["Color Primitives".to_string()], &[])
+                .transform_responsive()
+                .expect("transform only Color Primitives");
 
         let dir = workdir();
         let written = DtcgFileWriter
@@ -900,8 +883,7 @@ domains:
             prefix: "ds".to_string(),
             subject: "color".to_string(),
             viewports: vec![],
-            breakpoints: HashMap::new(),
-            viewport_aliases: HashMap::new(),
+            viewport_widths: HashMap::new(),
         };
         let css = CssRenderer
             .render(&processed, &naming, &context)
@@ -1013,19 +995,16 @@ domains:
         }
     }
 
-    /// Responsive fixture: a breakpoints file + path-embedded viewport tokens
-    /// (the scale generator's `group.name.viewport.property` shape).
-    ///
-    /// `swapped` breaks the file's pixel values' monotonicity (sm=768px,
-    /// md=576px) so an axis order and a value-sorted order diverge — the axis
-    /// must win.
-    fn setup_responsive_workdir(with_axis: bool, swapped: bool) -> Workdir {
+    fn setup_responsive_workdir(swapped: bool) -> Workdir {
         let dir = workdir();
         std::fs::create_dir_all(dir.join("tokens")).unwrap();
 
-        let breakpoints = if swapped {
+        let viewports = if swapped {
             r###"
-breakpoint:
+viewport:
+  base:
+    $type: dimension
+    $value: "0px"
   sm:
     $type: dimension
     $value: "768px"
@@ -1035,7 +1014,10 @@ breakpoint:
 "###
         } else {
             r###"
-breakpoint:
+viewport:
+  base:
+    $type: dimension
+    $value: "0px"
   sm:
     $type: dimension
     $value: "576px"
@@ -1047,7 +1029,7 @@ breakpoint:
     $value: "1024px"
 "###
         };
-        std::fs::write(dir.join("tokens/breakpoints.yaml"), breakpoints).unwrap();
+        std::fs::write(dir.join("tokens/viewports.yaml"), viewports).unwrap();
 
         std::fs::write(
             dir.join("tokens/typography.yaml"),
@@ -1071,25 +1053,19 @@ typography:
         )
         .unwrap();
 
-        let viewports = if with_axis {
-            if swapped {
-                "  viewports:\n    - names: [vpxs]\n    - names: [vps, sm]\n    - names: [vpm, md]\n"
-            } else {
-                "  viewports:\n    - names: [sm]\n    - names: [md]\n    - names: [lg]\n"
-            }
-        } else {
-            ""
-        };
         std::fs::write(
             dir.join("artx.config.yaml"),
-            format!(
-                r###"
+            r###"
 settings:
   prefix: "ds"
   output: ./build
-{viewports}  breakpoints: ./tokens/breakpoints.yaml
-
 domains:
+  viewports:
+    source:
+      type: file
+      config: ./tokens/viewports.yaml
+    output:
+      directory: viewports
   typography:
     source:
       type: file
@@ -1099,29 +1075,21 @@ domains:
       filename: typography
       formats: [css]
     naming:
-      static: "{{prefix}}-type-{{name}}-{{property}}-{{viewport}}"
-      working: "{{prefix}}-type-{{name}}-{{property}}"
+      static: "{prefix}-type-{name}-{property}-{viewport}"
+      working: "{prefix}-type-{name}-{property}"
     subject: type
-"###
-            ),
+"###,
         )
         .unwrap();
 
         dir
     }
 
-    /// The axis's declared order must beat the file's (deliberately swapped)
-    /// pixel values, source names must be canonicalized onto the axis's
-    /// vocabulary in the emitted output, and the base stop must never emit a
-    /// media query.
     #[test]
-    fn axis_order_beats_value_order_and_canonicalizes_names() {
-        let dir = setup_responsive_workdir(true, true);
+    fn viewport_thresholds_define_order_and_names_are_not_translated() {
+        let dir = setup_responsive_workdir(true);
         let out = build_dry_run(&dir, "typography", "css").expect("build responsive css");
 
-        // Axis order (vpxs → vps → vpm) wins over the file's px values
-        // (576 < 768 would sort vpm first without the axis): the 768px block
-        // (vps) precedes the 576px block (vpm).
         let pos_vps = out
             .find("(min-width: 768px)")
             .unwrap_or_else(|| panic!("missing 768px media query:\n{out}"));
@@ -1129,73 +1097,35 @@ domains:
             .find("(min-width: 576px)")
             .unwrap_or_else(|| panic!("missing 576px media query:\n{out}"));
         assert!(
-            pos_vps < pos_vpm,
-            "axis order must be declared order, not px-sorted:\n{out}"
-        );
-
-        // Source names are emitted via the axis's canonical labels…
-        assert!(
-            out.contains("--ds-type-h1-font-size-vps: 2rem;"),
-            "source name 'sm' must be canonicalized to 'vps':\n{out}"
-        );
-        assert!(
-            out.contains("--ds-type-h1-font-size-vpm: 3rem;"),
-            "source name 'md' must be canonicalized to 'vpm':\n{out}"
-        );
-        // …and the raw source names never leak into the output.
-        assert!(
-            !out.contains("-sm"),
-            "raw source name must not be emitted:\n{out}"
-        );
-        assert!(
-            !out.contains("-md"),
-            "raw source name must not be emitted:\n{out}"
-        );
-
-        // The base stop (vpxs) is never a media query.
-        assert!(
-            !out.contains("vpxs"),
-            "the base stop must not appear in media queries or suffixes:\n{out}"
+            pos_vpm < pos_vps,
+            "viewport order must follow thresholds:\n{out}"
         );
 
         assert!(
-            out[..pos_vps].contains("--ds-type-h2-font-size-vps: 1.5rem;"),
-            "h2 must retain its static value:\n{out}"
+            out.contains("--ds-type-h1-font-size-sm: 2rem;"),
+            "source name 'sm' must be preserved:\n{out}"
         );
         assert!(
-            out[pos_vps..pos_vpm]
-                .contains("--ds-type-h2-font-size: var(--ds-type-h2-font-size-vps);"),
-            "h2 must be set at the earlier viewport before it can inherit:\n{out}"
+            out.contains("--ds-type-h1-font-size-md: 3rem;"),
+            "source name 'md' must be preserved:\n{out}"
         );
-        let later_viewport = &out[pos_vpm..];
-        assert!(
-            !later_viewport.contains("--ds-type-h2"),
-            "h2 has no md value: it must inherit rather than reference an absent token:\n{out}"
-        );
+        assert!(!out.contains("(min-width: 0px)"));
     }
 
-    /// Opt-in promise: a project whose axis simply mirrors the legacy
-    /// contract (same names, same value order) must render byte-identically
-    /// to the same project without an axis.
     #[test]
-    fn axis_mirroring_legacy_contract_is_byte_identical() {
-        let without = setup_responsive_workdir(false, false);
-        let with = setup_responsive_workdir(true, false);
-
-        let legacy = build_dry_run(&without, "typography", "css").expect("no-axis build");
-        let axis = build_dry_run(&with, "typography", "css").expect("axis build");
-
-        assert_eq!(
-            legacy, axis,
-            "an axis mirroring the legacy contract must not change output"
-        );
+    fn viewport_contract_is_shared_with_manifest_in_selected_domain_build() {
+        let dir = setup_responsive_workdir(false);
+        let output = build_dry_run(&dir, "typography", "manifest").unwrap();
+        let manifest: serde_json::Value = serde_json::from_str(&output).unwrap();
+        assert_eq!(manifest["viewports"][0]["name"], "base");
+        assert_eq!(manifest["viewports"][0]["minWidth"], "0px");
+        assert_eq!(manifest["viewports"][1]["name"], "sm");
+        assert_eq!(manifest["viewports"][1]["minWidth"], "576px");
     }
 
-    /// An unclaimed responsive scope fails the build with an actionable
-    /// message (the axis is the single authority on token scopes).
     #[test]
     fn unclaimed_scope_fails_the_build() {
-        let dir = setup_responsive_workdir(true, true);
+        let dir = setup_responsive_workdir(true);
         let artx_binary = artx_binary_path();
         let mut cmd = Command::new(&artx_binary);
         cmd.arg("build")
@@ -1205,18 +1135,6 @@ domains:
             .arg("--dry-run")
             .current_dir(&*dir);
 
-        // The fixture's tokens carry scopes `sm`/`md`; add a token whose scope
-        // no stop claims.
-        let config_path = dir.join("artx.config.yaml");
-        let config = std::fs::read_to_string(&config_path).unwrap();
-        std::fs::write(
-            &config_path,
-            config.replace(
-                "    - names: [vpxs]",
-                "    - names: [vpxs]\n    - names: [vqqq]",
-            ),
-        )
-        .unwrap();
         std::fs::write(
             dir.join("tokens/typography.yaml"),
             r###"
@@ -1246,7 +1164,7 @@ typography:
             "error names the offending scope: {stderr}"
         );
         assert!(
-            stderr.contains("settings.viewports"),
+            stderr.contains("domains.viewports"),
             "error points at the fix: {stderr}"
         );
     }

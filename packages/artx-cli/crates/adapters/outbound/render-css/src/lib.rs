@@ -88,7 +88,7 @@ fn render_css(tokens: &[RenderToken], naming: &TokenNaming, context: &RenderCont
                 group: &token.group,
                 name: &token.name,
                 property: &token.property,
-                viewport: token_viewport(token, context),
+                viewport: token_viewport(token),
             };
             let var_name = if matches!(token.scope, RenderScope::Responsive { .. }) {
                 naming.format_static(&ctx)
@@ -141,7 +141,7 @@ fn render_css(tokens: &[RenderToken], naming: &TokenNaming, context: &RenderCont
 
     if !responsive_names_ordered.is_empty() {
         if let Some(first_vp) = context.viewports.first() {
-            let first_vp_out = context.output_viewport(first_vp);
+            let first_vp_out = first_vp;
             output.push_str(":root {\n");
             for name in &responsive_names_ordered {
                 let name_tokens = &responsive_by_name[name];
@@ -184,10 +184,10 @@ fn render_css(tokens: &[RenderToken], naming: &TokenNaming, context: &RenderCont
             // A project-wide breakpoint contract may omit some viewports; only
             // emit a media query when that viewport has a pixel threshold, so we
             // never produce an empty `@media` block for a gap in the source.
-            let Some(min_width) = context.breakpoints.get(vp) else {
+            let Some(min_width) = context.viewport_widths.get(vp) else {
                 continue;
             };
-            let vp_out = context.output_viewport(vp);
+            let vp_out = vp;
             output.push_str(&format!("\n@media (min-width: {}) {{\n", min_width));
             output.push_str("  :root {\n");
             for name in &responsive_names_ordered {
@@ -235,10 +235,10 @@ fn render_css(tokens: &[RenderToken], naming: &TokenNaming, context: &RenderCont
     output.trim_end().to_string()
 }
 
-fn token_viewport<'a>(token: &'a RenderToken, context: &'a RenderContext) -> &'a str {
+fn token_viewport(token: &RenderToken) -> &str {
     match &token.scope {
         RenderScope::Static => "",
-        RenderScope::Responsive { viewport } => context.output_viewport(viewport),
+        RenderScope::Responsive { viewport } => viewport,
     }
 }
 
@@ -248,7 +248,7 @@ mod tests {
     use std::collections::HashMap;
 
     #[test]
-    fn uses_viewport_alias_for_static_variable_suffixes() {
+    fn uses_contract_viewport_for_static_variable_suffixes() {
         let tokens = vec![RenderToken {
             name: "body".to_string(),
             group: "type".to_string(),
@@ -258,19 +258,16 @@ mod tests {
                 viewport: "sm".to_string(),
             },
         }];
-        let mut viewport_aliases = HashMap::new();
-        viewport_aliases.insert("sm".to_string(), "bp-sm".to_string());
         let context = RenderContext {
             prefix: "ds".to_string(),
             subject: "type".to_string(),
             viewports: vec!["sm".to_string()],
-            breakpoints: HashMap::new(),
-            viewport_aliases,
+            viewport_widths: HashMap::new(),
         };
         let naming = TokenNaming::default();
 
         let output = render_css(&tokens, &naming, &context);
-        assert!(output.contains("--ds-type-body-font-size-bp-sm: 1rem;"));
-        assert!(output.contains("--ds-type-body-font-size: var(--ds-type-body-font-size-bp-sm);"));
+        assert!(output.contains("--ds-type-body-font-size-sm: 1rem;"));
+        assert!(output.contains("--ds-type-body-font-size: var(--ds-type-body-font-size-sm);"));
     }
 }

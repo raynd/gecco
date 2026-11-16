@@ -31,7 +31,7 @@ Defines generation inputs:
 - `ratio: f64`
 - `base: DimensionValue`
 - `steps: HashMap<String, f64>` — minimum 8 steps required for typography
-- optional `viewports`, `responsive`, `breakpoints`
+- optional `viewports`, `responsive`
 - optional `step_responsive`, `font_weights`, `line_heights`, `font_family`
 
 ### `ScaleGenerator`
@@ -73,8 +73,7 @@ let config = ScaleConfig {
         ("md".to_string(), 1.067),
         ("lg".to_string(), 1.15),
     ])),
-    breakpoints: None,
-    step_responsive: None,
+        step_responsive: None,
 };
 
 let batch = ScaleGenerator::new(config).generate()?;

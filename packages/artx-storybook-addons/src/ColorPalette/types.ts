@@ -2,6 +2,12 @@ export interface ColorPaletteManifestValue {
   value: string;
 }
 
+export interface ColorPaletteShade {
+  name: string;
+  value: string;
+  cssVar?: string;
+}
+
 export interface ColorPaletteManifestProperty {
   cssVar?: string;
   values: Record<string, ColorPaletteManifestValue>;

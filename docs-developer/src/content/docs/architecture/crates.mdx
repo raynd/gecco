@@ -83,9 +83,10 @@ Its `ports` module owns the driven `TokenLoader` retrieval contract, implemented
 by configured source adapters (see [ADR 0003](/decisions/0003-configured-token-loading/)).
 
 `build::build_project` owns project sequencing, breakpoint/viewport policy,
-rendering and primary/auxiliary delivery. `TokenGenerator`, `BreakpointLoader`
+rendering and primary/auxiliary delivery. `TokenGenerator`
 and `RendererRegistry` complete its driven dependencies; `BuildReporter` carries
-events to the driver. Pure models/policies live in `viewport.rs` and `output.rs`.
+events to the driver. `domain/tokens/src/viewports.rs` owns contract invariants;
+application `output.rs` owns artifact plans.
 The application has no CLI configuration, concrete adapters or direct I/O.
 
 `validate`, `convert`, `generate` and `clean` own the remaining token command

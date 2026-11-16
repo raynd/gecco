@@ -30,9 +30,6 @@ impl<F: Fn() -> Result<()> + Send + Sync> ValidationCheck for F {
 /// Validation retrieval is deliberately separate from materializing build loads.
 pub trait ValidationSource: Send + Sync {
     fn preflight(&self) -> Result<()>;
-    fn needs_viewport_order(&self) -> bool {
-        false
-    }
     fn load(&self, viewport_order: &[String]) -> Result<Option<TokenRegistry>>;
 }
 
@@ -58,9 +55,8 @@ pub trait ArtifactRemover {
 /// may write materialized source files; it is not a side-effect-free preview.
 /// Credentials, source paths and format-specific options belong to adapters.
 pub trait TokenLoader: Send + Sync {
-    /// Load in the project's viewport order. An empty order preserves the
-    /// source's legacy ordering. Scope normalization, alias resolution and
-    /// expression evaluation remain subsequent application/build stages.
+    /// Load in the project's viewport order. An empty order permits static
+    /// sources only. Alias and expression resolution follow ingestion.
     fn load(&self, viewport_order: &[String]) -> Result<TokenRegistry>;
 
     /// Source identity for diagnostics (for example, "file" or "figma").
@@ -71,12 +67,6 @@ pub trait TokenLoader: Send + Sync {
 pub trait TokenGenerator: Send + Sync {
     /// Generate before breakpoint reads and ingestion; return renderer metadata.
     fn generate(&self) -> Result<HashMap<String, String>>;
-}
-
-/// An optional external breakpoint source. `None` means absent, not invalid.
-pub trait BreakpointLoader: Send + Sync {
-    fn load(&self) -> Result<Option<TokenRegistry>>;
-    fn label(&self) -> String;
 }
 
 /// Format-only lookup, deliberately separate from source/handler composition.

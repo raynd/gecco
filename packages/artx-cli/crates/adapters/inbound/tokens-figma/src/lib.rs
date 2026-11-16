@@ -16,7 +16,6 @@ use anyhow::{Context, Result};
 use artx_domain_tokens::TokenRegistry;
 use artx_port_inbound::TokenSource;
 use client::FigmaClient;
-use std::collections::HashMap;
 use transform::FigmaTransformer;
 
 /// Parses a raw `variables/local` or `variables/published` JSON response.
@@ -49,9 +48,6 @@ pub struct FigmaSourceOptions {
     pub collections: Vec<String>,
     /// Figma variable scope allow-list; empty includes all scopes.
     pub scope_filter: Vec<String>,
-    /// Raw Figma mode names to canonical output names. Unmapped names are
-    /// normalized to lowercase kebab-case.
-    pub mode_map: HashMap<String, String>,
     /// Use `variables/published` instead of `variables/local`; defaults to false.
     pub published_only: bool,
     /// API base URL override for proxies or tests; empty uses [`client::DEFAULT_BASE_URL`].
@@ -118,13 +114,8 @@ fn build_transformer<'a>(
     response: &'a types::FigmaVariablesResponse,
     options: &FigmaSourceOptions,
 ) -> FigmaTransformer<'a> {
-    FigmaTransformer::with_options(
-        response,
-        &options.mode_map,
-        &options.collections,
-        &options.scope_filter,
-    )
-    .with_type_mappings(options.types.clone())
+    FigmaTransformer::with_options(response, &options.collections, &options.scope_filter)
+        .with_type_mappings(options.types.clone())
 }
 
 #[cfg(test)]

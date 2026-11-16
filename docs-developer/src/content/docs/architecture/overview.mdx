@@ -96,26 +96,23 @@ Paths below are relative to `packages/artx-cli/crates/`.
 | Stage | Current implementation |
 | --- | --- |
 | Entry and wiring | `cli/src/main.rs` parses arguments and loads configuration; `container/build.rs` composes the application plan. `commands/build/mod.rs` calls the use case and presents events. |
-| Build selection | `application/tokens/src/build.rs::build_project` sorts selected domain names, loads the project-wide breakpoint contract up front, then builds domains sequentially. A successfully loaded `breakpoints` registry is reused for that domain. |
-| Generation and viewports | The application invokes `TokenGenerator` before breakpoint reads. `tokens-scale::preset` generates and delivers the source file through `FileSink`; application `viewport.rs` owns precedence/order, with reads behind `BreakpointLoader`. |
+| Build selection | `application/tokens/src/build.rs::build_project` loads the `viewports` contract first, then builds selected domains in sorted order. The contract registry is reused for its own domain. |
+| Generation and viewports | `TokenGenerator` delivers generated tokens through `FileSink`. Domain `ViewportContract` validates names, pixel widths and scopes; thresholds determine order. There are no fallback sources or configured axes. |
 | Source ingestion | Composition supplies deferred loaders using the same factory as `Container::token_loader`. `FileTokenLoader` prefers the resolver over plain-file parsing and ordered overrides. For Figma, `MaterializedTokenLoader` calls the injected fetcher, writes through `DtcgWriter`, then re-ingests. Build and breakpoint-contract loading invoke only `TokenLoader::load`. |
-| Token preparation | The application canonicalizes scopes and rejects unclaimed scopes, then calls `prepare_tokens`: aliases, expressions and the injected handler. Resolution errors propagate with context. |
+| Token preparation | The application validates responsive scopes against the contract, then calls `prepare_tokens`: aliases, expressions and the injected handler. Resolution errors propagate with context. |
 | Handlers and context | Composition selects the handler by name. Preparation retains the pre-handler registry for planning/empty checks. The application builds `RenderContext`; the CLI presents warning events. |
 | Rendering and output | Application `OutputFormat` normalizes each format just before `RendererRegistry` lookup by bare format. Each result becomes a preview event or an immediate `FileSink` write, followed by auxiliary files. |
 
-The breakpoint precedence is: successfully loaded `breakpoints` domain,
-`settings.breakpoints`, per-domain `source.breakpoints`, then generated
-breakpoints. Contract-loading failures warn and fall back. A missing
-project-wide breakpoint file also warns; a missing pinned per-domain file fails.
-An explicit viewport axis controls order and canonical names, with `min_width`
-fallbacks for later stops. Without an axis, legacy breakpoint-value ordering
-applies. See the [viewport model](/architecture/viewport-model/) for details.
+The single `domains.viewports` contract contains `viewport.<name>` tokens.
+Names are lowercase; widths are distinct non-negative pixel dimensions including
+a `0px` base. An unavailable or invalid declared contract fails. Static-only
+projects can omit it. See the [viewport model](/architecture/viewport-model/).
 
 ### Other token commands
 
 | Use case | Driven dependencies and retained behavior |
 | --- | --- |
-| `validate::validate_project` | `ValidationSource` separates preflight/retrieval from materializing build loads. The application orders generation checks, viewport planning, resolution and auxiliary checks, then aggregates domain failures. Selected-domain Figma validation probes writability without materializing; shared breakpoint-contract loading retains its existing side effects. |
+| `validate::validate_project` | `ValidationSource` loads the viewport contract first without generation or materialization. The application then orders generation checks, preflight, scope validation, resolution and auxiliary checks, aggregating dependent-domain failures. |
 | `convert::convert_tokens` | `TokenLoader`, `TokenSerializer` and `FileSink` export the resolved registry structure as JSON/YAML, not nested DTCG. Returns preview content or a written-path receipt; missing parents are not created. |
 | `generate::generate_tokens` | A scale adapter supplies the fixed four-step typography demo. A document serializer retains its nested dimension-object representation, distinct from configured project generation and conversion. Uses `FileSink` without creating missing parents. |
 | `clean::clean_project` | `RendererRegistry` supplies output metadata; `ArtifactRemover` performs removal. No path overrides means whole-directory removal; otherwise only configured primary files are removed, leaving sidecars. Later errors do not roll back earlier removals. |

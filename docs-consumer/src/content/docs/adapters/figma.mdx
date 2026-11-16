@@ -38,7 +38,6 @@ domains:
         pat_env: "FIGMA_PAT"
         collections: []            # optional: all collections when empty
         scope_filter: []           # optional: e.g. ["FONT_SIZE", "GAP"]
-        mode_map: {}               # optional: e.g. {"Mode 1":"light","Mode 2":"dark"}
         published_only: false      # optional: local vs published variables endpoint
         mode: null                 # optional: canonical theme to select (e.g. "light"/"dark");
                                     # omit to emit multi-mode collections as viewport values
@@ -59,7 +58,6 @@ domains:
 | `scope_filter` | No | Allow-list of Figma variable scopes (e.g. `FONT_SIZE`, `GAP`, `CORNER_RADIUS`) to include (empty = all). |
 | `types` | No | Explicit scope → domain-type mappings (Phase 9). See [Responsive foundation domains](#responsive-foundation-domains). |
 | `tokens_dir` | No | Directory (relative to the config base) where the normalized DTCG schema files are written before the file/resolver ingest path reads them back. Defaults to `src/tokens/<domain>/`. See [Two-stage flow](#two-stage-flow-fetch--materialize--re-ingest). |
-| `mode_map` | No | Maps raw Figma mode names (e.g. `"Mode 1"`) to canonical theme identifiers (e.g. `"light"`). Unmapped names fall back to a deterministic kebab-case normalization of the raw name. |
 | `published_only` | No | When `true`, fetches `/variables/published` instead of `/variables/local` (default `false`). |
 | `mode` | No | Canonical mode name to select for this build (e.g. `"dark"`). Omit to use each collection's own default mode. |
 | `base_url` | No | Overrides the Figma REST API base URL — useful for enterprise/proxy Figma deployments or pointing at a test server. Empty uses the public `https://api.figma.com/v1` default. Trailing slashes are trimmed automatically. |
@@ -181,12 +179,10 @@ just like three-part file tokens such as `colors.cyan.100`.
 
 ## Modes and Themes
 
-`ResolvedToken::scope` is not used to carry Figma mode identity — that field
-is owned by the viewport/breakpoint rendering pipeline. Instead, mode/theme is
-handled entirely inside this adapter:
+`ResolvedToken::scope` carries responsive viewport identity, not theme identity.
+Mode names are normalized to lowercase kebab-case without configurable translation:
 
-- `mode_map` normalizes raw Figma mode names (`"Light"`, `"Dark"`, `"Mode 1"`)
-  to canonical identifiers (`"light"`, `"dark"`).
+- Names such as `"Light"` and `"Dark"` become `"light"` and `"dark"`.
 - Setting `mode: "dark"` selects that canonical mode's values for every
   variable. Collections that don't define a mode with that canonical name
   (e.g. a single-mode `Spacing` collection) deterministically fall back to
@@ -196,6 +192,16 @@ handled entirely inside this adapter:
   adapter emits one scope-tagged value per mode and the DTCG resolver applies
   their mobile-first cascade. Single-mode collections remain static and use
   their default value.
+
+Responsive builds require a [viewport contract](/tokens/viewports/).
+The `viewports` domain is loaded first. Select a single-mode collection containing
+variables named `viewport/vpxs`, `viewport/vps`, and so on, with one `0px` base.
+Typography and spacing mode identifiers must match those names after normal
+casing normalization. Unknown identifiers fail rather than being aliased.
+
+The Figma example now selects `Viewports`. Before a live build, migrate the
+former `Breakpoints` collection name and `breakpoint/*` variable group in Figma
+to `Viewports` and `viewport/*`; the local DTCG snapshot has already migrated.
 
 For a semantic collection with light/dark modes, switching `mode: light` to
 `mode: dark` and rebuilding selects the other theme without changing the output
@@ -224,7 +230,7 @@ sources **all** foundation domains from the live Figma API:
 | colors      | Color Primitives | No (single-mode primitive palette) |
 | typography  | Typography       | Yes (viewport modes → breakpoints) |
 | spacing     | Spacing          | Yes (viewport modes → breakpoints) |
-| breakpoints | Breakpoints      | No (single-mode dimension values)  |
+| viewports   | Viewports        | No (single-mode dimension values)  |
 
 The colors collection allow-list keeps semantic and component tokens out of both
 the generated CSS and manifest. Storybook's color palette renders that manifest
@@ -234,9 +240,8 @@ Each Figma domain follows the two-stage flow below: it materializes DTCG 2025.10
 schema files under `src/tokens/<domain>/`, then re-ingests them through the file
 path — so its rendered output is shape-identical to a hand-authored
 [`examples/storybook-dtcg`](/adapters/dtcg) domain with the same tokens. The
-build ingests the `breakpoints` domain first and uses its resolved registry as
-the project-wide viewport contract. No `settings.breakpoints` pointer is
-needed. Generated DTCG files are committed so the Storybook also renders
+build ingests the `viewports` domain first and uses its resolved registry as
+the project-wide contract. Generated DTCG files are committed so the Storybook also renders
 offline.
 
 ## Responsive Foundation Domains
@@ -286,9 +291,6 @@ domains:
           - scope: "FONT_FAMILY"
             domain_type: "fontFamily"
         tokens_dir: ./src/tokens/typography   # default; DTCG files are written here
-        mode_map:
-          "Light": "light"
-          "Dark": "dark"
     output:
       directory: typography
       formats: [css, manifest]
@@ -309,20 +311,12 @@ the file/resolver ingest path reads them back. Defaults to
 emitted `resolver.json` + per-viewport override files live alongside a
 hand-authored token set and can be inspected, diffed, or checked in.
 
-**`mode_map`** — maps raw Figma mode names to canonical theme labels used when
-selecting a mode (e.g. light/dark). Unmapped names fall back to kebab-cased raw
-names. The per-breakpoint responsive axis is introduced by the DTCG resolver
-over the materialized files, not by the adapter.
+### Shared viewport names
 
-### Reconciling mixed naming conventions
-
-Figma files frequently use *different* names for breakpoints and viewports —
-one designer declares `xs/sm/md/lg`, another `vpxs/vpsm/...`. The project-level
-[`settings.viewports`](https://raynd.github.io/artx-developer/architecture/viewport-model) axis maps every vocabulary
-(Figma modes, resolver contexts, breakpoint variables) onto one canonical,
-ordered scale. Without an axis, mismatched names still build — but their media
-queries are skipped silently, so if your `@media` output looks wrong, check the
-axis first.
+Use the same lowercase identifiers for the viewport contract, responsive Figma
+modes and resolver contexts. There is no configurable translation or separate
+axis definition. Widths determine order, and unknown names fail explicitly.
+See the [viewport model](https://raynd.github.io/artx-developer/architecture/viewport-model).
 
 ### Agnostic collection discovery
 

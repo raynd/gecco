@@ -5,11 +5,13 @@ import { fileURLToPath } from 'node:url';
 const packageDir = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const styles = [
   'ColorPalette/ColorPalette.module.css',
+  'ColorPalette/SubComponents/ColorSwatch.module.css',
   'InspectionControls/InspectionControls.module.css',
   'SpacingScale/SpacingScale.module.css',
   'SpacingSpecimen/SpacingSpecimen.module.css',
   'StageSpecimen/StageSpecimen.module.css',
   'TypeSpecimen/TypeSpecimen.module.css',
+  'ViewportSpecimen/ViewportSpecimen.module.css',
 ];
 
 for (const style of styles) {

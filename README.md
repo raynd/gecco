@@ -49,7 +49,7 @@ examples/
 docs-consumer/    # Astro Starlight — how to use Artx (install, config, tokens)
 docs-developer/   # Astro Starlight — how Artx works (architecture, ADRs, rustdoc)
 
-schemas/    # JSON Schemas for config, scales, typography, breakpoints
+schemas/    # JSON Schemas for config, scales, typography, viewports
 scripts/    # release automation
 ```
 

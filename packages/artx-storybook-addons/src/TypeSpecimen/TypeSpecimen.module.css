@@ -160,6 +160,15 @@
   color: #6b7280;
 }
 
+.currentViewport {
+  background-color: color-mix(in srgb, var(--sb-border) 55%, transparent);
+  box-shadow: inset 0 2px 0 var(--sb-text-primary);
+}
+
+.currentViewport .vpName {
+  color: var(--sb-text-primary);
+}
+
 .vpValue {
   font-family: var(--sb-font-family-mono);
   font-size: 0.8rem;

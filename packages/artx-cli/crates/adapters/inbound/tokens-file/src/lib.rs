@@ -8,7 +8,6 @@ use artx_domain_tokens::TokenRegistry;
 use artx_port_inbound::TokenSource;
 use std::path::Path;
 
-pub mod breakpoints;
 pub mod document;
 pub mod errors;
 pub mod json_parser;

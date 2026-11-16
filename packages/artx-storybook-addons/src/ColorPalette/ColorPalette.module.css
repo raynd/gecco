@@ -1,65 +1,48 @@
-/* ── Individual swatch (quadratic, no border) ── */
-
-:root {
-  --color-swatch-width: 100px;
-  --color-swatch-height: 100px;
-  --color-swatch-border-radius: 8px;
+.palette {
+  --color-palette-swatch-radius: 0.375rem;
+  --color-palette-card-radius: 0.625rem;
 }
 
-.swatch {
+.header {
+  margin-bottom: 0.5rem;
+}
+
+.group {
+  padding-block: 1.25rem;
+  border-bottom: 1px solid var(--sb-border);
+}
+
+.group:last-child {
+  border-bottom: 0;
+}
+
+.groupHeader {
   display: flex;
-  flex-direction: column;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
 }
 
-.swatchColor {
-  --_color-swatch-width: var(--color-swatch-width);
-  --_color-swatch-height: var(--color-swatch-height);
-  --_color-swatch-border: var(--color-swatch-border-radius);
-
-  width: var(--_color-swatch-width);
-  height: var(--_color-swatch-height);
-  border-radius: var(--_color-swatch-border);
-
-  display: flex;
-  align-items: flex-end;
-  padding: 6px 8px;
-  cursor: default;
+.groupName {
+  margin: 0;
+  color: var(--sb-text-primary);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 1.4;
 }
 
-.swatchHex {
-  font-family: var(--sb-font-family-mono);
-  font-size: 0.65rem;
-  font-weight: 600;
+.shadeCount {
+  margin: 0;
+  color: var(--sb-text-secondary);
+  font-size: 0.75rem;
 }
 
-.swatchMeta {
-  display: flex;
-  padding: 8px 6px 4px;
-}
-
-/* ── Definition list for legend ── */
-.legendList {
+.swatchList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr));
+  gap: 0.75rem;
   margin: 0;
   padding: 0;
-}
-
-.legendItem {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-bottom: 3px;
-}
-
-.legendItem:last-of-type {
-  margin-bottom: 0;
-}
-
-.legendItem dt {
-  font-weight: 600;
-  color: #9ca3af;
-}
-
-.legendItem dd {
-  font-family: var(--sb-font-family-mono);
-  color: #374151;
+  list-style: none;
 }

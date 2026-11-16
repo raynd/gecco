@@ -2,7 +2,6 @@ use super::super::{FigmaTransformer, DEFAULT_MODE_NAME};
 use super::{collection, response, variable};
 use artx_domain_tokens::ast::{ColorValue, TokenValue};
 use serde_json::json;
-use std::collections::HashMap;
 
 #[test]
 fn uses_collection_default_mode_when_available() {
@@ -305,14 +304,14 @@ fn transform_all_modes_falls_back_to_default_registry_when_themeless() {
 }
 
 #[test]
-fn mode_map_normalizes_raw_figma_mode_names() {
+fn mode_names_normalize_without_configured_translations() {
     let resp = response(
         vec![(
             "collection-color",
             collection(
                 "collection-color",
                 "mode-1",
-                &[("mode-1", "Mode 1"), ("mode-2", "Mode 2")],
+                &[("mode-1", "Light"), ("mode-2", "DARK")],
             ),
         )],
         vec![(
@@ -331,11 +330,7 @@ fn mode_map_normalizes_raw_figma_mode_names() {
         )],
     );
 
-    let mut mode_aliases = HashMap::new();
-    mode_aliases.insert("Mode 1".to_string(), "light".to_string());
-    mode_aliases.insert("Mode 2".to_string(), "dark".to_string());
-
-    let transformer = FigmaTransformer::with_mode_aliases(&resp, &mode_aliases);
+    let transformer = FigmaTransformer::new(&resp);
     assert_eq!(transformer.available_modes(), vec!["dark", "light"]);
 
     let dark = transformer.transform_for_mode("dark").unwrap();

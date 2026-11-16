@@ -1,7 +1,6 @@
 use crate::types::{FigmaMode, FigmaVariable, FigmaVariableCollection, FigmaVariablesResponse};
 
 mod aliases;
-mod breakpoints;
 mod collections;
 mod colors;
 mod general;
@@ -9,6 +8,7 @@ mod mapping;
 mod modes;
 mod spacing;
 mod typography;
+mod viewports;
 
 fn value_response(
     resolved_type: &str,

@@ -5,7 +5,7 @@
 //! document plus per-viewport override files (and a single base file when the
 //! registry is static). This is the seam that lets a Figma-sourced domain flow
 //! through the *same* `file`/resolver ingest path as a hand-authored token set,
-//! so both resolve breakpoints identically.
+//! so both resolve viewports identically.
 //!
 //! The emitted files mirror `examples/storybook-dtcg/src/tokens`:
 //!
@@ -581,8 +581,7 @@ mod tests {
         let reparsed = artx_adapter_tokens_file::resolver::resolve_responsive(
             &dir.join("tokens.resolver.json"),
             "viewport",
-            // No ordering contract in this unit test (legacy independent contexts).
-            &[],
+            &["vps".into(), "vpm".into()],
         )
         .expect("emitted resolver must parse");
 

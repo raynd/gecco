@@ -237,12 +237,21 @@ settings:
   prefix: "{{tokenPrefix}}"
 
 domains:
+  viewports:
+    source:
+      type: file
+      config: ./tokens/viewports.yaml
+    output:
+      directory: viewports
+      filename: viewports
+      formats: [css]
+    subject: viewport
+
   typography:
     source:
       type: file
       config: ./tokens/typography.tokens.yaml
       scales: ./tokens/scales.yaml
-      breakpoints: ./tokens/breakpoints.yaml
     output:
       directory: typography
       filename: tokens
@@ -327,7 +336,7 @@ npm run validate
         isDefault
           ? `
 │   ├── scales.yaml
-│   └── breakpoints.yaml`
+│   └── viewports.yaml`
           : ''
       }
 ├── build/              # Generated output
@@ -539,49 +548,43 @@ scale:
 `,
       },
       {
-        sourcePath: 'tokens/breakpoints.yaml',
-        outputPath: 'tokens/breakpoints.yaml',
+        sourcePath: 'tokens/viewports.yaml',
+        outputPath: 'tokens/viewports.yaml',
         isHandlebars: false,
-        content: `# Breakpoint Tokens
+        content: `# Viewport Tokens
 # DTCG-compliant: https://www.designtokens.org/tr/2025.10/format/
 
 $type: dimension
-$description: "Responsive breakpoints"
+$description: "Responsive viewports"
 
-breakpoint:
+viewport:
+  base:
+    $type: dimension
+    $value: "0px"
+
   sm:
     $type: dimension
-    $value:
-      value: 640
-      unit: px
+    $value: "640px"
     $description: "Mobile landscape"
 
   md:
     $type: dimension
-    $value:
-      value: 768
-      unit: px
+    $value: "768px"
     $description: "Tablet portrait"
 
   lg:
     $type: dimension
-    $value:
-      value: 1024
-      unit: px
+    $value: "1024px"
     $description: "Laptop"
 
   xl:
     $type: dimension
-    $value:
-      value: 1280
-      unit: px
+    $value: "1280px"
     $description: "Desktop"
 
-  2xl:
+  xxl:
     $type: dimension
-    $value:
-      value: 1536
-      unit: px
+    $value: "1536px"
     $description: "Large desktop"
 `,
       },

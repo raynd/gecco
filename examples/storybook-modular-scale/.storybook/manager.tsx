@@ -1,4 +1,5 @@
 import {
+  CURRENT_VIEWPORT_GLOBALS,
   type StorybookGlobalType,
   spacingSpecGlobalType,
   typographySpecGlobalType,
@@ -55,6 +56,45 @@ function renderGlobalSelect(id: string, globalType: StorybookGlobalType) {
 
 const isTypographyStory = matchesStoryGroup('foundation-typography--');
 const isSpacingStory = matchesStoryGroup('foundation-spacing--');
+const isFoundationStory = matchesStoryGroup('foundation-');
+
+function renderCurrentViewportStatus() {
+  return function CurrentViewportTool() {
+    const [globals] = useGlobals();
+    const snapshot = {
+      name:
+        typeof globals[CURRENT_VIEWPORT_GLOBALS.name] === 'string'
+          ? globals[CURRENT_VIEWPORT_GLOBALS.name]
+          : undefined,
+      width:
+        typeof globals[CURRENT_VIEWPORT_GLOBALS.width] === 'number'
+          ? globals[CURRENT_VIEWPORT_GLOBALS.width]
+          : 0,
+      height:
+        typeof globals[CURRENT_VIEWPORT_GLOBALS.height] === 'number'
+          ? globals[CURRENT_VIEWPORT_GLOBALS.height]
+          : 0,
+    };
+    const name = snapshot.name ?? '—';
+    const dimensions =
+      snapshot.width > 0 && snapshot.height > 0
+        ? `${snapshot.width} × ${snapshot.height}`
+        : '— × —';
+
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        aria-label={`Current viewport: ${name}, ${dimensions} pixels`}
+        title={`Manifest viewport · ${name} · ${dimensions}px`}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}
+      >
+        <span style={{ fontWeight: 600 }}>{name}</span>
+        <span style={{ fontVariantNumeric: 'tabular-nums' }}>{dimensions}</span>
+      </div>
+    );
+  };
+}
 
 addons.register(ADDON_ID, () => {
   addons.add('artx/typography-spec', {
@@ -83,5 +123,12 @@ addons.register(ADDON_ID, () => {
     title: spacingSpecGlobalType.name,
     match: isSpacingStory,
     render: renderGlobalSelect('spacingSpec', spacingSpecGlobalType),
+  });
+
+  addons.add('artx/current-viewport', {
+    type: types.TOOL,
+    title: 'Viewport',
+    match: isFoundationStory,
+    render: renderCurrentViewportStatus(),
   });
 });
