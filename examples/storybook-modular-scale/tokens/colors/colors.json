@@ -1,6 +1,6 @@
 {
   "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
-  "$description": "Color tokens — artx Storybook example. Luxury ink/gold/neutral palette.",
+  "$description": "Color tokens — gecco Storybook example. Luxury ink/gold/neutral palette.",
 
   "colors": {
     "ink": {

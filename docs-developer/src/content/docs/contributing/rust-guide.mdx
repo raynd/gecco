@@ -1,6 +1,6 @@
 ---
 title: Rust Guide for Beginners
-description: Essential Rust concepts used throughout the Artx codebase, explained for developers new to Rust.
+description: Essential Rust concepts used throughout the Gecco codebase, explained for developers new to Rust.
 ---
 
 import { Aside, Tabs, TabItem, Card, CardGrid } from '@astrojs/starlight/components';
@@ -9,7 +9,7 @@ import { Aside, Tabs, TabItem, Card, CardGrid } from '@astrojs/starlight/compone
 > **Last verified:** 2026-08-11  
 > **Owner:** Core maintainers
 
-This guide explains Rust concepts that appear throughout the Artx codebase. If you're coming from JavaScript, Python, or another language, this will help you understand the patterns you'll encounter.
+This guide explains Rust concepts that appear throughout the Gecco codebase. If you're coming from JavaScript, Python, or another language, this will help you understand the patterns you'll encounter.
 
 ## Option and Result
 
@@ -24,7 +24,7 @@ Rust doesn't have `null` or exceptions. Instead, it uses `Option<T>` for values 
 // In Rust:
 let value: Option<&f64> = map.get("key"); // None if missing
 
-// Common patterns in Artx:
+// Common patterns in Gecco:
 let multiplier = responsive
     .get(viewport)           // Returns Option<&f64>
     .copied()                // Converts Option<&f64> to Option<f64>
@@ -80,7 +80,7 @@ fn load_config(path: &Path) -> Result<Config, Error> {
 </Tabs>
 
 <Aside type="tip">
-The `?` operator only works in functions that return `Result` or `Option`. You'll see it throughout the Artx codebase.
+The `?` operator only works in functions that return `Result` or `Option`. You'll see it throughout the Gecco codebase.
 </Aside>
 
 ---
@@ -97,7 +97,7 @@ let mut responsive: HashMap<String, f64> = HashMap::new();
 responsive.insert("mobile".to_string(), 0.8);
 responsive.insert("desktop".to_string(), 1.0);
 
-// Or using From trait (common in Artx):
+// Or using From trait (common in Gecco):
 let responsive = HashMap::from([
     ("mobile".to_string(), 0.8),
     ("desktop".to_string(), 1.0),
@@ -112,7 +112,7 @@ for (viewport, multiplier) in &responsive {
 }
 ```
 
-### Common HashMap Patterns in Artx
+### Common HashMap Patterns in Gecco
 
 ```rust
 // Get with default value
@@ -164,7 +164,7 @@ let owned: String = s.to_string();  // &str → String
 let borrowed: &str = &owned;        // String → &str
 ```
 
-In Artx, you'll often see `&str` in function parameters (for efficiency) and `String` in struct fields (for ownership):
+In Gecco, you'll often see `&str` in function parameters (for efficiency) and `String` in struct fields (for ownership):
 
 ```rust
 pub struct ResolvedToken {
@@ -196,7 +196,7 @@ let ctx = NamingContext {
 ```
 
 <Aside>
-You don't need to deeply understand lifetimes to work with Artx. Just know that `'a` annotations help Rust verify references stay valid.
+You don't need to deeply understand lifetimes to work with Gecco. Just know that `'a` annotations help Rust verify references stay valid.
 </Aside>
 
 ---
@@ -206,7 +206,7 @@ You don't need to deeply understand lifetimes to work with Artx. Just know that 
 Traits are Rust's version of interfaces. They define shared behavior.
 
 ```rust
-// Defining a trait (from artx-port-outbound)
+// Defining a trait (from port-outbound)
 pub trait TokenRenderer {
     fn render(
         &self,
@@ -218,7 +218,7 @@ pub trait TokenRenderer {
     fn output_subdir(&self) -> &str;
 }
 
-// Implementing the trait (from artx-adapter-render-css)
+// Implementing the trait (from adapter-render-css)
 pub struct CssRenderer;
 
 impl TokenRenderer for CssRenderer {
@@ -275,7 +275,7 @@ println!("{:?}", type_def);
 let copy = type_def.clone();
 ```
 
-### Common Derives in Artx
+### Common Derives in Gecco
 
 | Derive | What It Does | Where Used |
 |--------|--------------|------------|
@@ -317,7 +317,7 @@ pub struct BreakpointToken {
 
 ## Error Handling with anyhow and thiserror
 
-Artx uses two complementary crates for errors:
+Gecco uses two complementary crates for errors:
 
 ### thiserror — For Library Errors
 
@@ -358,7 +358,7 @@ fn load_file(path: &Path) -> Result<String> {
 ```
 
 <Aside type="tip">
-**Rule of thumb:** Use `thiserror` in library crates (`artx-domain-tokens`, `artx-port-*`) for typed errors. Use `anyhow` in application code (`artx-cli`) for convenient error handling.
+**Rule of thumb:** Use `thiserror` in library crates (`domain-tokens`, `port-*`) for typed errors. Use `anyhow` in application code (`gecco-cli`) for convenient error handling.
 </Aside>
 
 ---
@@ -379,7 +379,7 @@ let names: Vec<String> = tokens
     .collect();                       // Collect into Vec
 ```
 
-### Common Iterator Methods in Artx
+### Common Iterator Methods in Gecco
 
 ```rust
 // filter_map: filter + map in one

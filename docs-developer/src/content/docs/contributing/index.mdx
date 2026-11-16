@@ -1,6 +1,6 @@
 ---
 title: Contributing
-description: Contribute to Artx development, releases, and documentation.
+description: Contribute to Gecco development, releases, and documentation.
 ---
 
 import { Steps, Tabs, TabItem, Aside } from '@astrojs/starlight/components';
@@ -19,7 +19,7 @@ Use the more specific pages for setup, testing, and conventions:
 
 ## Binary Distribution
 
-Artx binaries are distributed automatically via GitHub Actions:
+Gecco binaries are distributed automatically via GitHub Actions:
 
 ### How It Works
 
@@ -34,7 +34,7 @@ Artx binaries are distributed automatically via GitHub Actions:
 
 ### postinstall Script
 
-The `@raynd/artx-cli` package includes a postinstall script that:
+The `@raynd/gecco-cli` package includes a postinstall script that:
 - Detects your platform
 - Downloads the correct binary
 - Extracts to `.bin/` directory
@@ -56,7 +56,7 @@ cargo build --release
 cross build --release --target aarch64-unknown-linux-gnu
 ```
 
-Binaries are placed in `target/release/artx`.
+Binaries are placed in `target/release/gecco`.
 
 ## Code Quality
 
@@ -91,19 +91,19 @@ pnpm format
 
 ## Documentation
 
-Artx has two documentation apps:
+Gecco has two documentation apps:
 
-- **Consumer docs** (`docs-consumer/`) — how to use Artx: installation,
+- **Consumer docs** (`docs-consumer/`) — how to use Gecco: installation,
   configuration, token authoring, renderers.
   ```bash
-  pnpm --filter @raynd/artx-docs-consumer build
-  pnpm --filter @raynd/artx-docs-consumer dev   # Live preview
+  pnpm --filter @raynd/gecco-docs-consumer build
+  pnpm --filter @raynd/gecco-docs-consumer dev   # Live preview
   ```
 - **Developer docs** (`docs-developer/`, this site) — architecture, ADRs,
   contributing guides, and generated rustdoc API reference.
   ```bash
-  pnpm --filter @raynd/artx-docs-developer build
-  pnpm --filter @raynd/artx-docs-developer dev   # Live preview
+  pnpm --filter @raynd/gecco-docs-developer build
+  pnpm --filter @raynd/gecco-docs-developer dev   # Live preview
   ```
 
 See [ADR 0001](/decisions/0001-two-documentation-apps/) for why the docs are split this way.
@@ -123,7 +123,7 @@ See [Rust Guide](./rust-guide/) for crate structure and architecture.
 ## Questions?
 
 - Check [Development Guide](./development/) for setup issues
-- Open an issue on [GitHub](https://github.com/raynd/artx/issues)
-- Start a discussion in [GitHub Discussions](https://github.com/raynd/artx/discussions)
+- Open an issue on [GitHub](https://github.com/raynd/gecco/issues)
+- Start a discussion in [GitHub Discussions](https://github.com/raynd/gecco/discussions)
 
 Thank you for contributing! 🎉

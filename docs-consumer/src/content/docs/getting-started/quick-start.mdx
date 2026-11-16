@@ -22,13 +22,13 @@ Before you begin, make sure you have:
 <Tabs>
   <TabItem label="pnpm">
     ```bash
-    pnpm dlx @raynd/artx-create my-design-system
+    pnpm dlx @raynd/gecco-create my-design-system
     cd my-design-system
     ```
   </TabItem>
   <TabItem label="npm">
     ```bash
-    npx @raynd/artx-create my-design-system
+    npx @raynd/gecco-create my-design-system
     cd my-design-system
     ```
   </TabItem>
@@ -36,7 +36,7 @@ Before you begin, make sure you have:
 
 <FileTree>
 - my-design-system/
-  - artx.config.yaml
+  - gecco.config.yaml
   - tokens/
     - typography.tokens.yaml
     - scales.yaml
@@ -47,14 +47,14 @@ Before you begin, make sure you have:
 ## Build tokens
 
 ```bash
-artx build
+gecco build
 ```
 
 ## Manual setup
 
 1. **Create config**
 
-```yaml title="artx.config.yaml"
+```yaml title="gecco.config.yaml"
 settings:
   prefix: "ds"
   output: ./build
@@ -124,19 +124,19 @@ Use the same viewport names in every responsive domain. See
 4. **Build**
 
 ```bash
-artx build
+gecco build
 ```
 
 ## Useful commands
 
 ```bash
-artx build
-artx build typography
-artx build --dry-run
-artx validate
-artx clean
-artx convert tokens/typography.tokens.yaml tokens/typography.tokens.json
-artx generate typography --format yaml
+gecco build
+gecco build typography
+gecco build --dry-run
+gecco validate
+gecco clean
+gecco convert tokens/typography.tokens.yaml tokens/typography.tokens.json
+gecco generate typography --format yaml
 ```
 
 ## Next Steps

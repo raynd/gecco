@@ -1,4 +1,4 @@
-import type { ColorPalette } from '@raynd/artx-storybook-addons';
+import type { ColorPalette } from '@raynd/gecco-storybook-addons';
 import type { Meta } from '@storybook/react';
 
 type ColorsControlsConfig = Pick<Meta<typeof ColorPalette>, 'argTypes' | 'parameters'>;

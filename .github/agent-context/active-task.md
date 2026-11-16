@@ -2,22 +2,22 @@
 
 > **Status:** All five existing token commands use application orchestration
 > under ADRs 0002-0005; the CLI composes dependencies and presents results.
-> Latest viewport-contract workspace run: 268 passed, 1 intentionally ignored
-> doc-test; strict application Clippy, CLI/addon/scaffolder builds, both
+> Latest Gecco workspace run: 269 passed, 1 intentionally ignored
+> doc-test; CLI/addon/scaffolder builds, both
 > docs/rustdoc builds, all three example typechecks and Storybook builds pass.
 > All example token builds/validation pass offline (Figma through its committed
 > snapshot), as does sandbox token build/validation. Workspace Clippy completes
 > with existing warnings; strict workspace Clippy remains blocked by them.
-> Root lint fails on the pre-existing untracked pipeline SVG's missing accessible
-> title. All package/example/research/workflow lint passes; the root check also
-> passes with only that SVG rule skipped. Migrated YAML/JSON viewport scaffolds
+> Root/package/example/research/workflow lint passes, including the renamed
+> pipeline SVG with its accessible title. Migrated YAML/JSON viewport scaffolds
 > build and validate, with permanent regressions. Full scaffold smoke checks
 > expose unchanged typography-template failures: YAML dimension objects are
-> rejected, and JSON mixed font/typography roots fail validation. These are not
-> repaired by the viewport refactor. One initial mock HTTP test timed out; two
-> subsequent full workspace runs passed. No live Figma build was run.
-> Release versions and publication outcomes are tracked in GitHub Releases and
-> Actions.
+> rejected, and JSON mixed font/typography roots fail validation. Rust CLI init
+> also leaves Handlebars output-path sections unresolved. These pre-existing
+> template issues are not repaired by the rename. No live Figma build was run.
+> The existing v2.0.0 release and successful Release workflow are confirmed;
+> its historic binary assets retain their original release identity. The Gecco
+> source migration is not committed, published or released.
 > `examples/storybook-figma` requires `FIGMA_PAT`; file-based examples and
 > local mock/in-process fixtures work offline. Detailed history lives in git
 > log / commit messages; this file tracks current state only.
@@ -26,14 +26,14 @@
 
 ### ✅ Complete (summary)
 
-Layered crate layout with the `artx-<layer>-<role>-<subject>` naming
+Layered crate layout with the `<layer>-<role>-<subject>` naming
 and port-driven build/validate/generate/convert/clean token use cases;
 the tokens domain with its full adapter set (components adapters remain stub
 scaffolds); the
 Figma → DTCG normalization (real API only, on-disk materialization, unified
 viewport resolution shared with the `file` source); the
 `docs-consumer`/`docs-developer` split; the shared
-`@raynd/artx-storybook-addons` package (specimens + grid/text-box-fit
+`@raynd/gecco-storybook-addons` package (specimens + grid/text-box-fit
 controls) consumed by all three Storybook examples; one shared, per-package
 Biome policy; and this `.github/agent-context`/`.notes` restructure (short AI jump-in vs.
 longer human strategy, plus `skills.md`). Full dated history:
@@ -41,8 +41,25 @@ longer human strategy, plus `skills.md`). Full dated history:
 
 ### 🔄 Active
 
+**Gecco naming migration:** Generative Component Compiler, inspired by the
+adaptable gecko. CLI/package/configuration/skill names, docs and release tooling
+use the new identity. Private Rust crates and imports use role-based names
+without a product prefix; domain/application errors do not name a CLI config.
+Manifests use `generatorVersion`, token metadata uses `$extensions.ds`, viewport
+globals use `currentViewport*`, and Button CSS uses `--button-*` with the
+`tokens` and `components` layers. These names stay stable across future product
+renames; no naming configuration or compatibility alias layer was added.
+Storybook specimens, story descriptions and generated stories are product-neutral:
+no compiler-name/version badges or branded footers; dates remain visible and
+generator versions stay in manifest metadata. Toolbar IDs use `specimens/*`.
+GitHub access as `raynd` and `origin` at `git@github.com:raynd/gecco.git` are
+verified. Figma snapshots are preserved apart from namespace substitutions.
+Storybook CI now generates manifests before typechecking, matching local
+verification; the previous published commit's CI failed on missing manifests.
+Renamed packages and binary assets require a subsequent publication/release.
+
 **Component specification experiment:** the project skill
-[`artx-ui-architecture`](../skills/artx-ui-architecture/SKILL.md) guides the next
+[`gecco-ui-architecture`](../skills/gecco-ui-architecture/SKILL.md) guides the next
 single-Button experiment: CEM-aligned public metadata, DTCG composite token
 bindings, a framework-neutral Rust model, decoupled functionality/markup/styling,
 layered CSS and constrained AI-readable contracts. Only guidance was added;
@@ -117,7 +134,7 @@ Agent guidance now lives in `.github/copilot-instructions.md`,
 `.github/agent-context/` and `.github/skills/`.
 
 **Button component suite** in `research-discovery/components-sandbox`:
-token CSS (`--artx-button-*`), `@layer artx.components` + `@scope` styles,
+token CSS (`--button-*`), `@layer components` + `@scope` styles,
 framework-agnostic state machine, `renderButtonText` / `renderButtonIcon` /
 `renderButtonWithIcon`, Vite preview. Lint, typecheck, Vitest, Vite build and a
 Chromium visual/interaction check pass. Open: component values are provisional
@@ -139,7 +156,7 @@ gains a responsive `stage` domain (resolver + vps…vpxxl; formats
 global (non-module) `sb-variables.css` — the broken `@apply`/module-scoped
 pattern was removed, and specimen TSX lint issues (incl. a conditionally-called
 hook in `StageSpecimen`) fixed. `.github/agent-context/` docs updated to match.
-**Open:** wire domain-aware renderer selection into `artx build` — the
+**Open:** wire domain-aware renderer selection into `gecco build` — the
 `domain|format` keys are registered in the container but the build still resolves
 bare format names, and `Container::renderer`'s fallback branch is a no-op
 duplicate lookup.

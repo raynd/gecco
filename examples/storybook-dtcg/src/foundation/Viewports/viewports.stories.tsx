@@ -1,5 +1,5 @@
 import viewportManifest from '@build/viewports/manifest/viewports.manifest.json';
-import { ViewportSpecimen } from '@raynd/artx-storybook-addons';
+import { ViewportSpecimen } from '@raynd/gecco-storybook-addons';
 import type { Meta, StoryObj } from '@storybook/react';
 
 const meta = {

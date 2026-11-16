@@ -43,7 +43,7 @@ export function createButtonBase(
   parts: readonly Node[],
 ): ButtonBase {
   const element = createElement(options.href);
-  element.className = 'artx-button';
+  element.className = 'button';
   element.dataset.layout = layout;
   // Modes are always written, so the DOM is self-describing for tools and agents.
   applyModes(element, {

@@ -1,6 +1,6 @@
 {
   "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
-  "name": "Artx Storybook — Responsive Stage Layout",
+  "name": "Gecco Storybook — Responsive Stage Layout",
   "version": "2025.10",
   "description": "DTCG file/mode responsive stage layout. Base = vpxs (0px); each viewport context layers width and padding overrides.",
   "sets": {

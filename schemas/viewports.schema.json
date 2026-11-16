@@ -1,8 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "viewports.schema.json",
-  "title": "Artx Viewports",
-  "description": "Viewport minimum widths. Artx requires a unique 0px base and distinct non-negative px widths after alias and expression resolution.",
+  "title": "Gecco Viewports",
+  "description": "Viewport minimum widths. Gecco requires a unique 0px base and distinct non-negative px widths after alias and expression resolution.",
   "type": "object",
   "required": ["viewport"],
   "properties": {

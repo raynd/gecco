@@ -1,4 +1,4 @@
-# Artx UI Roadmap (No-Package Architecture)
+# Gecco UI Roadmap (No-Package Architecture)
 
 > **Status: future feature, not started.** This document describes a planned
 > Bare/UI component hierarchy (Phases A–F below). None of it has been
@@ -44,7 +44,7 @@ Non-negotiable constraints from the skill:
 
 1. `examples/storybook` is the source of truth for UI implementation
 2. Components are organized by domain folders, not by package boundaries
-3. All components consume artx token outputs (CSS + manifest)
+3. All components consume gecco token outputs (CSS + manifest)
 4. Storybook is both dev environment and documentation surface
 
 > **Roadmap note (future):** each component is expected to become a package.

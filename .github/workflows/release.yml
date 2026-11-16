@@ -70,19 +70,19 @@ jobs:
         include:
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-latest
-            name: artx-linux-x64
+            name: gecco-linux-x64
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-latest
-            name: artx-linux-arm64
+            name: gecco-linux-arm64
           - target: aarch64-apple-darwin
             os: macos-15
-            name: artx-darwin-arm64
+            name: gecco-darwin-arm64
           - target: x86_64-apple-darwin
             os: macos-15
-            name: artx-darwin-x64
+            name: gecco-darwin-x64
           - target: x86_64-pc-windows-msvc
             os: windows-latest
-            name: artx-windows-x64
+            name: gecco-windows-x64
 
     steps:
       - uses: actions/checkout@v5
@@ -101,7 +101,7 @@ jobs:
           sudo apt-get install -y gcc-aarch64-linux-gnu
 
       - name: Build
-        working-directory: packages/artx-cli
+        working-directory: packages/gecco-cli
         run: cargo build --release --target ${{ matrix.target }}
         env:
           CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
@@ -109,15 +109,15 @@ jobs:
       - name: Package binary (Unix)
         if: runner.os != 'Windows'
         run: |
-          cd packages/artx-cli/target/${{ matrix.target }}/release
-          tar -czvf ../../../../../${{ matrix.name }}.tar.gz artx
+          cd packages/gecco-cli/target/${{ matrix.target }}/release
+          tar -czvf ../../../../../${{ matrix.name }}.tar.gz gecco
           cd ../../../../..
 
       - name: Package binary (Windows)
         if: runner.os == 'Windows'
         run: |
-          cd packages/artx-cli/target/${{ matrix.target }}/release
-          Compress-Archive -Path artx.exe -DestinationPath ../../../../../${{ matrix.name }}.zip
+          cd packages/gecco-cli/target/${{ matrix.target }}/release
+          Compress-Archive -Path gecco.exe -DestinationPath ../../../../../${{ matrix.name }}.zip
           cd ../../../../..
 
       - name: Upload artifact
@@ -164,7 +164,7 @@ jobs:
           fi
 
   publish-cli:
-    name: Publish @raynd/artx-cli to GitHub Packages
+    name: Publish @raynd/gecco-cli to GitHub Packages
     needs: [resolve-tag, release]
     runs-on: ubuntu-latest
     steps:
@@ -187,15 +187,15 @@ jobs:
       - name: Install dependencies
         run: pnpm install
         env:
-          ARTX_SKIP_POSTINSTALL: "1"
+          GECCO_SKIP_POSTINSTALL: "1"
 
       - name: Update version from tag
         run: |
-          cd packages/artx-cli
+          cd packages/gecco-cli
           npm version "${{ needs.resolve-tag.outputs.version }}" --no-git-tag-version --allow-same-version
 
       - name: Publish to GitHub Packages
-        working-directory: packages/artx-cli
+        working-directory: packages/gecco-cli
         shell: bash
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -216,7 +216,7 @@ jobs:
           fi
 
   publish-create:
-    name: Publish @raynd/artx-create to GitHub Packages
+    name: Publish @raynd/gecco-create to GitHub Packages
     needs: [resolve-tag, release]
     runs-on: ubuntu-latest
     steps:
@@ -239,32 +239,32 @@ jobs:
       - name: Install dependencies
         run: pnpm install
         env:
-          ARTX_SKIP_POSTINSTALL: "1"
+          GECCO_SKIP_POSTINSTALL: "1"
 
       - name: Build
-        working-directory: packages/artx-create
+        working-directory: packages/gecco-create
         run: |
           pnpm build
           chmod +x dist/index.js
 
       - name: Verify build
-        working-directory: packages/artx-create
+        working-directory: packages/gecco-create
         run: ls -la dist/
 
       - name: Update version from tag
         run: |
-          cd packages/artx-create
+          cd packages/gecco-create
           npm version "${{ needs.resolve-tag.outputs.version }}" --no-git-tag-version --allow-same-version
 
       - name: Publish to GitHub Packages
-        working-directory: packages/artx-create
+        working-directory: packages/gecco-create
         shell: bash
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: *publish_package
 
   publish-storybook-addons:
-    name: Publish @raynd/artx-storybook-addons to GitHub Packages
+    name: Publish @raynd/gecco-storybook-addons to GitHub Packages
     needs: [resolve-tag, release]
     runs-on: ubuntu-latest
     steps:
@@ -287,19 +287,19 @@ jobs:
       - name: Install dependencies
         run: pnpm install
         env:
-          ARTX_SKIP_POSTINSTALL: "1"
+          GECCO_SKIP_POSTINSTALL: "1"
 
       - name: Build
-        working-directory: packages/artx-storybook-addons
+        working-directory: packages/gecco-storybook-addons
         run: pnpm build
 
       - name: Update version from tag
         run: |
-          cd packages/artx-storybook-addons
+          cd packages/gecco-storybook-addons
           npm version "${{ needs.resolve-tag.outputs.version }}" --no-git-tag-version --allow-same-version
 
       - name: Publish to GitHub Packages
-        working-directory: packages/artx-storybook-addons
+        working-directory: packages/gecco-storybook-addons
         shell: bash
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

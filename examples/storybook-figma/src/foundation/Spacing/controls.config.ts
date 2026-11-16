@@ -1,4 +1,4 @@
-import type { SpacingSpecimen } from '@raynd/artx-storybook-addons';
+import type { SpacingSpecimen } from '@raynd/gecco-storybook-addons';
 import type { Meta } from '@storybook/react';
 
 type SpacingControlsConfig = Pick<Meta<typeof SpacingSpecimen>, 'argTypes' | 'parameters'>;

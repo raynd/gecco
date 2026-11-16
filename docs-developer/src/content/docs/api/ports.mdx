@@ -7,11 +7,11 @@ description: Inbound and outbound port traits defining adapter boundaries.
 > **Last verified:** 2026-08-11  
 > **Owner:** Core maintainers
 
-Artx uses two complementary ports to keep domains pure and separate I/O concerns.
+Gecco uses two complementary ports to keep domains pure and separate I/O concerns.
 
 ## Inbound Port: TokenSource
 
-Defined in `artx-port-inbound/src/lib.rs`:
+Defined in `port-inbound/src/lib.rs`:
 
 ```rust
 pub trait TokenSource {
@@ -21,11 +21,11 @@ pub trait TokenSource {
 
 Implementations:
 
-- `artx-adapter-tokens-file` — JSON/YAML file parsing
+- `adapter-tokens-file` — JSON/YAML file parsing
 
 ## Outbound Port: TokenRenderer
 
-Defined in `artx-port-outbound/src/renderer.rs`:
+Defined in `port-outbound/src/renderer.rs`:
 
 ```rust
 pub trait TokenRenderer {
@@ -64,10 +64,10 @@ The CLI (composition root) writes files after rendering.
 ## Pipeline with ports
 
 ```text
-file → artx-adapter-tokens-file (TokenSource)
-  → artx-domain-tokens (resolve & validate)
-  → artx-adapter-render-* (TokenRenderer)
-  → artx-adapter-sink-fs (FileSink)
+file → adapter-tokens-file (TokenSource)
+  → domain-tokens (resolve & validate)
+  → adapter-render-* (TokenRenderer)
+  → adapter-sink-fs (FileSink)
 ```
 
 Each port is independent; new sources or targets can be added without touching domain logic or existing adapters.

@@ -1,13 +1,13 @@
 ---
 title: Scale Computation
-description: Typography scale math in the artx-adapter-tokens-preset crate.
+description: Typography scale math in the adapter-tokens-preset crate.
 ---
 
 > **Status:** Stable Spec  
 > **Last verified:** 2026-08-11  
 > **Owner:** Core maintainers
 
-Typography computation is implemented in `artx-adapter-tokens-preset/src/scale.rs`.
+Typography computation is implemented in `adapter-tokens-preset/src/scale.rs`.
 
 ## Formula
 
@@ -52,8 +52,8 @@ Includes preset ratio constants and validation hooks.
 
 ```rust
 use std::collections::HashMap;
-use artx_domain_tokens::value::DimensionValue;
-use artx_adapter_tokens_preset::{ScaleConfig, ScaleGenerator};
+use domain_tokens::value::DimensionValue;
+use adapter_tokens_preset::{ScaleConfig, ScaleGenerator};
 
 let mut steps = HashMap::new();
 steps.insert("caption".to_string(), -2.0);

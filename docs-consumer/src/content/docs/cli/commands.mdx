@@ -1,16 +1,16 @@
 ---
 title: CLI Commands
-description: Command reference for Artx build, convert, generate, validate, init, and clean.
+description: Command reference for Gecco build, convert, generate, validate, init, and clean.
 ---
 
 > **Status:** Stable Spec  
 > **Last verified:** 2026-07-10  
 > **Owner:** Core maintainers
 
-## `artx init`
+## `gecco init`
 
 ```bash
-artx init [DIRECTORY]
+gecco init [DIRECTORY]
 ```
 
 Scaffolds a new project.
@@ -24,10 +24,10 @@ Common flags:
 
 ---
 
-## `artx build`
+## `gecco build`
 
 ```bash
-artx build [DOMAIN]
+gecco build [DOMAIN]
 ```
 
 Builds one domain or all configured domains.
@@ -41,20 +41,20 @@ Flags:
 Examples:
 
 ```bash
-artx build
-artx build typography
-artx build --format css
-artx build --format manifest
-artx build --format storybook
-artx build --dry-run
+gecco build
+gecco build typography
+gecco build --format css
+gecco build --format manifest
+gecco build --format storybook
+gecco build --dry-run
 ```
 
 ---
 
-## `artx convert`
+## `gecco convert`
 
 ```bash
-artx convert <input> [output]
+gecco convert <input> [output]
 ```
 
 Converts token files between JSON and YAML.
@@ -68,16 +68,16 @@ Flags:
 Examples:
 
 ```bash
-artx convert tokens.yaml tokens.json
-artx convert tokens.json --format yaml --stdout
+gecco convert tokens.yaml tokens.json
+gecco convert tokens.json --format yaml --stdout
 ```
 
 ---
 
-## `artx generate`
+## `gecco generate`
 
 ```bash
-artx generate [domain]
+gecco generate [domain]
 ```
 
 Generates DTCG token files from scale/preset configuration.
@@ -91,27 +91,27 @@ Flags:
 Examples:
 
 ```bash
-artx generate typography
-artx generate typography --format json
-artx generate typography --stdout
+gecco generate typography
+gecco generate typography --format json
+gecco generate typography --stdout
 ```
 
 ---
 
-## `artx validate`
+## `gecco validate`
 
 ```bash
-artx validate [DOMAIN]
+gecco validate [DOMAIN]
 ```
 
 Validates configuration and token sources.
 
 ---
 
-## `artx clean`
+## `gecco clean`
 
 ```bash
-artx clean [DOMAIN]
+gecco clean [DOMAIN]
 ```
 
 Removes generated output directories/files for one domain or all configured domains.

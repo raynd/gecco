@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "scales.schema.json",
-  "title": "Artx Modular Scales",
+  "title": "Gecco Modular Scales",
   "description": "Modular scale presets for typography using standard musical and mathematical ratios",
   "type": "object",
   "properties": {

@@ -1,0 +1,80 @@
+# See: https://github.com/raynd/gecco
+
+version: 1
+
+settings:
+  prefix: "{{tokenPrefix}}"
+
+domains:
+  typography:
+    source:
+      type: file
+      config: ./tokens/typography.tokens.json
+    output:
+      directory: ./build
+      filename: tokens
+      formats: [css, json]
+{{#if hasOutputPaths}}
+      paths:
+{{#if outputPaths.typography.css}}
+        css: "{{outputPaths.typography.css}}"
+{{/if}}
+{{#if outputPaths.typography.json}}
+        json: "{{outputPaths.typography.json}}"
+{{/if}}
+{{/if}}
+    naming:
+{{#if tokenPrefix}}
+      static: "{prefix}-type-{name}-{property}"
+{{else}}
+      static: "type-{name}-{property}"
+{{/if}}
+    subject: type
+  colors:
+    source:
+      type: file
+      config: ./tokens/colors.json
+    output:
+      directory: ./build
+      filename: colors
+      formats: [css, json]
+{{#if hasOutputPaths}}
+      paths:
+{{#if outputPaths.colors.css}}
+        css: "{{outputPaths.colors.css}}"
+{{/if}}
+{{#if outputPaths.colors.json}}
+        json: "{{outputPaths.colors.json}}"
+{{/if}}
+{{/if}}
+    naming:
+{{#if tokenPrefix}}
+      static: "{prefix}-color-{name}-{property}"
+{{else}}
+      static: "color-{name}-{property}"
+{{/if}}
+    subject: color
+  spacing:
+    source:
+      type: file
+      config: ./tokens/spacing.json
+    output:
+      directory: ./build
+      filename: spacing
+      formats: [css, json]
+{{#if hasOutputPaths}}
+      paths:
+{{#if outputPaths.spacing.css}}
+        css: "{{outputPaths.spacing.css}}"
+{{/if}}
+{{#if outputPaths.spacing.json}}
+        json: "{{outputPaths.spacing.json}}"
+{{/if}}
+{{/if}}
+    naming:
+{{#if tokenPrefix}}
+      static: "{prefix}-space-{name}-{property}"
+{{else}}
+      static: "space-{name}-{property}"
+{{/if}}
+    subject: space

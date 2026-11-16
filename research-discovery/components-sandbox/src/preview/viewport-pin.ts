@@ -46,6 +46,6 @@ export function pinViewport(
   viewport: Viewport,
   properties: readonly string[],
 ): void {
-  container.dataset.artxViewport = viewport;
+  container.dataset.currentViewport = viewport;
   for (const name of properties) container.style.setProperty(name, `var(${name}-${viewport})`);
 }

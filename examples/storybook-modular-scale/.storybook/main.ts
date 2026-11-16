@@ -15,7 +15,7 @@ const config: StorybookConfig = {
       // `node_modules/.cache`, so new exports appear missing until the cache is
       // cleared by hand.
       optimizeDeps: {
-        exclude: ['@raynd/artx-storybook-addons'],
+        exclude: ['@raynd/gecco-storybook-addons'],
       },
     });
   },

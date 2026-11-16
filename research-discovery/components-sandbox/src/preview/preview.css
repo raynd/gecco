@@ -1,4 +1,4 @@
-/* Preview chrome only — never targets .artx-button. */
+/* Preview chrome only — never targets .button. */
 @layer preview {
   :root {
     color-scheme: light;
@@ -205,8 +205,8 @@
   .tab-panel {
     justify-self: stretch;
     block-size: var(--ds-space-large-value);
-    border-end-start-radius: var(--artx-radius-button-rounded);
-    border-end-end-radius: var(--artx-radius-button-rounded);
+    border-end-start-radius: var(--button-radius-rounded);
+    border-end-end-radius: var(--button-radius-rounded);
     background: var(--ds-color-secondary-600);
   }
 

@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "typography.schema.json",
-  "title": "Artx Typography Tokens",
+  "title": "Gecco Typography Tokens",
   "description": "Typography tokens aligned with DTCG 2025.10.",
   "type": "object",
   "properties": {
@@ -131,12 +131,11 @@
     "typographySystemExtensions": {
       "type": "object",
       "properties": {
-        "artx": { "$ref": "#/definitions/artxSystemExtension" },
-        "ds": { "$ref": "#/definitions/artxSystemExtension" }
+        "ds": { "$ref": "#/definitions/systemExtension" }
       },
       "additionalProperties": true
     },
-    "artxSystemExtension": {
+    "systemExtension": {
       "type": "object",
       "properties": {
         "scale": { "type": "string" },
@@ -157,12 +156,11 @@
     "typographyTokenExtensions": {
       "type": "object",
       "properties": {
-        "artx": { "$ref": "#/definitions/artxTokenExtension" },
-        "ds": { "$ref": "#/definitions/artxTokenExtension" }
+        "ds": { "$ref": "#/definitions/tokenExtension" }
       },
       "additionalProperties": true
     },
-    "artxTokenExtension": {
+    "tokenExtension": {
       "type": "object",
       "properties": {
         "group": { "type": "string" },
@@ -184,7 +182,7 @@
       "typography": {
         "$type": "typography",
         "$extensions": {
-          "artx": {
+          "ds": {
             "scale": "major-third",
             "base": {
               "fontSize": "1rem"
@@ -201,7 +199,7 @@
             "lineHeight": 1.5
           },
           "$extensions": {
-            "artx": {
+            "ds": {
               "group": "body",
               "step": 0
             }

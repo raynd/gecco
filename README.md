@@ -1,19 +1,42 @@
-# Artx
+# Gecco
 
-Artx is a design token compiler and CLI: a Rust engine (Cargo workspace) that
+**Gecco** means **Generative Component Compiler**. The name is inspired by the
+gecko: flexible and adaptable across frontend technologies.
+
+Today, Gecco provides a working design token compiler and CLI: a Rust engine (Cargo workspace) that
 ingests design tokens (DTCG JSON/YAML, Figma variables, generated scales) and
 renders them to CSS, SCSS, JavaScript, JSON, versioned manifests, and
 Storybook specimens — plus a set of TypeScript packages that consume that
 output (a project scaffolder and shared Storybook addons).
 
 The token build follows **hexagonal architecture (ports & adapters)**:
-`artx-application-tokens::build::build_project` coordinates configured sources,
+`application-tokens::build::build_project` coordinates configured sources,
 generation, domain processing and artifact delivery through injected contracts.
 The CLI composes adapters and presents events; Cargo tests enforce dependency
 rules. Validation, conversion, standalone generation and cleanup also use
 application use cases; initialization stays outer scaffolding and components
 remain a scaffold. See [ADR 0005](docs-developer/src/content/docs/decisions/0005-token-command-use-cases.mdx)
 and the [runtime overview](docs-developer/src/content/docs/architecture/overview.mdx).
+
+## Naming and migration
+
+The CLI is `gecco`, project configuration is `gecco.config.yaml`, and the
+package names are `@raynd/gecco-cli`, `@raynd/gecco-create` and
+`@raynd/gecco-storybook-addons`. Branding stays at this distribution boundary.
+Internal Rust crates use role-based names such as `domain-tokens` and
+`adapter-render-css` and are not published independently. Component CSS uses
+`--button-*` properties and the `tokens` / `components` cascade layers.
+Manifests expose `generatorVersion`; custom token metadata uses the existing
+`$extensions.ds` namespace. Viewport globals use `currentViewport*`.
+Update imports, scripts and consumers together; this unreleased refactor does
+not add compatibility aliases or configurable naming layers. Future product
+renames should not change these internal names or data contracts.
+
+The GitHub repository is [`raynd/gecco`](https://github.com/raynd/gecco).
+The source migration does not publish packages or replace existing release
+assets. Before distribution, publish the renamed packages and matching binary
+assets, and deploy the documentation sites. Existing Figma file IDs and domain
+collection names are unchanged; rename any branded Figma file titles separately.
 
 ## Tech stack
 
@@ -30,24 +53,24 @@ and the [runtime overview](docs-developer/src/content/docs/architecture/overview
 
 ```text
 packages/
-├── artx-cli/                # Rust CLI engine — the core product
+├── gecco-cli/                # Rust CLI engine — the core product
 │   └── crates/
 │       ├── application/     # project build + preparation, injected I/O contracts
 │       ├── domain/          # tokens, components — pure business logic
 │       ├── ports/           # inbound/outbound trait contracts
 │       ├── adapters/        # Figma, file, scale, and every renderer
 │       └── cli/             # composition root, command handlers, config
-├── artx-create/              # `pnpm dlx @raynd/artx-create` project scaffolder
-├── artx-storybook-addons/     # shared, manifest-driven Storybook specimens
-└── artx-typography/scales/*   # modular-scale presets
+├── gecco-create/              # `pnpm dlx @raynd/gecco-create` project scaffolder
+├── gecco-storybook-addons/     # shared, manifest-driven Storybook specimens
+└── gecco-typography/scales/*   # modular-scale presets
 
 examples/
 ├── storybook-dtcg/            # hand-authored file/resolver token pipeline
 ├── storybook-figma/           # live Figma Variables API adapter
 └── storybook-modular-scale/   # generated modular-scale tokens
 
-docs-consumer/    # Astro Starlight — how to use Artx (install, config, tokens)
-docs-developer/   # Astro Starlight — how Artx works (architecture, ADRs, rustdoc)
+docs-consumer/    # Astro Starlight — how to use Gecco (install, config, tokens)
+docs-developer/   # Astro Starlight — how Gecco works (architecture, ADRs, rustdoc)
 
 schemas/    # JSON Schemas for config, scales, typography, viewports
 scripts/    # release automation
@@ -55,7 +78,7 @@ scripts/    # release automation
 
 See [`docs-developer/.../architecture/crates.mdx`](docs-developer/src/content/docs/architecture/crates.mdx)
 for the full crate dependency graph and naming convention
-(`artx-<layer>-<role>-<subject>`).
+(`<layer>-<role>-<subject>`).
 
 ## Getting started
 
@@ -64,10 +87,10 @@ Requires **Node ≥24**, **pnpm ≥10.29**, and a stable **Rust** toolchain.
 ```bash
 pnpm install                 # installs all TypeScript workspaces
 cargo build --workspace \
-  --manifest-path packages/artx-cli/Cargo.toml   # builds the CLI
+  --manifest-path packages/gecco-cli/Cargo.toml   # builds the CLI
 
 pnpm cli -- --help            # run the CLI via cargo (dev loop)
-cargo test --workspace --manifest-path packages/artx-cli/Cargo.toml
+cargo test --workspace --manifest-path packages/gecco-cli/Cargo.toml
 ```
 
 Try it against an example:
@@ -75,13 +98,13 @@ Try it against an example:
 ```bash
 cd examples/storybook-dtcg
 pnpm install
-../../packages/artx-cli/target/release/artx build   # or debug/ if not --release
+../../packages/gecco-cli/target/release/gecco build   # or debug/ if not --release
 pnpm build-storybook
 ```
 
 ### Environment variables
 
-Copy `.env.example` to `.env` (gitignored) and fill in real values — `artx`
+Copy `.env.example` to `.env` (gitignored) and fill in real values — `gecco`
 auto-loads `.env` at startup (searched in the current directory and its
 ancestors), without ever overriding a variable already set in the
 environment (CI secrets always win). Currently used for `FIGMA_PAT` (see
@@ -94,21 +117,21 @@ Documentation is split by audience — see
 [ADR 0001](docs-developer/src/content/docs/decisions/0001-two-documentation-apps.mdx)
 for why:
 
-- **[Consumer docs](docs-consumer/)** (`@raynd/artx-docs-consumer`) — install,
-  configure, author tokens, use renderers. _"How do I use Artx?"_
+- **[Consumer docs](docs-consumer/)** (`@raynd/gecco-docs-consumer`) — install,
+  configure, author tokens, use renderers. _"How do I use Gecco?"_
   ```bash
-  pnpm --filter @raynd/artx-docs-consumer dev
+  pnpm --filter @raynd/gecco-docs-consumer dev
   ```
-- **[Developer docs](docs-developer/)** (`@raynd/artx-docs-developer`) —
+- **[Developer docs](docs-developer/)** (`@raynd/gecco-docs-developer`) —
   hexagonal architecture, crate structure, ADRs, contributing guide, and a
-  generated Rust API reference. _"How does Artx work, and why?"_
+  generated Rust API reference. _"How does Gecco work, and why?"_
   ```bash
-  pnpm --filter @raynd/artx-docs-developer run rustdoc       # cargo doc --workspace
-  pnpm --filter @raynd/artx-docs-developer dev                # served at /rustdoc/
+  pnpm --filter @raynd/gecco-docs-developer run rustdoc       # cargo doc --workspace
+  pnpm --filter @raynd/gecco-docs-developer dev                # served at /rustdoc/
   ```
 
 Rustdoc output is never copied into the repo — `rustdoc:link` symlinks
-`docs-developer/public/rustdoc` straight at `packages/artx-cli/target/doc`, so
+`docs-developer/public/rustdoc` straight at `packages/gecco-cli/target/doc`, so
 it's always in sync with the last `cargo doc` run.
 
 ## AI-driven development
@@ -150,14 +173,14 @@ into a model.
 brew install code2prompt   # or: cargo install code2prompt
 
 # Visualize where the tokens are before dumping anything into context
-code2prompt --token-map packages/artx-cli
+code2prompt --token-map packages/gecco-cli
 
 # Build a lightweight structural prompt (signatures/manifests only, no bodies)
 code2prompt -i "**/Cargo.toml" -i "**/lib.rs" --full-directory-tree \
-  packages/artx-cli -O /tmp/artx-cli-tree.md
+  packages/gecco-cli -O /tmp/gecco-cli-tree.md
 
 # Full prompt for a single crate, ready to paste into a chat
-code2prompt packages/artx-cli/crates/domain/tokens -O -
+code2prompt packages/gecco-cli/crates/domain/tokens -O -
 ```
 
 ## Workspace scripts
@@ -180,8 +203,8 @@ binary assets are replaced; package versions already published are skipped.
 Other publishing errors fail the workflow. A successful skip confirms only
 that the version exists, not that its contents match the current build.
 
-Each TypeScript package (`docs-consumer`, `docs-developer`, `artx-create`,
-`artx-storybook-addons`, and every example) owns its **own** `biome.json`
+Each TypeScript package (`docs-consumer`, `docs-developer`, `gecco-create`,
+`gecco-storybook-addons`, and every example) owns its **own** `biome.json`
 extending the shared `biome.base.json` — the root Biome config only lints
 root-level files and delegates the rest, so no package fights over one shared
 linter config.
@@ -198,7 +221,7 @@ a PR even opens.
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | TypeScript/JS/JSON/CSS/Astro | [Biome](https://biomejs.dev) — one shared `biome.base.json`, extended by each package's own `biome.json`                                                             | `pnpm lint` (root + every package); `lint-staged` on staged files in the `pre-commit` hook                                                |
 | GitHub Actions workflows     | [actionlint](https://github.com/rhysd/actionlint)                                                                                                                    | `pnpm lint:workflows` (`scripts/lint-workflows.sh`, skips locally if not installed); unconditionally in CI via `raven-actions/actionlint` |
-| Rust (`packages/artx-cli`)   | Stable toolchain (`dtolnay/rust-toolchain@stable`); `cargo test --workspace` + `cargo build --release` in CI. No `clippy`/`rustfmt` step is wired in yet — see below | `pnpm test` (`cargo test --workspace`); CI `test-rust` job                                                                                |
+| Rust (`packages/gecco-cli`)   | Stable toolchain (`dtolnay/rust-toolchain@stable`); `cargo test --workspace` + `cargo build --release` in CI. No `clippy`/`rustfmt` step is wired in yet — see below | `pnpm test` (`cargo test --workspace`); CI `test-rust` job                                                                                |
 | Commit messages              | [commitlint](https://commitlint.js.org) (`@commitlint/config-conventional`, conventional-commit types only, 100-char header limit)                                   | `.husky/commit-msg` hook                                                                                                                  |
 | Storybook examples           | `tsc` (`pnpm typecheck` per example)                                                                                                                                 | `pnpm typecheck:examples`; CI `build-storybook*` jobs                                                                                     |
 

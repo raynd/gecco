@@ -1,13 +1,13 @@
 ---
 title: Features
-description: Everything Artx can do today — CLI commands, token sources, output formats, and configuration — with an honest status for each.
+description: Everything Gecco can do today — CLI commands, token sources, output formats, and configuration — with an honest status for each.
 ---
 
 import { CardGrid, LinkCard, Aside, Badge } from '@astrojs/starlight/components';
 
 > **Status:** Current State
 
-A single-page tour of what Artx does today. Each capability is marked so you
+A single-page tour of what Gecco does today. Each capability is marked so you
 know what is production-ready versus still landing.
 
 **Legend:** <Badge text="Working" variant="success" /> shipping and used by the
@@ -16,18 +16,18 @@ form · <Badge text="In progress" variant="danger" /> not usable yet.
 
 ## CLI commands
 
-Artx is driven entirely by the `artx` command. Run `artx <command> --help` for
+Gecco is driven entirely by the `gecco` command. Run `gecco <command> --help` for
 all flags.
 
 | Command | Description | Status |
 | --- | --- | --- |
-| `artx init [DIR]` | Scaffold a new project (`--template`, `--prefix`, `--force`). | <Badge text="Working" variant="success" /> |
-| `artx build [DOMAIN]` | Build one or all token domains to the configured formats (`--format`, `--dry-run`). | <Badge text="Working" variant="success" /> |
-| `artx validate [DOMAIN]` | Validate configuration and token sources. | <Badge text="Working" variant="success" /> |
-| `artx clean [DOMAIN]` | Remove generated output for one or all domains. | <Badge text="Working" variant="success" /> |
-| `artx convert <in> [out]` | Convert token files between JSON and YAML (`--format`, `--stdout`). | <Badge text="Working" variant="success" /> |
-| `artx generate [DOMAIN]` | Generate DTCG tokens from a scale preset. Currently **typography only**. | <Badge text="Experimental" variant="caution" /> |
-| `artx component <in> [out]` | Render a component spec to TSX/Handlebars. Parser is still a stub — no code is emitted yet. | <Badge text="In progress" variant="danger" /> |
+| `gecco init [DIR]` | Scaffold a new project (`--template`, `--prefix`, `--force`). | <Badge text="Working" variant="success" /> |
+| `gecco build [DOMAIN]` | Build one or all token domains to the configured formats (`--format`, `--dry-run`). | <Badge text="Working" variant="success" /> |
+| `gecco validate [DOMAIN]` | Validate configuration and token sources. | <Badge text="Working" variant="success" /> |
+| `gecco clean [DOMAIN]` | Remove generated output for one or all domains. | <Badge text="Working" variant="success" /> |
+| `gecco convert <in> [out]` | Convert token files between JSON and YAML (`--format`, `--stdout`). | <Badge text="Working" variant="success" /> |
+| `gecco generate [DOMAIN]` | Generate DTCG tokens from a scale preset. Currently **typography only**. | <Badge text="Experimental" variant="caution" /> |
+| `gecco component <in> [out]` | Render a component spec to TSX/Handlebars. Parser is still a stub — no code is emitted yet. | <Badge text="In progress" variant="danger" /> |
 
 Full reference: [CLI Commands](/cli/commands/).
 
@@ -59,8 +59,8 @@ A domain can emit any combination of these in one build via `output.formats`.
 | `storybook` | Manifest-driven Storybook specimens. | <Badge text="Working" variant="success" /> |
 
 ```bash
-artx build --format css
-artx build --format storybook
+gecco build --format css
+gecco build --format storybook
 ```
 
 <Aside type="note">
@@ -68,7 +68,7 @@ Storybook output is manifest-driven, so a domain that targets `storybook`
 should also emit `manifest`.
 </Aside>
 
-## Configuration (`artx.config.yaml`)
+## Configuration (`gecco.config.yaml`)
 
 One config file declares global `settings` and one or more `domains`.
 
@@ -110,18 +110,18 @@ domains:
 ```
 
 Full field reference: [CLI Configuration](/cli/configuration/) and
-[Artx Config](/platform/artx-config/).
+[Gecco Config](/platform/gecco-config/).
 
 ## Component generation <Badge text="In progress" variant="danger" />
 
 The component domain and its React (TSX) and Handlebars + Zag.js renderers
-exist, but the `artx component` CLI command still uses a stub parser and does
+exist, but the `gecco component` CLI command still uses a stub parser and does
 not emit code yet. Track it on the [Roadmap](/platform/roadmap/).
 
 ## Where to go next
 
 <CardGrid>
   <LinkCard title="Quick Start" description="Install and run your first build." href="/getting-started/quick-start/" />
-  <LinkCard title="Vision" description="Where Artx is heading as a design-system compiler." href="/platform/vision/" />
+  <LinkCard title="Vision" description="Where Gecco is heading as a design-system compiler." href="/platform/vision/" />
   <LinkCard title="Roadmap" description="Current baseline and what comes next." href="/platform/roadmap/" />
 </CardGrid>

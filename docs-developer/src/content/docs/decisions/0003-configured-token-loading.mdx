@@ -25,7 +25,7 @@ write files even under `--dry-run`; it is not just a transport read.
 
 ## Decision
 
-Define `TokenLoader` in `artx-application-tokens::ports`:
+Define `TokenLoader` in `application-tokens::ports`:
 
 ```rust
 pub trait TokenLoader: Send + Sync {
@@ -57,7 +57,7 @@ Both per-domain builds and breakpoint-contract ingestion invoke the resulting
 trait object. No concrete fetch, merge or materialization logic remains in the
 build command's source module; that module is removed.
 
-DTCG filename functions move to `artx-port-outbound::dtcg`, the shared writer/
+DTCG filename functions move to `port-outbound::dtcg`, the shared writer/
 reader contract. The writer adapter re-exports its old helper names, preserving
 callers without introducing a file-adapter dependency on a concrete renderer.
 

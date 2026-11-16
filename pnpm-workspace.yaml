@@ -1,8 +1,8 @@
 packages:
-  - "packages/artx-cli"
-  - "packages/artx-create"
-  - "packages/artx-storybook-addons"
-  - "packages/artx-typography/scales/*"
+  - "packages/gecco-cli"
+  - "packages/gecco-create"
+  - "packages/gecco-storybook-addons"
+  - "packages/gecco-typography/scales/*"
   - "docs-consumer"
   - "docs-developer"
   - '!examples/**'

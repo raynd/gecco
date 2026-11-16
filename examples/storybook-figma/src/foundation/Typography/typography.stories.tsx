@@ -4,7 +4,7 @@ import {
   isTypographySpecVisible,
   TypeSpecimen,
   type TypeSpecimenManifest,
-} from '@raynd/artx-storybook-addons';
+} from '@raynd/gecco-storybook-addons';
 import type { Meta, StoryObj } from '@storybook/react';
 import { argTypes } from './controls.config';
 

@@ -7,7 +7,7 @@ the code does.
 
 ## Component architecture skill
 
-Use [artx-ui-architecture](../skills/artx-ui-architecture/SKILL.md) when
+Use [gecco-ui-architecture](../skills/gecco-ui-architecture/SKILL.md) when
 designing component specifications, CEM interoperability, DTCG compound token
 bindings, framework-neutral Rust models, layered frontend artifacts or
 AI-ready component contracts. It scopes the first experiment to one Button
@@ -16,7 +16,7 @@ Pair it with the architecture, token-pipeline and UI/docs skills as applicable.
 
 ## Role: Professional Rust Developer
 
-Applies to `packages/artx-cli/**`.
+Applies to `packages/gecco-cli/**`.
 
 - Keep domains independent of infrastructure; existing general-purpose
   dependencies include `serde` and `anyhow`. Ports are trait-only, adapters
@@ -57,8 +57,8 @@ Applies to `packages/artx-cli/**`.
 ## Role: Product / Design-System Designer
 
 Applies to the token/component **domain model design** in
-`packages/artx-cli/crates/domain/**` (not just its consumers), plus
-`packages/artx-storybook-addons/**`, `examples/storybook-*/**`, token
+`packages/gecco-cli/crates/domain/**` (not just its consumers), plus
+`packages/gecco-storybook-addons/**`, `examples/storybook-*/**`, token
 schemas, and manifest contracts. This role owns "does the model actually
 represent a design system," not just "does a component look right."
 
@@ -88,8 +88,8 @@ represent a design system," not just "does a component look right."
 ## Role: TypeScript / Frontend Engineer
 
 Applies to `docs-consumer/`, `docs-developer/`, `examples/storybook-*/**`
-(all three Storybook consumers), `packages/artx-create/**`, and
-`packages/artx-storybook-addons/**` — the shared specimen/addon package that
+(all three Storybook consumers), `packages/gecco-create/**`, and
+`packages/gecco-storybook-addons/**` — the shared specimen/addon package that
 every Storybook example consumes. This role owns Storybook itself (addons,
 previews, manifest-typed stories), not just the docs sites.
 
@@ -102,14 +102,14 @@ previews, manifest-typed stories), not just the docs sites.
 - Keep presentational components free of build/generation logic; keep
   scaffolding templates free of app-specific assumptions.
 - New Storybook inspection controls (like the grid/text-box-fit addons)
-  belong in `artx-storybook-addons` as importable, manifest-driven exports —
+  belong in `gecco-storybook-addons` as importable, manifest-driven exports —
   not duplicated per example.
 
 ## Role: Technical Writer / Docs Maintainer
 
 Applies to `docs-consumer/`, `docs-developer/`, `.github/agent-context/`, `.notes/`.
 
-- Match the reader: `docs-consumer` = "how do I use ARTX"; `docs-developer` =
+- Match the reader: `docs-consumer` = "how do I use GECCO"; `docs-developer` =
   "how/why does it work this way" (architecture, ADRs, rustdoc);
   `.github/agent-context` = short/precise context for AI agents; `.notes` = longer-form
   human strategy/vision.
@@ -123,7 +123,7 @@ Applies to `docs-consumer/`, `docs-developer/`, `.github/agent-context/`, `.note
 ## Vision this project is building toward
 
 Not yet built — stated here so day-to-day decisions don't foreclose it (full
-version: `.notes/ai-native-vision.md`, `.notes/README.md` Roadmap). ARTX's
+version: `.notes/ai-native-vision.md`, `.notes/README.md` Roadmap). GECCO's
 target shape
 is a **tech-agnostic design-system compiler**: pluggable inbound adapters
 (Figma and manual/file today; more sources later) normalize into one

@@ -1,19 +1,19 @@
 ---
 title: Configuration
-description: Reference for the current artx.config.yaml format.
+description: Reference for the current gecco.config.yaml format.
 ---
 
 > **Status:** Stable Spec
 > **Last verified:** 2026-11-16
 > **Owner:** Core maintainers
 
-Artx reads `artx.config.yaml` and builds one or more domains.
+Gecco reads `gecco.config.yaml` and builds one or more domains.
 
 ## Full example
 
 ```yaml
 $schema: ./schemas/config.schema.json
-name: Artx token build
+name: Gecco token build
 description: Example multi-domain build configuration.
 version: 1
 
@@ -116,7 +116,7 @@ for token examples and migration from the old breakpoint/axis configuration.
 
 ## Evaluation order
 
-When Artx loads a config file it:
+When Gecco loads a config file it:
 
 1. resolves `settings` defaults
 2. validates the config version
@@ -188,7 +188,7 @@ each layer per-viewport override files:
 }
 ```
 
-artx enumerates each context of the `viewport_modifier`, merges the base set with
+gecco enumerates each context of the `viewport_modifier`, merges the base set with
 all earlier contexts' override files in contract order (last source wins), and tags the resulting tokens
 with the context name as their viewport — producing the same per-viewport CSS
 custom properties and media queries as any other responsive domain. A worked
@@ -237,7 +237,7 @@ The compiler derives order from the `domains.viewports` token widths. Use
 lowercase identifiers consistently across all sources and consumers; there is
 no alias or translation layer.
 
-See also: [Viewport Model](https://raynd.github.io/artx-developer/architecture/viewport-model/).
+See also: [Viewport Model](https://raynd.github.io/gecco-developer/architecture/viewport-model/).
 
 ## Schema
 

@@ -11,7 +11,7 @@ import { Aside } from '@astrojs/starlight/components';
 >
 > **Owner:** Core maintainers
 
-Artx targets ports-and-adapters with infrastructure-independent domains and
+Gecco targets ports-and-adapters with infrastructure-independent domains and
 application use cases. The token application now coordinates the project build
 through configured sources, generation, renderer and sink contracts. The CLI
 composes dependencies and presents events. See
@@ -25,12 +25,12 @@ remains unimplemented.
 
 ### Domains (core logic)
 
-- **`artx-domain-tokens`** — DTCG token model, resolution, handlers
-- **`artx-domain-components`** — UI component AST, props, validation
+- **`domain-tokens`** — DTCG token model, resolution, handlers
+- **`domain-components`** — UI component AST, props, validation
 
 ### Application (use cases)
 
-- **`artx-application-tokens`** — `build::build_project`: domain/format ordering,
+- **`application-tokens`** — `build::build_project`: domain/format ordering,
   breakpoint/viewport policy, generation, preparation and artifact delivery
   through injected contracts. `prepare_tokens` remains independently reusable.
 - **Validation, conversion, standalone generation and cleanup** have separate
@@ -40,12 +40,12 @@ remains unimplemented.
 
 ### Ports (contracts)
 
-- **`artx-port-inbound`** — `TokenSource` parses a payload; despite the historical
+- **`port-inbound`** — `TokenSource` parses a payload; despite the historical
   name, it is driven by orchestration, not a driving application entry point.
-- **`artx-port-outbound`** — `TokenRenderer`, `DtcgWriter`, `FileSink` and other
+- **`port-outbound`** — `TokenRenderer`, `DtcgWriter`, `FileSink` and other
   driven contracts. Renderers format data; writers/sinks persist it.
 - **`DomainHandler`** remains an internal domain contract, not an I/O port.
-- **`artx-application-tokens::ports::TokenLoader`** retrieves a configured source;
+- **`application-tokens::ports::TokenLoader`** retrieves a configured source;
   transport, paths and source materialization stay in adapters. See
   [ADR 0003](/decisions/0003-configured-token-loading/).
 - **Application-owned `TokenGenerator`, `RendererRegistry`**
@@ -63,18 +63,18 @@ dependencies and presents results. All existing token command orchestration is
 in the application; configuration and template scaffolding remain outside.
 
 **Source adapters** (currently under `adapters/inbound`):
-- `artx-adapter-tokens-file` — parser, file/resolver loader and a composable
+- `adapter-tokens-file` — parser, file/resolver loader and a composable
   materializing loader using an injected `DtcgWriter`
-- `artx-adapter-tokens-preset` — scale/preset generator
-- `artx-adapter-tokens-scale` — configured scale generation and source delivery
-- `artx-adapter-tokens-figma` — Figma API normalization
-- `artx-adapter-components-json` — component spec parser scaffold
+- `adapter-tokens-preset` — scale/preset generator
+- `adapter-tokens-scale` — configured scale generation and source delivery
+- `adapter-tokens-figma` — Figma API normalization
+- `adapter-components-json` — component spec parser scaffold
 
 **Outbound (renders/sinks):**
-- `artx-adapter-render-css`, `-scss`, `-js`, `-json` — format renderers
-- `artx-adapter-render-manifest` — versioned manifest contract
-- `artx-adapter-render-storybook` — manifest-driven stories
-- `artx-adapter-sink-fs` — filesystem writer, artifact removal and exclusive writability probes
+- `adapter-render-css`, `-scss`, `-js`, `-json` — format renderers
+- `adapter-render-manifest` — versioned manifest contract
+- `adapter-render-storybook` — manifest-driven stories
+- `adapter-sink-fs` — filesystem writer, artifact removal and exclusive writability probes
 
 ## Port contract example
 

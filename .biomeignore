@@ -1,5 +1,5 @@
 # Biome linter/formatter ignore patterns
-# Generated output files (from artx build)
+# Generated output files (from gecco build)
 **/build/**
 examples/**/src/styles/**
 templates/**/build/**

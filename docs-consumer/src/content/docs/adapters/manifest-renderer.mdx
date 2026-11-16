@@ -1,6 +1,6 @@
 ---
 title: Manifest Renderer
-description: Generates a versioned JSON manifest from ProcessedTokens — the data contract between artx and downstream consumers such as Storybook.
+description: Generates a versioned JSON manifest from ProcessedTokens — the data contract between gecco and downstream consumers such as Storybook.
 ---
 
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -15,12 +15,12 @@ and (for colour tokens) WCAG 2.1 contrast ratios.
 
 The manifest is **source-agnostic**: it is produced from `ProcessedTokens` and carries no memory
 of the original token source (DTCG file, generator preset, future Figma adapter). It is the stable
-data contract between the artx build pipeline and any downstream consumer.
+data contract between the gecco build pipeline and any downstream consumer.
 
 ## Crate
 
 ```
-packages/artx-cli/crates/renderer/manifest/
+packages/gecco-cli/crates/renderer/manifest/
 ├── src/
 │   ├── lib.rs       # ManifestRenderer — TokenRenderer impl
 │   ├── schema.rs    # Manifest, ManifestGroup, ManifestToken, … structs
@@ -50,10 +50,10 @@ impl TokenRenderer for ManifestRenderer {
 ## Usage
 
 ```bash
-artx build                          # builds all formats including manifest
-artx build typography --format manifest
-artx build colors   --format manifest
-artx build spacing  --format manifest
+gecco build                          # builds all formats including manifest
+gecco build typography --format manifest
+gecco build colors   --format manifest
+gecco build spacing  --format manifest
 ```
 
 Output path: `build/{domain}/manifest/{domain}.manifest.json`
@@ -69,7 +69,7 @@ dependency. Open the manifest in an editor and it validates offline.
   "$schema": "./manifest.schema.json",
   "version": "1",
   "generatedAt": "2026-07-09T17:00:00Z",
-  "artxVersion": "0.9.1",
+  "generatorVersion": "0.9.1",
   "domain": "typography",
   "prefix": "ds",
   "subject": "type",
@@ -175,7 +175,7 @@ pub struct Manifest {
     pub schema: String,          // "$schema"
     pub version: String,
     pub generated_at: String,    // ISO 8601
-    pub artx_version: String,
+    pub generator_version: String,
     pub domain: String,
     pub prefix: String,
     pub subject: String,
@@ -267,4 +267,4 @@ WCAG thresholds applied:
 
 - [CSS Renderer](/adapters/css-renderer) — companion outbound adapter
 - [Storybook Integration](/examples/storybook) — manifest consumer example
-- [Renderer Port](https://raynd.github.io/artx-developer/api/ports) — `TokenRenderer` trait definition
+- [Renderer Port](https://raynd.github.io/gecco-developer/api/ports) — `TokenRenderer` trait definition

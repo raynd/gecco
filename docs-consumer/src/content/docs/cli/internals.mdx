@@ -7,7 +7,7 @@ description: How the current CLI orchestrates generation, parsing, resolution, a
 > **Last verified:** 2026-07-10  
 > **Owner:** Core maintainers
 
-The CLI is implemented in `packages/artx-cli/crates/artx-cli/src/`.
+The CLI is implemented in `packages/gecco-cli/crates/gecco-cli/src/`.
 
 ## Current flow
 
@@ -15,7 +15,7 @@ The CLI is implemented in `packages/artx-cli/crates/artx-cli/src/`.
 
 ## Current modules
 
-- `config.rs` loads and resolves `artx.config.yaml`
+- `config.rs` loads and resolves `gecco.config.yaml`
 - `commands/build.rs` orchestrates generation, parsing, rendering, and output
 - `commands/convert.rs` handles format conversion
 - `commands/generate.rs` produces scale-based token files
@@ -27,6 +27,6 @@ The bridge between DTCG-native data and renderer-facing data exists so the runti
 
 See also:
 
-- [Architecture Overview](https://raynd.github.io/artx-developer/architecture/overview/)
-- [Hexagonal Architecture](https://raynd.github.io/artx-developer/architecture/hexagonal/)
-- [Viewport Model](https://raynd.github.io/artx-developer/architecture/viewport-model/)
+- [Architecture Overview](https://raynd.github.io/gecco-developer/architecture/overview/)
+- [Hexagonal Architecture](https://raynd.github.io/gecco-developer/architecture/hexagonal/)
+- [Viewport Model](https://raynd.github.io/gecco-developer/architecture/viewport-model/)

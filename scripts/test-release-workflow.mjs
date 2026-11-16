@@ -10,10 +10,27 @@ const match = workflow.match(/ {8}run: &publish_package \|\n((?: {10}.*\n|\n)+)/
 assert.ok(match, 'Missing shared publish step');
 const publish = match[1].replace(/^ {10}/gm, '');
 
+test('Storybook jobs generate manifests before typechecking', () => {
+  const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  for (const name of [
+    'build-storybook',
+    'build-storybook-figma',
+    'build-storybook-modular-scale',
+  ]) {
+    const job = ci
+      .split(/\n(?= {2}[a-z][\w-]*:\n)/)
+      .find((section) => section.startsWith(`  ${name}:\n`));
+    assert.ok(job, `Missing ${name} job`);
+    const build = job.indexOf('run: ../../packages/gecco-cli/target/release/gecco build');
+    const typecheck = job.indexOf('run: pnpm typecheck');
+    assert.ok(build >= 0 && typecheck > build, `${name} must build manifests first`);
+  }
+});
+
 test('all three publish jobs use the shared step', () => {
   assert.equal((workflow.match(/run: \*publish_package/g) || []).length, 2);
   assert.equal(
-    (workflow.match(/working-directory: packages\/artx-[^\n]+\n {8}shell: bash/g) || []).length,
+    (workflow.match(/working-directory: packages\/gecco-[^\n]+\n {8}shell: bash/g) || []).length,
     3,
   );
 });
@@ -26,9 +43,12 @@ for (const [mode, expectedStatus, expectedMessage] of [
   ['duplicate-wrong-version', 1, 'Failed to publish'],
 ]) {
   test(`publish: ${mode}`, () => {
-    const dir = mkdtempSync(path.join(os.tmpdir(), 'artx-release-test-'));
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'release-test-'));
     try {
-      writeFileSync(path.join(dir, 'package.json'), '{"name":"@raynd/artx-cli","version":"1.3.0"}');
+      writeFileSync(
+        path.join(dir, 'package.json'),
+        '{"name":"@raynd/gecco-cli","version":"1.3.0"}',
+      );
       const npm = path.join(dir, 'npm');
       writeFileSync(
         npm,

@@ -17,7 +17,7 @@ describe('renderButtonText', () => {
     const { element } = renderButtonText({ label: 'Save' });
     expect(element.tagName).toBe('BUTTON');
     expect(element.getAttribute('type')).toBe('button');
-    expect(element.className).toBe('artx-button');
+    expect(element.className).toBe('button');
     expect(element.dataset).toMatchObject({
       layout: 'text',
       appearance: 'brand-primary',

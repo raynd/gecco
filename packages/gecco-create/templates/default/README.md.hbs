@@ -1,0 +1,184 @@
+# {{projectName}}
+
+Design tokens powered by [gecco](https://gecco.dev).
+
+## Prerequisites
+
+To run this project, you'll need:
+
+1. **Node.js 18+** - [Download](https://nodejs.org/)
+2. **GitHub Packages access** - If you need to reinstall dependencies:
+   - Create a Personal Access Token at https://github.com/settings/tokens (scope: `read:packages`)
+   - Copy `.npmrc.example` to `.npmrc`
+   - Add your token to `.npmrc`
+
+## Getting Started
+
+### Install dependencies
+
+```bash
+npm install
+```
+
+### Build tokens
+
+```bash
+# Build all formats (CSS, SCSS, JS, JSON)
+npm run build
+
+# Build specific format
+npm run build:css
+npm run build:scss
+npm run build:js
+```
+
+### Validate configuration
+
+```bash
+npm run validate
+```
+
+## Project Structure
+
+```
+{{projectName}}/
+├── gecco.config.yaml      # gecco configuration
+├── tokens/
+│   ├── typography.tokens.yaml   # Typography token definitions
+│   ├── scales.yaml       # Modular scale ratios
+│   └── viewports.yaml    # Shared viewport contract
+└── build/                # Generated output (after build)
+    └── typography/
+        ├── tokens.css
+        ├── tokens.scss
+        ├── tokens.js
+        └── tokens.json
+```
+
+## Typography Tokens
+
+This project includes 5 typography tokens:
+
+| Token    | Scale Step | Description                    |
+|----------|------------|--------------------------------|
+| small    | -1         | Captions, labels, metadata     |
+| body     | 0          | Base body text (baseline)      |
+| large    | +1         | Lead paragraphs, emphasis      |
+| heading  | +2         | Section headings               |
+| display  | +3         | Hero text, page titles         |
+
+## Using Generated Tokens
+
+### CSS Custom Properties
+
+```css
+@import './build/typography/tokens.css';
+
+.body-text {
+  font-size: var(--{{prefix}}-type-body-font-size);
+  line-height: var(--{{prefix}}-type-body-line-height);
+}
+
+/* Responsive variant */
+.heading {
+  font-size: var(--{{prefix}}-type-heading-font-size-sm);
+}
+@media (min-width: 1024px) {
+  .heading {
+    font-size: var(--{{prefix}}-type-heading-font-size-lg);
+  }
+}
+```
+
+### SCSS
+
+```scss
+@use './build/typography/tokens' as tokens;
+
+.body-text {
+  font-size: tokens.$type-body-font-size;
+  line-height: tokens.$type-body-line-height;
+}
+```
+
+### JavaScript/TypeScript
+
+```js
+import { typography } from './build/typography/tokens.js';
+
+console.log(typography.body.fontSize); // "1rem"
+```
+
+## Customization
+
+### Changing the Scale
+
+Edit `tokens/scales.yaml` to set a different active scale:
+
+```yaml
+active: perfect-fourth  # More dramatic size progression
+```
+
+### Adding Viewports
+
+Edit `tokens/viewports.yaml` to add or modify viewports. Keep one `0px` base
+and distinct non-negative pixel widths:
+
+```yaml
+viewport:
+  custom:
+    $type: dimension
+    $value: "900px"
+```
+
+### Adding Typography Tokens
+
+Edit `tokens/typography.tokens.yaml` to add new tokens:
+
+```yaml
+tokens:
+  caption:
+    step: -2
+    lineHeight: 1.4
+    weight: 400
+```
+
+## Troubleshooting
+
+### `gecco` command not found after `npm install`
+
+The gecco CLI binary should be automatically downloaded during `npm install`. If it's missing:
+
+1. **Check Node version**: `node --version` (should be 18+)
+2. **Reinstall**: `rm -rf node_modules && npm install`
+3. **Build from source**:
+   ```bash
+   cd node_modules/@raynd/gecco-cli
+   cargo build --release
+   mkdir -p bin && cp target/release/gecco bin/
+   cd ../..
+   npm run build
+   ```
+4. **Check file permissions**: `chmod +x node_modules/@raynd/gecco-cli/bin/gecco`
+
+### `npm install` fails with GitHub Packages error
+
+You need to configure GitHub Packages authentication:
+
+1. Copy `.npmrc.example` to `.npmrc`
+2. Get a token: https://github.com/settings/tokens (scope: `read:packages`)
+3. Add your token to `.npmrc`
+4. Run `npm install` again
+
+### Build output directory is empty
+
+1. Verify `gecco.config.yaml` exists
+2. Check token files exist in `tokens/` directory
+3. Run `npm run validate` to check for config errors
+4. View output: `npm run build` and check `build/` directory
+
+## Learn More
+
+- [gecco Documentation](https://gecco.dev/docs)
+- [Typography System Guide](https://gecco.dev/docs/tokens/typography)
+- [Configuration Reference](https://gecco.dev/docs/cli/configuration)

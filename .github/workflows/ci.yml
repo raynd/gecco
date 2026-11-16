@@ -36,15 +36,15 @@ jobs:
             ~/.cargo/registry/index/
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
-            packages/artx-cli/target/
+            packages/gecco-cli/target/
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Run tests
-        working-directory: packages/artx-cli
+        working-directory: packages/gecco-cli
         run: cargo test --all
 
       - name: Build release
-        working-directory: packages/artx-cli
+        working-directory: packages/gecco-cli
         run: cargo build --release
 
   test-typescript:
@@ -70,12 +70,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install
 
-      - name: Build artx-create
-        working-directory: packages/artx-create
+      - name: Build gecco-create
+        working-directory: packages/gecco-create
         run: pnpm build
 
       - name: Build Storybook addons
-        working-directory: packages/artx-storybook-addons
+        working-directory: packages/gecco-storybook-addons
         run: pnpm build
 
       - name: Lint
@@ -98,11 +98,11 @@ jobs:
             ~/.cargo/registry/index/
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
-            packages/artx-cli/target/
+            packages/gecco-cli/target/
           key: ${{ runner.os }}-cargo-storybook-${{ hashFiles('**/Cargo.lock') }}
 
-      - name: Build artx CLI
-        working-directory: packages/artx-cli
+      - name: Build gecco CLI
+        working-directory: packages/gecco-cli
         run: cargo build --release
 
       - name: Setup pnpm
@@ -121,19 +121,19 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build Storybook addons
-        run: pnpm --filter @raynd/artx-storybook-addons build
+        run: pnpm --filter @raynd/gecco-storybook-addons build
 
       - name: Install storybook dependencies
         working-directory: examples/storybook-dtcg
         run: pnpm install --frozen-lockfile
 
+      - name: Run gecco build
+        working-directory: examples/storybook-dtcg
+        run: ../../packages/gecco-cli/target/release/gecco build
+
       - name: Type check Storybook
         working-directory: examples/storybook-dtcg
         run: pnpm typecheck
-
-      - name: Run artx build
-        working-directory: examples/storybook-dtcg
-        run: ../../packages/artx-cli/target/release/artx build
 
       - name: Build Storybook
         working-directory: examples/storybook-dtcg
@@ -186,11 +186,11 @@ jobs:
             ~/.cargo/registry/index/
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
-            packages/artx-cli/target/
+            packages/gecco-cli/target/
           key: ${{ runner.os }}-cargo-figma-${{ hashFiles('**/Cargo.lock') }}
 
-      - name: Build artx CLI
-        working-directory: packages/artx-cli
+      - name: Build gecco CLI
+        working-directory: packages/gecco-cli
         run: cargo build --release
 
       - name: Setup pnpm
@@ -211,24 +211,24 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build Storybook addons
-        run: pnpm --filter @raynd/artx-storybook-addons build
+        run: pnpm --filter @raynd/gecco-storybook-addons build
 
       - name: Install storybook-figma dependencies
         working-directory: examples/storybook-figma
         run: pnpm install --frozen-lockfile
 
-      - name: Type check Storybook
-        working-directory: examples/storybook-figma
-        run: pnpm typecheck
-
-      - name: Run artx build against live Figma API
+      - name: Run gecco build against live Figma API
         # The config points figma domains at the real file; a FIGMA_PAT secret is
         # injected so fetch + normalize can run, then the same resolver path
         # materializes + renders like a `file` domain.
         env:
           FIGMA_PAT: ${{ secrets.FIGMA_PAT }}
         working-directory: examples/storybook-figma
-        run: ../../packages/artx-cli/target/release/artx build
+        run: ../../packages/gecco-cli/target/release/gecco build
+
+      - name: Type check Storybook
+        working-directory: examples/storybook-figma
+        run: pnpm typecheck
 
       - name: Build Storybook (Figma)
         working-directory: examples/storybook-figma
@@ -258,11 +258,11 @@ jobs:
             ~/.cargo/registry/index/
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
-            packages/artx-cli/target/
+            packages/gecco-cli/target/
           key: ${{ runner.os }}-cargo-storybook-modular-scale-${{ hashFiles('**/Cargo.lock') }}
 
-      - name: Build artx CLI
-        working-directory: packages/artx-cli
+      - name: Build gecco CLI
+        working-directory: packages/gecco-cli
         run: cargo build --release
 
       - name: Setup pnpm
@@ -283,19 +283,19 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build Storybook addons
-        run: pnpm --filter @raynd/artx-storybook-addons build
+        run: pnpm --filter @raynd/gecco-storybook-addons build
 
       - name: Install modular-scale Storybook dependencies
         working-directory: examples/storybook-modular-scale
         run: pnpm install --frozen-lockfile
 
+      - name: Run gecco build
+        working-directory: examples/storybook-modular-scale
+        run: ../../packages/gecco-cli/target/release/gecco build
+
       - name: Type check Storybook
         working-directory: examples/storybook-modular-scale
         run: pnpm typecheck
-
-      - name: Run artx build
-        working-directory: examples/storybook-modular-scale
-        run: ../../packages/artx-cli/target/release/artx build
 
       - name: Build Storybook
         working-directory: examples/storybook-modular-scale
@@ -325,11 +325,11 @@ jobs:
             ~/.cargo/registry/index/
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
-            packages/artx-cli/target/
+            packages/gecco-cli/target/
           key: ${{ runner.os }}-cargo-components-sandbox-${{ hashFiles('**/Cargo.lock') }}
 
-      - name: Build artx CLI
-        working-directory: packages/artx-cli
+      - name: Build gecco CLI
+        working-directory: packages/gecco-cli
         run: cargo build --release
 
       - name: Setup pnpm
@@ -360,9 +360,9 @@ jobs:
         working-directory: research-discovery/components-sandbox
         run: pnpm test
 
-      - name: Run artx build
+      - name: Run gecco build
         working-directory: research-discovery/components-sandbox
-        run: ../../packages/artx-cli/target/release/artx build
+        run: ../../packages/gecco-cli/target/release/gecco build
 
       - name: Build preview
         working-directory: research-discovery/components-sandbox

@@ -6,16 +6,17 @@
 
 ## 1) Project in one sentence
 
-Artx is a Rust-first, hexagonal design-token engine (`artx-cli`) that transforms
+Gecco (Generative Component Compiler), named after the adaptable gecko, is a
+Rust-first, hexagonal design-token engine (`gecco-cli`) that transforms
 DTCG sources and generated presets into multi-target outputs, plus a TypeScript
-scaffolder (`artx-create`) and docs surfaces for usage and architecture.
+scaffolder (`gecco-create`) and docs surfaces for usage and architecture.
 
 ## 2) Current state
 
 A `source.type: figma` domain fetches the **real Figma API** (PAT via
 `source.figma.pat_env`; no offline/fixture path exists), normalizes to a
 `TokenRegistry`, **materializes on-disk DTCG schema files** via the
-`DtcgWriter` port (`artx-adapter-render-dtcg`), then re-ingests through the
+`DtcgWriter` port (`adapter-render-dtcg`), then re-ingests through the
 same resolver path a hand-authored `file` source uses — figma and file
 domains are pipeline-level drop-in replacements with byte-identical
 downstream output (parity-tested).
@@ -33,13 +34,13 @@ scaffold** — domain types + validation exist, but `ComponentSpecSource`/
 pipeline yet). Both share port infrastructure.
 
 For the next single-Button component experiment, use
-`.github/skills/artx-ui-architecture/SKILL.md`; it separates CEM public metadata,
+`.github/skills/gecco-ui-architecture/SKILL.md`; it separates CEM public metadata,
 DTCG design values and a framework-neutral component model. This is guidance,
 not an implemented component compiler.
 
 The application workspace tests
 enforce declared normal/build dependency rules; Cargo alone is not that policy.
-`artx-application-tokens::build::build_project` owns the project build (ADR 0004),
+`application-tokens::build::build_project` owns the project build (ADR 0004),
 including generation, contract/viewport policy and sequential output delivery.
 `Container::build_project` supplies configured adapters; the CLI presents events.
 Source retrieval uses `TokenLoader` (ADR 0003), including injected-writer
@@ -56,12 +57,12 @@ The [runtime baseline](../../docs-developer/src/content/docs/architecture/overvi
 maps those calls, known failure/side-effect gaps and the offline regression
 suites to keep stable during application-layer extraction.
 
-- **Domains:** `artx-domain-tokens` (DTCG model, resolution, math, handlers),
-  `artx-domain-components` (component AST, props, slots, validation).
-- **Application:** `artx-application-tokens` (project build + preparation;
+- **Domains:** `domain-tokens` (DTCG model, resolution, math, handlers),
+  `domain-components` (component AST, props, slots, validation).
+- **Application:** `application-tokens` (project build + preparation;
   owns use-case driven contracts; no CLI/adapter dependencies).
-- **Ports:** `artx-port-inbound` (`TokenSource`, `ComponentSpecSource`),
-  `artx-port-outbound` (`TokenRenderer`, `FileSink`, `ComponentRenderer`,
+- **Ports:** `port-inbound` (`TokenSource`, `ComponentSpecSource`),
+  `port-outbound` (`TokenRenderer`, `FileSink`, `ComponentRenderer`,
   `TokenSink`/`TokenPublish`/`TokenReport` stubs).
 - **Inbound adapters:** `tokens-file`, `tokens-preset`, `tokens-scale`,
   `tokens-figma` (all live); `components-json` is a stub scaffold.
@@ -75,11 +76,11 @@ suites to keep stable during application-layer extraction.
   `DtcgWriter` port that materializes a `TokenRegistry` to on-disk DTCG schema
   files). Per-domain renderers are where domain-specific rendering business logic
   accumulates as it grows.
-- **CLI:** `artx-cli` composition root with Container-based DI.
+- **CLI:** `gecco-cli` composition root with Container-based DI.
 
 Output formats: CSS, SCSS, JavaScript, JSON, Manifest, Storybook, Layout-Stage
 (grid-container CSS) (+ component renderers). Storybook is manifest-driven (no
-hardcoded token values); the `@raynd/artx-storybook-addons` specimen package
+hardcoded token values); the `@raynd/gecco-storybook-addons` specimen package
 (`TypeSpecimen`, `ColorPalette`, `SpacingScale`, `StageSpecimen`,
 `ViewportSpecimen`) makes types/colors/spacing/layout stage and the viewport
 contract visible. All three examples expose `Foundation/Viewports/Contract`;
@@ -87,7 +88,7 @@ active ranges and iframe dimensions reuse the shared viewport provider.
 
 ## 3) Repo map (high-value only)
 
-- `packages/artx-cli/` (Rust workspace, hexagonal layout)
+- `packages/gecco-cli/` (Rust workspace, hexagonal layout)
   - `crates/cli/` → composition root, DI container, commands
   - `crates/application/tokens/` → project build, preparation, viewport/output policies
   - `crates/domain/{tokens,components}/`
@@ -98,7 +99,7 @@ active ranges and iframe dimensions reuse the shared viewport provider.
   viewports; `FIGMA_PAT`; commits materialized DTCG artifacts; live-verified
   2026-08-31)
 - `examples/storybook-dtcg/` — hand-authored file/resolver tokens; the parity
-  reference (generated `build/` is gitignored + reproducible via `pnpm artx:build`).
+  reference (generated `build/` is gitignored + reproducible via `pnpm gecco:build`).
   Also carries a responsive `stage` domain (grid container) rendered via the
   `layout-stage` + manifest formats and consumed by `StageSpecimen`.
 - `examples/storybook-modular-scale/` — modular-scale generation
@@ -111,8 +112,8 @@ active ranges and iframe dimensions reuse the shared viewport provider.
 - `docs-consumer/` — Astro/Starlight consumer docs app (usage-facing)
 - `docs-developer/` — Astro/Starlight developer docs app (architecture, ADRs,
   contributing, generated rustdoc under `/rustdoc/`)
-- `packages/artx-create/` — scaffolder CLI + templates
-- `packages/artx-storybook-addons/` — React 18/19-compatible, manifest-driven
+- `packages/gecco-create/` — scaffolder CLI + templates
+- `packages/gecco-storybook-addons/` — React 18/19-compatible, manifest-driven
   Storybook specimens and importable inspection controls (no Storybook runtime
   dependency)
 - `biome.base.json` — shared Biome policy; each TypeScript app owns a thin
@@ -160,7 +161,7 @@ stubs, so there is no working component pipeline yet.
 
 ## 5) Build config mental model
 
-Config file: `artx.config.yaml` (`version: 1`).
+Config file: `gecco.config.yaml` (`version: 1`).
 
 - domain-centric config (`domains.<name>`); each domain has `source`, `output`,
   optional `generate`, optional `naming`.
@@ -169,7 +170,7 @@ Config file: `artx.config.yaml` (`version: 1`).
   `layout-stage`.
 - **Per-domain renderer selection:** the container registers renderers under
   both `domain|format` keys (e.g. `colors|css`) and bare format names; today
-  `artx build` resolves by **bare** name, so colors/typography/spacing flow
+  `gecco build` resolves by **bare** name, so colors/typography/spacing flow
   through the shared renderers and only `layout-stage` selects a domain renderer
   (wiring qualified selection is an open item — see `active-task.md`).
 - Viewports flow through the render context; the DTCG resolver
@@ -222,7 +223,7 @@ codebase-summary, skills, active-task).
 
 ```sh
 # Full workspace tests (Rust)
-cd packages/artx-cli && cargo test --workspace
+cd packages/gecco-cli && cargo test --workspace
 
 # Linting
 pnpm lint
@@ -233,22 +234,22 @@ cd examples/storybook-figma && pnpm typecheck
 cd examples/storybook-modular-scale && pnpm typecheck
 
 # Components sandbox (lint + typecheck + Vitest + Vite build)
-cd research-discovery/components-sandbox && pnpm lint && pnpm typecheck && pnpm test && pnpm artx:build && pnpm build
+cd research-discovery/components-sandbox && pnpm lint && pnpm typecheck && pnpm test && pnpm gecco:build && pnpm build
 # Shared Storybook specimen package
-pnpm --filter @raynd/artx-storybook-addons build
+pnpm --filter @raynd/gecco-storybook-addons build
 
 # Component domain example
-cd packages/artx-cli && cargo test -p artx-domain-components
+cd packages/gecco-cli && cargo test -p domain-components
 
 # Docs build (Astro)
-pnpm --filter @raynd/artx-docs-consumer build
-pnpm --filter @raynd/artx-docs-developer build
+pnpm --filter @raynd/gecco-docs-consumer build
+pnpm --filter @raynd/gecco-docs-developer build
 
 # Token generation smoke test
-cd examples/storybook-dtcg && pnpm artx:build
+cd examples/storybook-dtcg && pnpm gecco:build
 
 # Figma example build — live API only, requires a real PAT (no offline path)
-cd examples/storybook-figma && FIGMA_PAT=... pnpm artx:build
+cd examples/storybook-figma && FIGMA_PAT=... pnpm gecco:build
 ```
 
 ## 8) Known pitfalls / gotchas
@@ -266,7 +267,7 @@ cd examples/storybook-figma && FIGMA_PAT=... pnpm artx:build
   manifest; those stay domain-agnostic. Their only permitted dependency on
   sibling adapters is the shared format renderers (`render-css`/`-scss`/`-js`).
   Today all four are thin key-value delegations.
-- **Renderer selection is bare-name today** — `artx build` looks up renderers in
+- **Renderer selection is bare-name today** — `gecco build` looks up renderers in
   the container by bare format name; the `domain|format` keys are registered but
   not yet selected (`Container::renderer`'s fallback branch is a no-op duplicate
   lookup). Wiring domain-aware selection is an open item (see `active-task.md`).
@@ -274,7 +275,7 @@ cd examples/storybook-figma && FIGMA_PAT=... pnpm artx:build
 - **Generated manifest imports:** DTCG/Figma Storybook TypeScript resolves
   `@build/*` through its local `tsconfig` and has a declaration fallback while
   the ignored output is absent. Runtime Storybook still requires
-  `pnpm artx:build` to materialize the actual manifest and CSS.
+  `pnpm gecco:build` to materialize the actual manifest and CSS.
 - **Biome owns TypeScript linting:** use the pinned 2.5.11 dependency and each
   package's local `lint` script. Shared rules belong in `biome.base.json`;
   root lint delegates to nested package configs because Biome does not permit
@@ -294,7 +295,7 @@ cd examples/storybook-figma && FIGMA_PAT=... pnpm artx:build
   Static registries write `<name>.base.json`; responsive registries write one
   `<name>.<viewport>.json` file per canonical viewport plus
   `<name>.resolver.json`. Re-ingest derives the same names through
-  `artx-adapter-render-dtcg`'s public naming functions; don't hardcode file
+  `adapter-render-dtcg`'s public naming functions; don't hardcode file
   names in the CLI. Re-materialization removes stale, writer-owned files for
   the same domain without deleting hand-authored siblings.
 - **Figma Storybook colors use `Color Primitives`**, not `Color Semantic`.

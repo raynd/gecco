@@ -125,7 +125,7 @@ a[href^="https://tr.designtokens.org"] {
 /* Vision page: compiler-pipeline illustration.
    Token-driven (Starlight CSS custom properties); light/dark aware.
    Unlayered + ancestor-scoped so Starlight's markdown list styles don't win. */
-.artx-pipeline {
+.pipeline {
   margin: 2rem 0;
   display: flex;
   flex-direction: column;
@@ -133,7 +133,7 @@ a[href^="https://tr.designtokens.org"] {
   gap: 0;
 }
 
-.artx-pipeline .artx-pipeline__stage {
+.pipeline .pipeline__stage {
   border: 1px solid var(--sl-color-gray-5);
   border-radius: 0.85rem;
   background: var(--sl-color-gray-6);
@@ -141,7 +141,7 @@ a[href^="https://tr.designtokens.org"] {
   text-align: center;
 }
 
-.artx-pipeline .artx-pipeline__role {
+.pipeline .pipeline__role {
   margin: 0 0 0.55rem;
   font-size: 0.72rem;
   font-weight: 700;
@@ -150,14 +150,14 @@ a[href^="https://tr.designtokens.org"] {
   color: var(--sl-color-accent);
 }
 
-.artx-pipeline .artx-pipeline__note {
+.pipeline .pipeline__note {
   margin: 0;
   font-size: 0.92rem;
   line-height: 1.5;
   color: var(--sl-color-text);
 }
 
-.artx-pipeline .artx-pipeline__chips {
+.pipeline .pipeline__chips {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -168,7 +168,7 @@ a[href^="https://tr.designtokens.org"] {
   list-style: none;
 }
 
-.artx-pipeline .artx-pipeline__chip {
+.pipeline .pipeline__chip {
   margin: 0;
   padding: 0.28rem 0.68rem;
   border-radius: 999px;
@@ -180,27 +180,27 @@ a[href^="https://tr.designtokens.org"] {
   white-space: nowrap;
 }
 
-.artx-pipeline .artx-pipeline__chip::marker {
+.pipeline .pipeline__chip::marker {
   content: "";
 }
 
 /* The shared model is the emphasized heart of the pipeline. */
-.artx-pipeline .artx-pipeline__stage[data-variant="model"] {
+.pipeline .pipeline__stage[data-variant="model"] {
   border-color: var(--sl-color-accent);
   background: var(--sl-color-accent-low);
 }
 
-.artx-pipeline .artx-pipeline__stage[data-variant="model"] .artx-pipeline__role {
+.pipeline .pipeline__stage[data-variant="model"] .pipeline__role {
   color: var(--sl-color-accent-high);
 }
 
-.artx-pipeline .artx-pipeline__stage[data-variant="model"] .artx-pipeline__note {
+.pipeline .pipeline__stage[data-variant="model"] .pipeline__note {
   font-weight: 600;
   color: var(--sl-color-accent-high);
 }
 
 /* Connector between stages: arrow + transformation label. */
-.artx-pipeline .artx-pipeline__edge {
+.pipeline .pipeline__edge {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -212,24 +212,24 @@ a[href^="https://tr.designtokens.org"] {
   text-align: center;
 }
 
-.artx-pipeline .artx-pipeline__edge::before {
+.pipeline .pipeline__edge::before {
   content: "";
   width: 2px;
   height: 0.75rem;
   background: var(--sl-color-gray-4);
 }
 
-.artx-pipeline .artx-pipeline__arrow {
+.pipeline .pipeline__arrow {
   font-size: 0.9rem;
   line-height: 1;
   color: var(--sl-color-accent);
 }
 
-.artx-pipeline .artx-pipeline__edge-label {
+.pipeline .pipeline__edge-label {
   max-width: 34rem;
 }
 
-.artx-pipeline .artx-pipeline__caption {
+.pipeline .pipeline__caption {
   margin: 0.9rem 0 0;
   font-size: 0.82rem;
   font-style: italic;

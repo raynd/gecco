@@ -8,9 +8,9 @@ importers:
 
   .:
     dependencies:
-      '@raynd/artx-storybook-addons':
-        specifier: link:../../packages/artx-storybook-addons
-        version: link:../../packages/artx-storybook-addons
+      '@raynd/gecco-storybook-addons':
+        specifier: link:../../packages/gecco-storybook-addons
+        version: link:../../packages/gecco-storybook-addons
       react:
         specifier: ^18.3.1
         version: 18.3.1

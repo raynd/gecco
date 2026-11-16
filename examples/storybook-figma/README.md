@@ -1,7 +1,7 @@
 # storybook-figma — live Figma source example
 
 This example sources its **entire design-system foundation from the live
-Figma API** — every domain in `artx.config.yaml` is `type: figma`:
+Figma API** — every domain in `gecco.config.yaml` is `type: figma`:
 
 | Domain        | Figma collection   | Shape                                                           |
 | ------------- | ------------------ | --------------------------------------------------------------- |
@@ -22,7 +22,7 @@ does not depend on a materialized file or YAML domain order.
 The colors CSS and manifest contain only variables belonging to `Color
 Primitives`. Storybook renders that manifest directly; semantic and component
 colors are excluded at ingestion, not hidden by a palette-specific UI filter.
-After changing the collection, run `pnpm artx:build:colors` to refresh both the
+After changing the collection, run `pnpm gecco:build:colors` to refresh both the
 materialized tokens and the generated palette output.
 
 ## Prerequisites
@@ -33,13 +33,13 @@ DTCG snapshot has migrated; this repository change cannot rename the live Figma
 collection. Keep the existing widths and matching typography/spacing mode names.
 
 You need a Figma **Personal Access Token (PAT)** with access to the source
-file referenced in `artx.config.yaml` (`file_key`). There is no offline or
+file referenced in `gecco.config.yaml` (`file_key`). There is no offline or
 fixture path — `figma` domains always perform a live fetch.
 
 Two ways to make the token available:
 
 - **Local dev (recommended):** copy the repo-root `.env.example` to `.env`
-  and set `FIGMA_PAT` there. `artx` auto-loads `.env` at startup (searched
+  and set `FIGMA_PAT` there. `gecco` auto-loads `.env` at startup (searched
   in the current directory and its ancestors) — no `export` needed. `.env`
   is gitignored; never commit it.
 - **Or export it directly** (also works, and always takes precedence over
@@ -50,7 +50,7 @@ Two ways to make the token available:
   ```
 
 The PAT is never written to config or logs — only the environment variable
-name (`pat_env: "FIGMA_PAT"`) is stored in `artx.config.yaml`.
+name (`pat_env: "FIGMA_PAT"`) is stored in `gecco.config.yaml`.
 
 ## Usage
 
@@ -59,13 +59,13 @@ pnpm install
 
 # Build all domains — fetches from Figma, materializes src/tokens/**,
 # regenerates build/ (CSS + manifest per domain)
-pnpm artx:build
+pnpm gecco:build
 
 # Build a single domain
-pnpm artx:build:typography
+pnpm gecco:build:typography
 
 # Validate configuration + connectivity without writing output
-../../packages/artx-cli/target/release/artx validate
+../../packages/gecco-cli/target/release/gecco validate
 
 # Run Storybook against the generated build/ output
 pnpm storybook
@@ -83,7 +83,7 @@ the committed tokens + a PAT.
   match the API name exactly, then rebuild. The failing domain does not replace
   existing artifacts or emit empty CSS/manifest placeholders.
 - Storybook cannot resolve `@build/colors/css/colors.css` or a generated manifest:
-  complete `pnpm artx:build` successfully before running `pnpm storybook`. The
+  complete `pnpm gecco:build` successfully before running `pnpm storybook`. The
   build script runs `clean` first, so a failed build may leave outputs absent.
 - `validate`/`build` fails with a PAT-related error: confirm `FIGMA_PAT` is
   set (via `.env` or exported in the current shell) and the token has
@@ -91,10 +91,10 @@ the committed tokens + a PAT.
 - `Failed to resolve token references`: a `collections` allow-list is
   excluding a collection whose variables are aliased _and_ the adapter
   version predates alias-inlining support — update
-  `artx-adapter-tokens-figma` or widen the allow-list.
+  `adapter-tokens-figma` or widen the allow-list.
 - `Failed to load domains.viewports`: the contract source is unavailable.
   Correct the collection name and credentials; there are no fallback definitions.
 - `unknown viewport`: a normalized Figma mode does not match a `viewport.*`
   token. Rename the source mode or add the missing viewport to the contract.
 - Network/proxy environments: set `source.figma.base_url` in
-  `artx.config.yaml` to point at an internal Figma API proxy.
+  `gecco.config.yaml` to point at an internal Figma API proxy.

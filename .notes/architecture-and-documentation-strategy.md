@@ -12,7 +12,7 @@
 
 ## 1. Why
 
-ARTX is evolving from a design-token transformation utility into a broader
+GECCO is evolving from a design-token transformation utility into a broader
 **design-system compiler and developer tooling platform**. The architecture
 already supports this direction; the documentation strategy's job is to make
 that architecture explicit, versionable, and increasingly AI-readable — not
@@ -38,7 +38,7 @@ Each layer answers a different question and has a different reader:
 
 | Layer | Question | Implementation |
 | --- | --- | --- |
-| Consumer docs | "How do I use ARTX?" | `docs-consumer/` (Starlight) |
+| Consumer docs | "How do I use GECCO?" | `docs-consumer/` (Starlight) |
 | Rust API docs | "What does this type/function/module do?" | `cargo doc`, symlinked into `docs-developer/rustdoc/` |
 | Engineering docs | "How does the system work, and why was it designed this way?" | `docs-developer/` (architecture, concepts, ADRs, diagrams, contributing) |
 
@@ -55,7 +55,7 @@ doc tool would be redundant.
 
 Document architecture at multiple zoom levels, mapping cleanly onto the repo:
 
-1. **System context** — designer/developer → ARTX → frontend projects/design
+1. **System context** — designer/developer → GECCO → frontend projects/design
    systems.
 2. **Containers** — CLI, domain, ports, adapters.
 3. **Domain** — tokens (Token/Collection/Mode/Alias/Value), components
@@ -96,7 +96,7 @@ model, plugin strategy, agent-readable design model.
 ## 6. AI-friendly architecture
 
 The repository should let an AI coding agent answer, from the repo alone:
-what ARTX is, where the domain model and ports/adapters live, how tokens
+what GECCO is, where the domain model and ports/adapters live, how tokens
 enter the system (file/preset/scale/Figma), how aliases resolve, how to add a
 new renderer, what architectural constraints exist, and why the architecture
 looks the way it does. The goal isn't more documentation — it's making the

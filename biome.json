@@ -16,8 +16,8 @@
       "!research-discovery",
       "!docs-consumer",
       "!docs-developer",
-      "!packages/artx-create",
-      "!packages/artx-storybook-addons"
+      "!packages/gecco-create",
+      "!packages/gecco-storybook-addons"
     ]
   },
   "vcs": {

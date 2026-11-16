@@ -1,6 +1,6 @@
 {
   "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
-  "$description": "Spacing tokens — artx Storybook example. 4px base linear scale.",
+  "$description": "Spacing tokens — gecco Storybook example. 4px base linear scale.",
 
   "spacing": {
     "1": { "$type": "dimension", "$value": "0.25rem", "$description": "Space 1 — 4px" },

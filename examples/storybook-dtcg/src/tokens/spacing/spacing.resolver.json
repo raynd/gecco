@@ -1,6 +1,6 @@
 {
   "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
-  "name": "Artx Storybook — Responsive Spacing",
+  "name": "Gecco Storybook — Responsive Spacing",
   "version": "2025.10",
   "description": "DTCG file/mode responsive spacing. Base = vpxs (0px); each viewport context layers a scaled spacing override. Produces per-viewport tokens.",
   "sets": {

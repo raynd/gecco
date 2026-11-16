@@ -7,7 +7,7 @@ description: Fetch Figma Variables live and transform them into the same normali
 > **Last verified:** 2026-09-01
 > **Owner:** Core maintainers
 
-The `artx-adapter-tokens-figma` crate is Artx's Figma input adapter. It fetches
+The `adapter-tokens-figma` crate is Gecco's Figma input adapter. It fetches
 [Figma Variables](https://www.figma.com/developers/api#variables) over the
 REST API and transforms them into the same normalized token graph produced by
 the file-based adapter — every downstream step (resolve, evaluate, render) is
@@ -26,7 +26,7 @@ crates have no Figma-specific dependencies or types.
 
 ## Configuration
 
-Add a `figma` source to any domain in `artx.config.yaml`:
+Add a `figma` source to any domain in `gecco.config.yaml`:
 
 ```yaml
 domains:
@@ -67,8 +67,8 @@ domains:
 1. Generate a Personal Access Token in Figma: **Settings → Security → Personal access tokens**. Scope it to the file(s) you need; Figma PATs are account-wide but only files you have access to are readable.
 2. Make it available as the environment variable named in `pat_env` (never commit it to config or version control). Two ways to do this:
 
-   - **Local dev (recommended):** copy `.env.example` (repo root) to `.env` and set the value there. `artx` auto-loads `.env` at startup (searched in the current directory and its ancestors, via [`dotenvy`](https://docs.rs/dotenvy)) — no `export` needed. `.env` is gitignored; never commit it.
-   - **CI/production, or to override `.env` locally:** export the variable directly in the shell/CI environment (e.g. a GitHub Actions secret). A variable already set in the environment always takes precedence over `.env` — `artx` never overwrites it.
+   - **Local dev (recommended):** copy `.env.example` (repo root) to `.env` and set the value there. `gecco` auto-loads `.env` at startup (searched in the current directory and its ancestors, via [`dotenvy`](https://docs.rs/dotenvy)) — no `export` needed. `.env` is gitignored; never commit it.
+   - **CI/production, or to override `.env` locally:** export the variable directly in the shell/CI environment (e.g. a GitHub Actions secret). A variable already set in the environment always takes precedence over `.env` — `gecco` never overwrites it.
 
    ```bash
    # Local dev, one-time:
@@ -80,10 +80,10 @@ domains:
    ```
 
 3. To rotate: generate a new token in Figma, update wherever the value lives (`.env`, CI secret, shell profile), revoke the old token in Figma. No config change is required since only the *variable name* is stored, not the token value.
-4. `artx validate` performs a live connectivity + PAT-presence check without writing output — use it to confirm a rotated token still works:
+4. `gecco validate` performs a live connectivity + PAT-presence check without writing output — use it to confirm a rotated token still works:
 
    ```bash
-   artx validate colors
+   gecco validate colors
    ```
 
 The PAT is **redacted from all logs and error messages** — network/auth errors reference the `pat_env` variable name, never the token value.
@@ -141,14 +141,14 @@ tokens in the output registry — useful when a file mixes semantic tokens with
 a large primitive palette you don't want duplicated in CSS output.
 
 Every configured collection name must exactly match a collection in the API
-response. A missing or renamed collection fails `artx build` and `artx validate`,
+response. A missing or renamed collection fails `gecco build` and `gecco validate`,
 listing the missing names and the available collections. This also applies when
 only some entries in `collections` are missing. An empty allow-list still means
 all collections; an existing collection with no variables is not a missing one.
 
 The failing domain is rejected before DTCG materialization or CSS/manifest output:
 existing artifacts are not overwritten and no empty fallback files are generated.
-If a prior `artx clean` removed the outputs, fix the collection name and rebuild
+If a prior `gecco clean` removed the outputs, fix the collection name and rebuild
 successfully before starting Storybook; a missing import is not a valid empty
 palette.
 
@@ -212,7 +212,7 @@ Primitives` collection, so it needs no theme selection.
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| `PAT environment variable '<name>' is not set` | `pat_env` variable missing from the shell/CI environment | Export the variable named in `pat_env` before running `artx` |
+| `PAT environment variable '<name>' is not set` | `pat_env` variable missing from the shell/CI environment | Export the variable named in `pat_env` before running `gecco` |
 | `401 Unauthorized` / `403 Forbidden` | Invalid, expired, or insufficiently-scoped PAT | Regenerate the PAT in Figma and confirm it has access to `file_key` |
 | `404 Not Found` | Wrong `file_key`, or file was deleted/moved | Re-copy the file key from the Figma file's URL |
 | `429 Too Many Requests` (after retries exhausted) | Sustained rate limiting | Reduce build frequency/parallelism, or wait and retry |
@@ -222,7 +222,7 @@ Primitives` collection, so it needs no theme selection.
 
 ## Example
 
-[`examples/storybook-figma`](https://github.com/raynd/artx/tree/main/examples/storybook-figma)
+[`examples/storybook-figma`](https://github.com/raynd/gecco/tree/main/examples/storybook-figma)
 sources **all** foundation domains from the live Figma API:
 
 | Domain      | Collection       | Responsive                         |
@@ -252,7 +252,7 @@ from Figma, with no local token files. This requires Figma collections whose
 
 ### Two-stage flow (fetch → materialize → re-ingest)
 
-A Figma domain is a **drop-in for the file adapter**. `artx build` runs three
+A Figma domain is a **drop-in for the file adapter**. `gecco build` runs three
 stages:
 
 1. **Fetch + normalize** — the inbound Figma adapter fetches the variables and
@@ -316,7 +316,7 @@ hand-authored token set and can be inspected, diffed, or checked in.
 Use the same lowercase identifiers for the viewport contract, responsive Figma
 modes and resolver contexts. There is no configurable translation or separate
 axis definition. Widths determine order, and unknown names fail explicitly.
-See the [viewport model](https://raynd.github.io/artx-developer/architecture/viewport-model).
+See the [viewport model](https://raynd.github.io/gecco-developer/architecture/viewport-model).
 
 ### Agnostic collection discovery
 

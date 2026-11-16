@@ -1,13 +1,13 @@
 ---
 title: DTCG Specification
-description: How Artx uses the W3C DTCG token format.
+description: How Gecco uses the W3C DTCG token format.
 ---
 
 > **Status:** Stable Spec
 > **Last verified:** 2026-08-31
 > **Owner:** Core maintainers
 
-Artx aligns with the W3C DTCG format and treats JSON/YAML as input authoring formats for the same canonical model.
+Gecco aligns with the W3C DTCG format and treats JSON/YAML as input authoring formats for the same canonical model.
 
 ## Core token shape
 
@@ -18,7 +18,7 @@ color:
     $value: "#0066cc"
     $description: "Primary brand color"
     $extensions:
-      artx:
+      gecco:
         category: brand
 ```
 
@@ -45,18 +45,19 @@ color:
 
 References are resolved by `resolve_batch()` during build/convert.
 
-## Artx extension namespace
+## Token extension namespace
 
-Artx uses `$extensions.artx` for tool-specific fields.
+Custom token metadata uses the stable `$extensions.ds` namespace, independent
+of the compiler's product name.
 
 Common fields:
 
 | Field | Description |
 |---|---|
-| `artx.group` | Semantic grouping |
-| `artx.step` | Scale step |
-| `artx.responsive` | Per-viewport multipliers |
-| `artx.lineHeight` | Per-viewport line-height map |
+| `gecco.group` | Semantic grouping |
+| `gecco.step` | Scale step |
+| `gecco.responsive` | Per-viewport multipliers |
+| `gecco.lineHeight` | Per-viewport line-height map |
 
 ## Config note
 
@@ -90,4 +91,4 @@ A declared `viewports` domain supplies the single project-wide contract of
 `viewport.<name>` dimension tokens. The build loads it first, derives order
 from minimum widths and rejects unknown responsive names. There are no
 configured axes, alias maps or threshold fallbacks. See the
-[viewport model](https://raynd.github.io/artx-developer/architecture/viewport-model).
+[viewport model](https://raynd.github.io/gecco-developer/architecture/viewport-model).

@@ -1,5 +1,5 @@
 import colorsManifest from '@build/colors/manifest/colors.manifest.json';
-import { ColorPalette, type ColorPaletteManifest } from '@raynd/artx-storybook-addons';
+import { ColorPalette, type ColorPaletteManifest } from '@raynd/gecco-storybook-addons';
 import type { Meta, StoryObj } from '@storybook/react';
 import { colorsControlsConfig } from './controls.config';
 
@@ -18,7 +18,7 @@ Ocean Blue Serenity & Monochrome Chic color palette.
 
 All hex values and CSS variables are read from
 \`build/colors/manifest/colors.manifest.json\`.
-Run \`artx build\` to regenerate from \`tokens/colors.json\`.
+Regenerate the artifacts from \`tokens/colors.json\` when the source changes.
                 `,
       },
     },

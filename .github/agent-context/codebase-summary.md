@@ -6,8 +6,9 @@
 
 ## 1 — System overview
 
-Artx is a Rust-first, standards-based, framework-agnostic platform centered on a
-CLI (`artx-cli`). It transforms design inputs into production outputs across two
+Gecco (Generative Component Compiler), inspired by the adaptable gecko, is a
+Rust-first, standards-based, framework-agnostic platform centered on a
+CLI (`gecco-cli`). It transforms design inputs into production outputs across two
 independent domains:
 
 1. **Design tokens** — ingest DTCG sources/presets/Figma, resolve + evaluate, and
@@ -17,9 +18,9 @@ independent domains:
    stub adapters; the target is spec → framework code (React/TSX, Handlebars +
    Zag.js) through the same hexagonal engine. No working pipeline yet.
 
-Core products: `packages/artx-cli` (Rust engine + CLI), `packages/artx-typography`
-(modular-scale presets), `packages/artx-create` (TS scaffolder),
-`packages/artx-storybook-addons` (shared specimens), `docs-consumer/` +
+Core products: `packages/gecco-cli` (Rust engine + CLI), `packages/gecco-typography`
+(modular-scale presets), `packages/gecco-create` (TS scaffolder),
+`packages/gecco-storybook-addons` (shared specimens), `docs-consumer/` +
 `docs-developer/` (Astro/Starlight, split by audience — see ADR 0001),
 `examples/storybook-*` (consumers), `research-discovery/*` (approach-phase
 prototypes, e.g. `components-sandbox`).
@@ -33,7 +34,7 @@ domains, and an extensible adapter model. Crate separation supports boundary
 review; application integration tests now enforce declared dependency policy.
 Cargo compilation alone is not architectural enforcement.
 
-**Direction (not yet built, shapes today's design):** ARTX targets a
+**Direction (not yet built, shapes today's design):** GECCO targets a
 tech-agnostic design-system compiler. Inbound adapters (Figma, file today)
 converge on one DTCG-grounded domain model; outbound renderers turn it into
 whatever a consumer needs (CSS today; CSS-in-JS/other JSON shapes planned).
@@ -132,9 +133,9 @@ this?" before "what port/adapter exposes it?":
 
 ## 3 — CLI runtime flow
 
-`artx build` token pipeline: parse config → compose `BuildProject` → call
+`gecco build` token pipeline: parse config → compose `BuildProject` → call
 application `build_project` → generation/contract/viewport policy → ingest builds a
-`TokenRegistry` → `artx-application-tokens::prepare_tokens` sequences token-domain
+`TokenRegistry` → `application-tokens::prepare_tokens` sequences token-domain
 resolution + expression evaluation + injected handlers → outbound renderers
 (shared `render-css`/`-scss`/`-js`/`-json`,
 per-domain `render-colors`/`-typography`/`-spacing`/`-layout-stage`,
@@ -165,7 +166,7 @@ files** via the outbound `render-dtcg` adapter (`DtcgWriter`) into
 hand-authored token set uses, so `figma` and `file` sources share one
 breakpoint-resolution mechanism. The file adapter's materializing loader imports
 neither Figma nor the concrete DTCG writer. Shared filenames live in
-`artx-port-outbound::dtcg`, re-exported by the writer for compatibility.
+`port-outbound::dtcg`, re-exported by the writer for compatibility.
 
 The **viewport contract** feeds every responsive stage. The build ingests
 `domains.viewports` first, resolves aliases/expressions and constructs the token
@@ -175,11 +176,11 @@ base. Widths determine order. Unknown responsive scopes and invalid/unavailable
 contracts fail. Static-only projects may omit it. No configured axes, alias maps,
 mode translations or threshold fallbacks remain (ADR 0006).
 
-`artx component` pipeline (**scaffold — not yet functional**): the domain model
-and validation exist in `artx-domain-components`, but `ComponentSpecSource`'s
+`gecco component` pipeline (**scaffold — not yet functional**): the domain model
+and validation exist in `domain-components`, but `ComponentSpecSource`'s
 `parse_spec` and the JSON adapter are stubs (no AST is parsed), `render-react`/
 `render-hbs` return empty strings and are not registered in the container, so
-`artx component` currently only prints an empty parse summary. Intended pipeline:
+`gecco component` currently only prints an empty parse summary. Intended pipeline:
 spec → `components-json` → validate (domain) → `render-react`(TSX)/
 `render-hbs`(HBS+Zag) → `sink-fs`.
 
@@ -189,26 +190,26 @@ Manifest is the stable consumer contract; Storybook is manifest-driven.
 
 ## 4 — Crate map
 
-Naming grammar: every crate is `artx-<layer>-<role>-<subject>`. Directories group
+Naming grammar: every crate is `<layer>-<role>-<subject>`. Directories group
 by layer/direction; names are globally unique, publishable, greppable.
 
 ```
 crates/
-├── cli/                       → artx-cli                          # composition root (bin, DI)
-├── application/tokens/        → artx-application-tokens            # project build + preparation + driven contracts
+├── cli/                       → gecco-cli                          # composition root (bin, DI)
+├── application/tokens/        → application-tokens            # project build + preparation + driven contracts
 ├── domain/
-│    ├── tokens/               → artx-domain-tokens                 # DTCG AST, resolution, math, handlers
-│    └── components/           → artx-domain-components              # UI component AST (props/states/slots)
+│    ├── tokens/               → domain-tokens                 # DTCG AST, resolution, math, handlers
+│    └── components/           → domain-components              # UI component AST (props/states/slots)
 ├── ports/
-│    ├── inbound/              → artx-port-inbound                  # TokenSource, ComponentSpecSource
-│    └── outbound/             → artx-port-outbound                 # TokenRenderer, FileSink, ComponentRenderer
+│    ├── inbound/              → port-inbound                  # TokenSource, ComponentSpecSource
+│    └── outbound/             → port-outbound                 # TokenRenderer, FileSink, ComponentRenderer
 └── adapters/
      ├── inbound/
-     │    ├── tokens-file/     → artx-adapter-tokens-file           # DTCG JSON/YAML + 2025.10 resolver
-     │    ├── tokens-preset/   → artx-adapter-tokens-preset         # scale/preset generation
-     │    ├── tokens-scale/    → artx-adapter-tokens-scale          # modular-scale computation
-     │    ├── tokens-figma/    → artx-adapter-tokens-figma          # Figma Variables API → tokens
-     │    └── components-json/ → artx-adapter-components-json        # spec JSON (stub — no parsing yet)
+     │    ├── tokens-file/     → adapter-tokens-file           # DTCG JSON/YAML + 2025.10 resolver
+     │    ├── tokens-preset/   → adapter-tokens-preset         # scale/preset generation
+     │    ├── tokens-scale/    → adapter-tokens-scale          # modular-scale computation
+     │    ├── tokens-figma/    → adapter-tokens-figma          # Figma Variables API → tokens
+     │    └── components-json/ → adapter-components-json        # spec JSON (stub — no parsing yet)
      └── outbound/
           ├── render-css/ render-scss/ render-js/ render-json/   # shared format renderers (domain-agnostic syntax)
           ├── render-colors/       → per-domain "how" (delegates to shared format renderers)
@@ -229,7 +230,9 @@ the _how_ (I/O, formats, frameworks; depend only on ports, except per-domain
 renderers which may also use the shared format-renderer crates); **cli** = the
 _orchestrator_ (depends on everything, wires adapters to ports).
 
-Naming convention: (1) `artx-` prefix on every crate; (2) no redundant `_adapter`
+Naming convention: (1) private workspace crates use brand-neutral layer/role
+names (`domain-tokens`, `application-tokens`, `adapter-render-css`); only the
+distributable CLI retains its product name; (2) no redundant `_adapter`
 suffix; (3) role noun + trailing tech subject — for renderers the subject is either
 an output format (`render-css`) or a domain (`render-colors`; compound for
 `render-layout-stage`); (4) ports split by direction (`outbound` is the umbrella
@@ -288,7 +291,7 @@ source traits (the extension seam), CLI config schema
 `modifiers` + `resolutionOrder` — the single breakpoint-resolution mechanism).
 
 **Consumer surfaces:** Storybook examples consume generated CSS + manifest data;
-the `@raynd/artx-storybook-addons` specimen package (`TypeSpecimen`,
+the `@raynd/gecco-storybook-addons` specimen package (`TypeSpecimen`,
 `ColorPalette`, `SpacingScale`, `StageSpecimen`, `ViewportSpecimen`) makes
 types/colors/spacing/layout stage and the viewport contract visible and is
 manifest-driven (no hardcoded token values). `Foundation/Viewports/Contract`

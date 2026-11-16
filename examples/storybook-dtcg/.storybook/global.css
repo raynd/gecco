@@ -1,10 +1,10 @@
 /* =========================================================
- * artx Design System — Global Styles
+ * Design System — Global Styles
  *
  * This file is the entry point loaded by Storybook. The actual generated
  * design tokens (typography/colors/spacing) are imported directly from
  * `@build/*​/css/*.css` in preview.tsx — this file only holds supplemental
- * values that artx does not (yet) generate: font-family stacks and
+ * values that are not generated: font-family stacks and
  * border-radius steps.
  * ========================================================= */
 
@@ -12,11 +12,11 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300..700;1,14..32,300..700&family=JetBrains+Mono:wght@400;500&display=swap");
 
 :root {
-  /* Typography — font families (no artx domain generates these yet) */
+  /* Typography — supplemental font families */
   --ds-type-font-family-sans: "Inter", system-ui, -apple-system, sans-serif;
   --ds-type-font-family-mono: "JetBrains Mono", "Fira Code", monospace;
 
-  /* Radii (no artx domain generates these yet) */
+  /* Supplemental radii */
   --ds-radius-sm: 2px;
   --ds-radius-md: 4px;
   --ds-radius-lg: 8px;

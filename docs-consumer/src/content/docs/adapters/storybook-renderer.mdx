@@ -39,7 +39,7 @@ impl TokenRenderer for StorybookRenderer {
 ## Usage
 
 ```bash
-artx build typography --format storybook
+gecco build typography --format storybook
 ```
 
 Output:
@@ -91,8 +91,8 @@ export const TypographyOverview: Story = {};
 
 This adapter is the first automated step toward zero-manual Storybook wiring:
 
-1. Token sources are configured once in `artx.config.yaml`
-2. `artx build` generates CSS + manifest + story files
+1. Token sources are configured once in `gecco.config.yaml`
+2. `gecco build` generates CSS + manifest + story files
 3. Storybook becomes a deterministic output of the token pipeline
 
 See [Storybook Integration](/examples/storybook) for the full workflow.

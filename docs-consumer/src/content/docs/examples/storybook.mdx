@@ -1,6 +1,6 @@
 ---
 title: Storybook Integration
-description: How to use artx to generate CSS custom properties and manifest JSON for a Storybook design system showcase.
+description: How to use gecco to generate CSS custom properties and manifest JSON for a Storybook design system showcase.
 ---
 
 import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -9,16 +9,16 @@ import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 > **Last verified:** 2026-07-10  
 > **Owner:** Docs maintainers
 
-The `examples/storybook` workspace demonstrates the full artx pipeline integrated with
+The `examples/storybook` workspace demonstrates the full gecco pipeline integrated with
 [Storybook 8](https://storybook.js.org/). It shows how to:
 
 - Generate CSS custom properties and a manifest JSON from DTCG token files and presets
 - Import the manifest into Storybook stories (zero hardcoded values)
-- Build neutral UI components that consume artx CSS variables
-- Run `artx build` as part of a CI pipeline before the Storybook build
+- Build neutral UI components that consume gecco CSS variables
+- Run `gecco build` as part of a CI pipeline before the Storybook build
 
 <Aside type="note">
-This example is located at `examples/storybook/` in the artx repository.
+This example is located at `examples/storybook/` in the gecco repository.
 See also the [Manifest Renderer](/adapters/manifest-renderer) adapter documentation.
 </Aside>
 
@@ -28,10 +28,10 @@ See also the [Manifest Renderer](/adapters/manifest-renderer) adapter documentat
 
 ```
 tokens/colors.json          ┐
-tokens/spacing.json         ├─► artx build ─► build/typography/css/typography.css
+tokens/spacing.json         ├─► gecco build ─► build/typography/css/typography.css
 tokens/viewports.json     │               ─► build/colors/css/colors.css
                             │               ─► build/spacing/css/spacing.css
-artx.config.yaml ───────────┘               ─► */manifest/*.manifest.json
+gecco.config.yaml ───────────┘               ─► */manifest/*.manifest.json
                                                          │
                               .storybook/preview.ts ◄────┤  (CSS imports)
                               Foundation stories   ◄────┘  (manifest imports)
@@ -48,12 +48,12 @@ Stories are fully decoupled from token sources.
 
 <Steps>
 
-1. **Build the artx CLI** (from workspace root):
+1. **Build the gecco CLI** (from workspace root):
 
    ```bash
-   cd packages/artx-cli
+   cd packages/gecco-cli
    cargo build --release
-   # adds target/release/artx to PATH or use full path
+   # adds target/release/gecco to PATH or use full path
    ```
 
 2. **Install JS dependencies**:
@@ -66,7 +66,7 @@ Stories are fully decoupled from token sources.
 3. **Generate tokens**:
 
    ```bash
-   artx build
+   gecco build
    # produces build/{typography,colors,spacing}/{css,manifest}/
    ```
 
@@ -81,7 +81,7 @@ Stories are fully decoupled from token sources.
 
 ---
 
-## artx.config.yaml
+## gecco.config.yaml
 
 The entire build is driven by a single configuration file:
 
@@ -113,7 +113,7 @@ spacing:
   source: tokens/spacing.json   # DTCG file — 4px base, 13 steps
 ```
 
-Change any value, run `artx build`, and every story updates automatically.
+Change any value, run `gecco build`, and every story updates automatically.
 
 ---
 
@@ -121,7 +121,7 @@ Change any value, run `artx build`, and every story updates automatically.
 
 ### Typography — generator preset
 
-No source file required. artx computes the golden-ratio scale from `artx.config.yaml`:
+No source file required. gecco computes the golden-ratio scale from `gecco.config.yaml`:
 
 | Step       | Scale | vpm value  |
 |------------|-------|------------|
@@ -168,7 +168,7 @@ Palettes: `ink` (brand navy/indigo), `gold` (luxury accent), `neutral`, `semanti
 
 ## CSS output
 
-`artx build` generates CSS custom properties with a **two-layer pattern**:
+`gecco build` generates CSS custom properties with a **two-layer pattern**:
 
 ```css
 /* Layer 1 — static viewport-specific values */
@@ -205,7 +205,7 @@ Stories import the manifest JSON and pass it to generic display components.
 ```ts
 // Foundation/Typography story
 import typographyManifest from '@build/typography/manifest/typography.manifest.json';
-import { TypeSpecimen } from '@raynd/artx-storybook-addons';
+import { TypeSpecimen } from '@raynd/gecco-storybook-addons';
 import type { Manifest } from '@packages/types/manifest';
 
 export const GoldenRatioScale: Story = {
@@ -233,7 +233,7 @@ The `TypeSpecimen` component reads the manifest and uses CSS variables for rende
 
 ### Inspection controls
 
-`@raynd/artx-storybook-addons` also exports Storybook-version-agnostic toolbar
+`@raynd/gecco-storybook-addons` also exports Storybook-version-agnostic toolbar
 descriptors and a canvas overlay. Configure them in the consumer preview:
 
 ```tsx
@@ -242,7 +242,7 @@ import {
   typographyTextBoxGlobalType,
   verticalGridGlobalType,
   VerticalGridOverlay,
-} from '@raynd/artx-storybook-addons';
+} from '@raynd/gecco-storybook-addons';
 
 const preview: Preview = {
   globalTypes: {
@@ -272,7 +272,7 @@ Neutral UI components demonstrate token consumption in real components:
 <Tabs>
 <TabItem label="Button">
 ```scss
-/* Button.module.scss — 100% artx CSS vars */
+/* Button.module.scss — 100% gecco CSS vars */
 .primary {
   background:   var(--ds-color-ink-700);
   border-color: var(--ds-color-ink-700);
@@ -320,34 +320,34 @@ Neutral UI components demonstrate token consumption in real components:
 The `build-storybook` job in `.github/workflows/ci.yml` runs on every push:
 
 ```yaml
-- name: Build artx CLI
-  working-directory: packages/artx-cli
+- name: Build gecco CLI
+  working-directory: packages/gecco-cli
   run: cargo build --release
 
-- name: Run artx build
+- name: Run gecco build
   working-directory: examples/storybook
-  run: ../../packages/artx-cli/target/release/artx build
+  run: ../../packages/gecco-cli/target/release/gecco build
 
 - name: Build Storybook
   working-directory: examples/storybook
   run: npm run build-storybook
 ```
 
-`artx build` always runs before `build-storybook` — the manifest and CSS files are
+`gecco build` always runs before `build-storybook` — the manifest and CSS files are
 always freshly generated from the committed token sources.
 
 ---
 
 ## Storybook renderer (`renderer-storybook`)
 
-`renderer-storybook` now generates `.stories.tsx` files automatically as part of `artx build`:
+`renderer-storybook` now generates `.stories.tsx` files automatically as part of `gecco build`:
 
 ```bash
-artx build --format storybook
+gecco build --format storybook
 ```
 
 This renderer lives in:
-`packages/artx-cli/crates/renderer/storybook/`.
+`packages/gecco-cli/crates/renderer/storybook/`.
 
 Output shape:
 

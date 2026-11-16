@@ -1,6 +1,6 @@
 {
   "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
-  "name": "Artx Storybook — Responsive Typography",
+  "name": "Gecco Storybook — Responsive Typography",
   "version": "2025.10",
   "description": "DTCG file/mode responsive typography. Base = vpxs (0px); each viewport context layers a font-size override. Produces per-viewport tokens.",
   "sets": {

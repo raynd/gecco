@@ -10,7 +10,7 @@ Accepted - 2026-11-11
 ## Decision
 
 Following [ADR 0004](/decisions/0004-project-build-use-case/), move the remaining
-token command sequencing into `artx-application-tokens`: `validate_project`,
+token command sequencing into `application-tokens`: `validate_project`,
 `convert_tokens`, `generate_tokens` and `clean_project`. CLI commands translate
 options, request configured dependencies from the composition root and present
 typed results/events. Configuration loading and adapter selection stay outside.
@@ -50,7 +50,7 @@ Events are streamed so earlier successes remain visible if a later domain fails.
   auxiliary checks; absent generated sources remain valid.
 - Figma validation probes directory writability without materializing tokens.
   The filesystem adapter creates its own probe exclusively and removes only
-  that file, rather than overwriting an existing `.artx-write-probe`.
+  that file, rather than overwriting an existing `.write-probe`.
 - Cleanup still leaves renderer sidecars when cleaning explicit output paths.
   Changing that policy is separate work.
 

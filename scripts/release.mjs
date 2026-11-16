@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Release Script for Artx
+ * Release Script for Gecco
  *
  * Usage:
  *   pnpm release                        # Interactive release
@@ -37,20 +37,20 @@ function getFlagValue(flag) {
  */
 const PACKAGE_FILES = [
   'package.json',
-  'packages/artx-cli/package.json',
-  'packages/artx-create/package.json',
-  'packages/artx-storybook-addons/package.json',
+  'packages/gecco-cli/package.json',
+  'packages/gecco-create/package.json',
+  'packages/gecco-storybook-addons/package.json',
 ];
 
 /**
  * Cargo.toml files to update (TOML `version = "..."` field). Only the CLI
  * binary crate matters here: its version is compiled into the binary via
- * clap's `version` field (`artx --version`), so it must track the npm
+ * clap's `version` field (`gecco --version`), so it must track the npm
  * package version the binary is distributed under. The rest of the Rust
  * workspace crates are internal-only (never published to crates.io) and
  * intentionally not bumped.
  */
-const CARGO_FILES = ['packages/artx-cli/crates/cli/Cargo.toml'];
+const CARGO_FILES = ['packages/gecco-cli/crates/cli/Cargo.toml'];
 
 /**
  * Parse version string into [major, minor, patch]
@@ -179,7 +179,7 @@ function exec(cmd, options = {}) {
  */
 async function release() {
   try {
-    console.log('\n🚀 Artx Release Script (GitHub Flow)\n');
+    console.log('\n🚀 Gecco Release Script (GitHub Flow)\n');
 
     // Check branch
     const currentBranch = exec('git branch --show-current').trim();
@@ -350,13 +350,13 @@ async function release() {
     // (cargo build/test elsewhere never use --locked, so this isn't strictly
     // required for builds to succeed, but keeps the lockfile honest).
     console.log('\n🔄 Refreshing Cargo.lock...');
-    exec('cargo check -p artx-cli', { cwd: path.join(PROJECT_ROOT, 'packages/artx-cli') });
+    exec('cargo check -p gecco-cli', { cwd: path.join(PROJECT_ROOT, 'packages/gecco-cli') });
     console.log('  ✓ Cargo.lock refreshed');
 
     // Create commit
     console.log('\n📌 Creating release commit...');
     exec(
-      'git add packages/artx-cli/package.json packages/artx-create/package.json packages/artx-storybook-addons/package.json package.json packages/artx-cli/crates/cli/Cargo.toml packages/artx-cli/Cargo.lock',
+      'git add packages/gecco-cli/package.json packages/gecco-create/package.json packages/gecco-storybook-addons/package.json package.json packages/gecco-cli/crates/cli/Cargo.toml packages/gecco-cli/Cargo.lock',
     );
     exec(`git commit -m "chore: bump version to ${newVersion}"`);
     console.log('  ✓ Commit created');
@@ -382,8 +382,8 @@ async function release() {
     console.log('  1. Build binaries for all platforms');
     console.log('  2. Create GitHub Release with binaries');
     console.log('  3. Publish packages to GitHub Packages');
-    console.log('\nMonitor progress at: https://github.com/raynd/artx/actions');
-    console.log(`View release: https://github.com/raynd/artx/releases/tag/v${newVersion}\n`);
+    console.log('\nMonitor progress at: https://github.com/raynd/gecco/actions');
+    console.log(`View release: https://github.com/raynd/gecco/releases/tag/v${newVersion}\n`);
   } catch (error) {
     console.error('\n❌ Release failed:', error.message);
     process.exit(1);

@@ -1,0 +1,52 @@
+{
+  "name": "@raynd/gecco-create",
+  "version": "2.0.0",
+  "description": "Create a new Gecco design system project",
+  "keywords": [
+    "create",
+    "gecco",
+    "design-system",
+    "design-tokens",
+    "dtcg",
+    "scaffolder"
+  ],
+  "homepage": "https://github.com/raynd/gecco#readme",
+  "bugs": {
+    "url": "https://github.com/raynd/gecco/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/raynd/gecco",
+    "directory": "packages/gecco-create"
+  },
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "gecco-create": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "templates"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "lint": "biome check ."
+  },
+  "dependencies": {
+    "@clack/prompts": "^0.7.0",
+    "handlebars": "^4.7.8",
+    "picocolors": "^1.0.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.11",
+    "@types/node": "^20.0.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  }
+}

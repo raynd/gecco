@@ -4,18 +4,18 @@ import { defineConfig } from 'astro/config';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://raynd.github.io/artx',
+  site: 'https://raynd.github.io/gecco',
   integrations: [
     starlight({
-      title: 'Artx Documentation',
-      description: 'Developer documentation for the Artx design token compiler',
-      social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/raynd/artx' }],
+      title: 'Gecco Documentation',
+      description: 'Gecco - Generative Component Compiler and design-token tooling',
+      social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/raynd/gecco' }],
       editLink: {
-        baseUrl: 'https://github.com/raynd/artx/edit/main/docs-consumer/',
+        baseUrl: 'https://github.com/raynd/gecco/edit/main/docs-consumer/',
       },
       sidebar: [
         {
-          label: 'About Artx',
+          label: 'About Gecco',
           items: [
             { label: 'Vision', slug: 'platform/vision' },
             { label: 'Features', slug: 'platform/features' },
@@ -72,7 +72,7 @@ export default defineConfig({
           items: [
             {
               label: 'Architecture, ADRs & Rustdoc ↗',
-              link: 'https://raynd.github.io/artx-developer',
+              link: 'https://raynd.github.io/gecco-developer',
             },
           ],
         },

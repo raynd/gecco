@@ -1,6 +1,6 @@
 {
   "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
-  "$description": "Responsive viewports — artx Storybook example.",
+  "$description": "Responsive viewports — gecco Storybook example.",
 
   "viewport": {
     "vpxs": {

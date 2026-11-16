@@ -20,7 +20,7 @@ Create `tokens/viewports.json`:
 }
 ```
 
-Register it in `artx.config.yaml`:
+Register it in `gecco.config.yaml`:
 
 ```yaml
 domains:
@@ -37,7 +37,7 @@ domains:
 
 Names use lowercase letters, digits and hyphens, beginning with a letter.
 Widths are non-negative `px` dimensions, with one `0px` base and no duplicate
-thresholds. Artx derives order from widths; do not repeat it in configuration.
+thresholds. Gecco derives order from widths; do not repeat it in configuration.
 
 ## Figma contract
 
@@ -55,7 +55,7 @@ Point typography or spacing at a DTCG resolver, or use a multi-mode Figma
 collection. Resolver contexts and normalized Figma mode names must exist in the
 viewport contract. A domain can use a subset of viewports.
 
-Artx loads the contract first, even for a selected-domain build. Resolver values
+Gecco loads the contract first, even for a selected-domain build. Resolver values
 carry forward in ascending viewport order until overridden. CSS uses bare
 `:root` for the base and `min-width` media queries for later ranges.
 

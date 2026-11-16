@@ -1,5 +1,5 @@
 {
-  "name": "@raynd/artx-docs-consumer",
+  "name": "@raynd/gecco-docs-consumer",
   "type": "module",
   "version": "0.1.7",
   "private": true,

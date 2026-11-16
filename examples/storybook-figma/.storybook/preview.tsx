@@ -4,12 +4,12 @@ import {
   getManifestViewports,
   parseVerticalGridSize,
   VerticalGridOverlay,
-} from '@raynd/artx-storybook-addons';
+} from '@raynd/gecco-storybook-addons';
 import type { Preview } from '@storybook/react-vite';
 import { useGlobals } from 'storybook/preview-api';
 import './root.index.css';
 import './global.css';
-// Real generated design tokens (artx build output, fetched live from Figma) —
+// Real generated design tokens (fetched from Figma) —
 // must be imported so specimens that style themselves via `var(--css-var)`
 // (e.g. TypeSpecimen's font-size) resolve to actual values instead of
 // silently inheriting.
@@ -19,7 +19,7 @@ import '@build/spacing/css/spacing.css';
 import '@build/viewports/css/viewports.css';
 
 const preview: Preview = {
-  // Default values for the globals driving the artx toolbar tools (see
+  // Default values for the globals driving the specimen toolbar tools (see
   // .storybook/manager.tsx). These aren't declared as `globalTypes` because
   // Storybook always renders every globalType's toolbar control on every
   // story with no way to scope it — the manager tools below register their

@@ -11,7 +11,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 >
 > **Owner:** Core maintainers
 
-The token build runs through `artx-application-tokens::build::build_project`,
+The token build runs through `application-tokens::build::build_project`,
 independently of the CLI and concrete adapters. The CLI supplies configured
 dependencies and presents events; the application owns project sequencing,
 breakpoint/viewport policy, preparation and artifact delivery through ports.
@@ -26,7 +26,7 @@ scaffolding; the component pipeline is not implemented.
 
 <CardGrid>
   <Card title="Domain rules" icon="open-book">
-    `artx-domain-tokens` owns token types, alias/expression resolution and domain
+    `domain-tokens` owns token types, alias/expression resolution and domain
     handlers. Domain crates have no port or adapter dependencies, but do use
     general-purpose libraries such as `serde` and `anyhow`.
   </Card>
@@ -43,7 +43,7 @@ scaffolding; the component pipeline is not implemented.
     and cleanup dependencies; command modules only invoke and present use cases.
   </Card>
   <Card title="Application use cases" icon="document">
-    `artx-application-tokens` sequences the complete project build, using injected
+    `application-tokens` sequences the complete project build, using injected
     sources, generation, renderers and sinks. It emits events without printing
     and performs no direct infrastructure I/O or YAML configuration parsing.
     Validation, conversion, standalone generation and cleanup follow the same boundary.
@@ -52,7 +52,7 @@ scaffolding; the component pipeline is not implemented.
 
 The CLI is a **driving adapter**. Source retrieval, rendering and persistence are
 **driven dependencies** of the build use case. `TokenSource` currently lives in
-`artx-port-inbound`, despite being called by orchestration rather than exposing
+`port-inbound`, despite being called by orchestration rather than exposing
 an application entry point. `DomainHandler` is an internal token-domain contract,
 not an external integration port.
 
@@ -91,7 +91,7 @@ flowchart TD
 
 ### Runtime trace
 
-Paths below are relative to `packages/artx-cli/crates/`.
+Paths below are relative to `packages/gecco-cli/crates/`.
 
 | Stage | Current implementation |
 | --- | --- |
@@ -128,7 +128,7 @@ projects can omit it. See the [viewport model](/architecture/viewport-model/).
 | Limitation | Observable behavior today |
 | --- | --- |
 | Fail-open handlers | The application returns processing/validation warnings and continues with generic resolved or handler-processed tokens. The CLI suppresses warning presentation under `--quiet`. This compatibility policy differs from fatal parsing, alias, expression and sink errors. |
-| Renderer registration versus selection | `colors\|css`, `typography\|css` and other qualified keys are registered but not requested by `artx build`. Bare `css` uses the shared renderer; bare `layout-stage` selects its specialized renderer. The container's fallback is a duplicate lookup, not domain-aware selection. |
+| Renderer registration versus selection | `colors\|css`, `typography\|css` and other qualified keys are registered but not requested by `gecco build`. Bare `css` uses the shared renderer; bare `layout-stage` selects its specialized renderer. The container's fallback is a duplicate lookup, not domain-aware selection. |
 | Dry-run side effects | `--dry-run` skips final artifact writes, but optional generation and Figma DTCG materialization can still write source files, including during breakpoint-contract loading. |
 | Partial writes | Domains and formats are processed sequentially. A later failure does not roll back earlier artifacts or source materialization. |
 | Time-dependent manifest | `generatedAt` changes on each render. Compare semantic content after removing only that field, not raw bytes across invocations. |
@@ -136,13 +136,13 @@ projects can omit it. See the [viewport model](/architecture/viewport-model/).
 ## Offline regression baseline
 
 Observable-output checks are not exhaustive historical parity. CLI tests live
-under `packages/artx-cli/crates/cli/tests/`; application unit/integration tests
+under `packages/gecco-cli/crates/cli/tests/`; application unit/integration tests
 live in `crates/application/tokens/`. Dependency checks complement runtime tests,
 not replace review of actual calls.
 
 | Suite | Coverage |
 | --- | --- |
-| `artx-application-tokens` unit tests | Resolution before handlers, fatal error causes, unchanged pre-handler registry, generic domains and explicitly returned handler warnings. No CLI, files or concrete adapters are required. |
+| `application-tokens` unit tests | Resolution before handlers, fatal error causes, unchanged pre-handler registry, generic domains and explicitly returned handler warnings. No CLI, files or concrete adapters are required. |
 | Application `tests/build.rs` | In-memory domain ordering, one contract load, preserved generation timing, viewport/metadata propagation, preview events, fallback diagnostics and partial failures across generation/source/render/sink stages. Also covers document serialization boundaries, validation preflight/resolution ordering and partial cleanup. |
 | Application `tests/architecture.rs` | Actual Cargo normal/build dependency declarations, including optional/target edges; negative-policy examples; lexical adapter/direct-infrastructure guards on all five token command modules. Runs in existing Rust CI. |
 | `tokens-file::source` unit tests | Missing source configuration fails; failed retrieval never invokes the writer; writer failures propagate before re-ingestion. |
@@ -151,20 +151,20 @@ not replace review of actual calls.
 | `build_integration.rs` | Legacy handler warnings still reach the CLI unless `--quiet` is set; warning presentation does not change rendered bytes. |
 | `build_integration.rs` | Generated sources exist before breakpoint reads even during dry-run; scale metadata/guard errors survive extraction. Multi-format separators, late-format partial writes and missing optional/required breakpoint-file behavior are preserved. |
 | `build_integration.rs` | Axis order/canonical names, inheritance, legacy-equivalent axis bytes and unclaimed-scope failure. Materialized-loader round trips preserve responsive values and contract order; resolvers take precedence over plain files/overrides. An in-process Figma fixture covers color transformation through rendering. |
-| `figma_collections.rs` | Local mock HTTP responses exercise successful loading/materialization (also during dry-run), successful non-materializing selected-domain validation, preservation of a pre-existing `.artx-write-probe`, missing-collection build/validate errors and preservation of existing artifacts. No live API or real credential is needed. |
+| `figma_collections.rs` | Local mock HTTP responses exercise successful loading/materialization (also during dry-run), successful non-materializing selected-domain validation, preservation of a pre-existing `.write-probe`, missing-collection build/validate errors and preservation of existing artifacts. No live API or real credential is needed. |
 | `commands_integration.rs` | Conversion registry shape and alias resolution; demo generation shape; stdout/file equality; missing-parent failures; validation aggregation, optional generated sources and root guards; cleanup sidecars and partial failure order. |
 | `output_parity.rs` | File-example CSS/conversion smoke checks and structural parity of materialized responsive typography with the committed DTCG example, including re-ingestion equivalence. The smoke checks do not assert historical byte parity. |
 
 Run from the repository root:
 
 ```sh
-cargo test --manifest-path packages/artx-cli/Cargo.toml -p artx-application-tokens
-cargo test --manifest-path packages/artx-cli/Cargo.toml -p artx-adapter-tokens-file
-cargo test --manifest-path packages/artx-cli/Cargo.toml -p artx-cli \
+cargo test --manifest-path packages/gecco-cli/Cargo.toml -p application-tokens
+cargo test --manifest-path packages/gecco-cli/Cargo.toml -p adapter-tokens-file
+cargo test --manifest-path packages/gecco-cli/Cargo.toml -p gecco-cli \
   --test build_integration --test commands_integration --test figma_collections --test output_parity
 ```
 
-Binary-spawning tests use Cargo's `CARGO_BIN_EXE_artx`, not a hardcoded debug
+Binary-spawning tests use Cargo's `CARGO_BIN_EXE_gecco`, not a hardcoded debug
 binary that might be stale. The mock HTTP suite logs a skip if local sockets
 cannot be bound; inspect that output in restricted environments. These suites
 do not rebuild or overwrite the live Figma example's tracked token files.

@@ -1,6 +1,6 @@
 ---
 title: Code Conventions
-description: Coding standards and style guidelines for contributing to Artx.
+description: Coding standards and style guidelines for contributing to Gecco.
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
@@ -9,7 +9,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 > **Last verified:** 2026-08-11  
 > **Owner:** Core maintainers
 
-This document outlines the coding conventions and style guidelines for the Artx project.
+This document outlines the coding conventions and style guidelines for the Gecco project.
 
 ## Rust Conventions
 
@@ -19,10 +19,10 @@ The codebase follows [hexagonal architecture](/architecture/hexagonal/). These r
 
 <CardGrid>
   <Card title="Pure Domain Logic" icon="star">
-    Domain code in `artx-domain-tokens` and `artx-domain-components` has **no I/O** and **no serde**. All computation is pure and deterministic.
+    Domain code in `domain-tokens` and `domain-components` has **no I/O** and **no serde**. All computation is pure and deterministic.
   </Card>
   <Card title="Adapters Implement Ports" icon="puzzle">
-    Source and render adapters implement port traits defined in `artx-port-inbound` and `artx-port-outbound`. This keeps domains isolated from external concerns.
+    Source and render adapters implement port traits defined in `port-inbound` and `port-outbound`. This keeps domains isolated from external concerns.
   </Card>
 </CardGrid>
 
@@ -70,7 +70,7 @@ For comprehensive Rust style guidance, refer to the official [Rust Style Guide](
 
 ## TypeScript Conventions
 
-TypeScript is used for the scaffolder (`artx-create`) and documentation site.
+TypeScript is used for the scaffolder (`gecco-create`) and documentation site.
 
 ### Configuration
 
@@ -160,7 +160,7 @@ The project uses [husky](https://typicode.github.io/husky/) for git hooks and
 2. **actionlint** — only when a `.github/workflows/*.yml` file is staged;
    skipped locally if actionlint isn't installed (CI always runs it)
 3. **Storybook example type checks** — only the example(s) whose files (or
-   the shared `packages/artx-storybook-addons`) are staged; skipped per
+   the shared `packages/gecco-storybook-addons`) are staged; skipped per
    example if it hasn't been `pnpm install`-ed locally (CI always runs all
    three)
 4. **`cargo test --workspace`** — full Rust test suite
@@ -188,10 +188,10 @@ pnpm lint:fix
 # Format all files
 pnpm format
 
-# Rust formatting (run from packages/artx-cli)
+# Rust formatting (run from packages/gecco-cli)
 cargo fmt
 
-# Rust linting (run from packages/artx-cli)
+# Rust linting (run from packages/gecco-cli)
 cargo clippy --all-targets --all-features
 ```
 

@@ -4,8 +4,8 @@
 // it does not walk up from a target file's own location when invoked from
 // elsewhere (verified empirically: `biome check <path-inside-docs-consumer>`
 // run from the repo root uses the root `biome.json`, which explicitly
-// excludes docs-consumer/docs-developer/examples/*/artx-create/
-// artx-storybook-addons, and silently skips those files).
+// excludes docs-consumer/docs-developer/examples/*/gecco-create/
+// gecco-storybook-addons, and silently skips those files).
 //
 // Each of those packages has its own `biome.json` (`extends:
 // ["../biome.base.json"]` or `["../../biome.base.json"]`), which is only
@@ -25,8 +25,8 @@ const PACKAGE_ROOTS = [
   'examples/storybook-dtcg',
   'examples/storybook-figma',
   'examples/storybook-modular-scale',
-  'packages/artx-create',
-  'packages/artx-storybook-addons',
+  'packages/gecco-create',
+  'packages/gecco-storybook-addons',
 ].sort((a, b) => b.length - a.length);
 
 function packageRootFor(absoluteFile) {

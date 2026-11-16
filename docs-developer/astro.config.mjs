@@ -7,19 +7,19 @@ import mermaid from 'astro-mermaid';
 export default defineConfig({
   // Placeholder canonical URL — update once a real deploy target/path for the
   // developer docs site is decided (see docs-developer/README.md).
-  site: 'https://raynd.github.io/artx-developer',
+  site: 'https://raynd.github.io/gecco-developer',
   integrations: [
     mermaid({
       theme: 'neutral',
       autoTheme: true,
     }),
     starlight({
-      title: 'Artx Developer Docs',
+      title: 'Gecco Developer Docs',
       description:
-        'Engineering documentation for Artx contributors: architecture, internals, and conventions',
-      social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/raynd/artx' }],
+        'Engineering documentation for Gecco contributors: architecture, internals, and conventions',
+      social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/raynd/gecco' }],
       editLink: {
-        baseUrl: 'https://github.com/raynd/artx/edit/main/docs-developer/',
+        baseUrl: 'https://github.com/raynd/gecco/edit/main/docs-developer/',
       },
       sidebar: [
         {
@@ -42,7 +42,7 @@ export default defineConfig({
         },
         {
           label: 'API Reference (rustdoc)',
-          items: [{ label: 'Rust Crate Docs ↗', link: '/rustdoc/artx_cli/index.html' }],
+          items: [{ label: 'Rust Crate Docs ↗', link: '/rustdoc/gecco_cli/index.html' }],
         },
         {
           label: 'Architecture Decisions',

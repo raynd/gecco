@@ -1,6 +1,6 @@
-# @raynd/artx-docs-developer
+# @raynd/gecco-docs-developer
 
-Engineering documentation for Artx contributors: architecture, ADRs,
+Engineering documentation for Gecco contributors: architecture, ADRs,
 contributing guides, and a generated Rust API reference. This is the
 counterpart to [`docs-consumer`](../docs-consumer) — see
 [ADR 0001](src/content/docs/decisions/0001-two-documentation-apps.mdx) for
@@ -14,7 +14,7 @@ why the docs are split into two apps.
 | `pnpm dev` | Links rustdoc, then starts the dev server at `localhost:4321` |
 | `pnpm build` | Generates rustdoc, links it, then builds the static site to `./dist/` |
 | `pnpm rustdoc` | Runs `cargo doc --workspace --no-deps` for the CLI workspace |
-| `pnpm rustdoc:link` | (Re)creates the `public/rustdoc` symlink into `packages/artx-cli/target/doc` |
+| `pnpm rustdoc:link` | (Re)creates the `public/rustdoc` symlink into `packages/gecco-cli/target/doc` |
 | `pnpm lint` | Runs Biome for this package |
 
 Rustdoc output is never copied into this repo — `public/rustdoc` is a

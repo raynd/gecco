@@ -19,7 +19,7 @@ build/
 .astro/
 
 # Rust / Cargo
-bin/artx/target/
+bin/gecco/target/
 target/
 
 # OS

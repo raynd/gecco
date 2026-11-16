@@ -6,7 +6,7 @@
 > a cheat sheet of the endpoints, `jq` filters, and DTCG-mapping notes that
 > came up while building the adapter. Consolidated from the former
 > `.figma/api.md` and `.figma/figma-variables-rest-api-reference.md`
-> (2026-09-01). The `.figma/` folder (including the `artx.jam` FigJam
+> (2026-09-01). The `.figma/` folder (including the `gecco.jam` FigJam
 > board export it was originally modeled against) has since been removed
 > entirely — architectural diagrams now live in `docs-developer`.
 
@@ -28,7 +28,7 @@ export FILE_KEY="your_figma_file_key"
 
 All requests require the PAT via the `X-Figma-Token` header.
 
-**Base URL:** `https://api.figma.com/v1` (overridable in ARTX via
+**Base URL:** `https://api.figma.com/v1` (overridable in GECCO via
 `source.figma.base_url`, for enterprise/proxy Figma deployments — see
 `docs-consumer/.../adapters/figma.mdx`).
 
@@ -48,7 +48,7 @@ curl -s -H "X-Figma-Token: $FIGMA_PAT" \
   "https://api.figma.com/v1/files/$FILE_KEY/variables/local" | jq .
 ```
 
-## Example collection layout (from the reference ARTX design file)
+## Example collection layout (from the reference GECCO design file)
 
 This is what the adapter was validated against — collection names/mode IDs
 will differ per Figma file, but the *shape* (breakpoint-driven responsive

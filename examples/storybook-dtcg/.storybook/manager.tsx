@@ -5,13 +5,13 @@ import {
   typographySpecGlobalType,
   typographyTextBoxGlobalType,
   verticalGridGlobalType,
-} from '@raynd/artx-storybook-addons';
+} from '@raynd/gecco-storybook-addons';
 // biome-ignore lint: lint/correctness/noUnusedImports
 import * as React from 'react';
 import { Select } from 'storybook/internal/components';
 import { addons, types, useGlobals } from 'storybook/manager-api';
 
-const ADDON_ID = 'artx/scoped-toolbar-tools';
+const ADDON_ID = 'specimens/scoped-toolbar-tools';
 
 interface MatchOptions {
   storyId?: string;
@@ -97,35 +97,35 @@ function renderCurrentViewportStatus() {
 }
 
 addons.register(ADDON_ID, () => {
-  addons.add('artx/typography-spec', {
+  addons.add('specimens/typography-spec', {
     type: types.TOOL,
     title: typographySpecGlobalType.name,
     match: isTypographyStory,
     render: renderGlobalSelect('typographySpec', typographySpecGlobalType),
   });
 
-  addons.add('artx/typography-text-box', {
+  addons.add('specimens/typography-text-box', {
     type: types.TOOL,
     title: typographyTextBoxGlobalType.name,
     match: isTypographyStory,
     render: renderGlobalSelect('typographyTextBox', typographyTextBoxGlobalType),
   });
 
-  addons.add('artx/vertical-grid', {
+  addons.add('specimens/vertical-grid', {
     type: types.TOOL,
     title: verticalGridGlobalType.name,
     match: isTypographyStory,
     render: renderGlobalSelect('verticalGrid', verticalGridGlobalType),
   });
 
-  addons.add('artx/spacing-spec', {
+  addons.add('specimens/spacing-spec', {
     type: types.TOOL,
     title: spacingSpecGlobalType.name,
     match: isSpacingStory,
     render: renderGlobalSelect('spacingSpec', spacingSpecGlobalType),
   });
 
-  addons.add('artx/current-viewport', {
+  addons.add('specimens/current-viewport', {
     type: types.TOOL,
     title: 'Viewport',
     match: isFoundationStory,

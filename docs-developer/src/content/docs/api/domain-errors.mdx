@@ -7,11 +7,11 @@ description: Domain-level error types and how adapters handle them.
 > **Last verified:** 2026-08-11  
 > **Owner:** Core maintainers
 
-`artx-domain-tokens` exposes a small `DomainError` enum for failures in domain-level computation and validation.
+`domain-tokens` exposes a small `DomainError` enum for failures in domain-level computation and validation.
 
 ## DomainError
 
-Defined in `artx-domain-tokens/src/errors.rs`:
+Defined in `domain-tokens/src/errors.rs`:
 
 ```rust
 #[derive(Debug, thiserror::Error)]
@@ -38,8 +38,8 @@ These are intentionally infrastructure-free (no file paths, HTTP status codes, o
 ## Typical usage with token processing
 
 ```rust
-use artx_domain_tokens::model::{ResolvedTokenBatch, TokenType};
-use artx_domain_tokens::errors::DomainError;
+use domain_tokens::model::{ResolvedTokenBatch, TokenType};
+use domain_tokens::errors::DomainError;
 
 fn require_typography_tokens(batch: &ResolvedTokenBatch) -> Result<(), DomainError> {
     let count = batch.tokens_by_type(TokenType::Typography).len();

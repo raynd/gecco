@@ -1,6 +1,6 @@
 # Agent guide
 
-Artx is a Rust-first design-token compiler with TypeScript tooling and docs.
+Gecco is a Rust-first design-token compiler with TypeScript tooling and docs.
 Treat the checked-out code and tests as the source of truth; distinguish
 implemented behavior from architectural goals and prototypes.
 
@@ -22,7 +22,7 @@ implemented behavior from architectural goals and prototypes.
 - Keep business rules independent of filesystem, network, CLI and framework
   details. Prefer ports and injected implementations over concrete adapter
   calls in application logic.
-- `artx-application-tokens::build::build_project` owns project sequencing,
+- `application-tokens::build::build_project` owns project sequencing,
   breakpoint/viewport policy, preparation and artifact delivery through ports
   (ADR 0004). `prepare_tokens` remains reusable (ADR 0002).
   `TokenLoader` is the driven retrieval contract (ADR 0003); configured

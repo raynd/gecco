@@ -1,5 +1,5 @@
 {
-  "name": "@raynd/artx-docs-developer",
+  "name": "@raynd/gecco-docs-developer",
   "type": "module",
   "version": "0.1.0",
   "private": true,
@@ -10,8 +10,8 @@
     "lint": "biome check .",
     "preview": "astro preview",
     "astro": "astro",
-    "rustdoc": "cargo doc --workspace --no-deps --manifest-path ../packages/artx-cli/Cargo.toml",
-    "rustdoc:link": "mkdir -p public && ln -sfn ../../packages/artx-cli/target/doc public/rustdoc"
+    "rustdoc": "cargo doc --workspace --no-deps --manifest-path ../packages/gecco-cli/Cargo.toml",
+    "rustdoc:link": "mkdir -p public && ln -sfn ../../packages/gecco-cli/target/doc public/rustdoc"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.40.0",

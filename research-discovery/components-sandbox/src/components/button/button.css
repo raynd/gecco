@@ -1,7 +1,7 @@
 /**
- * Artx Button — component styles.
+ * Button — component styles.
  *
- * Visual layer only: every value is read from `--artx-button-*` tokens
+ * Visual layer only: every value is read from `--button-*` tokens
  * (button.tokens.css). Interaction is never inferred from the DOM here;
  * it is driven by the data attributes the state machine writes:
  *
@@ -14,16 +14,16 @@
  * data-icon-position (left | right) and data-part (label | icon).
  */
 
-@layer artx.tokens, artx.components;
+@layer tokens, components;
 
-@layer artx.components {
-  @keyframes artx-button-spin {
+@layer components {
+  @keyframes button-spin {
     to {
       rotate: 1turn;
     }
   }
 
-  @scope (.artx-button) {
+  @scope (.button) {
     :scope {
       /* 1 · Reset (works for <button> and <a>) */
       appearance: none;
@@ -40,56 +40,56 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: var(--artx-button-size-icon-gap-right);
+      gap: var(--button-size-icon-gap-right);
       max-inline-size: 100%;
       vertical-align: middle;
       white-space: nowrap;
-      padding-block: var(--artx-button-size-padding-top) var(--artx-button-size-padding-bottom);
-      padding-inline: var(--artx-button-size-padding-left) var(--artx-button-size-padding-right);
+      padding-block: var(--button-size-padding-top) var(--button-size-padding-bottom);
+      padding-inline: var(--button-size-padding-left) var(--button-size-padding-right);
 
       /* 3 · Appearance (resting state) */
-      background-color: var(--artx-button-bg);
-      color: var(--artx-button-fg);
+      background-color: var(--button-bg);
+      color: var(--button-fg);
       border-style: solid;
-      border-width: var(--artx-button-size-border-width);
-      border-color: var(--artx-button-border);
-      border-top-left-radius: var(--artx-button-shape-radius-tl);
-      border-top-right-radius: var(--artx-button-shape-radius-tr);
-      border-bottom-left-radius: var(--artx-button-shape-radius-bl);
-      border-bottom-right-radius: var(--artx-button-shape-radius-br);
-      box-shadow: var(--artx-button-appearance-shadow-offset-x)
-        var(--artx-button-appearance-shadow-offset-y) var(--artx-button-appearance-shadow-blur)
-        var(--artx-button-appearance-shadow-spread) var(--artx-button-shadow-color, transparent);
+      border-width: var(--button-size-border-width);
+      border-color: var(--button-border);
+      border-top-left-radius: var(--button-shape-radius-tl);
+      border-top-right-radius: var(--button-shape-radius-tr);
+      border-bottom-left-radius: var(--button-shape-radius-bl);
+      border-bottom-right-radius: var(--button-shape-radius-br);
+      box-shadow: var(--button-appearance-shadow-offset-x) var(--button-appearance-shadow-offset-y)
+        var(--button-appearance-shadow-blur) var(--button-appearance-shadow-spread)
+        var(--button-shadow-color, transparent);
 
       /* 4 · Typography */
-      font-size: var(--artx-button-type-font-size);
-      line-height: var(--artx-button-type-line-height);
-      font-weight: var(--artx-button-type-font-weight);
-      letter-spacing: var(--artx-button-type-letter-spacing);
+      font-size: var(--button-type-font-size);
+      line-height: var(--button-type-line-height);
+      font-weight: var(--button-type-font-weight);
+      letter-spacing: var(--button-type-letter-spacing);
 
       transition-property: background-color, border-color, color, box-shadow, opacity;
-      transition-duration: var(--artx-button-motion-duration);
-      transition-timing-function: var(--artx-button-motion-easing);
+      transition-duration: var(--button-motion-duration);
+      transition-timing-function: var(--button-motion-easing);
     }
 
     /* Invisible hit area: keeps compact sizes at the minimum pointer target. */
     :scope::before {
       content: "";
       position: absolute;
-      inset: min(0px, calc((100% - var(--artx-button-size-target-min)) / 2));
+      inset: min(0px, calc((100% - var(--button-size-target-min)) / 2));
     }
 
     /* ── Composition (layout per micro-component) ──────────────────────── */
     :scope[data-layout="icon"] {
-      padding-inline: var(--artx-button-size-padding-top) var(--artx-button-size-padding-bottom);
+      padding-inline: var(--button-size-padding-top) var(--button-size-padding-bottom);
     }
 
     :scope[data-layout="with-icon"][data-icon-position="left"] {
-      padding-inline-start: var(--artx-button-size-icon-padding-left);
+      padding-inline-start: var(--button-size-icon-padding-left);
     }
 
     :scope[data-layout="with-icon"][data-icon-position="right"] {
-      padding-inline-end: var(--artx-button-size-icon-padding-left);
+      padding-inline-end: var(--button-size-icon-padding-left);
     }
 
     [data-part="label"] {
@@ -101,8 +101,8 @@
     [data-part="icon"] {
       display: inline-flex;
       flex: none;
-      inline-size: var(--artx-button-size-icon-size);
-      block-size: var(--artx-button-size-icon-size);
+      inline-size: var(--button-size-icon-size);
+      block-size: var(--button-size-icon-size);
     }
 
     [data-part="icon"] > svg {
@@ -112,45 +112,45 @@
 
     /* ── Interactive states (written by the state machine) ─────────────── */
     :scope[data-state="hover"] {
-      background-color: var(--artx-button-hover-bg);
-      color: var(--artx-button-hover-fg);
-      border-color: var(--artx-button-hover-border);
+      background-color: var(--button-hover-bg);
+      color: var(--button-hover-fg);
+      border-color: var(--button-hover-border);
     }
 
     :scope[data-state="active"] {
-      background-color: var(--artx-button-active-bg);
-      color: var(--artx-button-active-fg);
-      border-color: var(--artx-button-active-border);
+      background-color: var(--button-active-bg);
+      color: var(--button-active-fg);
+      border-color: var(--button-active-border);
       box-shadow: none;
     }
 
     :scope[data-state="focus"] {
-      background-color: var(--artx-button-focus-bg);
-      color: var(--artx-button-focus-fg);
-      border-color: var(--artx-button-focus-border);
+      background-color: var(--button-focus-bg);
+      color: var(--button-focus-fg);
+      border-color: var(--button-focus-border);
     }
 
     :scope[data-focus-visible="true"] {
-      outline: var(--artx-button-focus-ring-width) solid var(--artx-button-ring);
-      outline-offset: var(--artx-button-focus-ring-offset);
+      outline: var(--button-focus-ring-width) solid var(--button-ring);
+      outline-offset: var(--button-focus-ring-offset);
     }
 
     /* No pointer-events: none — the cursor must stay visible; activation is
      * already blocked natively (disabled) or by the state machine. */
     :scope:is([data-disabled="true"], :disabled) {
-      background-color: var(--artx-button-disabled-bg);
-      color: var(--artx-button-disabled-fg);
-      border-color: var(--artx-button-disabled-border);
+      background-color: var(--button-disabled-bg);
+      color: var(--button-disabled-fg);
+      border-color: var(--button-disabled-border);
       box-shadow: none;
-      opacity: var(--artx-button-disabled-opacity);
+      opacity: var(--button-disabled-opacity);
       cursor: not-allowed;
     }
 
     :scope[data-loading="true"] {
-      background-color: var(--artx-button-loading-bg);
-      color: var(--artx-button-loading-fg);
-      border-color: var(--artx-button-loading-border);
-      opacity: var(--artx-button-loading-opacity);
+      background-color: var(--button-loading-bg);
+      color: var(--button-loading-fg);
+      border-color: var(--button-loading-border);
+      opacity: var(--button-loading-opacity);
       cursor: progress;
     }
 
@@ -164,25 +164,25 @@
       position: absolute;
       inset: 0;
       margin: auto;
-      inline-size: var(--artx-button-loading-spinner-size);
-      block-size: var(--artx-button-loading-spinner-size);
+      inline-size: var(--button-loading-spinner-size);
+      block-size: var(--button-loading-spinner-size);
       box-sizing: border-box;
-      border: var(--artx-button-loading-spinner-width) solid currentColor;
+      border: var(--button-loading-spinner-width) solid currentColor;
       border-inline-end-color: transparent;
       border-radius: 50%;
-      animation: artx-button-spin 0.8s linear infinite;
+      animation: button-spin 0.8s linear infinite;
     }
 
     /* ── Progressive enhancement: native states before the machine binds ─ */
     :scope:not([data-state]):hover:not(:disabled) {
-      background-color: var(--artx-button-hover-bg);
-      color: var(--artx-button-hover-fg);
-      border-color: var(--artx-button-hover-border);
+      background-color: var(--button-hover-bg);
+      color: var(--button-hover-fg);
+      border-color: var(--button-hover-border);
     }
 
     :scope:not([data-state]):focus-visible {
-      outline: var(--artx-button-focus-ring-width) solid var(--artx-button-ring);
-      outline-offset: var(--artx-button-focus-ring-offset);
+      outline: var(--button-focus-ring-width) solid var(--button-ring);
+      outline-offset: var(--button-focus-ring-offset);
     }
 
     @media (prefers-reduced-motion: reduce) {

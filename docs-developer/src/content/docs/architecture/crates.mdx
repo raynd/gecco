@@ -11,7 +11,7 @@ import { Badge } from "@astrojs/starlight/components";
 >
 > **Owner:** Core maintainers
 
-Artx CLI is a Cargo workspace organized into domains, application use cases,
+Gecco CLI is a Cargo workspace organized into domains, application use cases,
 ports, adapters and a CLI composition root. The extraction described in
 [ADR 0005](/decisions/0005-token-command-use-cases/) completes the existing token
 command boundaries, following the project build extraction in ADR 0004.
@@ -19,35 +19,35 @@ command boundaries, following the project build extraction in ADR 0004.
 ## Workspace tree
 
 ```text
-packages/artx-cli/crates/
-├── cli/                          → artx-cli (composition root)
-├── application/tokens/           → artx-application-tokens (token use cases + preparation)
-├── domain/tokens/                → artx-domain-tokens (DTCG domain)
-├── domain/components/            → artx-domain-components (component domain)
-├── ports/inbound/                → artx-port-inbound (source traits)
-├── ports/outbound/               → artx-port-outbound (render + sink traits)
+packages/gecco-cli/crates/
+├── cli/                          → gecco-cli (composition root)
+├── application/tokens/           → application-tokens (token use cases + preparation)
+├── domain/tokens/                → domain-tokens (DTCG domain)
+├── domain/components/            → domain-components (component domain)
+├── ports/inbound/                → port-inbound (source traits)
+├── ports/outbound/               → port-outbound (render + sink traits)
 └── adapters/
     ├── inbound/
-    │   ├── tokens-file/          → artx-adapter-tokens-file
-    │   ├── tokens-preset/        → artx-adapter-tokens-preset
-    │   ├── tokens-scale/         → artx-adapter-tokens-scale
-    │   ├── tokens-figma/         → artx-adapter-tokens-figma
-    │   └── components-json/      → artx-adapter-components-json
+    │   ├── tokens-file/          → adapter-tokens-file
+    │   ├── tokens-preset/        → adapter-tokens-preset
+    │   ├── tokens-scale/         → adapter-tokens-scale
+    │   ├── tokens-figma/         → adapter-tokens-figma
+    │   └── components-json/      → adapter-components-json
     └── outbound/
-        ├── render-css/           → artx-adapter-render-css
-        ├── render-scss/          → artx-adapter-render-scss
-        ├── render-js/            → artx-adapter-render-js
-        ├── render-json/          → artx-adapter-render-json
-        ├── render-manifest/      → artx-adapter-render-manifest
-        ├── render-dtcg/          → artx-adapter-render-dtcg
-        ├── render-storybook/     → artx-adapter-render-storybook
-        ├── render-colors/        → artx-adapter-render-colors
-        ├── render-typography/    → artx-adapter-render-typography
-        ├── render-spacing/       → artx-adapter-render-spacing
-        ├── render-layout-stage/  → artx-adapter-render-layout-stage
-        ├── render-react/         → artx-adapter-render-react (planned)
-        ├── render-hbs/           → artx-adapter-render-hbs (planned)
-        └── sink-fs/              → artx-adapter-sink-fs
+        ├── render-css/           → adapter-render-css
+        ├── render-scss/          → adapter-render-scss
+        ├── render-js/            → adapter-render-js
+        ├── render-json/          → adapter-render-json
+        ├── render-manifest/      → adapter-render-manifest
+        ├── render-dtcg/          → adapter-render-dtcg
+        ├── render-storybook/     → adapter-render-storybook
+        ├── render-colors/        → adapter-render-colors
+        ├── render-typography/    → adapter-render-typography
+        ├── render-spacing/       → adapter-render-spacing
+        ├── render-layout-stage/  → adapter-render-layout-stage
+        ├── render-react/         → adapter-render-react (planned)
+        ├── render-hbs/           → adapter-render-hbs (planned)
+        └── sink-fs/              → adapter-sink-fs
 ```
 
 ## Dependency rules
@@ -55,8 +55,8 @@ packages/artx-cli/crates/
 - **Domains** have no dependencies on application, ports, adapters or CLI;
   general-purpose dependencies such as `serde` and `anyhow` are allowed.
 - **Application** depends on domain types and required driven contracts, never
-  CLI or concrete adapters. The token application uses `artx-domain-tokens`,
-  `artx-port-outbound` and `anyhow`; its metadata-test JSON dependency is dev-only.
+  CLI or concrete adapters. The token application uses `domain-tokens`,
+  `port-outbound` and `anyhow`; its metadata-test JSON dependency is dev-only.
 - **Ports** depend on domain types and general-purpose libraries, not adapters.
 - **Adapters** depend on ports and domain types. Source loaders implement the
   application-owned `TokenLoader`, so they also depend inward on the application
@@ -73,7 +73,7 @@ The existing workspace test CI runs these checks; no new runner is required.
 
 ## Application crate
 
-### `artx-application-tokens` <Badge text="Application" variant="caution" />
+### `application-tokens` <Badge text="Application" variant="caution" />
 
 `prepare_tokens` resolves aliases and expressions, then processes and validates
 through an injected `DomainHandler`. It returns processed tokens, the original
@@ -99,7 +99,7 @@ typed events so earlier progress survives later failures.
 
 ## Domain crates
 
-### `artx-domain-tokens` <Badge text="Domain" variant="success" />
+### `domain-tokens` <Badge text="Domain" variant="success" />
 
 DTCG token model and processing.
 
@@ -108,7 +108,7 @@ DTCG token model and processing.
 - Handlers: typography, colors, spacing processing
 - Naming: configurable token naming patterns
 
-### `artx-domain-components` <Badge text="Domain" variant="success" />
+### `domain-components` <Badge text="Domain" variant="success" />
 
 UI component AST and validation.
 
@@ -118,14 +118,14 @@ UI component AST and validation.
 
 ## Port crates
 
-### `artx-port-inbound` <Badge text="Contract" variant="tip" />
+### `port-inbound` <Badge text="Contract" variant="tip" />
 
 Historically named inbound; `TokenSource` is a driven parsing dependency:
 
 - `TokenSource` — parse token sources
 - `ComponentSpecSource` (planned)
 
-### `artx-port-outbound` <Badge text="Contract" variant="tip" />
+### `port-outbound` <Badge text="Contract" variant="tip" />
 
 Outbound adapter traits:
 
@@ -139,17 +139,17 @@ Outbound adapter traits:
 
 ### Inbound adapters
 
-- **`artx-adapter-tokens-file`** — JSON/YAML parsing, configured file/resolver
+- **`adapter-tokens-file`** — JSON/YAML parsing, configured file/resolver
   loading and materialization/re-ingestion via injected loader/writer ports;
   validation retrieval and document serialization profiles
-- **`artx-adapter-tokens-preset`** — scale generation
-- **`artx-adapter-tokens-scale`** — scale computation plus `preset::PresetTokenGenerator`,
+- **`adapter-tokens-preset`** — scale generation
+- **`adapter-tokens-scale`** — scale computation plus `preset::PresetTokenGenerator`,
   configured source-file generation/delivery, shared generation-config guards
   and the standalone demo loader
-- **`artx-adapter-tokens-figma`** — Figma Variables API ingestion through a
+- **`adapter-tokens-figma`** — Figma Variables API ingestion through a
   configured `FigmaTokenLoader`, non-materializing validation retrieval and
   existing payload/transform APIs
-- **`artx-adapter-components-json`** — component spec parsing
+- **`adapter-components-json`** — component spec parsing
 
 The Figma adapter exposes the unchanged `transform::FigmaTransformer` API through
 `src/transform/mod.rs`. Foundation-specific Figma rules live in private modules:
@@ -173,17 +173,17 @@ introduce a transformer-selection setting or change the public API.
 
 ### Outbound adapters
 
-- **`artx-adapter-render-css`** — CSS custom properties
-- **`artx-adapter-render-scss`** — SCSS variables
-- **`artx-adapter-render-js`** — JavaScript modules
-- **`artx-adapter-render-json`** — JSON output
-- **`artx-adapter-render-manifest`** — versioned manifest contract
-- **`artx-adapter-render-storybook`** — manifest-driven stories
-- **`artx-adapter-render-react`** (planned) — React TSX components
-- **`artx-adapter-render-hbs`** (planned) — Handlebars templates
-- **`artx-adapter-sink-fs`** — filesystem writer, artifact removal and writability probes
+- **`adapter-render-css`** — CSS custom properties
+- **`adapter-render-scss`** — SCSS variables
+- **`adapter-render-js`** — JavaScript modules
+- **`adapter-render-json`** — JSON output
+- **`adapter-render-manifest`** — versioned manifest contract
+- **`adapter-render-storybook`** — manifest-driven stories
+- **`adapter-render-react`** (planned) — React TSX components
+- **`adapter-render-hbs`** (planned) — Handlebars templates
+- **`adapter-sink-fs`** — filesystem writer, artifact removal and writability probes
 
-### `artx-cli` <Badge text="Driving adapter" variant="caution" />
+### `gecco-cli` <Badge text="Driving adapter" variant="caution" />
 
 Composition root and command presentation.
 
@@ -192,13 +192,13 @@ Composition root and command presentation.
 - Config loading, path/adapter-option translation and terminal presentation
 - `container/build.rs` composes `BuildProject`; `commands/build/mod.rs` invokes it
 - `container/commands.rs` composes the other token use-case dependencies
-- Delegates all five token commands to `artx-application-tokens`
+- Delegates all five token commands to `application-tokens`
 - Initialization remains template scaffolding; components remain unimplemented
 
 ## Naming convention
 
-Names follow `artx-<layer>-<role>-<subject>` where applicable, with shorter
-domain/application names and the `artx-cli` composition root:
+Names follow `<layer>-<role>-<subject>` where applicable, with shorter
+domain/application names and the `gecco-cli` composition root:
 
 - **layer**: `domain`, `application`, `port`, `adapter`, (implicit for `cli`)
 - **role**: `tokens`, `components`, `render`, `sink`

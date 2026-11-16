@@ -1,0 +1,103 @@
+# Spacing Tokens
+# DTCG-compliant: https://www.designtokens.org/tr/2025.10/format/
+# Canonical scale uses 2xs..7xl. Semantic aliases are mapped under spacing.aliases.
+# Responsive rule: if only "vpxs" is defined, it is treated as the default for all viewports.
+
+spacing:
+  2xs:
+    $type: dimension
+    $value: "0.125rem"
+    $description: "2xs spacing (2px)"
+    $extensions: { ds: { responsive: { vpxs: "0.125rem" } } }
+  xs:
+    $type: dimension
+    $value: "0.25rem"
+    $description: "xs spacing (4px)"
+    $extensions: { ds: { responsive: { vpxs: "0.25rem" } } }
+  sm:
+    $type: dimension
+    $value: "0.375rem"
+    $description: "sm spacing (6px)"
+    $extensions: { ds: { responsive: { vpxs: "0.375rem" } } }
+  md:
+    $type: dimension
+    $value: "0.5rem"
+    $description: "md spacing (8px)"
+    $extensions: { ds: { responsive: { vpxs: "0.5rem" } } }
+  lg:
+    $type: dimension
+    $value: "0.75rem"
+    $description: "lg spacing (12px)"
+    $extensions: { ds: { responsive: { vpxs: "0.75rem" } } }
+  xl:
+    $type: dimension
+    $value: "1rem"
+    $description: "xl spacing (16px)"
+    $extensions: { ds: { responsive: { vpxs: "1rem" } } }
+  2xl:
+    $type: dimension
+    $value: "1.5rem"
+    $description: "2xl spacing (24px)"
+    $extensions: { ds: { responsive: { vpxs: "1.5rem" } } }
+  3xl:
+    $type: dimension
+    $value: "2rem"
+    $description: "3xl spacing (32px)"
+    $extensions: { ds: { responsive: { vpxs: "2rem" } } }
+  4xl:
+    $type: dimension
+    $value: "3rem"
+    $description: "4xl spacing (48px)"
+    $extensions: { ds: { responsive: { vpxs: "3rem" } } }
+  5xl:
+    $type: dimension
+    $value: "4rem"
+    $description: "5xl spacing (64px)"
+    $extensions: { ds: { responsive: { vpxs: "4rem" } } }
+  6xl:
+    $type: dimension
+    $value: "6rem"
+    $description: "6xl spacing (96px)"
+    $extensions: { ds: { responsive: { vpxs: "6rem" } } }
+  7xl:
+    $type: dimension
+    $value: "8rem"
+    $description: "7xl spacing (128px)"
+    $extensions: { ds: { responsive: { vpxs: "8rem" } } }
+
+  aliases:
+    quark: { $type: dimension, $value: "{spacing.2xs}" }
+    atom: { $type: dimension, $value: "{spacing.xs}" }
+    nano: { $type: dimension, $value: "{spacing.sm}" }
+    micro: { $type: dimension, $value: "{spacing.md}" }
+    pica: { $type: dimension, $value: "{spacing.lg}" }
+    small: { $type: dimension, $value: "{spacing.xl}" }
+    normal: { $type: dimension, $value: "{spacing.2xl}" }
+    medium: { $type: dimension, $value: "{spacing.3xl}" }
+    large: { $type: dimension, $value: "{spacing.4xl}" }
+    extra-large: { $type: dimension, $value: "{spacing.5xl}" }
+    ultra-large: { $type: dimension, $value: "{spacing.6xl}" }
+    colossal: { $type: dimension, $value: "{spacing.7xl}" }
+
+inset:
+  small: { $type: dimension, $value: "{spacing.aliases.small}" }
+  normal: { $type: dimension, $value: "{spacing.aliases.normal}" }
+  medium: { $type: dimension, $value: "{spacing.aliases.medium}" }
+
+gap:
+  tight: { $type: dimension, $value: "{spacing.aliases.micro}" }
+  normal: { $type: dimension, $value: "{spacing.aliases.normal}" }
+  loose: { $type: dimension, $value: "{spacing.aliases.medium}" }
+
+layout:
+  stack:
+    $type: dimension
+    $value: "{spacing.aliases.normal}"
+    $description: "Example responsive stack spacing"
+    $extensions:
+      ds:
+        responsive:
+          vpxs: "{spacing.aliases.small}"
+          vps: "{spacing.aliases.normal}"
+          vpm: "{spacing.aliases.medium}"
+          vpl: "{spacing.aliases.large}"

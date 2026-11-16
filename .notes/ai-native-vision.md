@@ -8,7 +8,7 @@
 
 ## Thesis
 
-ARTX's first job is a **Figma → technical artifacts** accelerator (CSS,
+GECCO's first job is a **Figma → technical artifacts** accelerator (CSS,
 CSS-in-JS, TS/JS, JSON, framework outputs). The more interesting long-term
 framing is not "Figma → CSS converter" but a **design-system compiler**: it
 produces a semantic design model, and technical *and* AI-relevant artifacts
@@ -32,7 +32,7 @@ alongside it, not instead of it.
 
 ## The key architectural consequence
 
-**Don't use CSS as ARTX's internal model.** Not `Figma → CSS → done`, but
+**Don't use CSS as GECCO's internal model.** Not `Figma → CSS → done`, but
 `Figma → Parser → Normalized Design Model (IR) → Compiler → CSS / TS / React / JSON / ...`.
 CSS is one output among several; the internal model must stay
 framework-independent. Concretely, an IR should carry more than today's flat
@@ -40,7 +40,7 @@ tokens:
 
 ```text
 Design Model
- ├── Tokens, Collections, Modes, Themes   (already present in ARTX)
+ ├── Tokens, Collections, Modes, Themes   (already present in GECCO)
  ├── Semantics, Components, States        (partial — see below)
  └── Relationships, Capabilities           (not yet modeled)
 ```
@@ -84,7 +84,7 @@ blocks can be dynamic — for both human and agent runtimes.
 
 1. **Foundation** — robust Figma API integration; collections, modes,
    aliases, references, themes, responsive values, naming, validation.
-   *(Substantially done in ARTX today.)*
+   *(Substantially done in GECCO today.)*
 2. **Semantics** — primitive vs. semantic tokens, roles, intents, states,
    relationships.
 3. **Components** — anatomy, variants, states, tokens, accessibility,

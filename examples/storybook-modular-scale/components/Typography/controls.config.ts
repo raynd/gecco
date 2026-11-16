@@ -1,4 +1,4 @@
-import type { TypeSpecimen } from '@raynd/artx-storybook-addons';
+import type { TypeSpecimen } from '@raynd/gecco-storybook-addons';
 import type { Meta } from '@storybook/react';
 
 type TypographyControlsConfig = Pick<Meta<typeof TypeSpecimen>, 'argTypes' | 'parameters'>;

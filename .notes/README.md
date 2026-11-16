@@ -5,8 +5,8 @@ for the short, precise context AI coding agents load, see `.github/agent-context
 
 | File | Answers | Status |
 | --- | --- | --- |
-| [`architecture-and-documentation-strategy.md`](./architecture-and-documentation-strategy.md) | How should ARTX's docs and architecture model evolve (Starlight, rustdoc, ADRs, diagrams-as-code)? | Partially implemented — see status box in the file |
-| [`ai-native-vision.md`](./ai-native-vision.md) | Where could ARTX go long-term as a design-system compiler with an AI/agent-facing capability layer? | Aspirational — not started |
+| [`architecture-and-documentation-strategy.md`](./architecture-and-documentation-strategy.md) | How should GECCO's docs and architecture model evolve (Starlight, rustdoc, ADRs, diagrams-as-code)? | Partially implemented — see status box in the file |
+| [`ai-native-vision.md`](./ai-native-vision.md) | Where could GECCO go long-term as a design-system compiler with an AI/agent-facing capability layer? | Aspirational — not started |
 | [`figma-api-reference.md`](./figma-api-reference.md) | What Figma REST API endpoints, `jq` filters, and Figma→DTCG field mappings does the Figma inbound adapter rely on? | Working reference, kept in sync with the adapter as needed |
 
 ## Relationship to other docs
@@ -35,14 +35,14 @@ Nunjucks, Handlebars), and CMS platforms (e.g. AEM).
       plus `.github/agent-context/README.md` (AI-facing context split from human-facing
       strategy) and `.github/agent-context/skills.md` (role-based best practices).
 - [x] Split documentation by audience: **consumer docs**
-      (`docs-consumer/`, `@raynd/artx-docs-consumer` — overview, setup,
+      (`docs-consumer/`, `@raynd/gecco-docs-consumer` — overview, setup,
       usage guides) and **developer docs** (`docs-developer/`,
-      `@raynd/artx-docs-developer` — architecture, ADRs, contributor
+      `@raynd/gecco-docs-developer` — architecture, ADRs, contributor
       workflows, Mermaid diagrams). See ADR
       `docs-developer/.../decisions/0001-two-documentation-apps.mdx`.
 - [x] **API documentation:** rustdoc, generated via `pnpm --filter
-      @raynd/artx-docs-developer run rustdoc` (`cargo doc --workspace
-      --no-deps`) into `packages/artx-cli/target/doc`, linked (not copied)
+      @raynd/gecco-docs-developer run rustdoc` (`cargo doc --workspace
+      --no-deps`) into `packages/gecco-cli/target/doc`, linked (not copied)
       into the developer docs at `/rustdoc/` via a symlink.
 
 ### Phase 1 — Repository hygiene & governance

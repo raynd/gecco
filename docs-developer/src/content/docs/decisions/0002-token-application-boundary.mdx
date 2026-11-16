@@ -9,7 +9,7 @@ Accepted — 2026-11-11
 
 ## Context
 
-Artx has domain, port and adapter crates, but `artx build` still combines
+Gecco has domain, port and adapter crates, but `gecco build` still combines
 composition, source-specific I/O, token processing, output orchestration and
 terminal reporting. Moving those files unchanged into an application directory
 would not fix the dependency direction.
@@ -22,7 +22,7 @@ not silently change them.
 
 ## Decision
 
-Introduce `crates/application/tokens` (`artx-application-tokens`) for token use
+Introduce `crates/application/tokens` (`application-tokens`) for token use
 cases. Extract cohesive stages incrementally rather than relocating the CLI
 wholesale.
 

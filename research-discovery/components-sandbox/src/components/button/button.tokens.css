@@ -1,23 +1,23 @@
 /**
- * Artx Button — token definitions.
+ * Button — token definitions.
  *
  * Maps the Figma Button variable collections onto native CSS custom
- * properties under `--artx-button-*`. Every Figma *mode* becomes a selector
- * (a data attribute on `.artx-button`) or a viewport media query; every
+ * properties under `--button-*`. Every Figma *mode* becomes a selector
+ * (a data attribute on `.button`) or a viewport media query; every
  * Figma *variable* becomes a custom property.
  *
  *   Figma collection          Modes                          CSS switch
  *   ───────────────────────── ────────────────────────────── ─────────────────────────
  *   Radius                    —                              :root
  *   Button Typography         vpxs … vpxxl                   :root + @media (min-width)
- *   Button                    —                              .artx-button
+ *   Button                    —                              .button
  *   Button Sizing             tiny · small · default · large [data-size]
  *   Button Shape              8 geometries                   [data-shape]
  *   Button Appearance         15 intents × treatments        [data-appearance]
  *   Button State              default … loading              per-state routing tokens
  *
- * Foundations (`--ds-color-*`, `--ds-space-*`) come from `artx build`
- * (see artx.config.yaml). Component-level values are PROVISIONAL: the Figma
+ * Foundations (`--ds-color-*`, `--ds-space-*`) come from `gecco build`
+ * (see gecco.config.yaml). Component-level values are PROVISIONAL: the Figma
  * Button collections have not been ingested yet, so values are authored here
  * and aliased to real foundation tokens wherever a foundation exists.
  *
@@ -25,286 +25,266 @@
  * order alone decides which mode wins.
  */
 
-@layer artx.tokens, artx.components;
+@layer tokens, components;
 
-@layer artx.tokens {
+@layer tokens {
   /* ── Radius · foundational aliases ─────────────────────────────────── */
   :root {
-    --artx-radius-button-rounded: 6px;
-    --artx-radius-button-pill: 9999px;
-    --artx-radius-button-square: 0px;
+    --button-radius-rounded: 6px;
+    --button-radius-pill: 9999px;
+    --button-radius-square: 0px;
   }
 
   /* ── Button Typography · responsive scales ─────────────────────────────
    * Materialized from the committed DTCG snapshot
    * (examples/storybook-figma/src/tokens/typography, group `type.button`) in the
-   * exact shape `artx build` emits: static per-viewport values plus working
+   * exact shape `gecco build` emits: static per-viewport values plus working
    * variables switched at the breakpoint tokens (480/640/768/1024/1440).
    * Hand-materialized because the CLI's typography projection currently
    * collapses 4-segment paths (`type.button.<scale>.<prop>`).
    */
   :root {
-    --artx-button-type-minion-font-size-vpxs: 10px;
-    --artx-button-type-minion-font-size-vpsm: 10px;
-    --artx-button-type-minion-font-size-vpmd: 10px;
-    --artx-button-type-minion-font-size-vplg: 10px;
-    --artx-button-type-minion-font-size-vpxl: 10px;
-    --artx-button-type-minion-font-size-vpxxl: 10px;
-    --artx-button-type-minion-line-height-vpxs: 12px;
-    --artx-button-type-minion-line-height-vpsm: 12px;
-    --artx-button-type-minion-line-height-vpmd: 12px;
-    --artx-button-type-minion-line-height-vplg: 12px;
-    --artx-button-type-minion-line-height-vpxl: 12px;
-    --artx-button-type-minion-line-height-vpxxl: 12px;
-    --artx-button-type-minion-letter-spacing-vpxs: 0.3px;
-    --artx-button-type-minion-letter-spacing-vpsm: 0.3px;
-    --artx-button-type-minion-letter-spacing-vpmd: 0.3px;
-    --artx-button-type-minion-letter-spacing-vplg: 0.3px;
-    --artx-button-type-minion-letter-spacing-vpxl: 0.3px;
-    --artx-button-type-minion-letter-spacing-vpxxl: 0.3px;
-    --artx-button-type-brevier-font-size-vpxs: 12px;
-    --artx-button-type-brevier-font-size-vpsm: 12px;
-    --artx-button-type-brevier-font-size-vpmd: 13px;
-    --artx-button-type-brevier-font-size-vplg: 13px;
-    --artx-button-type-brevier-font-size-vpxl: 13px;
-    --artx-button-type-brevier-font-size-vpxxl: 14px;
-    --artx-button-type-brevier-line-height-vpxs: 14.4px;
-    --artx-button-type-brevier-line-height-vpsm: 14.4px;
-    --artx-button-type-brevier-line-height-vpmd: 15.6px;
-    --artx-button-type-brevier-line-height-vplg: 15.6px;
-    --artx-button-type-brevier-line-height-vpxl: 15.6px;
-    --artx-button-type-brevier-line-height-vpxxl: 16.8px;
-    --artx-button-type-brevier-letter-spacing-vpxs: 0.1px;
-    --artx-button-type-brevier-letter-spacing-vpsm: 0.1px;
-    --artx-button-type-brevier-letter-spacing-vpmd: 0.1px;
-    --artx-button-type-brevier-letter-spacing-vplg: 0.1px;
-    --artx-button-type-brevier-letter-spacing-vpxl: 0.1px;
-    --artx-button-type-brevier-letter-spacing-vpxxl: 0.1px;
-    --artx-button-type-pica-font-size-vpxs: 14px;
-    --artx-button-type-pica-font-size-vpsm: 14px;
-    --artx-button-type-pica-font-size-vpmd: 15px;
-    --artx-button-type-pica-font-size-vplg: 16px;
-    --artx-button-type-pica-font-size-vpxl: 16px;
-    --artx-button-type-pica-font-size-vpxxl: 17px;
-    --artx-button-type-pica-line-height-vpxs: 16.8px;
-    --artx-button-type-pica-line-height-vpsm: 16.8px;
-    --artx-button-type-pica-line-height-vpmd: 18px;
-    --artx-button-type-pica-line-height-vplg: 19.2px;
-    --artx-button-type-pica-line-height-vpxl: 19.2px;
-    --artx-button-type-pica-line-height-vpxxl: 20.4px;
-    --artx-button-type-pica-letter-spacing-vpxs: 0px;
-    --artx-button-type-pica-letter-spacing-vpsm: 0px;
-    --artx-button-type-pica-letter-spacing-vpmd: 0px;
-    --artx-button-type-pica-letter-spacing-vplg: 0px;
-    --artx-button-type-pica-letter-spacing-vpxl: 0px;
-    --artx-button-type-pica-letter-spacing-vpxxl: 0px;
-    --artx-button-type-canon-font-size-vpxs: 15px;
-    --artx-button-type-canon-font-size-vpsm: 15px;
-    --artx-button-type-canon-font-size-vpmd: 16px;
-    --artx-button-type-canon-font-size-vplg: 17px;
-    --artx-button-type-canon-font-size-vpxl: 17px;
-    --artx-button-type-canon-font-size-vpxxl: 18px;
-    --artx-button-type-canon-line-height-vpxs: 16.8px;
-    --artx-button-type-canon-line-height-vpsm: 16.8px;
-    --artx-button-type-canon-line-height-vpmd: 18px;
-    --artx-button-type-canon-line-height-vplg: 19.2px;
-    --artx-button-type-canon-line-height-vpxl: 19.2px;
-    --artx-button-type-canon-line-height-vpxxl: 20.4px;
-    --artx-button-type-canon-letter-spacing-vpxs: 0px;
-    --artx-button-type-canon-letter-spacing-vpsm: 0px;
-    --artx-button-type-canon-letter-spacing-vpmd: 0px;
-    --artx-button-type-canon-letter-spacing-vplg: 0px;
-    --artx-button-type-canon-letter-spacing-vpxl: 0px;
-    --artx-button-type-canon-letter-spacing-vpxxl: 0px;
-    --artx-button-type-paragon-font-size-vpxs: 15px;
-    --artx-button-type-paragon-font-size-vpsm: 16px;
-    --artx-button-type-paragon-font-size-vpmd: 18px;
-    --artx-button-type-paragon-font-size-vplg: 19px;
-    --artx-button-type-paragon-font-size-vpxl: 20px;
-    --artx-button-type-paragon-font-size-vpxxl: 22px;
-    --artx-button-type-paragon-line-height-vpxs: 18px;
-    --artx-button-type-paragon-line-height-vpsm: 19.2px;
-    --artx-button-type-paragon-line-height-vpmd: 21.6px;
-    --artx-button-type-paragon-line-height-vplg: 22.8px;
-    --artx-button-type-paragon-line-height-vpxl: 24px;
-    --artx-button-type-paragon-line-height-vpxxl: 26.4px;
-    --artx-button-type-paragon-letter-spacing-vpxs: 0px;
-    --artx-button-type-paragon-letter-spacing-vpsm: 0px;
-    --artx-button-type-paragon-letter-spacing-vpmd: 0px;
-    --artx-button-type-paragon-letter-spacing-vplg: 0px;
-    --artx-button-type-paragon-letter-spacing-vpxl: 0px;
-    --artx-button-type-paragon-letter-spacing-vpxxl: 0px;
+    --button-type-minion-font-size-vpxs: 10px;
+    --button-type-minion-font-size-vpsm: 10px;
+    --button-type-minion-font-size-vpmd: 10px;
+    --button-type-minion-font-size-vplg: 10px;
+    --button-type-minion-font-size-vpxl: 10px;
+    --button-type-minion-font-size-vpxxl: 10px;
+    --button-type-minion-line-height-vpxs: 12px;
+    --button-type-minion-line-height-vpsm: 12px;
+    --button-type-minion-line-height-vpmd: 12px;
+    --button-type-minion-line-height-vplg: 12px;
+    --button-type-minion-line-height-vpxl: 12px;
+    --button-type-minion-line-height-vpxxl: 12px;
+    --button-type-minion-letter-spacing-vpxs: 0.3px;
+    --button-type-minion-letter-spacing-vpsm: 0.3px;
+    --button-type-minion-letter-spacing-vpmd: 0.3px;
+    --button-type-minion-letter-spacing-vplg: 0.3px;
+    --button-type-minion-letter-spacing-vpxl: 0.3px;
+    --button-type-minion-letter-spacing-vpxxl: 0.3px;
+    --button-type-brevier-font-size-vpxs: 12px;
+    --button-type-brevier-font-size-vpsm: 12px;
+    --button-type-brevier-font-size-vpmd: 13px;
+    --button-type-brevier-font-size-vplg: 13px;
+    --button-type-brevier-font-size-vpxl: 13px;
+    --button-type-brevier-font-size-vpxxl: 14px;
+    --button-type-brevier-line-height-vpxs: 14.4px;
+    --button-type-brevier-line-height-vpsm: 14.4px;
+    --button-type-brevier-line-height-vpmd: 15.6px;
+    --button-type-brevier-line-height-vplg: 15.6px;
+    --button-type-brevier-line-height-vpxl: 15.6px;
+    --button-type-brevier-line-height-vpxxl: 16.8px;
+    --button-type-brevier-letter-spacing-vpxs: 0.1px;
+    --button-type-brevier-letter-spacing-vpsm: 0.1px;
+    --button-type-brevier-letter-spacing-vpmd: 0.1px;
+    --button-type-brevier-letter-spacing-vplg: 0.1px;
+    --button-type-brevier-letter-spacing-vpxl: 0.1px;
+    --button-type-brevier-letter-spacing-vpxxl: 0.1px;
+    --button-type-pica-font-size-vpxs: 14px;
+    --button-type-pica-font-size-vpsm: 14px;
+    --button-type-pica-font-size-vpmd: 15px;
+    --button-type-pica-font-size-vplg: 16px;
+    --button-type-pica-font-size-vpxl: 16px;
+    --button-type-pica-font-size-vpxxl: 17px;
+    --button-type-pica-line-height-vpxs: 16.8px;
+    --button-type-pica-line-height-vpsm: 16.8px;
+    --button-type-pica-line-height-vpmd: 18px;
+    --button-type-pica-line-height-vplg: 19.2px;
+    --button-type-pica-line-height-vpxl: 19.2px;
+    --button-type-pica-line-height-vpxxl: 20.4px;
+    --button-type-pica-letter-spacing-vpxs: 0px;
+    --button-type-pica-letter-spacing-vpsm: 0px;
+    --button-type-pica-letter-spacing-vpmd: 0px;
+    --button-type-pica-letter-spacing-vplg: 0px;
+    --button-type-pica-letter-spacing-vpxl: 0px;
+    --button-type-pica-letter-spacing-vpxxl: 0px;
+    --button-type-canon-font-size-vpxs: 15px;
+    --button-type-canon-font-size-vpsm: 15px;
+    --button-type-canon-font-size-vpmd: 16px;
+    --button-type-canon-font-size-vplg: 17px;
+    --button-type-canon-font-size-vpxl: 17px;
+    --button-type-canon-font-size-vpxxl: 18px;
+    --button-type-canon-line-height-vpxs: 16.8px;
+    --button-type-canon-line-height-vpsm: 16.8px;
+    --button-type-canon-line-height-vpmd: 18px;
+    --button-type-canon-line-height-vplg: 19.2px;
+    --button-type-canon-line-height-vpxl: 19.2px;
+    --button-type-canon-line-height-vpxxl: 20.4px;
+    --button-type-canon-letter-spacing-vpxs: 0px;
+    --button-type-canon-letter-spacing-vpsm: 0px;
+    --button-type-canon-letter-spacing-vpmd: 0px;
+    --button-type-canon-letter-spacing-vplg: 0px;
+    --button-type-canon-letter-spacing-vpxl: 0px;
+    --button-type-canon-letter-spacing-vpxxl: 0px;
+    --button-type-paragon-font-size-vpxs: 15px;
+    --button-type-paragon-font-size-vpsm: 16px;
+    --button-type-paragon-font-size-vpmd: 18px;
+    --button-type-paragon-font-size-vplg: 19px;
+    --button-type-paragon-font-size-vpxl: 20px;
+    --button-type-paragon-font-size-vpxxl: 22px;
+    --button-type-paragon-line-height-vpxs: 18px;
+    --button-type-paragon-line-height-vpsm: 19.2px;
+    --button-type-paragon-line-height-vpmd: 21.6px;
+    --button-type-paragon-line-height-vplg: 22.8px;
+    --button-type-paragon-line-height-vpxl: 24px;
+    --button-type-paragon-line-height-vpxxl: 26.4px;
+    --button-type-paragon-letter-spacing-vpxs: 0px;
+    --button-type-paragon-letter-spacing-vpsm: 0px;
+    --button-type-paragon-letter-spacing-vpmd: 0px;
+    --button-type-paragon-letter-spacing-vplg: 0px;
+    --button-type-paragon-letter-spacing-vpxl: 0px;
+    --button-type-paragon-letter-spacing-vpxxl: 0px;
 
-    --artx-button-type-minion-font-size: var(--artx-button-type-minion-font-size-vpxs);
-    --artx-button-type-minion-line-height: var(--artx-button-type-minion-line-height-vpxs);
-    --artx-button-type-minion-letter-spacing: var(--artx-button-type-minion-letter-spacing-vpxs);
-    --artx-button-type-brevier-font-size: var(--artx-button-type-brevier-font-size-vpxs);
-    --artx-button-type-brevier-line-height: var(--artx-button-type-brevier-line-height-vpxs);
-    --artx-button-type-brevier-letter-spacing: var(--artx-button-type-brevier-letter-spacing-vpxs);
-    --artx-button-type-pica-font-size: var(--artx-button-type-pica-font-size-vpxs);
-    --artx-button-type-pica-line-height: var(--artx-button-type-pica-line-height-vpxs);
-    --artx-button-type-pica-letter-spacing: var(--artx-button-type-pica-letter-spacing-vpxs);
-    --artx-button-type-canon-font-size: var(--artx-button-type-canon-font-size-vpxs);
-    --artx-button-type-canon-line-height: var(--artx-button-type-canon-line-height-vpxs);
-    --artx-button-type-canon-letter-spacing: var(--artx-button-type-canon-letter-spacing-vpxs);
-    --artx-button-type-paragon-font-size: var(--artx-button-type-paragon-font-size-vpxs);
-    --artx-button-type-paragon-line-height: var(--artx-button-type-paragon-line-height-vpxs);
-    --artx-button-type-paragon-letter-spacing: var(--artx-button-type-paragon-letter-spacing-vpxs);
+    --button-type-minion-font-size: var(--button-type-minion-font-size-vpxs);
+    --button-type-minion-line-height: var(--button-type-minion-line-height-vpxs);
+    --button-type-minion-letter-spacing: var(--button-type-minion-letter-spacing-vpxs);
+    --button-type-brevier-font-size: var(--button-type-brevier-font-size-vpxs);
+    --button-type-brevier-line-height: var(--button-type-brevier-line-height-vpxs);
+    --button-type-brevier-letter-spacing: var(--button-type-brevier-letter-spacing-vpxs);
+    --button-type-pica-font-size: var(--button-type-pica-font-size-vpxs);
+    --button-type-pica-line-height: var(--button-type-pica-line-height-vpxs);
+    --button-type-pica-letter-spacing: var(--button-type-pica-letter-spacing-vpxs);
+    --button-type-canon-font-size: var(--button-type-canon-font-size-vpxs);
+    --button-type-canon-line-height: var(--button-type-canon-line-height-vpxs);
+    --button-type-canon-letter-spacing: var(--button-type-canon-letter-spacing-vpxs);
+    --button-type-paragon-font-size: var(--button-type-paragon-font-size-vpxs);
+    --button-type-paragon-line-height: var(--button-type-paragon-line-height-vpxs);
+    --button-type-paragon-letter-spacing: var(--button-type-paragon-letter-spacing-vpxs);
   }
 
   @media (min-width: 480px) {
     :root {
-      --artx-button-type-minion-font-size: var(--artx-button-type-minion-font-size-vpsm);
-      --artx-button-type-minion-line-height: var(--artx-button-type-minion-line-height-vpsm);
-      --artx-button-type-minion-letter-spacing: var(--artx-button-type-minion-letter-spacing-vpsm);
-      --artx-button-type-brevier-font-size: var(--artx-button-type-brevier-font-size-vpsm);
-      --artx-button-type-brevier-line-height: var(--artx-button-type-brevier-line-height-vpsm);
-      --artx-button-type-brevier-letter-spacing: var(
-        --artx-button-type-brevier-letter-spacing-vpsm
-      );
-      --artx-button-type-pica-font-size: var(--artx-button-type-pica-font-size-vpsm);
-      --artx-button-type-pica-line-height: var(--artx-button-type-pica-line-height-vpsm);
-      --artx-button-type-pica-letter-spacing: var(--artx-button-type-pica-letter-spacing-vpsm);
-      --artx-button-type-canon-font-size: var(--artx-button-type-canon-font-size-vpsm);
-      --artx-button-type-canon-line-height: var(--artx-button-type-canon-line-height-vpsm);
-      --artx-button-type-canon-letter-spacing: var(--artx-button-type-canon-letter-spacing-vpsm);
-      --artx-button-type-paragon-font-size: var(--artx-button-type-paragon-font-size-vpsm);
-      --artx-button-type-paragon-line-height: var(--artx-button-type-paragon-line-height-vpsm);
-      --artx-button-type-paragon-letter-spacing: var(
-        --artx-button-type-paragon-letter-spacing-vpsm
-      );
+      --button-type-minion-font-size: var(--button-type-minion-font-size-vpsm);
+      --button-type-minion-line-height: var(--button-type-minion-line-height-vpsm);
+      --button-type-minion-letter-spacing: var(--button-type-minion-letter-spacing-vpsm);
+      --button-type-brevier-font-size: var(--button-type-brevier-font-size-vpsm);
+      --button-type-brevier-line-height: var(--button-type-brevier-line-height-vpsm);
+      --button-type-brevier-letter-spacing: var(--button-type-brevier-letter-spacing-vpsm);
+      --button-type-pica-font-size: var(--button-type-pica-font-size-vpsm);
+      --button-type-pica-line-height: var(--button-type-pica-line-height-vpsm);
+      --button-type-pica-letter-spacing: var(--button-type-pica-letter-spacing-vpsm);
+      --button-type-canon-font-size: var(--button-type-canon-font-size-vpsm);
+      --button-type-canon-line-height: var(--button-type-canon-line-height-vpsm);
+      --button-type-canon-letter-spacing: var(--button-type-canon-letter-spacing-vpsm);
+      --button-type-paragon-font-size: var(--button-type-paragon-font-size-vpsm);
+      --button-type-paragon-line-height: var(--button-type-paragon-line-height-vpsm);
+      --button-type-paragon-letter-spacing: var(--button-type-paragon-letter-spacing-vpsm);
     }
   }
 
   @media (min-width: 640px) {
     :root {
-      --artx-button-type-minion-font-size: var(--artx-button-type-minion-font-size-vpmd);
-      --artx-button-type-minion-line-height: var(--artx-button-type-minion-line-height-vpmd);
-      --artx-button-type-minion-letter-spacing: var(--artx-button-type-minion-letter-spacing-vpmd);
-      --artx-button-type-brevier-font-size: var(--artx-button-type-brevier-font-size-vpmd);
-      --artx-button-type-brevier-line-height: var(--artx-button-type-brevier-line-height-vpmd);
-      --artx-button-type-brevier-letter-spacing: var(
-        --artx-button-type-brevier-letter-spacing-vpmd
-      );
-      --artx-button-type-pica-font-size: var(--artx-button-type-pica-font-size-vpmd);
-      --artx-button-type-pica-line-height: var(--artx-button-type-pica-line-height-vpmd);
-      --artx-button-type-pica-letter-spacing: var(--artx-button-type-pica-letter-spacing-vpmd);
-      --artx-button-type-canon-font-size: var(--artx-button-type-canon-font-size-vpmd);
-      --artx-button-type-canon-line-height: var(--artx-button-type-canon-line-height-vpmd);
-      --artx-button-type-canon-letter-spacing: var(--artx-button-type-canon-letter-spacing-vpmd);
-      --artx-button-type-paragon-font-size: var(--artx-button-type-paragon-font-size-vpmd);
-      --artx-button-type-paragon-line-height: var(--artx-button-type-paragon-line-height-vpmd);
-      --artx-button-type-paragon-letter-spacing: var(
-        --artx-button-type-paragon-letter-spacing-vpmd
-      );
+      --button-type-minion-font-size: var(--button-type-minion-font-size-vpmd);
+      --button-type-minion-line-height: var(--button-type-minion-line-height-vpmd);
+      --button-type-minion-letter-spacing: var(--button-type-minion-letter-spacing-vpmd);
+      --button-type-brevier-font-size: var(--button-type-brevier-font-size-vpmd);
+      --button-type-brevier-line-height: var(--button-type-brevier-line-height-vpmd);
+      --button-type-brevier-letter-spacing: var(--button-type-brevier-letter-spacing-vpmd);
+      --button-type-pica-font-size: var(--button-type-pica-font-size-vpmd);
+      --button-type-pica-line-height: var(--button-type-pica-line-height-vpmd);
+      --button-type-pica-letter-spacing: var(--button-type-pica-letter-spacing-vpmd);
+      --button-type-canon-font-size: var(--button-type-canon-font-size-vpmd);
+      --button-type-canon-line-height: var(--button-type-canon-line-height-vpmd);
+      --button-type-canon-letter-spacing: var(--button-type-canon-letter-spacing-vpmd);
+      --button-type-paragon-font-size: var(--button-type-paragon-font-size-vpmd);
+      --button-type-paragon-line-height: var(--button-type-paragon-line-height-vpmd);
+      --button-type-paragon-letter-spacing: var(--button-type-paragon-letter-spacing-vpmd);
     }
   }
 
   @media (min-width: 768px) {
     :root {
-      --artx-button-type-minion-font-size: var(--artx-button-type-minion-font-size-vplg);
-      --artx-button-type-minion-line-height: var(--artx-button-type-minion-line-height-vplg);
-      --artx-button-type-minion-letter-spacing: var(--artx-button-type-minion-letter-spacing-vplg);
-      --artx-button-type-brevier-font-size: var(--artx-button-type-brevier-font-size-vplg);
-      --artx-button-type-brevier-line-height: var(--artx-button-type-brevier-line-height-vplg);
-      --artx-button-type-brevier-letter-spacing: var(
-        --artx-button-type-brevier-letter-spacing-vplg
-      );
-      --artx-button-type-pica-font-size: var(--artx-button-type-pica-font-size-vplg);
-      --artx-button-type-pica-line-height: var(--artx-button-type-pica-line-height-vplg);
-      --artx-button-type-pica-letter-spacing: var(--artx-button-type-pica-letter-spacing-vplg);
-      --artx-button-type-canon-font-size: var(--artx-button-type-canon-font-size-vplg);
-      --artx-button-type-canon-line-height: var(--artx-button-type-canon-line-height-vplg);
-      --artx-button-type-canon-letter-spacing: var(--artx-button-type-canon-letter-spacing-vplg);
-      --artx-button-type-paragon-font-size: var(--artx-button-type-paragon-font-size-vplg);
-      --artx-button-type-paragon-line-height: var(--artx-button-type-paragon-line-height-vplg);
-      --artx-button-type-paragon-letter-spacing: var(
-        --artx-button-type-paragon-letter-spacing-vplg
-      );
+      --button-type-minion-font-size: var(--button-type-minion-font-size-vplg);
+      --button-type-minion-line-height: var(--button-type-minion-line-height-vplg);
+      --button-type-minion-letter-spacing: var(--button-type-minion-letter-spacing-vplg);
+      --button-type-brevier-font-size: var(--button-type-brevier-font-size-vplg);
+      --button-type-brevier-line-height: var(--button-type-brevier-line-height-vplg);
+      --button-type-brevier-letter-spacing: var(--button-type-brevier-letter-spacing-vplg);
+      --button-type-pica-font-size: var(--button-type-pica-font-size-vplg);
+      --button-type-pica-line-height: var(--button-type-pica-line-height-vplg);
+      --button-type-pica-letter-spacing: var(--button-type-pica-letter-spacing-vplg);
+      --button-type-canon-font-size: var(--button-type-canon-font-size-vplg);
+      --button-type-canon-line-height: var(--button-type-canon-line-height-vplg);
+      --button-type-canon-letter-spacing: var(--button-type-canon-letter-spacing-vplg);
+      --button-type-paragon-font-size: var(--button-type-paragon-font-size-vplg);
+      --button-type-paragon-line-height: var(--button-type-paragon-line-height-vplg);
+      --button-type-paragon-letter-spacing: var(--button-type-paragon-letter-spacing-vplg);
     }
   }
 
   @media (min-width: 1024px) {
     :root {
-      --artx-button-type-minion-font-size: var(--artx-button-type-minion-font-size-vpxl);
-      --artx-button-type-minion-line-height: var(--artx-button-type-minion-line-height-vpxl);
-      --artx-button-type-minion-letter-spacing: var(--artx-button-type-minion-letter-spacing-vpxl);
-      --artx-button-type-brevier-font-size: var(--artx-button-type-brevier-font-size-vpxl);
-      --artx-button-type-brevier-line-height: var(--artx-button-type-brevier-line-height-vpxl);
-      --artx-button-type-brevier-letter-spacing: var(
-        --artx-button-type-brevier-letter-spacing-vpxl
-      );
-      --artx-button-type-pica-font-size: var(--artx-button-type-pica-font-size-vpxl);
-      --artx-button-type-pica-line-height: var(--artx-button-type-pica-line-height-vpxl);
-      --artx-button-type-pica-letter-spacing: var(--artx-button-type-pica-letter-spacing-vpxl);
-      --artx-button-type-canon-font-size: var(--artx-button-type-canon-font-size-vpxl);
-      --artx-button-type-canon-line-height: var(--artx-button-type-canon-line-height-vpxl);
-      --artx-button-type-canon-letter-spacing: var(--artx-button-type-canon-letter-spacing-vpxl);
-      --artx-button-type-paragon-font-size: var(--artx-button-type-paragon-font-size-vpxl);
-      --artx-button-type-paragon-line-height: var(--artx-button-type-paragon-line-height-vpxl);
-      --artx-button-type-paragon-letter-spacing: var(
-        --artx-button-type-paragon-letter-spacing-vpxl
-      );
+      --button-type-minion-font-size: var(--button-type-minion-font-size-vpxl);
+      --button-type-minion-line-height: var(--button-type-minion-line-height-vpxl);
+      --button-type-minion-letter-spacing: var(--button-type-minion-letter-spacing-vpxl);
+      --button-type-brevier-font-size: var(--button-type-brevier-font-size-vpxl);
+      --button-type-brevier-line-height: var(--button-type-brevier-line-height-vpxl);
+      --button-type-brevier-letter-spacing: var(--button-type-brevier-letter-spacing-vpxl);
+      --button-type-pica-font-size: var(--button-type-pica-font-size-vpxl);
+      --button-type-pica-line-height: var(--button-type-pica-line-height-vpxl);
+      --button-type-pica-letter-spacing: var(--button-type-pica-letter-spacing-vpxl);
+      --button-type-canon-font-size: var(--button-type-canon-font-size-vpxl);
+      --button-type-canon-line-height: var(--button-type-canon-line-height-vpxl);
+      --button-type-canon-letter-spacing: var(--button-type-canon-letter-spacing-vpxl);
+      --button-type-paragon-font-size: var(--button-type-paragon-font-size-vpxl);
+      --button-type-paragon-line-height: var(--button-type-paragon-line-height-vpxl);
+      --button-type-paragon-letter-spacing: var(--button-type-paragon-letter-spacing-vpxl);
     }
   }
 
   @media (min-width: 1440px) {
     :root {
-      --artx-button-type-minion-font-size: var(--artx-button-type-minion-font-size-vpxxl);
-      --artx-button-type-minion-line-height: var(--artx-button-type-minion-line-height-vpxxl);
-      --artx-button-type-minion-letter-spacing: var(--artx-button-type-minion-letter-spacing-vpxxl);
-      --artx-button-type-brevier-font-size: var(--artx-button-type-brevier-font-size-vpxxl);
-      --artx-button-type-brevier-line-height: var(--artx-button-type-brevier-line-height-vpxxl);
-      --artx-button-type-brevier-letter-spacing: var(
-        --artx-button-type-brevier-letter-spacing-vpxxl
-      );
-      --artx-button-type-pica-font-size: var(--artx-button-type-pica-font-size-vpxxl);
-      --artx-button-type-pica-line-height: var(--artx-button-type-pica-line-height-vpxxl);
-      --artx-button-type-pica-letter-spacing: var(--artx-button-type-pica-letter-spacing-vpxxl);
-      --artx-button-type-canon-font-size: var(--artx-button-type-canon-font-size-vpxxl);
-      --artx-button-type-canon-line-height: var(--artx-button-type-canon-line-height-vpxxl);
-      --artx-button-type-canon-letter-spacing: var(--artx-button-type-canon-letter-spacing-vpxxl);
-      --artx-button-type-paragon-font-size: var(--artx-button-type-paragon-font-size-vpxxl);
-      --artx-button-type-paragon-line-height: var(--artx-button-type-paragon-line-height-vpxxl);
-      --artx-button-type-paragon-letter-spacing: var(
-        --artx-button-type-paragon-letter-spacing-vpxxl
-      );
+      --button-type-minion-font-size: var(--button-type-minion-font-size-vpxxl);
+      --button-type-minion-line-height: var(--button-type-minion-line-height-vpxxl);
+      --button-type-minion-letter-spacing: var(--button-type-minion-letter-spacing-vpxxl);
+      --button-type-brevier-font-size: var(--button-type-brevier-font-size-vpxxl);
+      --button-type-brevier-line-height: var(--button-type-brevier-line-height-vpxxl);
+      --button-type-brevier-letter-spacing: var(--button-type-brevier-letter-spacing-vpxxl);
+      --button-type-pica-font-size: var(--button-type-pica-font-size-vpxxl);
+      --button-type-pica-line-height: var(--button-type-pica-line-height-vpxxl);
+      --button-type-pica-letter-spacing: var(--button-type-pica-letter-spacing-vpxxl);
+      --button-type-canon-font-size: var(--button-type-canon-font-size-vpxxl);
+      --button-type-canon-line-height: var(--button-type-canon-line-height-vpxxl);
+      --button-type-canon-letter-spacing: var(--button-type-canon-letter-spacing-vpxxl);
+      --button-type-paragon-font-size: var(--button-type-paragon-font-size-vpxxl);
+      --button-type-paragon-line-height: var(--button-type-paragon-line-height-vpxxl);
+      --button-type-paragon-letter-spacing: var(--button-type-paragon-letter-spacing-vpxxl);
     }
   }
 
   /* ── Button · core metrics ──────────────────────────────────────────── */
-  :where(.artx-button) {
+  :where(.button) {
     /* Typography */
-    --artx-button-type-font-weight: 600;
+    --button-type-font-weight: 600;
 
     /* Spacing & sizing */
-    --artx-button-size-border-width: var(--ds-space-hairline-value);
-    --artx-button-size-icon-size: var(--artx-button-type-line-height);
+    --button-size-border-width: var(--ds-space-hairline-value);
+    --button-size-icon-size: var(--button-type-line-height);
     /* Inline padding on the icon side (mirrored for iconPosition="right"). */
-    --artx-button-size-icon-padding-left: calc(
-      var(--artx-button-size-padding-left) -
-      var(--artx-button-size-icon-optical-trim)
+    --button-size-icon-padding-left: calc(
+      var(--button-size-padding-left) -
+      var(--button-size-icon-optical-trim)
     );
     /* WCAG 2.5.8 minimum pointer target; enforced by an invisible hit area. */
-    --artx-button-size-target-min: 24px;
+    --button-size-target-min: 24px;
 
     /* Shadow & focus */
-    --artx-button-appearance-shadow-offset-x: var(--ds-space-none-value);
-    --artx-button-appearance-shadow-offset-y: var(--ds-space-hairline-value);
-    --artx-button-appearance-shadow-blur: var(--ds-space-nano-value);
-    --artx-button-appearance-shadow-spread: var(--ds-space-none-value);
-    --artx-button-focus-ring-width: var(--ds-space-nano-value);
-    --artx-button-focus-ring-offset: var(--ds-space-nano-value);
+    --button-appearance-shadow-offset-x: var(--ds-space-none-value);
+    --button-appearance-shadow-offset-y: var(--ds-space-hairline-value);
+    --button-appearance-shadow-blur: var(--ds-space-nano-value);
+    --button-appearance-shadow-spread: var(--ds-space-none-value);
+    --button-focus-ring-width: var(--ds-space-nano-value);
+    --button-focus-ring-offset: var(--ds-space-nano-value);
 
     /* States */
-    --artx-button-disabled-opacity: 0.45;
-    --artx-button-loading-opacity: 0.85;
-    --artx-button-loading-spinner-size: var(--artx-button-size-icon-size);
-    --artx-button-loading-spinner-width: var(--ds-space-nano-value);
+    --button-disabled-opacity: 0.45;
+    --button-loading-opacity: 0.85;
+    --button-loading-spinner-size: var(--button-size-icon-size);
+    --button-loading-spinner-width: var(--ds-space-nano-value);
 
     /* Motion */
-    --artx-button-motion-duration: 150ms;
-    --artx-button-motion-easing: ease;
+    --button-motion-duration: 150ms;
+    --button-motion-easing: ease;
   }
 
   /* ── Button Sizing · tiny | small | default | large ─────────────────────
@@ -312,114 +292,114 @@
    * aliases the responsive button scales, so each size re-scales across all
    * six viewports (VPXS … VPXXL) without per-viewport declarations.
    */
-  :where(.artx-button) {
+  :where(.button) {
     /* default (also the fallback when data-size is absent) */
-    --artx-button-type-font-size: var(--artx-button-type-pica-font-size);
-    --artx-button-type-line-height: var(--artx-button-type-pica-line-height);
-    --artx-button-type-letter-spacing: var(--artx-button-type-pica-letter-spacing);
-    --artx-button-size-padding-top: var(--ds-space-compact-value);
-    --artx-button-size-padding-bottom: var(--ds-space-compact-value);
-    --artx-button-size-padding-left: var(--ds-space-comfortable-value);
-    --artx-button-size-padding-right: var(--ds-space-comfortable-value);
-    --artx-button-size-icon-gap-right: var(--ds-space-small-value);
-    --artx-button-size-icon-optical-trim: var(--ds-space-micro-value);
+    --button-type-font-size: var(--button-type-pica-font-size);
+    --button-type-line-height: var(--button-type-pica-line-height);
+    --button-type-letter-spacing: var(--button-type-pica-letter-spacing);
+    --button-size-padding-top: var(--ds-space-compact-value);
+    --button-size-padding-bottom: var(--ds-space-compact-value);
+    --button-size-padding-left: var(--ds-space-comfortable-value);
+    --button-size-padding-right: var(--ds-space-comfortable-value);
+    --button-size-icon-gap-right: var(--ds-space-small-value);
+    --button-size-icon-optical-trim: var(--ds-space-micro-value);
   }
 
-  :where(.artx-button[data-size="tiny"]) {
-    --artx-button-type-font-size: var(--artx-button-type-minion-font-size);
-    --artx-button-type-line-height: var(--artx-button-type-minion-line-height);
-    --artx-button-type-letter-spacing: var(--artx-button-type-minion-letter-spacing);
-    --artx-button-size-padding-top: var(--ds-space-micro-value);
-    --artx-button-size-padding-bottom: var(--ds-space-micro-value);
-    --artx-button-size-padding-left: var(--ds-space-compact-value);
-    --artx-button-size-padding-right: var(--ds-space-compact-value);
-    --artx-button-size-icon-gap-right: var(--ds-space-micro-value);
-    --artx-button-size-icon-optical-trim: var(--ds-space-nano-value);
+  :where(.button[data-size="tiny"]) {
+    --button-type-font-size: var(--button-type-minion-font-size);
+    --button-type-line-height: var(--button-type-minion-line-height);
+    --button-type-letter-spacing: var(--button-type-minion-letter-spacing);
+    --button-size-padding-top: var(--ds-space-micro-value);
+    --button-size-padding-bottom: var(--ds-space-micro-value);
+    --button-size-padding-left: var(--ds-space-compact-value);
+    --button-size-padding-right: var(--ds-space-compact-value);
+    --button-size-icon-gap-right: var(--ds-space-micro-value);
+    --button-size-icon-optical-trim: var(--ds-space-nano-value);
   }
 
-  :where(.artx-button[data-size="small"]) {
-    --artx-button-type-font-size: var(--artx-button-type-brevier-font-size);
-    --artx-button-type-line-height: var(--artx-button-type-brevier-line-height);
-    --artx-button-type-letter-spacing: var(--artx-button-type-brevier-letter-spacing);
-    --artx-button-size-padding-top: var(--ds-space-tiny-value);
-    --artx-button-size-padding-bottom: var(--ds-space-tiny-value);
-    --artx-button-size-padding-left: var(--ds-space-base-value);
-    --artx-button-size-padding-right: var(--ds-space-base-value);
-    --artx-button-size-icon-gap-right: var(--ds-space-tiny-value);
-    --artx-button-size-icon-optical-trim: var(--ds-space-nano-value);
+  :where(.button[data-size="small"]) {
+    --button-type-font-size: var(--button-type-brevier-font-size);
+    --button-type-line-height: var(--button-type-brevier-line-height);
+    --button-type-letter-spacing: var(--button-type-brevier-letter-spacing);
+    --button-size-padding-top: var(--ds-space-tiny-value);
+    --button-size-padding-bottom: var(--ds-space-tiny-value);
+    --button-size-padding-left: var(--ds-space-base-value);
+    --button-size-padding-right: var(--ds-space-base-value);
+    --button-size-icon-gap-right: var(--ds-space-tiny-value);
+    --button-size-icon-optical-trim: var(--ds-space-nano-value);
   }
 
-  :where(.artx-button[data-size="large"]) {
-    --artx-button-type-font-size: var(--artx-button-type-paragon-font-size);
-    --artx-button-type-line-height: var(--artx-button-type-paragon-line-height);
-    --artx-button-type-letter-spacing: var(--artx-button-type-paragon-letter-spacing);
-    --artx-button-size-padding-top: var(--ds-space-base-value);
-    --artx-button-size-padding-bottom: var(--ds-space-base-value);
-    --artx-button-size-padding-left: var(--ds-space-large-value);
-    --artx-button-size-padding-right: var(--ds-space-large-value);
-    --artx-button-size-icon-gap-right: var(--ds-space-compact-value);
-    --artx-button-size-icon-optical-trim: var(--ds-space-tiny-value);
+  :where(.button[data-size="large"]) {
+    --button-type-font-size: var(--button-type-paragon-font-size);
+    --button-type-line-height: var(--button-type-paragon-line-height);
+    --button-type-letter-spacing: var(--button-type-paragon-letter-spacing);
+    --button-size-padding-top: var(--ds-space-base-value);
+    --button-size-padding-bottom: var(--ds-space-base-value);
+    --button-size-padding-left: var(--ds-space-large-value);
+    --button-size-padding-right: var(--ds-space-large-value);
+    --button-size-icon-gap-right: var(--ds-space-compact-value);
+    --button-size-icon-optical-trim: var(--ds-space-tiny-value);
   }
 
   /* ── Button Shape · 8 geometries ─────────────────────────────────────── */
-  :where(.artx-button) {
+  :where(.button) {
     /* standard (also the fallback when data-shape is absent) */
-    --artx-button-shape-radius-tl: var(--artx-radius-button-rounded);
-    --artx-button-shape-radius-tr: var(--artx-radius-button-rounded);
-    --artx-button-shape-radius-bl: var(--artx-radius-button-rounded);
-    --artx-button-shape-radius-br: var(--artx-radius-button-rounded);
+    --button-shape-radius-tl: var(--button-radius-rounded);
+    --button-shape-radius-tr: var(--button-radius-rounded);
+    --button-shape-radius-bl: var(--button-radius-rounded);
+    --button-shape-radius-br: var(--button-radius-rounded);
   }
 
-  :where(.artx-button[data-shape="pill"]) {
-    --artx-button-shape-radius-tl: var(--artx-radius-button-pill);
-    --artx-button-shape-radius-tr: var(--artx-radius-button-pill);
-    --artx-button-shape-radius-bl: var(--artx-radius-button-pill);
-    --artx-button-shape-radius-br: var(--artx-radius-button-pill);
+  :where(.button[data-shape="pill"]) {
+    --button-shape-radius-tl: var(--button-radius-pill);
+    --button-shape-radius-tr: var(--button-radius-pill);
+    --button-shape-radius-bl: var(--button-radius-pill);
+    --button-shape-radius-br: var(--button-radius-pill);
   }
 
-  :where(.artx-button[data-shape="sharp"]) {
-    --artx-button-shape-radius-tl: var(--artx-radius-button-square);
-    --artx-button-shape-radius-tr: var(--artx-radius-button-square);
-    --artx-button-shape-radius-bl: var(--artx-radius-button-square);
-    --artx-button-shape-radius-br: var(--artx-radius-button-square);
+  :where(.button[data-shape="sharp"]) {
+    --button-shape-radius-tl: var(--button-radius-square);
+    --button-shape-radius-tr: var(--button-radius-square);
+    --button-shape-radius-bl: var(--button-radius-square);
+    --button-shape-radius-br: var(--button-radius-square);
   }
 
   /* Segment starts/ends: pill on one side, square where buttons join. */
-  :where(.artx-button[data-shape="left-pill"]) {
-    --artx-button-shape-radius-tl: var(--artx-radius-button-pill);
-    --artx-button-shape-radius-tr: var(--artx-radius-button-square);
-    --artx-button-shape-radius-bl: var(--artx-radius-button-pill);
-    --artx-button-shape-radius-br: var(--artx-radius-button-square);
+  :where(.button[data-shape="left-pill"]) {
+    --button-shape-radius-tl: var(--button-radius-pill);
+    --button-shape-radius-tr: var(--button-radius-square);
+    --button-shape-radius-bl: var(--button-radius-pill);
+    --button-shape-radius-br: var(--button-radius-square);
   }
 
-  :where(.artx-button[data-shape="right-pill"]) {
-    --artx-button-shape-radius-tl: var(--artx-radius-button-square);
-    --artx-button-shape-radius-tr: var(--artx-radius-button-pill);
-    --artx-button-shape-radius-bl: var(--artx-radius-button-square);
-    --artx-button-shape-radius-br: var(--artx-radius-button-pill);
+  :where(.button[data-shape="right-pill"]) {
+    --button-shape-radius-tl: var(--button-radius-square);
+    --button-shape-radius-tr: var(--button-radius-pill);
+    --button-shape-radius-bl: var(--button-radius-square);
+    --button-shape-radius-br: var(--button-radius-pill);
   }
 
   /* Tabs: rounded on the edge facing away from the attached panel. */
-  :where(.artx-button[data-shape="tab-top"]) {
-    --artx-button-shape-radius-tl: var(--artx-radius-button-rounded);
-    --artx-button-shape-radius-tr: var(--artx-radius-button-rounded);
-    --artx-button-shape-radius-bl: var(--artx-radius-button-square);
-    --artx-button-shape-radius-br: var(--artx-radius-button-square);
+  :where(.button[data-shape="tab-top"]) {
+    --button-shape-radius-tl: var(--button-radius-rounded);
+    --button-shape-radius-tr: var(--button-radius-rounded);
+    --button-shape-radius-bl: var(--button-radius-square);
+    --button-shape-radius-br: var(--button-radius-square);
   }
 
-  :where(.artx-button[data-shape="tab-bottom"]) {
-    --artx-button-shape-radius-tl: var(--artx-radius-button-square);
-    --artx-button-shape-radius-tr: var(--artx-radius-button-square);
-    --artx-button-shape-radius-bl: var(--artx-radius-button-rounded);
-    --artx-button-shape-radius-br: var(--artx-radius-button-rounded);
+  :where(.button[data-shape="tab-bottom"]) {
+    --button-shape-radius-tl: var(--button-radius-square);
+    --button-shape-radius-tr: var(--button-radius-square);
+    --button-shape-radius-bl: var(--button-radius-rounded);
+    --button-shape-radius-br: var(--button-radius-rounded);
   }
 
   /* Leaf: opposing corners fully rounded. */
-  :where(.artx-button[data-shape="diagonal"]) {
-    --artx-button-shape-radius-tl: var(--artx-radius-button-pill);
-    --artx-button-shape-radius-tr: var(--artx-radius-button-square);
-    --artx-button-shape-radius-bl: var(--artx-radius-button-square);
-    --artx-button-shape-radius-br: var(--artx-radius-button-pill);
+  :where(.button[data-shape="diagonal"]) {
+    --button-shape-radius-tl: var(--button-radius-pill);
+    --button-shape-radius-tr: var(--button-radius-square);
+    --button-shape-radius-bl: var(--button-radius-square);
+    --button-shape-radius-br: var(--button-radius-pill);
   }
 
   /* ── Button Appearance · 15 modes = 5 intents × 3 treatments ────────────
@@ -437,157 +417,157 @@
    */
 
   /* Tier 1 · intent ramps (brand-primary is the fallback intent) */
-  :where(.artx-button) {
-    --artx-button-intent-solid: var(--ds-color-primary-500);
-    --artx-button-intent-solid-hover: var(--ds-color-primary-600);
-    --artx-button-intent-solid-active: var(--ds-color-primary-800);
-    --artx-button-intent-on-solid: var(--ds-color-white-value);
-    --artx-button-intent-text: var(--ds-color-primary-500);
-    --artx-button-intent-text-strong: var(--ds-color-primary-600);
-    --artx-button-intent-tint: var(--ds-color-primary-50);
-    --artx-button-intent-tint-strong: var(--ds-color-primary-100);
-    --artx-button-intent-ring: var(--ds-color-primary-500);
+  :where(.button) {
+    --button-intent-solid: var(--ds-color-primary-500);
+    --button-intent-solid-hover: var(--ds-color-primary-600);
+    --button-intent-solid-active: var(--ds-color-primary-800);
+    --button-intent-on-solid: var(--ds-color-white-value);
+    --button-intent-text: var(--ds-color-primary-500);
+    --button-intent-text-strong: var(--ds-color-primary-600);
+    --button-intent-tint: var(--ds-color-primary-50);
+    --button-intent-tint-strong: var(--ds-color-primary-100);
+    --button-intent-ring: var(--ds-color-primary-500);
   }
 
   :where(
-    .artx-button[data-appearance="brand-secondary"],
-    .artx-button[data-appearance="brand-secondary-ghost"],
-    .artx-button[data-appearance="brand-secondary-invert"]
+    .button[data-appearance="brand-secondary"],
+    .button[data-appearance="brand-secondary-ghost"],
+    .button[data-appearance="brand-secondary-invert"]
   ) {
-    --artx-button-intent-solid: var(--ds-color-secondary-600);
-    --artx-button-intent-solid-hover: var(--ds-color-secondary-700);
-    --artx-button-intent-solid-active: var(--ds-color-secondary-800);
-    --artx-button-intent-on-solid: var(--ds-color-white-value);
-    --artx-button-intent-text: var(--ds-color-secondary-700);
-    --artx-button-intent-text-strong: var(--ds-color-secondary-800);
-    --artx-button-intent-tint: var(--ds-color-secondary-50);
-    --artx-button-intent-tint-strong: var(--ds-color-secondary-100);
-    --artx-button-intent-ring: var(--ds-color-secondary-600);
+    --button-intent-solid: var(--ds-color-secondary-600);
+    --button-intent-solid-hover: var(--ds-color-secondary-700);
+    --button-intent-solid-active: var(--ds-color-secondary-800);
+    --button-intent-on-solid: var(--ds-color-white-value);
+    --button-intent-text: var(--ds-color-secondary-700);
+    --button-intent-text-strong: var(--ds-color-secondary-800);
+    --button-intent-tint: var(--ds-color-secondary-50);
+    --button-intent-tint-strong: var(--ds-color-secondary-100);
+    --button-intent-ring: var(--ds-color-secondary-600);
   }
 
   :where(
-    .artx-button[data-appearance="danger"],
-    .artx-button[data-appearance="danger-ghost"],
-    .artx-button[data-appearance="danger-invert"]
+    .button[data-appearance="danger"],
+    .button[data-appearance="danger-ghost"],
+    .button[data-appearance="danger-invert"]
   ) {
-    --artx-button-intent-solid: var(--ds-color-danger-500);
-    --artx-button-intent-solid-hover: var(--ds-color-danger-600);
-    --artx-button-intent-solid-active: var(--ds-color-danger-700);
-    --artx-button-intent-on-solid: var(--ds-color-white-value);
-    --artx-button-intent-text: var(--ds-color-danger-600);
-    --artx-button-intent-text-strong: var(--ds-color-danger-700);
-    --artx-button-intent-tint: var(--ds-color-danger-50);
-    --artx-button-intent-tint-strong: var(--ds-color-danger-100);
-    --artx-button-intent-ring: var(--ds-color-danger-500);
+    --button-intent-solid: var(--ds-color-danger-500);
+    --button-intent-solid-hover: var(--ds-color-danger-600);
+    --button-intent-solid-active: var(--ds-color-danger-700);
+    --button-intent-on-solid: var(--ds-color-white-value);
+    --button-intent-text: var(--ds-color-danger-600);
+    --button-intent-text-strong: var(--ds-color-danger-700);
+    --button-intent-tint: var(--ds-color-danger-50);
+    --button-intent-tint-strong: var(--ds-color-danger-100);
+    --button-intent-ring: var(--ds-color-danger-500);
   }
 
   :where(
-    .artx-button[data-appearance="success"],
-    .artx-button[data-appearance="success-ghost"],
-    .artx-button[data-appearance="success-invert"]
+    .button[data-appearance="success"],
+    .button[data-appearance="success-ghost"],
+    .button[data-appearance="success-invert"]
   ) {
-    --artx-button-intent-solid: var(--ds-color-success-500);
-    --artx-button-intent-solid-hover: var(--ds-color-success-600);
-    --artx-button-intent-solid-active: var(--ds-color-success-700);
-    --artx-button-intent-on-solid: var(--ds-color-white-value);
-    --artx-button-intent-text: var(--ds-color-success-600);
-    --artx-button-intent-text-strong: var(--ds-color-success-700);
-    --artx-button-intent-tint: var(--ds-color-success-50);
-    --artx-button-intent-tint-strong: var(--ds-color-success-100);
-    --artx-button-intent-ring: var(--ds-color-success-500);
+    --button-intent-solid: var(--ds-color-success-500);
+    --button-intent-solid-hover: var(--ds-color-success-600);
+    --button-intent-solid-active: var(--ds-color-success-700);
+    --button-intent-on-solid: var(--ds-color-white-value);
+    --button-intent-text: var(--ds-color-success-600);
+    --button-intent-text-strong: var(--ds-color-success-700);
+    --button-intent-tint: var(--ds-color-success-50);
+    --button-intent-tint-strong: var(--ds-color-success-100);
+    --button-intent-ring: var(--ds-color-success-500);
   }
 
   /* Warning fills are light, so its solid treatment carries dark text. */
   :where(
-    .artx-button[data-appearance="warning"],
-    .artx-button[data-appearance="warning-ghost"],
-    .artx-button[data-appearance="warning-invert"]
+    .button[data-appearance="warning"],
+    .button[data-appearance="warning-ghost"],
+    .button[data-appearance="warning-invert"]
   ) {
-    --artx-button-intent-solid: var(--ds-color-warning-200);
-    --artx-button-intent-solid-hover: var(--ds-color-warning-300);
-    --artx-button-intent-solid-active: var(--ds-color-warning-400);
-    --artx-button-intent-on-solid: var(--ds-color-warning-950);
-    --artx-button-intent-text: var(--ds-color-warning-600);
-    --artx-button-intent-text-strong: var(--ds-color-warning-700);
-    --artx-button-intent-tint: var(--ds-color-warning-50);
-    --artx-button-intent-tint-strong: var(--ds-color-warning-100);
-    --artx-button-intent-ring: var(--ds-color-warning-500);
+    --button-intent-solid: var(--ds-color-warning-200);
+    --button-intent-solid-hover: var(--ds-color-warning-300);
+    --button-intent-solid-active: var(--ds-color-warning-400);
+    --button-intent-on-solid: var(--ds-color-warning-950);
+    --button-intent-text: var(--ds-color-warning-600);
+    --button-intent-text-strong: var(--ds-color-warning-700);
+    --button-intent-tint: var(--ds-color-warning-50);
+    --button-intent-tint-strong: var(--ds-color-warning-100);
+    --button-intent-ring: var(--ds-color-warning-500);
   }
 
   /* Tier 2 · treatments → Button State routing (solid is the fallback) */
-  :where(.artx-button) {
-    --artx-button-bg: var(--artx-button-intent-solid);
-    --artx-button-fg: var(--artx-button-intent-on-solid);
-    --artx-button-border: var(--artx-button-intent-solid);
-    --artx-button-ring: var(--artx-button-intent-ring);
-    --artx-button-shadow-color: color-mix(in srgb, var(--ds-color-black-value) 18%, transparent);
+  :where(.button) {
+    --button-bg: var(--button-intent-solid);
+    --button-fg: var(--button-intent-on-solid);
+    --button-border: var(--button-intent-solid);
+    --button-ring: var(--button-intent-ring);
+    --button-shadow-color: color-mix(in srgb, var(--ds-color-black-value) 18%, transparent);
 
-    --artx-button-hover-bg: var(--artx-button-intent-solid-hover);
-    --artx-button-hover-fg: var(--artx-button-intent-on-solid);
-    --artx-button-hover-border: var(--artx-button-intent-solid-hover);
+    --button-hover-bg: var(--button-intent-solid-hover);
+    --button-hover-fg: var(--button-intent-on-solid);
+    --button-hover-border: var(--button-intent-solid-hover);
 
-    --artx-button-active-bg: var(--artx-button-intent-solid-active);
-    --artx-button-active-fg: var(--artx-button-intent-on-solid);
-    --artx-button-active-border: var(--artx-button-intent-solid-active);
+    --button-active-bg: var(--button-intent-solid-active);
+    --button-active-fg: var(--button-intent-on-solid);
+    --button-active-border: var(--button-intent-solid-active);
   }
 
   :where(
-    .artx-button[data-appearance="brand-ghost"],
-    .artx-button[data-appearance="brand-secondary-ghost"],
-    .artx-button[data-appearance="danger-ghost"],
-    .artx-button[data-appearance="success-ghost"],
-    .artx-button[data-appearance="warning-ghost"]
+    .button[data-appearance="brand-ghost"],
+    .button[data-appearance="brand-secondary-ghost"],
+    .button[data-appearance="danger-ghost"],
+    .button[data-appearance="success-ghost"],
+    .button[data-appearance="warning-ghost"]
   ) {
-    --artx-button-bg: transparent;
-    --artx-button-fg: var(--artx-button-intent-text);
-    --artx-button-border: transparent;
-    --artx-button-shadow-color: transparent;
+    --button-bg: transparent;
+    --button-fg: var(--button-intent-text);
+    --button-border: transparent;
+    --button-shadow-color: transparent;
 
-    --artx-button-hover-bg: var(--artx-button-intent-tint);
-    --artx-button-hover-fg: var(--artx-button-intent-text-strong);
-    --artx-button-hover-border: transparent;
+    --button-hover-bg: var(--button-intent-tint);
+    --button-hover-fg: var(--button-intent-text-strong);
+    --button-hover-border: transparent;
 
-    --artx-button-active-bg: var(--artx-button-intent-tint-strong);
-    --artx-button-active-fg: var(--artx-button-intent-text-strong);
-    --artx-button-active-border: transparent;
+    --button-active-bg: var(--button-intent-tint-strong);
+    --button-active-fg: var(--button-intent-text-strong);
+    --button-active-border: transparent;
   }
 
   /* Invert: for dark / inverse surfaces — light fill, intent-coloured text. */
   :where(
-    .artx-button[data-appearance="brand-primary-invert"],
-    .artx-button[data-appearance="brand-secondary-invert"],
-    .artx-button[data-appearance="danger-invert"],
-    .artx-button[data-appearance="success-invert"],
-    .artx-button[data-appearance="warning-invert"]
+    .button[data-appearance="brand-primary-invert"],
+    .button[data-appearance="brand-secondary-invert"],
+    .button[data-appearance="danger-invert"],
+    .button[data-appearance="success-invert"],
+    .button[data-appearance="warning-invert"]
   ) {
-    --artx-button-bg: var(--ds-color-white-value);
-    --artx-button-fg: var(--artx-button-intent-text-strong);
-    --artx-button-border: var(--ds-color-white-value);
-    --artx-button-ring: var(--ds-color-white-value);
-    --artx-button-shadow-color: color-mix(in srgb, var(--ds-color-black-value) 30%, transparent);
+    --button-bg: var(--ds-color-white-value);
+    --button-fg: var(--button-intent-text-strong);
+    --button-border: var(--ds-color-white-value);
+    --button-ring: var(--ds-color-white-value);
+    --button-shadow-color: color-mix(in srgb, var(--ds-color-black-value) 30%, transparent);
 
-    --artx-button-hover-bg: var(--artx-button-intent-tint);
-    --artx-button-hover-fg: var(--artx-button-intent-text-strong);
-    --artx-button-hover-border: var(--artx-button-intent-tint);
+    --button-hover-bg: var(--button-intent-tint);
+    --button-hover-fg: var(--button-intent-text-strong);
+    --button-hover-border: var(--button-intent-tint);
 
-    --artx-button-active-bg: var(--artx-button-intent-tint-strong);
-    --artx-button-active-fg: var(--artx-button-intent-text-strong);
-    --artx-button-active-border: var(--artx-button-intent-tint-strong);
+    --button-active-bg: var(--button-intent-tint-strong);
+    --button-active-fg: var(--button-intent-text-strong);
+    --button-active-border: var(--button-intent-tint-strong);
   }
 
   /* Button State · focus / disabled / loading keep the resting colours —
    * focus adds the ring, disabled and loading add their opacity tokens. */
-  :where(.artx-button) {
-    --artx-button-focus-bg: var(--artx-button-bg);
-    --artx-button-focus-fg: var(--artx-button-fg);
-    --artx-button-focus-border: var(--artx-button-border);
+  :where(.button) {
+    --button-focus-bg: var(--button-bg);
+    --button-focus-fg: var(--button-fg);
+    --button-focus-border: var(--button-border);
 
-    --artx-button-disabled-bg: var(--artx-button-bg);
-    --artx-button-disabled-fg: var(--artx-button-fg);
-    --artx-button-disabled-border: var(--artx-button-border);
+    --button-disabled-bg: var(--button-bg);
+    --button-disabled-fg: var(--button-fg);
+    --button-disabled-border: var(--button-border);
 
-    --artx-button-loading-bg: var(--artx-button-bg);
-    --artx-button-loading-fg: var(--artx-button-fg);
-    --artx-button-loading-border: var(--artx-button-border);
+    --button-loading-bg: var(--button-bg);
+    --button-loading-fg: var(--button-fg);
+    --button-loading-border: var(--button-border);
   }
 }
