@@ -60,6 +60,7 @@ fn serve_once(listener: TcpListener, response: &str) {
             Err(error) => panic!("mock accept failed: {error}"),
         }
     };
+    stream.set_nonblocking(false).unwrap();
     let timeout = Some(Duration::from_secs(2));
     stream.set_read_timeout(timeout).unwrap();
     stream.set_write_timeout(timeout).unwrap();
