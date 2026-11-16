@@ -1,6 +1,6 @@
 {
   "name": "gecco",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "description": "Gecco — Generative Component Compiler and Rust-first design-token tooling",
   "repository": {
