@@ -35,7 +35,7 @@ description: Change or investigate Gecco DTCG tokens, Figma or file ingestion, a
    selects by bare format name, not `domain|format`. Test actual selection and
    output, not merely registration.
 5. Add focused tests for the changed behavior and boundary failures. Reuse
-   `packages/gecco-cli/crates/cli/tests/build_integration.rs` and
+   `packages/gecco-engine/crates/cli/tests/build_integration.rs` and
    `commands_integration.rs` and `output_parity.rs` where applicable;
    application `tests/build.rs` uses
    in-memory dependencies and `tests/architecture.rs` enforces declared edges.

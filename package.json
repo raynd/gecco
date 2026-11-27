@@ -11,11 +11,11 @@
   "scripts": {
     "build": "pnpm build:cli && pnpm build:create && pnpm build:storybook-addons",
     "build:all": "pnpm build && pnpm build:create && pnpm build:cli",
-    "build:cli": "pnpm --filter @raynd/gecco-cli build",
+    "build:cli": "pnpm --filter @raynd/gecco-engine build",
     "build:create": "pnpm --filter @raynd/gecco-create build",
     "build:storybook-addons": "pnpm --filter @raynd/gecco-storybook-addons build",
-    "clean": "rm -rf node_modules packages/*/node_modules packages/gecco-cli/target",
-    "cli": "cargo run --manifest-path packages/gecco-cli/Cargo.toml --",
+    "clean": "rm -rf node_modules packages/*/node_modules packages/gecco-engine/target",
+    "cli": "cargo run --manifest-path packages/gecco-engine/Cargo.toml --",
     "format": "biome format --write .",
     "postinstall": "husky",
     "lint": "biome check . && pnpm lint:packages && pnpm lint:examples && pnpm lint:research && pnpm lint:workflows",
@@ -28,7 +28,7 @@
     "release": "node scripts/release.mjs",
     "sort-pkg": "pnpm exec sort-package-json 'package.json' 'packages/**/*/package.json' 'examples/**/*/package.json' 'docs-consumer/**/*/package.json' 'docs-developer/**/*/package.json'",
     "test": "pnpm test:cli",
-    "test:cli": "pnpm --filter @raynd/gecco-cli test",
+    "test:cli": "pnpm --filter @raynd/gecco-engine test",
     "typecheck:examples": "sh scripts/typecheck-examples.sh"
   },
   "devDependencies": {

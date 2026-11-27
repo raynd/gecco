@@ -14,7 +14,7 @@ why the docs are split into two apps.
 | `pnpm dev` | Links rustdoc, then starts the dev server at `localhost:4321` |
 | `pnpm build` | Generates rustdoc, links it, then builds the static site to `./dist/` |
 | `pnpm rustdoc` | Runs `cargo doc --workspace --no-deps` for the CLI workspace |
-| `pnpm rustdoc:link` | (Re)creates the `public/rustdoc` symlink into `packages/gecco-cli/target/doc` |
+| `pnpm rustdoc:link` | (Re)creates the `public/rustdoc` symlink into `packages/gecco-engine/target/doc` |
 | `pnpm lint` | Runs Biome for this package |
 
 Rustdoc output is never copied into this repo — `public/rustdoc` is a

@@ -28,8 +28,9 @@
 
 Layered crate layout with the `<layer>-<role>-<subject>` naming
 and port-driven build/validate/generate/convert/clean token use cases;
-the tokens domain with its full adapter set (components adapters remain stub
-scaffolds); the
+the tokens domain with its full adapter set (component crates now live under
+`crates/adapters/{spec-sources,renderers,resolvers}/`; see the component
+compiler PoC entry above for their current state); the
 Figma → DTCG normalization (real API only, on-disk materialization, unified
 viewport resolution shared with the `file` source); the
 `docs-consumer`/`docs-developer` split; the shared
@@ -40,6 +41,39 @@ longer human strategy, plus `skills.md`). Full dated history:
 `git log --oneline`.
 
 ### 🔄 Active
+
+**Component compiler PoC in `packages/gecco-engine` (renamed from `gecco-cli**;
+npm package `@raynd/gecco-engine`, binary stays `gecco`): the Rust workspace now
+compiles the canonical Button specification end to end. `application-components`expands both base- and state-context`Dispatch`bindings per declared enum value
+(e.g. the hover fill depends on`variant`); the IR records `dispatch`+`dispatch_value`per resolved rule and dedupes on (context, property, dispatch
+value). The shared`adapter-render-component-css` adapter emits the companion CSS
+grouped by dispatch value (`:where([data-<prop>="<value>"])`, zero specificity)
+with the cascade base < variant < states (state declaration order in the
+interaction contract is ascending priority — `Interaction::state_names()`is now
+declaration order).`render-react`, `render-hbs`and`render-native-html`implement the`ComponentRenderer`port and delegate CSS to the shared adapter.
+The native HTML target emits a plain`<button>`fragment with`data-gecco` scope,
+prop-bound placeholders (`{{{prop}}}`), dispatch/state/event attributes, and
+slots rendered inside the root element (after opening tag + attrs). Engine
+workspace: all test suites pass, 0 failures; both e2e runs exit 0 (54 tokens
+resolved, 0 unresolved). All six known output defects are fixed and verified:
+`adapter-render-component-css::declaration()`owns the declaration-terminating
+semicolon (exactly one per declaration);`token-resolver-registry::
+token_value_to_css`formats Duration/Transition values (no literal`"transition"`); the React renderer wraps its body in `return (…)`, maps JSX
+attribute names (`class`→`className`, `for`→`htmlFor`, `tabindex`→`tabIndex`,
+`readonly`→`readOnly`) and feeds a slot from an explicit optional `SlotRef.prop`binding (falling back to the camelCase slot name) — button.json now binds`content`→`label`, and validation rejects slot bindings to undeclared
+properties. Handlebars helpers are pushed as plain literals (the `format!`brace-escape hazard is gone): dispatch attributes use triple stashes`{{{prop}}}`, state flags render as conditional attributes `{{#if prop}}
+attr=""{{/if}}`, and the `data-gecco`marker uses the styling scope, matching
+React, native HTML and the shared CSS. **One newly discovered open defect (investigated,
+not yet implemented):**`tokens-file`'s parsers (`json_parser.rs::
+convert_token_value`and its yaml twin) fall back to`serde_yaml`string serialization for complex token types (fontWeight, duration,
+transition, shadow, border, gradient, cubicBezier, strokeStyle), producing
+trailing-newline / multi-line string values that leak into generated CSS (e.g.`font-weight: 500\n;`). Pre-existing — the file is byte-identical to the
+committed gecco-cli copy. Safe to fix in place: `token_value_to_css`is the
+only TokenValue→CSS consumer in the engine, and the domain value types live in`crates/domain/tokens/src/ast/token.rs`; fix = typed parse arms for
+FontWeight (number→Number, string→Named), Duration (`"120ms"`or`{value, unit}`) and Transition (`{duration, easing?, delay?}`→
+TransitionValue) in both parsers, plus trimming the fallback's trailing
+newline. Session state: nothing committed;`packages/gecco-engine/`remains untracked
+whole (the migration move) with regenerable e2e output under its`dist/`.
 
 **Gecco naming migration:** Generative Component Compiler, inspired by the
 adaptable gecko. CLI/package/configuration/skill names, docs and release tooling
@@ -62,9 +96,10 @@ Renamed packages and binary assets require a subsequent publication/release.
 [`gecco-ui-architecture`](../skills/gecco-ui-architecture/SKILL.md) guides the next
 single-Button experiment: CEM-aligned public metadata, DTCG composite token
 bindings, a framework-neutral Rust model, decoupled functionality/markup/styling,
-layered CSS and constrained AI-readable contracts. Only guidance was added;
-component parsing/rendering remain scaffolds and the existing Button sandbox
-remains hand-authored. No component compiler or new target was implemented.
+layered CSS and constrained AI-readable contracts. The skill's next step —
+a working component pipeline — was then implemented (see the component
+compiler PoC entry above); the hand-authored Button sandbox remains prior art,
+not generated output.
 
 **Viewport contract simplification complete (ADR 0006):** `domains.viewports` and static
 `viewport.<name>` dimension tokens replace the breakpoint domain, optional YAML

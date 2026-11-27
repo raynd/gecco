@@ -1,0 +1,46 @@
+[package]
+name = "gecco-cli"
+version = "3.0.0"
+edition = "2021"
+description = "Gecco — Generative Component Compiler and design-token CLI"
+
+[[bin]]
+name = "gecco"
+path = "src/main.rs"
+
+[features]
+domain-renderers = []
+
+[dependencies]
+application-tokens = { path = "../application/tokens" }
+application-components = { path = "../application/components" }
+domain-tokens = { path = "../domain/tokens" }
+domain-components = { path = "../domain/components" }
+port-inbound = { path = "../ports/inbound" }
+port-outbound = { path = "../ports/outbound" }
+adapter-sink-fs = { path = "../adapters/sinks/sink-fs" }
+adapter-render-css = { path = "../adapters/renderers/token-output/render-css" }
+adapter-render-scss = { path = "../adapters/renderers/token-output/render-scss" }
+adapter-render-js = { path = "../adapters/renderers/token-output/render-js" }
+adapter-render-json = { path = "../adapters/renderers/token-output/render-json" }
+adapter-render-manifest = { path = "../adapters/renderers/token-output/render-manifest" }
+adapter-render-dtcg = { path = "../adapters/renderers/token-output/render-dtcg" }
+adapter-render-storybook = { path = "../adapters/renderers/token-output/render-storybook" }
+adapter-render-layout-stage = { path = "../adapters/renderers/tokens/render-layout-stage" }
+adapter-render-colors = { path = "../adapters/renderers/tokens/render-colors" }
+adapter-render-typography = { path = "../adapters/renderers/tokens/render-typography" }
+adapter-render-spacing = { path = "../adapters/renderers/tokens/render-spacing" }
+adapter-components-json = { path = "../adapters/spec-sources/components-json" }
+adapter-token-resolver-registry = { path = "../adapters/resolvers/token-resolver-registry" }
+adapter-render-react = { path = "../adapters/renderers/component-target/render-react" }
+adapter-render-hbs = { path = "../adapters/renderers/component-target/render-hbs" }
+adapter-render-native-html = { path = "../adapters/renderers/component-target/render-native-html" }
+adapter-tokens-file = { path = "../adapters/inbound/tokens-file" }
+adapter-tokens-scale = { path = "../adapters/inbound/tokens-scale" }
+adapter-tokens-figma = { path = "../adapters/inbound/tokens-figma" }
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+anyhow = "1"
+dotenvy = "0.15"

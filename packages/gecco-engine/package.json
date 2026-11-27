@@ -1,0 +1,57 @@
+{
+  "name": "@raynd/gecco-engine",
+  "version": "3.0.0",
+  "description": "Gecco — Generative Component Compiler and design-token CLI",
+  "keywords": [
+    "design-system",
+    "design-tokens",
+    "dtcg",
+    "css",
+    "scss",
+    "typography",
+    "cli"
+  ],
+  "homepage": "https://github.com/raynd/gecco#readme",
+  "bugs": {
+    "url": "https://github.com/raynd/gecco/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/raynd/gecco",
+    "directory": "packages/gecco-engine"
+  },
+  "license": "MIT",
+  "bin": {
+    "gecco": "./bin/gecco.js"
+  },
+  "files": [
+    "bin/",
+    "scripts/",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "cargo build --release",
+    "build:debug": "cargo build",
+    "dev": "cargo run --",
+    "postinstall": "node scripts/postinstall.js",
+    "test": "cargo test"
+  },
+  "dependencies": {
+    "tar": "^7.0.0"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "os": [
+    "darwin",
+    "linux",
+    "win32"
+  ],
+  "cpu": [
+    "x64",
+    "arm64"
+  ],
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  }
+}

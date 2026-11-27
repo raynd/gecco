@@ -42,7 +42,7 @@ Nunjucks, Handlebars), and CMS platforms (e.g. AEM).
       `docs-developer/.../decisions/0001-two-documentation-apps.mdx`.
 - [x] **API documentation:** rustdoc, generated via `pnpm --filter
       @raynd/gecco-docs-developer run rustdoc` (`cargo doc --workspace
-      --no-deps`) into `packages/gecco-cli/target/doc`, linked (not copied)
+      --no-deps`) into `packages/gecco-engine/target/doc`, linked (not copied)
       into the developer docs at `/rustdoc/` via a symlink.
 
 ### Phase 1 — Repository hygiene & governance

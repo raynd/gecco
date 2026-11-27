@@ -5,7 +5,7 @@ description: Analyze or change Gecco Rust architecture, application use cases, d
 
 # Gecco architecture
 
-Use this skill for architecture reviews and changes under `packages/gecco-cli`.
+Use this skill for architecture reviews and changes under `packages/gecco-engine`.
 
 1. Trace the actual runtime path and Cargo dependencies before proposing a
    boundary. Read `.github/agent-context/context.md`, then the relevant code and tests.
@@ -32,8 +32,8 @@ Use this skill for architecture reviews and changes under `packages/gecco-cli`.
    intentional change is specified. The component pipeline remains a scaffold.
 5. Test domain logic in isolation and use focused integration/contract tests
    for wiring, failures and observable outputs. For crate changes, run
-   `cargo test --manifest-path packages/gecco-cli/Cargo.toml -p <crate-name>`;
-   run `cargo test --manifest-path packages/gecco-cli/Cargo.toml --workspace`
+   `cargo test --manifest-path packages/gecco-engine/Cargo.toml -p <crate-name>`;
+   run `cargo test --manifest-path packages/gecco-engine/Cargo.toml --workspace`
    for cross-cutting changes. Use existing formatting and lint checks.
    `crates/application/tokens/tests/architecture.rs` checks actual Cargo
    normal/build declarations (including optional/target edges), the external

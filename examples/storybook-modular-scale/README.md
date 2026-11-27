@@ -22,7 +22,7 @@ modular-scale generator preset for typography (this example).
 
 | Tool                                | Version              |
 | ----------------------------------- | -------------------- |
-| [gecco CLI](../../packages/gecco-cli) | built from workspace |
+| [gecco CLI](../../packages/gecco-engine) | built from workspace |
 | Node.js                             | >= 20                |
 | pnpm                                | >= 10                |
 

@@ -107,7 +107,7 @@ async function mergePackageJson(targetDir: string, cliVersion: string): Promise<
   const devDependencies = { ...(pkg.devDependencies ?? {}) };
   const scripts = { ...(pkg.scripts ?? {}) };
 
-  devDependencies['@raynd/gecco-cli'] = `^${cliVersion}`;
+  devDependencies['@raynd/gecco-engine'] = `^${cliVersion}`;
   if (!scripts['build:tokens']) {
     scripts['build:tokens'] = 'gecco build';
   }
@@ -193,7 +193,7 @@ export async function scaffoldProject(options: ProjectOptions): Promise<void> {
     const workspacePath = join(targetDir, 'pnpm-workspace.yaml');
     if (!(await fileExists(workspacePath))) {
       const workspaceYaml = `allowBuilds:
-  "@raynd/gecco-cli": true
+  "@raynd/gecco-engine": true
 `;
       await writeFileRespectingForce(workspacePath, workspaceYaml, force);
     }
@@ -217,7 +217,7 @@ export async function scaffoldProject(options: ProjectOptions): Promise<void> {
 
     // Create pnpm-workspace.yaml with allowBuilds (pnpm 11+ reads settings here)
     const workspaceYaml = `allowBuilds:
-  "@raynd/gecco-cli": true
+  "@raynd/gecco-engine": true
 `;
     await writeFileRespectingForce(join(targetDir, 'pnpm-workspace.yaml'), workspaceYaml, force);
   }

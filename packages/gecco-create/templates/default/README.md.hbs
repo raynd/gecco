@@ -153,13 +153,13 @@ The gecco CLI binary should be automatically downloaded during `npm install`. If
 2. **Reinstall**: `rm -rf node_modules && npm install`
 3. **Build from source**:
    ```bash
-   cd node_modules/@raynd/gecco-cli
+   cd node_modules/@raynd/gecco-engine
    cargo build --release
    mkdir -p bin && cp target/release/gecco bin/
    cd ../..
    npm run build
    ```
-4. **Check file permissions**: `chmod +x node_modules/@raynd/gecco-cli/bin/gecco`
+4. **Check file permissions**: `chmod +x node_modules/@raynd/gecco-engine/bin/gecco`
 
 ### `npm install` fails with GitHub Packages error
 

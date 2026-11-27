@@ -8,7 +8,7 @@
 
 Gecco (Generative Component Compiler), inspired by the adaptable gecko, is a
 Rust-first, standards-based, framework-agnostic platform centered on a
-CLI (`gecco-cli`). It transforms design inputs into production outputs across two
+CLI (binary `gecco`; cargo package `gecco-cli` in `packages/gecco-engine`). It transforms design inputs into production outputs across two
 independent domains:
 
 1. **Design tokens** — ingest DTCG sources/presets/Figma, resolve + evaluate, and
@@ -18,7 +18,7 @@ independent domains:
    stub adapters; the target is spec → framework code (React/TSX, Handlebars +
    Zag.js) through the same hexagonal engine. No working pipeline yet.
 
-Core products: `packages/gecco-cli` (Rust engine + CLI), `packages/gecco-typography`
+Core products: `packages/gecco-engine` (Rust engine + CLI), `packages/gecco-typography`
 (modular-scale presets), `packages/gecco-create` (TS scaffolder),
 `packages/gecco-storybook-addons` (shared specimens), `docs-consumer/` +
 `docs-developer/` (Astro/Starlight, split by audience — see ADR 0001),
@@ -176,13 +176,22 @@ base. Widths determine order. Unknown responsive scopes and invalid/unavailable
 contracts fail. Static-only projects may omit it. No configured axes, alias maps,
 mode translations or threshold fallbacks remain (ADR 0006).
 
-`gecco component` pipeline (**scaffold — not yet functional**): the domain model
-and validation exist in `domain-components`, but `ComponentSpecSource`'s
-`parse_spec` and the JSON adapter are stubs (no AST is parsed), `render-react`/
-`render-hbs` return empty strings and are not registered in the container, so
-`gecco component` currently only prints an empty parse summary. Intended pipeline:
-spec → `components-json` → validate (domain) → `render-react`(TSX)/
-`render-hbs`(HBS+Zag) → `sink-fs`.
+`gecco component` pipeline (functional for the Button PoC): spec JSON →
+`adapter-components-json` (inbound, parses `gecco/component-spec/1`) →
+validation (`domain-components`) → `application-components::compile_component`
+(token references resolved against the `TokenResolver` port; base- and
+state-context `Dispatch` bindings expand per declared enum value; unresolved
+paths reported, never dropped) → canonical IR (`CompiledComponent`) →
+`render-react`(TSX)/`render-hbs`(HBS) — both delegate the companion CSS to the
+shared `render-component-css` adapter → `sink-fs`. The container registers
+sources (keyed `"json"`) and renderers by target name; `--target` accepts
+react/handlebars. Known open defects in generated output: missing CSS
+declaration semicolons, `Transition` tokens render as the literal string
+`"transition"`, missing `return` in generated TSX, the `content` slot renders
+`props.content` (undeclared) instead of the `label` prop, `class` instead of
+`className`, and Handlebars dispatch/state attributes emit `{…}` without the
+opening `{{` (see `active-task.md`). The native HTML target is planned but not
+implemented.
 
 Supported token output formats: css, scss, js, json, manifest, storybook,
 layout-stage.
@@ -203,25 +212,23 @@ crates/
 ├── ports/
 │    ├── inbound/              → port-inbound                  # TokenSource, ComponentSpecSource
 │    └── outbound/             → port-outbound                 # TokenRenderer, FileSink, ComponentRenderer
-└── adapters/
+├── adapters/
      ├── inbound/
      │    ├── tokens-file/     → adapter-tokens-file           # DTCG JSON/YAML + 2025.10 resolver
      │    ├── tokens-preset/   → adapter-tokens-preset         # scale/preset generation
      │    ├── tokens-scale/    → adapter-tokens-scale          # modular-scale computation
-     │    ├── tokens-figma/    → adapter-tokens-figma          # Figma Variables API → tokens
-     │    └── components-json/ → adapter-components-json        # spec JSON (stub — no parsing yet)
-     └── outbound/
-          ├── render-css/ render-scss/ render-js/ render-json/   # shared format renderers (domain-agnostic syntax)
-          ├── render-colors/       → per-domain "how" (delegates to shared format renderers)
-          ├── render-typography/   → per-domain "how" (delegates to shared format renderers)
-          ├── render-spacing/      → per-domain "how" (delegates to shared format renderers)
-          ├── render-layout-stage/ → per-domain "how" (css/scss only; delegates to css)
-          ├── render-manifest/   → versioned manifest contract (thin, domain-agnostic)
-          ├── render-storybook/  → manifest-driven stories
-          ├── render-react/      → component AST → TSX (stub)
-          ├── render-hbs/        → component AST → Handlebars + Zag.js (stub)
-          ├── render-dtcg/       → DtcgWriter: registry → on-disk DTCG schema files
-          └── sink-fs/           → filesystem writer
+     │    └── tokens-figma/    → adapter-tokens-figma          # Figma Variables API → tokens
+     ├── spec-sources/
+     │    └── components-json/ → adapter-components-json       # spec JSON → domain Components
+     ├── renderers/
+     │    ├── token-output/    → render-css/-scss/-js/-json/-manifest/-storybook (shared formats) → render-dtcg (DtcgWriter)
+     │    ├── tokens/          → render-colors/-typography/-spacing/-layout-stage (per-domain "how")
+     │    ├── component-target/ → render-react (TSX), render-hbs (Handlebars) — ComponentRenderer port
+     │    └── component-css/   → render-component-css (shared target-independent companion CSS)
+     ├── resolvers/
+     │    └── token-resolver-registry → RegistryTokenResolver (TokenResolver port for components)
+     └── sinks/
+          └── sink-fs/         → filesystem writer
 ```
 
 Responsibility split: **domain** = the _what_ (pure types + computation);
@@ -233,28 +240,33 @@ _orchestrator_ (depends on everything, wires adapters to ports).
 Naming convention: (1) private workspace crates use brand-neutral layer/role
 names (`domain-tokens`, `application-tokens`, `adapter-render-css`); only the
 distributable CLI retains its product name; (2) no redundant `_adapter`
-suffix; (3) role noun + trailing tech subject — for renderers the subject is either
-an output format (`render-css`) or a domain (`render-colors`; compound for
-`render-layout-stage`); (4) ports split by direction (`outbound` is the umbrella
-over `render`/`sink`/`publish`/`report`); (5) layer-first ordering.
+Role noun + trailing tech subject — for renderers the subject is either
+an output format (`render-css`), a token domain (`render-colors`; compound for
+`render-layout-stage`), or a component target (`render-react`); the
+`component-css` group holds the shared, target-independent companion CSS that
+every component target delegates to (the one permitted renderer-to-renderer
+direction, like the per-domain token renderers → format renderers);
+(4) ports split by direction (`outbound` is the umbrella over `render`/`sink`/
+`publish`/`report`); (5) layer-first ordering.
 
 ## 5 — Adapters and contracts
 
 **Inbound ports:** `TokenSource` (→ `TokenRegistry`), `ComponentSpecSource`
-(stub — `parse_spec` returns no AST yet).
+(spec JSON/YAML → validated `Vec<Component>`).
 
 **Outbound ports:** `TokenRenderer` (tokens → target format), `DtcgWriter`
 (registry → on-disk DTCG 2025.10 schema files named after the domain's
 `output.filename`: static `<name>.base.json` or responsive
 `<name>.<viewport>.json` files + `<name>.resolver.json`, mirroring a
 hand-authored set), `ComponentRenderer`
-(component AST → framework code), `FileSink` (persist artifacts), plus
+(compiled IR → framework code + companion CSS), `FileSink` (persist artifacts), plus
 `TokenSink`/`TokenPublish`/`TokenReport` stubs.
 
 **Inbound adapters:** `tokens-file` (DTCG JSON/YAML + 2025.10 resolver),
 `tokens-preset` / `tokens-scale` (modular-scale generation), `tokens-figma`
-(Figma Variables API); `components-json` (spec JSON — **stub scaffold**). All
-_token_ sources converge on a pure domain value; downstream is source-agnostic.
+(Figma Variables API), and the component counterpart `components-json` (under
+`adapters/spec-sources/` — the driven parser for `gecco/component-spec/1`).
+All _token_ sources converge on a pure domain value; downstream is source-agnostic.
 The Figma adapter keeps its public `transform::FigmaTransformer` API over private
 `transform/foundation/{colors,spacing,typography,viewports}.rs` modules. These
 own foundation-specific scope/config type mappings and distinct literal
@@ -281,9 +293,12 @@ the same kind (the seam for future grid-specific rendering logic).
 `render-manifest` is a thin, domain-agnostic serializer (its former `wcag`
 contrast module was removed; accessibility now belongs to the colors domain —
 `ColorToken.accessibility`). DTCG materialization `render-dtcg`; component
-renderers `render-react`/`-hbs` are **stub scaffolds** (no framework code
-emitted yet); persistence `sink-fs`. No adapter → adapter dependency exists outside the per-domain → shared-
-format-renderer edge.
+targets `render-react` (TSX) / `render-hbs` (Handlebars) emit framework code
+from the compiled IR (Button PoC; open generated-output defects tracked in
+`active-task.md`) and share their companion CSS with the `render-component-css`
+adapter; persistence `sink-fs`. No adapter → adapter dependency exists outside
+the renderer → shared-renderer edges (per-domain token renderers → format
+renderers; component targets → `render-component-css`).
 
 **Stable contracts:** manifest schema (versioned consumer contract), renderer/
 source traits (the extension seam), CLI config schema

@@ -96,7 +96,7 @@ fi
 
 echo "[4/4] Running Rust tests..."
 
-cd packages/gecco-cli
+cd packages/gecco-engine
 
 cargo test --workspace --quiet || {
   cd ../..

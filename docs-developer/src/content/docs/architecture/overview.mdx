@@ -91,7 +91,7 @@ flowchart TD
 
 ### Runtime trace
 
-Paths below are relative to `packages/gecco-cli/crates/`.
+Paths below are relative to `packages/gecco-engine/crates/`.
 
 | Stage | Current implementation |
 | --- | --- |
@@ -136,7 +136,7 @@ projects can omit it. See the [viewport model](/architecture/viewport-model/).
 ## Offline regression baseline
 
 Observable-output checks are not exhaustive historical parity. CLI tests live
-under `packages/gecco-cli/crates/cli/tests/`; application unit/integration tests
+under `packages/gecco-engine/crates/cli/tests/`; application unit/integration tests
 live in `crates/application/tokens/`. Dependency checks complement runtime tests,
 not replace review of actual calls.
 
@@ -158,9 +158,9 @@ not replace review of actual calls.
 Run from the repository root:
 
 ```sh
-cargo test --manifest-path packages/gecco-cli/Cargo.toml -p application-tokens
-cargo test --manifest-path packages/gecco-cli/Cargo.toml -p adapter-tokens-file
-cargo test --manifest-path packages/gecco-cli/Cargo.toml -p gecco-cli \
+cargo test --manifest-path packages/gecco-engine/Cargo.toml -p application-tokens
+cargo test --manifest-path packages/gecco-engine/Cargo.toml -p adapter-tokens-file
+cargo test --manifest-path packages/gecco-engine/Cargo.toml -p gecco-cli \
   --test build_integration --test commands_integration --test figma_collections --test output_parity
 ```
 

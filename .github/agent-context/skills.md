@@ -16,7 +16,7 @@ Pair it with the architecture, token-pipeline and UI/docs skills as applicable.
 
 ## Role: Professional Rust Developer
 
-Applies to `packages/gecco-cli/**`.
+Applies to `packages/gecco-engine/**`.
 
 - Keep domains independent of infrastructure; existing general-purpose
   dependencies include `serde` and `anyhow`. Ports are trait-only, adapters
@@ -57,7 +57,7 @@ Applies to `packages/gecco-cli/**`.
 ## Role: Product / Design-System Designer
 
 Applies to the token/component **domain model design** in
-`packages/gecco-cli/crates/domain/**` (not just its consumers), plus
+`packages/gecco-engine/crates/domain/**` (not just its consumers), plus
 `packages/gecco-storybook-addons/**`, `examples/storybook-*/**`, token
 schemas, and manifest contracts. This role owns "does the model actually
 represent a design system," not just "does a component look right."

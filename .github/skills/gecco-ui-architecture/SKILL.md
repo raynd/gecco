@@ -19,10 +19,11 @@ template language, plugin system, or multi-framework runtime in anticipation.
 Before changing anything, read:
 
 - `.github/agent-context/context.md` and `active-task.md`.
-- `packages/gecco-cli/crates/domain/components/src/lib.rs`.
-- The existing component ports and `components-json`, `render-react` and
-  `render-hbs` adapters. They are scaffolds: parsing returns no model and
-  renderers return empty strings. Their names do not prove working features.
+- `packages/gecco-engine/crates/domain/components/src/lib.rs`.
+- The component ports and the `components-json` (spec source), `render-react`/
+  `render-hbs` (targets) and `render-component-css` (shared companion CSS)
+  adapters — the `gecco component` pipeline works for the Button PoC; read
+  `active-task.md` for the known generated-output defects before building on it.
 - `research-discovery/components-sandbox/README.md` and relevant Button code.
   The hand-authored sandbox is prior art, not generated output. Its token values
   are provisional; do not copy its large variant matrix into the first spec.

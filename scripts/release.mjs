@@ -37,7 +37,7 @@ function getFlagValue(flag) {
  */
 const PACKAGE_FILES = [
   'package.json',
-  'packages/gecco-cli/package.json',
+  'packages/gecco-engine/package.json',
   'packages/gecco-create/package.json',
   'packages/gecco-storybook-addons/package.json',
 ];
@@ -50,7 +50,7 @@ const PACKAGE_FILES = [
  * workspace crates are internal-only (never published to crates.io) and
  * intentionally not bumped.
  */
-const CARGO_FILES = ['packages/gecco-cli/crates/cli/Cargo.toml'];
+const CARGO_FILES = ['packages/gecco-engine/crates/cli/Cargo.toml'];
 
 /**
  * Parse version string into [major, minor, patch]
@@ -350,13 +350,13 @@ async function release() {
     // (cargo build/test elsewhere never use --locked, so this isn't strictly
     // required for builds to succeed, but keeps the lockfile honest).
     console.log('\n🔄 Refreshing Cargo.lock...');
-    exec('cargo check -p gecco-cli', { cwd: path.join(PROJECT_ROOT, 'packages/gecco-cli') });
+    exec('cargo check -p gecco-cli', { cwd: path.join(PROJECT_ROOT, 'packages/gecco-engine') });
     console.log('  ✓ Cargo.lock refreshed');
 
     // Create commit
     console.log('\n📌 Creating release commit...');
     exec(
-      'git add packages/gecco-cli/package.json packages/gecco-create/package.json packages/gecco-storybook-addons/package.json package.json packages/gecco-cli/crates/cli/Cargo.toml packages/gecco-cli/Cargo.lock',
+      'git add packages/gecco-engine/package.json packages/gecco-create/package.json packages/gecco-storybook-addons/package.json package.json packages/gecco-engine/crates/cli/Cargo.toml packages/gecco-engine/Cargo.lock',
     );
     exec(`git commit -m "chore: bump version to ${newVersion}"`);
     console.log('  ✓ Commit created');

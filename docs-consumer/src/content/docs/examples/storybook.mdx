@@ -51,7 +51,7 @@ Stories are fully decoupled from token sources.
 1. **Build the gecco CLI** (from workspace root):
 
    ```bash
-   cd packages/gecco-cli
+   cd packages/gecco-engine
    cargo build --release
    # adds target/release/gecco to PATH or use full path
    ```
@@ -321,12 +321,12 @@ The `build-storybook` job in `.github/workflows/ci.yml` runs on every push:
 
 ```yaml
 - name: Build gecco CLI
-  working-directory: packages/gecco-cli
+  working-directory: packages/gecco-engine
   run: cargo build --release
 
 - name: Run gecco build
   working-directory: examples/storybook
-  run: ../../packages/gecco-cli/target/release/gecco build
+  run: ../../packages/gecco-engine/target/release/gecco build
 
 - name: Build Storybook
   working-directory: examples/storybook
@@ -347,7 +347,7 @@ gecco build --format storybook
 ```
 
 This renderer lives in:
-`packages/gecco-cli/crates/renderer/storybook/`.
+`packages/gecco-engine/crates/renderer/storybook/`.
 
 Output shape:
 

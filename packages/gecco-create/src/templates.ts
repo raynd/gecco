@@ -90,7 +90,7 @@ function getInlineTemplates(template: string): TemplateFile[] {
     "clean": "gecco clean"
   },
   "devDependencies": {
-    "@raynd/gecco-cli": "^{{cliVersion}}"
+    "@raynd/gecco-engine": "^{{cliVersion}}"
   }
 }
 `,
@@ -218,7 +218,7 @@ npm-debug.log*
     "clean": "gecco clean"
   },
   "devDependencies": {
-    "@raynd/gecco-cli": "^{{cliVersion}}"
+    "@raynd/gecco-engine": "^{{cliVersion}}"
   }
 }
 `,

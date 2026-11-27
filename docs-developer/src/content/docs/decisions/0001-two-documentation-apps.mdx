@@ -25,7 +25,7 @@ the consumer sidebar longer than necessary for a first-time user, and buried
 engineering content behind consumer-oriented navigation.
 
 Separately, `cargo doc` already produces a full Rust API reference into
-`packages/gecco-cli/target/doc`, but nothing linked or surfaced it anywhere.
+`packages/gecco-engine/target/doc`, but nothing linked or surfaced it anywhere.
 
 ## Decision
 
@@ -43,14 +43,14 @@ each gets its own sidebar, own accent color (visual "which app am I in?"
 signal), and can be deployed/versioned independently later.
 
 Rustdoc is **not copied** into the developer docs. `cargo doc` already writes
-a self-contained static site to `packages/gecco-cli/target/doc` (regenerated
+a self-contained static site to `packages/gecco-engine/target/doc` (regenerated
 on every `cargo doc` run, already gitignored via the workspace `target/`
 rule). Copying that output into `docs-developer/public/rustdoc` would create
 a second, easily stale copy. Instead, `docs-developer/package.json` exposes:
 
 ```bash
 pnpm run rustdoc        # cargo doc --workspace --no-deps
-pnpm run rustdoc:link   # ln -sfn ../../packages/gecco-cli/target/doc public/rustdoc
+pnpm run rustdoc:link   # ln -sfn ../../packages/gecco-engine/target/doc public/rustdoc
 pnpm run build          # runs both, then astro build
 ```
 

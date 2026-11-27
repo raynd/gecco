@@ -101,7 +101,7 @@ jobs:
           sudo apt-get install -y gcc-aarch64-linux-gnu
 
       - name: Build
-        working-directory: packages/gecco-cli
+        working-directory: packages/gecco-engine
         run: cargo build --release --target ${{ matrix.target }}
         env:
           CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
@@ -109,14 +109,14 @@ jobs:
       - name: Package binary (Unix)
         if: runner.os != 'Windows'
         run: |
-          cd packages/gecco-cli/target/${{ matrix.target }}/release
+          cd packages/gecco-engine/target/${{ matrix.target }}/release
           tar -czvf ../../../../../${{ matrix.name }}.tar.gz gecco
           cd ../../../../..
 
       - name: Package binary (Windows)
         if: runner.os == 'Windows'
         run: |
-          cd packages/gecco-cli/target/${{ matrix.target }}/release
+          cd packages/gecco-engine/target/${{ matrix.target }}/release
           Compress-Archive -Path gecco.exe -DestinationPath ../../../../../${{ matrix.name }}.zip
           cd ../../../../..
 
@@ -164,7 +164,7 @@ jobs:
           fi
 
   publish-cli:
-    name: Publish @raynd/gecco-cli to GitHub Packages
+    name: Publish @raynd/gecco-engine to GitHub Packages
     needs: [resolve-tag, release]
     runs-on: ubuntu-latest
     steps:
@@ -191,11 +191,11 @@ jobs:
 
       - name: Update version from tag
         run: |
-          cd packages/gecco-cli
+          cd packages/gecco-engine
           npm version "${{ needs.resolve-tag.outputs.version }}" --no-git-tag-version --allow-same-version
 
       - name: Publish to GitHub Packages
-        working-directory: packages/gecco-cli
+        working-directory: packages/gecco-engine
         shell: bash
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

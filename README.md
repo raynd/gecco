@@ -21,7 +21,7 @@ and the [runtime overview](docs-developer/src/content/docs/architecture/overview
 ## Naming and migration
 
 The CLI is `gecco`, project configuration is `gecco.config.yaml`, and the
-package names are `@raynd/gecco-cli`, `@raynd/gecco-create` and
+package names are `@raynd/gecco-engine`, `@raynd/gecco-create` and
 `@raynd/gecco-storybook-addons`. Branding stays at this distribution boundary.
 Internal Rust crates use role-based names such as `domain-tokens` and
 `adapter-render-css` and are not published independently. Component CSS uses
@@ -53,7 +53,7 @@ collection names are unchanged; rename any branded Figma file titles separately.
 
 ```text
 packages/
-├── gecco-cli/                # Rust CLI engine — the core product
+├── gecco-engine/             # Rust CLI engine — the core product
 │   └── crates/
 │       ├── application/     # project build + preparation, injected I/O contracts
 │       ├── domain/          # tokens, components — pure business logic
@@ -87,10 +87,10 @@ Requires **Node ≥24**, **pnpm ≥10.29**, and a stable **Rust** toolchain.
 ```bash
 pnpm install                 # installs all TypeScript workspaces
 cargo build --workspace \
-  --manifest-path packages/gecco-cli/Cargo.toml   # builds the CLI
+  --manifest-path packages/gecco-engine/Cargo.toml   # builds the CLI
 
 pnpm cli -- --help            # run the CLI via cargo (dev loop)
-cargo test --workspace --manifest-path packages/gecco-cli/Cargo.toml
+cargo test --workspace --manifest-path packages/gecco-engine/Cargo.toml
 ```
 
 Try it against an example:
@@ -98,7 +98,7 @@ Try it against an example:
 ```bash
 cd examples/storybook-dtcg
 pnpm install
-../../packages/gecco-cli/target/release/gecco build   # or debug/ if not --release
+../../packages/gecco-engine/target/release/gecco build   # or debug/ if not --release
 pnpm build-storybook
 ```
 
@@ -131,7 +131,7 @@ for why:
   ```
 
 Rustdoc output is never copied into the repo — `rustdoc:link` symlinks
-`docs-developer/public/rustdoc` straight at `packages/gecco-cli/target/doc`, so
+`docs-developer/public/rustdoc` straight at `packages/gecco-engine/target/doc`, so
 it's always in sync with the last `cargo doc` run.
 
 ## AI-driven development
@@ -141,12 +141,12 @@ instructions live in [`.github/copilot-instructions.md`](.github/copilot-instruc
 task-specific agent skills live in [`.github/skills/`](.github/skills/).
 Additional context is available in [`.github/agent-context/`](.github/agent-context/):
 
-| File | Read for |
-| --- | --- |
-| [`context.md`](.github/agent-context/context.md) | Repo map, architecture, validation commands and pitfalls |
-| [`codebase-summary.md`](.github/agent-context/codebase-summary.md) | Detailed architecture and crate map |
-| [`skills.md`](.github/agent-context/skills.md) | Role-based principles |
-| [`active-task.md`](.github/agent-context/active-task.md) | Current focus and backlog |
+| File                                                               | Read for                                                 |
+| ------------------------------------------------------------------ | -------------------------------------------------------- |
+| [`context.md`](.github/agent-context/context.md)                   | Repo map, architecture, validation commands and pitfalls |
+| [`codebase-summary.md`](.github/agent-context/codebase-summary.md) | Detailed architecture and crate map                      |
+| [`skills.md`](.github/agent-context/skills.md)                     | Role-based principles                                    |
+| [`active-task.md`](.github/agent-context/active-task.md)           | Current focus and backlog                                |
 
 Longer-form human strategy/vision (not meant for every prompt) lives in
 [`.notes/`](.notes/) instead, kept separate so agent context stays small.
@@ -173,14 +173,14 @@ into a model.
 brew install code2prompt   # or: cargo install code2prompt
 
 # Visualize where the tokens are before dumping anything into context
-code2prompt --token-map packages/gecco-cli
+code2prompt --token-map packages/gecco-engine
 
 # Build a lightweight structural prompt (signatures/manifests only, no bodies)
 code2prompt -i "**/Cargo.toml" -i "**/lib.rs" --full-directory-tree \
-  packages/gecco-cli -O /tmp/gecco-cli-tree.md
+  packages/gecco-engine -O /tmp/gecco-cli-tree.md
 
 # Full prompt for a single crate, ready to paste into a chat
-code2prompt packages/gecco-cli/crates/domain/tokens -O -
+code2prompt packages/gecco-engine/crates/domain/tokens -O -
 ```
 
 ## Workspace scripts
@@ -217,13 +217,13 @@ enforced in CI (`.github/workflows/ci.yml` / `release.yml`) and, where
 possible, re-run locally as git hooks (`.husky/`) so issues are caught before
 a PR even opens.
 
-| Area                         | Tool                                                                                                                                                                 | Where it runs                                                                                                                             |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| TypeScript/JS/JSON/CSS/Astro | [Biome](https://biomejs.dev) — one shared `biome.base.json`, extended by each package's own `biome.json`                                                             | `pnpm lint` (root + every package); `lint-staged` on staged files in the `pre-commit` hook                                                |
-| GitHub Actions workflows     | [actionlint](https://github.com/rhysd/actionlint)                                                                                                                    | `pnpm lint:workflows` (`scripts/lint-workflows.sh`, skips locally if not installed); unconditionally in CI via `raven-actions/actionlint` |
-| Rust (`packages/gecco-cli`)   | Stable toolchain (`dtolnay/rust-toolchain@stable`); `cargo test --workspace` + `cargo build --release` in CI. No `clippy`/`rustfmt` step is wired in yet — see below | `pnpm test` (`cargo test --workspace`); CI `test-rust` job                                                                                |
-| Commit messages              | [commitlint](https://commitlint.js.org) (`@commitlint/config-conventional`, conventional-commit types only, 100-char header limit)                                   | `.husky/commit-msg` hook                                                                                                                  |
-| Storybook examples           | `tsc` (`pnpm typecheck` per example)                                                                                                                                 | `pnpm typecheck:examples`; CI `build-storybook*` jobs                                                                                     |
+| Area                           | Tool                                                                                                                                                                 | Where it runs                                                                                                                             |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| TypeScript/JS/JSON/CSS/Astro   | [Biome](https://biomejs.dev) — one shared `biome.base.json`, extended by each package's own `biome.json`                                                             | `pnpm lint` (root + every package); `lint-staged` on staged files in the `pre-commit` hook                                                |
+| GitHub Actions workflows       | [actionlint](https://github.com/rhysd/actionlint)                                                                                                                    | `pnpm lint:workflows` (`scripts/lint-workflows.sh`, skips locally if not installed); unconditionally in CI via `raven-actions/actionlint` |
+| Rust (`packages/gecco-engine`) | Stable toolchain (`dtolnay/rust-toolchain@stable`); `cargo test --workspace` + `cargo build --release` in CI. No `clippy`/`rustfmt` step is wired in yet — see below | `pnpm test` (`cargo test --workspace`); CI `test-rust` job                                                                                |
+| Commit messages                | [commitlint](https://commitlint.js.org) (`@commitlint/config-conventional`, conventional-commit types only, 100-char header limit)                                   | `.husky/commit-msg` hook                                                                                                                  |
+| Storybook examples             | `tsc` (`pnpm typecheck` per example)                                                                                                                                 | `pnpm typecheck:examples`; CI `build-storybook*` jobs                                                                                     |
 
 Git hooks (`.husky/`), run non-interactively (`CI=true`) so they behave the
 same locally and in CI-like environments without a TTY:

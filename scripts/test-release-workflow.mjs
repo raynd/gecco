@@ -21,7 +21,7 @@ test('Storybook jobs generate manifests before typechecking', () => {
       .split(/\n(?= {2}[a-z][\w-]*:\n)/)
       .find((section) => section.startsWith(`  ${name}:\n`));
     assert.ok(job, `Missing ${name} job`);
-    const build = job.indexOf('run: ../../packages/gecco-cli/target/release/gecco build');
+    const build = job.indexOf('run: ../../packages/gecco-engine/target/release/gecco build');
     const typecheck = job.indexOf('run: pnpm typecheck');
     assert.ok(build >= 0 && typecheck > build, `${name} must build manifests first`);
   }
@@ -47,7 +47,7 @@ for (const [mode, expectedStatus, expectedMessage] of [
     try {
       writeFileSync(
         path.join(dir, 'package.json'),
-        '{"name":"@raynd/gecco-cli","version":"1.3.0"}',
+        '{"name":"@raynd/gecco-engine","version":"1.3.0"}',
       );
       const npm = path.join(dir, 'npm');
       writeFileSync(

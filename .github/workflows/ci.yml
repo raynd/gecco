@@ -36,15 +36,15 @@ jobs:
             ~/.cargo/registry/index/
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
-            packages/gecco-cli/target/
+            packages/gecco-engine/target/
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Run tests
-        working-directory: packages/gecco-cli
+        working-directory: packages/gecco-engine
         run: cargo test --all
 
       - name: Build release
-        working-directory: packages/gecco-cli
+        working-directory: packages/gecco-engine
         run: cargo build --release
 
   test-typescript:
@@ -98,11 +98,11 @@ jobs:
             ~/.cargo/registry/index/
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
-            packages/gecco-cli/target/
+            packages/gecco-engine/target/
           key: ${{ runner.os }}-cargo-storybook-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Build gecco CLI
-        working-directory: packages/gecco-cli
+        working-directory: packages/gecco-engine
         run: cargo build --release
 
       - name: Setup pnpm
@@ -129,7 +129,7 @@ jobs:
 
       - name: Run gecco build
         working-directory: examples/storybook-dtcg
-        run: ../../packages/gecco-cli/target/release/gecco build
+        run: ../../packages/gecco-engine/target/release/gecco build
 
       - name: Type check Storybook
         working-directory: examples/storybook-dtcg
@@ -186,11 +186,11 @@ jobs:
             ~/.cargo/registry/index/
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
-            packages/gecco-cli/target/
+            packages/gecco-engine/target/
           key: ${{ runner.os }}-cargo-figma-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Build gecco CLI
-        working-directory: packages/gecco-cli
+        working-directory: packages/gecco-engine
         run: cargo build --release
 
       - name: Setup pnpm
@@ -224,7 +224,7 @@ jobs:
         env:
           FIGMA_PAT: ${{ secrets.FIGMA_PAT }}
         working-directory: examples/storybook-figma
-        run: ../../packages/gecco-cli/target/release/gecco build
+        run: ../../packages/gecco-engine/target/release/gecco build
 
       - name: Type check Storybook
         working-directory: examples/storybook-figma
@@ -258,11 +258,11 @@ jobs:
             ~/.cargo/registry/index/
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
-            packages/gecco-cli/target/
+            packages/gecco-engine/target/
           key: ${{ runner.os }}-cargo-storybook-modular-scale-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Build gecco CLI
-        working-directory: packages/gecco-cli
+        working-directory: packages/gecco-engine
         run: cargo build --release
 
       - name: Setup pnpm
@@ -291,7 +291,7 @@ jobs:
 
       - name: Run gecco build
         working-directory: examples/storybook-modular-scale
-        run: ../../packages/gecco-cli/target/release/gecco build
+        run: ../../packages/gecco-engine/target/release/gecco build
 
       - name: Type check Storybook
         working-directory: examples/storybook-modular-scale
@@ -325,11 +325,11 @@ jobs:
             ~/.cargo/registry/index/
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
-            packages/gecco-cli/target/
+            packages/gecco-engine/target/
           key: ${{ runner.os }}-cargo-components-sandbox-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Build gecco CLI
-        working-directory: packages/gecco-cli
+        working-directory: packages/gecco-engine
         run: cargo build --release
 
       - name: Setup pnpm
@@ -362,7 +362,7 @@ jobs:
 
       - name: Run gecco build
         working-directory: research-discovery/components-sandbox
-        run: ../../packages/gecco-cli/target/release/gecco build
+        run: ../../packages/gecco-engine/target/release/gecco build
 
       - name: Build preview
         working-directory: research-discovery/components-sandbox
