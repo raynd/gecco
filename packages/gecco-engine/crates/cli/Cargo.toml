@@ -1,6 +1,6 @@
 [package]
 name = "gecco-cli"
-version = "3.0.0"
+version = "4.0.0"
 edition = "2021"
 description = "Gecco — Generative Component Compiler and design-token CLI"
 

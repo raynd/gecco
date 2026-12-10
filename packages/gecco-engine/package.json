@@ -1,6 +1,6 @@
 {
   "name": "@raynd/gecco-engine",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "description": "Gecco — Generative Component Compiler and design-token CLI",
   "keywords": [
     "design-system",
