@@ -18,8 +18,10 @@
 > template issues are not repaired by the rename. No live Figma build was run.
 > Strict Clippy remains blocked by pre-existing warnings. The existing
 > release/version history is separate from the architecture change. Commit
-> `fb94d81` is pushed to `main`; `v4.0.0` is selected, and release metadata is
-> updated. The release tag is pending. No live Figma build was run.
+> `fb94d81` is pushed to `main`; release metadata is `4.0.0`, and tag `v4.0.0`
+> is pushed. The tag-triggered workflow should publish the release, but GitHub
+> CLI API access returns 404, so its completion could not be verified. No live
+> Figma build was run.
 > `examples/storybook-figma` requires `FIGMA_PAT`; file-based examples and
 > local mock/in-process fixtures work offline. Detailed history lives in git
 > log / commit messages; this file tracks current state only.
