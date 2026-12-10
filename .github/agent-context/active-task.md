@@ -17,9 +17,9 @@
 > also leaves Handlebars output-path sections unresolved. These pre-existing
 > template issues are not repaired by the rename. No live Figma build was run.
 > Strict Clippy remains blocked by pre-existing warnings. The existing
-> release/version history is separate from this uncommitted architecture change;
-> no live Figma build was run. The Gecco source migration is not yet committed,
-> published or released.
+> release/version history is separate from the architecture change. Commit
+> `fb94d81` is pushed to `main`; release awaits a release-tag decision. No live
+> Figma build was run.
 > `examples/storybook-figma` requires `FIGMA_PAT`; file-based examples and
 > local mock/in-process fixtures work offline. Detailed history lives in git
 > log / commit messages; this file tracks current state only.
