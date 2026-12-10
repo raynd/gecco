@@ -1,9 +1,8 @@
 //! Component application use cases.
 //!
-//! Application-layer orchestration for the component compiler: pure sequencing
-//! and cross-contract policy over injected ports and domain types. No
-//! filesystem, network, CLI or framework code (the application crate imports
-//! neither the CLI nor adapters — same contract as `application-tokens`).
+//! Application-layer orchestration for the component compiler over its own
+//! driven ports and domain types. It has no token-engine, CLI, adapter or
+//! filesystem dependency.
 //!
 //! This is the component counterpart of `application-tokens`. Its one
 //! cross-contract responsibility: compiling a validated component into the
@@ -12,11 +11,20 @@
 //! through the [`TokenResolver`] port — the explicit boundary between the two
 //! bounded contexts.
 
+use anyhow::{anyhow, Context, Result};
 use domain_components::{
     CompiledComponent, Component, Property, PropertyType, PropertyValue, ResolvedStyle,
     StyleBinding, TargetCapability, TargetGap, IR_VERSION, SCHEMA_VERSION,
 };
-use port_outbound::TokenResolver;
+use domain_components::{Diagnostic, Severity, TargetProfile};
+use port_artifacts::FileSink;
+use std::path::{Path, PathBuf};
+
+pub mod ports;
+pub use ports::{
+    ComponentRenderer, ComponentRendererRegistry, ComponentSpecLoader, RenderedArtifact,
+    ResolvedTokenValue, TokenCatalogSource, TokenResolver,
+};
 use std::collections::BTreeMap;
 
 /// The result of a compilation run: the canonical IR plus soft diagnostics.
@@ -32,6 +40,164 @@ pub struct CompilationResult {
     /// Design-token paths the component references that did not resolve
     /// against the provided token context (deterministic, deduplicated).
     pub unresolved_tokens: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct CompileRequest {
+    pub input: PathBuf,
+    pub output: Option<PathBuf>,
+    pub target: Option<String>,
+    pub token_catalog: Option<PathBuf>,
+    pub viewport: Option<String>,
+}
+
+#[derive(Debug, Default)]
+pub struct CompileReport {
+    pub component_count: usize,
+    pub loaded_token_count: usize,
+    pub diagnostics: Vec<Diagnostic>,
+    pub generated_files: Vec<PathBuf>,
+    pub capability_gaps: Vec<String>,
+}
+
+/// Load, validate, compile and deliver a component specification.
+///
+/// The token artifact is an explicit versioned contract. This use case never
+/// loads token source files or imports token-engine types.
+pub fn compile_project(
+    request: &CompileRequest,
+    specs: &dyn ComponentSpecLoader,
+    catalogs: &dyn TokenCatalogSource,
+    renderers: &dyn ComponentRendererRegistry,
+    sink: &dyn FileSink,
+) -> Result<CompileReport> {
+    let spec = specs
+        .load(&request.input)
+        .with_context(|| format!("failed to load component spec {}", request.input.display()))?;
+    let diagnostics = spec.validate();
+    let errors = diagnostics
+        .iter()
+        .filter(|diagnostic| diagnostic.severity == Severity::Error)
+        .count();
+    if errors > 0 {
+        anyhow::bail!(
+            "component spec {} has {errors} validation error(s): {}",
+            request.input.display(),
+            diagnostics
+                .iter()
+                .filter(|diagnostic| diagnostic.severity == Severity::Error)
+                .map(|diagnostic| format!("[{}] {}", diagnostic.code, diagnostic.message))
+                .collect::<Vec<_>>()
+                .join("; ")
+        );
+    }
+
+    let mut report = CompileReport {
+        component_count: spec.components.len(),
+        diagnostics,
+        ..CompileReport::default()
+    };
+    let Some(target_name) = request.target.as_deref() else {
+        return Ok(report);
+    };
+    let target = TargetProfile::builtin(target_name)
+        .ok_or_else(|| anyhow!("unknown component target '{target_name}'"))?;
+    let renderer = renderers
+        .renderer(target_name)
+        .ok_or_else(|| anyhow!("no renderer is registered for target '{target_name}'"))?;
+
+    let catalog = match &request.token_catalog {
+        Some(path) => {
+            let catalog = catalogs
+                .load(path)
+                .with_context(|| format!("failed to load token catalog {}", path.display()))?;
+            catalog
+                .validate()
+                .map_err(|error| anyhow!("invalid token catalog {}: {error}", path.display()))?;
+            if let Some(viewport) = &request.viewport {
+                if !catalog.viewports.contains(viewport) {
+                    anyhow::bail!(
+                        "viewport '{viewport}' is not declared by token catalog {}",
+                        path.display()
+                    );
+                }
+            }
+            catalog
+        }
+        None => token_catalog::TokenCatalog::empty(),
+    };
+    let resolver = CatalogResolver {
+        catalog: &catalog,
+        viewport: request.viewport.as_deref(),
+    };
+    report.loaded_token_count = catalog.tokens.len();
+
+    let output_dir = request
+        .output
+        .as_deref()
+        .unwrap_or_else(|| Path::new("dist/components"));
+    for component in &spec.components {
+        let compiled = compile_component(component, &resolver);
+        if !compiled.is_complete() {
+            anyhow::bail!(
+                "component {} references unresolved token path(s): {}",
+                component.id,
+                compiled.unresolved_tokens.join(", ")
+            );
+        }
+        let artifact = renderer
+            .render_component(&compiled.compiled, &target)
+            .with_context(|| format!("failed to render component {}", component.id))?;
+        let primary = output_dir.join(format!("{}.{}", component.id, renderer.extension()));
+        write_artifact(sink, &primary, &artifact.code)?;
+        report.generated_files.push(primary);
+
+        if let Some(css) = artifact.css {
+            let path = output_dir.join(format!("{}.css", component.id));
+            write_artifact(sink, &path, &css)?;
+            report.generated_files.push(path);
+        }
+        for (name, content) in artifact.auxiliary_files {
+            let path = output_dir.join(name);
+            write_artifact(sink, &path, &content)?;
+            report.generated_files.push(path);
+        }
+        report.capability_gaps.extend(
+            compiled
+                .compiled
+                .gaps_for(&target.name)
+                .into_iter()
+                .map(|gap| gap.describe()),
+        );
+    }
+
+    Ok(report)
+}
+
+fn write_artifact(sink: &dyn FileSink, path: &Path, content: &str) -> Result<()> {
+    sink.ensure_dir(path)?;
+    sink.write(path, content)
+        .with_context(|| format!("failed to write component artifact {}", path.display()))
+}
+
+struct CatalogResolver<'a> {
+    catalog: &'a token_catalog::TokenCatalog,
+    viewport: Option<&'a str>,
+}
+
+impl TokenResolver for CatalogResolver<'_> {
+    fn resolve(&self, path: &str) -> Option<ResolvedTokenValue> {
+        let (value, token_type) = self.catalog.resolve(path, self.viewport)?;
+        Some(ResolvedTokenValue {
+            path: path.to_string(),
+            value: value.to_string(),
+            token_type: Some(token_type.to_string()),
+        })
+    }
+
+    fn name(&self) -> &'static str {
+        "token-catalog"
+    }
 }
 
 impl CompilationResult {
@@ -362,8 +528,8 @@ fn apply_dispatch(
 mod tests {
     use super::*;
     use domain_components::{Element, ElementNode, Interaction, Property, SlotRef, Structure};
-    use port_outbound::ResolvedTokenValue;
     use std::collections::HashMap;
+    use std::sync::Mutex;
 
     /// A simple in-memory resolver for tests.
     struct MapResolver {
@@ -418,6 +584,77 @@ mod tests {
             Property::enum_(["primary", "secondary"]).with_default("primary"),
         );
         component
+    }
+
+    struct MemorySpecs(domain_components::ComponentSpec);
+
+    impl ComponentSpecLoader for MemorySpecs {
+        fn load(&self, _path: &Path) -> anyhow::Result<domain_components::ComponentSpec> {
+            Ok(self.0.clone())
+        }
+    }
+
+    struct MemoryCatalog(token_catalog::TokenCatalog);
+
+    impl TokenCatalogSource for MemoryCatalog {
+        fn load(&self, _path: &Path) -> anyhow::Result<token_catalog::TokenCatalog> {
+            Ok(self.0.clone())
+        }
+    }
+
+    struct TestRenderer;
+
+    impl ComponentRenderer for TestRenderer {
+        fn render_component(
+            &self,
+            compiled: &CompiledComponent,
+            _target: &TargetProfile,
+        ) -> anyhow::Result<RenderedArtifact> {
+            Ok(RenderedArtifact::new(
+                compiled
+                    .styles
+                    .first()
+                    .map(|style| style.value.clone())
+                    .unwrap_or_default(),
+            ))
+        }
+
+        fn target_name(&self) -> &str {
+            "react"
+        }
+
+        fn extension(&self) -> &str {
+            "tsx"
+        }
+    }
+
+    struct TestRenderers(TestRenderer);
+
+    impl ComponentRendererRegistry for TestRenderers {
+        fn renderer(&self, target: &str) -> Option<&dyn ComponentRenderer> {
+            (target == "react").then_some(&self.0)
+        }
+    }
+
+    #[derive(Default)]
+    struct MemorySink(Mutex<Vec<(PathBuf, String)>>);
+
+    impl FileSink for MemorySink {
+        fn write(&self, path: &Path, content: &str) -> anyhow::Result<()> {
+            self.0
+                .lock()
+                .unwrap()
+                .push((path.to_path_buf(), content.to_string()));
+            Ok(())
+        }
+
+        fn ensure_dir(&self, _path: &Path) -> anyhow::Result<()> {
+            Ok(())
+        }
+
+        fn name(&self) -> &'static str {
+            "memory"
+        }
     }
 
     #[test]
@@ -690,5 +927,95 @@ mod tests {
         let parsed: CompiledComponent = serde_json::from_str(&json).unwrap();
         assert_eq!(parsed.id(), "button");
         assert_eq!(parsed.styles.len(), 1);
+    }
+
+    #[test]
+    fn compile_project_resolves_requested_viewport_before_delivering_artifact() {
+        let mut component = button();
+        let mut styling = domain_components::Styling::new("button");
+        styling.base.insert(
+            "background-color".to_string(),
+            StyleBinding::token("colors.action.primary"),
+        );
+        component.styling = Some(styling);
+        let mut spec = domain_components::ComponentSpec::new();
+        spec.components.push(component);
+
+        let catalog = token_catalog::TokenCatalog {
+            schema: token_catalog::SCHEMA.to_string(),
+            version: token_catalog::VERSION,
+            domain: "colors".to_string(),
+            viewports: vec!["vps".to_string(), "vpm".to_string()],
+            tokens: [(
+                "colors.action.primary".to_string(),
+                token_catalog::CatalogToken {
+                    token_type: "color".to_string(),
+                    values: [
+                        (
+                            token_catalog::STATIC_SCOPE.to_string(),
+                            "#111111".to_string(),
+                        ),
+                        ("vps".to_string(), "#222222".to_string()),
+                        ("vpm".to_string(), "#333333".to_string()),
+                    ]
+                    .into_iter()
+                    .collect(),
+                },
+            )]
+            .into_iter()
+            .collect(),
+        };
+        let sink = MemorySink::default();
+        let report = compile_project(
+            &CompileRequest {
+                input: PathBuf::from("button.json"),
+                output: Some(PathBuf::from("out")),
+                target: Some("react".to_string()),
+                token_catalog: Some(PathBuf::from("catalog.json")),
+                viewport: Some("vpm".to_string()),
+            },
+            &MemorySpecs(spec),
+            &MemoryCatalog(catalog),
+            &TestRenderers(TestRenderer),
+            &sink,
+        )
+        .unwrap();
+
+        assert_eq!(report.component_count, 1);
+        assert_eq!(
+            sink.0.lock().unwrap().as_slice(),
+            &[(PathBuf::from("out/button.tsx"), "#333333".to_string())]
+        );
+    }
+
+    #[test]
+    fn compile_project_rejects_unresolved_tokens_without_writing() {
+        let mut component = button();
+        let mut styling = domain_components::Styling::new("button");
+        styling.base.insert(
+            "background-color".to_string(),
+            StyleBinding::token("colors.missing"),
+        );
+        component.styling = Some(styling);
+        let mut spec = domain_components::ComponentSpec::new();
+        spec.components.push(component);
+        let sink = MemorySink::default();
+
+        let result = compile_project(
+            &CompileRequest {
+                input: PathBuf::from("button.json"),
+                output: None,
+                target: Some("react".to_string()),
+                token_catalog: None,
+                viewport: None,
+            },
+            &MemorySpecs(spec),
+            &MemoryCatalog(token_catalog::TokenCatalog::empty()),
+            &TestRenderers(TestRenderer),
+            &sink,
+        );
+
+        assert!(result.unwrap_err().to_string().contains("colors.missing"));
+        assert!(sink.0.lock().unwrap().is_empty());
     }
 }

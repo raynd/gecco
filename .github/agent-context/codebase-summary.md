@@ -14,9 +14,10 @@ independent domains:
 1. **Design tokens** — ingest DTCG sources/presets/Figma, resolve + evaluate, and
    emit CSS, SCSS, JS, JSON, a versioned manifest, Storybook stories, and
    layout-stage grid CSS.
-2. **UI components** — _scaffold_: component AST domain (types + validation) with
-   stub adapters; the target is spec → framework code (React/TSX, Handlebars +
-   Zag.js) through the same hexagonal engine. No working pipeline yet.
+2. **UI components** — experimental spec-to-target compilation through a
+   separate component application. Token references cross the bounded-context
+   boundary through a versioned token-catalog artifact; the component
+   application does not depend on token-engine types.
 
 Core products: `packages/gecco-engine` (Rust engine + CLI), `packages/gecco-typography`
 (modular-scale presets), `packages/gecco-create` (TS scaffolder),
@@ -51,15 +52,19 @@ The intended model is **ports-and-adapters** with two independent domains:
 - **Domains** (`crates/domain/*`): domain logic + types, intended to stay
   infrastructure-independent; they already use general-purpose dependencies
   including `serde` and `anyhow`.
-- **Application** (`crates/application/tokens`): `build::build_project` owns
+- **Application** (`crates/application/*`): `application-tokens`'s
+  `build::build_project` owns
   project ordering, contract/viewport policy and generation/render/delivery
   through injected contracts (ADR 0004). `prepare_tokens` sequences alias
   and expression resolution, processing and validation through an injected
   `DomainHandler`. Returns processed data, the pre-handler registry and typed
   warnings; no direct I/O, raw configuration or CLI/adapter dependencies (ADR 0002).
   Owns `TokenLoader` (ADR 0003), generation/renderer-lookup contracts
-  and build-report events.
-- **Ports** (`crates/ports/*`): trait contracts, split `inbound`/`outbound`, no implementations.
+  and build-report events. `application-components::compile_project` owns
+  component spec loading, validation, catalog lookup, target rendering and
+  output delivery through component-specific ports.
+- **Ports** (`crates/ports/*`): shared contracts; component-specific contracts
+  are owned by `application-components`.
 - **Inbound adapters** (`crates/adapters/inbound/*`): read external input → domain values.
 - **Outbound adapters** (`crates/adapters/outbound/*`): domain values → rendered/persisted output.
 - **CLI** (`crates/cli`): composition root and driving adapter for project builds.
@@ -82,7 +87,8 @@ The intended model is **ports-and-adapters** with two independent domains:
    concrete adapters. The build uses shared renderer/sink contracts.
 5. CLI composes concrete adapters and presents events. Project/output
    orchestration for all five token commands is in the application.
-   Initialization stays outer scaffolding; components remain unimplemented.
+   Initialization stays outer scaffolding. Component generation is
+   experimental; its orchestration and artifact boundary are implemented.
 
 The dependency policy is checked against Cargo normal/build declarations by
 `application/tokens/tests/architecture.rs`, including optional/target edges and
@@ -94,8 +100,8 @@ terminology. Distinguish code dependencies from runtime data flow.
 Design rules: core should not read files or make network calls; new
 formats/sources/frameworks should use adapters implementing ports where the
 existing contracts suffice. Two domains stay independent
-(tokens never import components and vice versa); cross-domain composition happens
-in the CLI via ports.
+(tokens never import components and vice versa); cross-domain data exchange is
+through the neutral `token-catalog` contract, composed by the CLI.
 
 **Outbound rendering is organized per domain (decided):** every token domain has a
 dedicated renderer crate implementing `TokenRenderer` for _that_ domain's "how"
@@ -176,25 +182,21 @@ base. Widths determine order. Unknown responsive scopes and invalid/unavailable
 contracts fail. Static-only projects may omit it. No configured axes, alias maps,
 mode translations or threshold fallbacks remain (ADR 0006).
 
-`gecco component` pipeline (functional for the Button PoC): spec JSON →
-`adapter-components-json` (inbound, parses `gecco/component-spec/1`) →
-validation (`domain-components`) → `application-components::compile_component`
-(token references resolved against the `TokenResolver` port; base- and
-state-context `Dispatch` bindings expand per declared enum value; unresolved
-paths reported, never dropped) → canonical IR (`CompiledComponent`) →
-`render-react`(TSX)/`render-hbs`(HBS) — both delegate the companion CSS to the
-shared `render-component-css` adapter → `sink-fs`. The container registers
-sources (keyed `"json"`) and renderers by target name; `--target` accepts
-react/handlebars. Known open defects in generated output: missing CSS
-declaration semicolons, `Transition` tokens render as the literal string
-`"transition"`, missing `return` in generated TSX, the `content` slot renders
-`props.content` (undeclared) instead of the `label` prop, `class` instead of
-`className`, and Handlebars dispatch/state attributes emit `{…}` without the
-opening `{{` (see `active-task.md`). The native HTML target is planned but not
-implemented.
+`gecco component` pipeline (experimental): spec JSON →
+`adapter-components-json` (implements the component application's
+`ComponentSpecLoader`) → validation and orchestration through
+`application-components::compile_project` → token lookup from the neutral,
+versioned `token-catalog/1` artifact via `TokenCatalogSource` →
+`compile_component` and canonical IR (`CompiledComponent`) →
+target-specific `ComponentRenderer` (React/TSX, Handlebars or native HTML) →
+`port-artifacts::FileSink`. Target renderers share the
+`render-component-css` adapter. The token compiler emits catalog artifacts
+with `--format catalog`; component `--token-catalog` accepts a file or
+directory, and `--viewport` selects responsive values. This boundary does not
+make component generation a production feature.
 
 Supported token output formats: css, scss, js, json, manifest, storybook,
-layout-stage.
+catalog, layout-stage.
 Manifest is the stable consumer contract; Storybook is manifest-driven.
 
 ## 4 — Crate map
@@ -206,12 +208,16 @@ by layer/direction; names are globally unique, publishable, greppable.
 crates/
 ├── cli/                       → gecco-cli                          # composition root (bin, DI)
 ├── application/tokens/        → application-tokens            # project build + preparation + driven contracts
+├── application/components/    → application-components        # component compiler use case + ports
 ├── domain/
 │    ├── tokens/               → domain-tokens                 # DTCG AST, resolution, math, handlers
 │    └── components/           → domain-components              # UI component AST (props/states/slots)
 ├── ports/
-│    ├── inbound/              → port-inbound                  # TokenSource, ComponentSpecSource
-│    └── outbound/             → port-outbound                 # TokenRenderer, FileSink, ComponentRenderer
+│    ├── inbound/              → port-inbound                  # TokenSource payload parser
+│    ├── outbound/             → port-outbound                 # TokenRenderer, DtcgWriter
+│    ├── artifacts/            → port-artifacts                # shared artifact contracts
+├── contracts/
+│    └── token-catalog/        → token-catalog                 # versioned token/component handoff
 ├── adapters/
      ├── inbound/
      │    ├── tokens-file/     → adapter-tokens-file           # DTCG JSON/YAML + 2025.10 resolver
@@ -220,19 +226,19 @@ crates/
      │    └── tokens-figma/    → adapter-tokens-figma          # Figma Variables API → tokens
      ├── spec-sources/
      │    └── components-json/ → adapter-components-json       # spec JSON → domain Components
-     ├── renderers/
-     │    ├── token-output/    → render-css/-scss/-js/-json/-manifest/-storybook (shared formats) → render-dtcg (DtcgWriter)
-     │    ├── tokens/          → render-colors/-typography/-spacing/-layout-stage (per-domain "how")
-     │    ├── component-target/ → render-react (TSX), render-hbs (Handlebars) — ComponentRenderer port
-     │    └── component-css/   → render-component-css (shared target-independent companion CSS)
      ├── resolvers/
-     │    └── token-resolver-registry → RegistryTokenResolver (TokenResolver port for components)
+     │    └── token-catalog-source → adapter-token-catalog-source # catalog file/directory adapter
+     ├── renderers/
+     │    ├── token-output/    → shared token formats + render-dtcg + render-token-catalog
+     │    ├── tokens/          → render-colors/-typography/-spacing/-layout-stage (per-domain "how")
+     │    ├── component-target/ → React, Handlebars and native HTML renderers
+     │    └── component-css/   → render-component-css (shared target-independent companion CSS)
      └── sinks/
           └── sink-fs/         → filesystem writer
 ```
 
 Responsibility split: **domain** = the _what_ (pure types + computation);
-**ports** = the _contracts_ (traits only, depend only on domains); **adapters** =
+**application** = use-case sequencing and its driven contracts; **adapters** =
 the _how_ (I/O, formats, frameworks; depend only on ports, except per-domain
 renderers which may also use the shared format-renderer crates); **cli** = the
 _orchestrator_ (depends on everything, wires adapters to ports).
@@ -251,22 +257,20 @@ direction, like the per-domain token renderers → format renderers);
 
 ## 5 — Adapters and contracts
 
-**Inbound ports:** `TokenSource` (→ `TokenRegistry`), `ComponentSpecSource`
-(spec JSON/YAML → validated `Vec<Component>`).
-
-**Outbound ports:** `TokenRenderer` (tokens → target format), `DtcgWriter`
-(registry → on-disk DTCG 2025.10 schema files named after the domain's
-`output.filename`: static `<name>.base.json` or responsive
-`<name>.<viewport>.json` files + `<name>.resolver.json`, mirroring a
-hand-authored set), `ComponentRenderer`
-(compiled IR → framework code + companion CSS), `FileSink` (persist artifacts), plus
-`TokenSink`/`TokenPublish`/`TokenReport` stubs.
+`TokenSource` in `port-inbound` is the token payload parser. Token build
+retrieval is the application-owned `TokenLoader` port. `port-outbound` owns
+token render and DTCG-writing contracts; `port-artifacts` owns shared
+`FileSink`, removal and directory-probe contracts. The component application's
+ports own spec loading, token-catalog retrieval/resolution and target render
+contracts. It uses the neutral, versioned `token-catalog` data contract rather
+than importing token-domain types.
 
 **Inbound adapters:** `tokens-file` (DTCG JSON/YAML + 2025.10 resolver),
 `tokens-preset` / `tokens-scale` (modular-scale generation), `tokens-figma`
-(Figma Variables API), and the component counterpart `components-json` (under
-`adapters/spec-sources/` — the driven parser for `gecco/component-spec/1`).
-All _token_ sources converge on a pure domain value; downstream is source-agnostic.
+(Figma Variables API), and `components-json` (component spec loader for
+`gecco/component-spec/1`). `token-catalog-source` loads and merges catalog files
+for the component compiler. All _token_ sources converge on a pure domain
+value; downstream is source-agnostic.
 The Figma adapter keeps its public `transform::FigmaTransformer` API over private
 `transform/foundation/{colors,spacing,typography,viewports}.rs` modules. These
 own foundation-specific scope/config type mappings and distinct literal

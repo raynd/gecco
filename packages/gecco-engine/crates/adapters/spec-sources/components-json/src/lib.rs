@@ -1,4 +1,4 @@
-//! JSON adapter for the [`ComponentSpecSource`] port.
+//! JSON adapter for the component application's [`ComponentSpecLoader`] port.
 //!
 //! Deserializes a canonical component specification document (JSON) into the
 //! domain [`ComponentSpec`]. Unknown fields are rejected by default so that
@@ -7,8 +7,10 @@
 //! documents.
 
 use anyhow::{anyhow, Result};
+use application_components::ComponentSpecLoader;
 use domain_components::ComponentSpec;
-use port_inbound::ComponentSpecSource;
+use std::fs;
+use std::path::Path;
 
 /// JSON-based component specification source adapter.
 pub struct JsonAdapter {
@@ -103,13 +105,13 @@ fn reject_unknown_fields(value: &serde_json::Value) -> Result<()> {
     Ok(())
 }
 
-impl ComponentSpecSource for JsonAdapter {
-    fn parse_spec(&self, input: &str) -> Result<ComponentSpec> {
-        self.parse(input)
-    }
-
-    fn name(&self) -> &'static str {
-        "component-json"
+impl ComponentSpecLoader for JsonAdapter {
+    fn load(&self, path: &Path) -> Result<ComponentSpec> {
+        let input = fs::read_to_string(path).map_err(|error| {
+            anyhow!("failed to read component spec {}: {error}", path.display())
+        })?;
+        self.parse(&input)
+            .map_err(|error| anyhow!("failed to parse component spec {}: {error}", path.display()))
     }
 }
 
@@ -164,11 +166,5 @@ mod tests {
     fn rejects_malformed_json() {
         let adapter = JsonAdapter::strict();
         assert!(adapter.parse("{ not json").is_err());
-    }
-
-    #[test]
-    fn adapter_name() {
-        let adapter = JsonAdapter::strict();
-        assert_eq!(adapter.name(), "component-json");
     }
 }

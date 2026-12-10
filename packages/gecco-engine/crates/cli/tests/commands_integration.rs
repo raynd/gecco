@@ -417,3 +417,60 @@ fn clean_preserves_sidecars_for_path_overrides_and_partial_failure_order() {
     assert!(absent.status.success());
     assert!(String::from_utf8_lossy(&absent.stdout).contains("nothing to clean"));
 }
+
+#[test]
+fn component_compiler_consumes_catalog_emitted_by_token_build() {
+    let fixture = Fixture::new();
+    fixture.write(
+        "tokens/colors.json",
+        r##"{"colors":{"primary":{"$type":"color","$value":"#007bff"}}}"##,
+    );
+    fixture.write(
+        "gecco.config.yaml",
+        r#"
+domains:
+  colors:
+    source:
+      type: file
+      config: ./tokens/colors.json
+    output:
+      directory: ./out/colors
+      filename: colors
+      formats: [catalog]
+"#,
+    );
+    fixture.write(
+        "component.json",
+        r##"{
+  "$schema": "gecco/component-spec/1",
+  "components": [{
+    "id": "sample",
+    "name": "Sample",
+    "version": "1.0.0",
+    "styling": {
+      "scope": "sample",
+      "base": { "color": { "$token": "colors.primary" } }
+    }
+  }]
+}"##,
+    );
+
+    let build = fixture.run(&["build", "--format", "catalog", "--quiet"]);
+    assert!(build.status.success(), "{build:?}");
+    let component = fixture.run(&[
+        "component",
+        "component.json",
+        "--token-catalog",
+        "out/colors/catalog",
+        "--target",
+        "native-html",
+        "--output",
+        "generated",
+        "--quiet",
+    ]);
+    assert!(component.status.success(), "{component:?}");
+
+    let css = fs::read_to_string(fixture.0.join("generated/sample.css")).unwrap();
+    assert!(css.contains("color: #007bff;"), "{css}");
+    assert!(fixture.0.join("generated/sample.html").is_file());
+}

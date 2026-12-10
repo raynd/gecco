@@ -12,6 +12,7 @@ enum Layer {
     Port,
     Adapter,
     Cli,
+    Contract,
 }
 
 fn layer(manifest: &Path, root: &Path) -> Layer {
@@ -29,6 +30,7 @@ fn layer(manifest: &Path, root: &Path) -> Layer {
         "domain" => Layer::Domain,
         "application" => Layer::Application,
         "ports" => Layer::Port,
+        "contracts" => Layer::Contract,
         "adapters" => Layer::Adapter,
         "cli" => Layer::Cli,
         other => panic!("Unclassified architecture layer: {other}"),
@@ -48,10 +50,33 @@ fn permitted(
     if let Some(to) = to {
         match from {
             Layer::Domain => false,
-            Layer::Application => matches!(to, Layer::Domain | Layer::Port | Layer::Application),
+            Layer::Application if from_name == "application-components" => matches!(
+                (to, to_name),
+                (Layer::Domain, "domain-components")
+                    | (Layer::Port, "port-artifacts")
+                    | (Layer::Contract, "token-catalog")
+            ),
+            Layer::Application => matches!(
+                to,
+                Layer::Domain | Layer::Port | Layer::Application | Layer::Contract
+            ),
             Layer::Port => matches!(to, Layer::Domain | Layer::Port),
+            Layer::Contract => false,
+            Layer::Adapter if is_component_adapter(from_name) => {
+                matches!(
+                    (to, to_name),
+                    (Layer::Domain, "domain-components")
+                        | (Layer::Application, "application-components")
+                        | (Layer::Port, "port-artifacts")
+                        | (Layer::Contract, "token-catalog")
+                        | (Layer::Adapter, "adapter-render-component-css")
+                )
+            }
             Layer::Adapter => {
-                matches!(to, Layer::Domain | Layer::Application | Layer::Port)
+                matches!(
+                    to,
+                    Layer::Domain | Layer::Application | Layer::Port | Layer::Contract
+                )
                     || (matches!(
                         from_name,
                         "adapter-render-colors"
@@ -75,11 +100,21 @@ fn permitted(
         }
     } else {
         matches!(from, Layer::Adapter | Layer::Cli)
+            || (from == Layer::Contract && to_name == "serde")
             || matches!(
                 to_name,
                 "anyhow" | "serde" | "serde_json" | "nom" | "thiserror"
             )
     }
+}
+
+fn is_component_adapter(name: &str) -> bool {
+    name == "adapter-components-json"
+        || name == "adapter-token-catalog-source"
+        || name == "adapter-render-component-css"
+        || name.starts_with("adapter-render-react")
+        || name.starts_with("adapter-render-hbs")
+        || name.starts_with("adapter-render-native-html")
 }
 
 fn workspace() -> PathBuf {
@@ -176,6 +211,27 @@ fn policy_rejects_outward_edges_without_blocking_dev_contract_tests() {
         ));
         assert!(!permitted("app", Layer::Application, "reqwest", None, kind));
         assert!(!permitted(
+            "application-components",
+            Layer::Application,
+            "domain-tokens",
+            Some(Layer::Domain),
+            kind
+        ));
+        assert!(!permitted(
+            "application-components",
+            Layer::Application,
+            "application-tokens",
+            Some(Layer::Application),
+            kind
+        ));
+        assert!(!permitted(
+            "adapter-token-catalog-source",
+            Layer::Adapter,
+            "domain-tokens",
+            Some(Layer::Domain),
+            kind
+        ));
+        assert!(!permitted(
             "adapter-tokens-file",
             Layer::Adapter,
             "adapter-render-css",
@@ -234,5 +290,31 @@ fn token_driving_adapters_have_no_concrete_infrastructure_references() {
         "clean.rs",
     ] {
         check_command_module(&root.join(path));
+    }
+    check_command_module(&root.join("component.rs"));
+}
+
+#[test]
+fn component_application_is_independent_of_token_engine_and_infrastructure() {
+    let app = workspace().join("crates/application/components/src");
+    for path in std::fs::read_dir(app).expect("read component application") {
+        let path = path.expect("component application entry").path();
+        if path.extension().is_some_and(|extension| extension == "rs") {
+            let source = std::fs::read_to_string(&path).unwrap();
+            for forbidden in [
+                "domain_tokens",
+                "application_tokens",
+                "adapter_",
+                "std::fs",
+                "std::net",
+                "std::env",
+            ] {
+                assert!(
+                    !source.contains(forbidden),
+                    "{} must not reference {forbidden}",
+                    path.display()
+                );
+            }
+        }
     }
 }

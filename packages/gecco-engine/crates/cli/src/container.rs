@@ -16,12 +16,14 @@ use adapter_render_spacing::SpacingRenderer;
 use adapter_render_storybook::StorybookRenderer;
 use adapter_render_typography::TypographyRenderer;
 use adapter_sink_fs::FileSystemSink;
-use adapter_token_resolver_registry::RegistryTokenResolver;
 use adapter_tokens_figma::{FigmaAdapter, FigmaTokenLoader};
 use adapter_tokens_file::{DtcgAdapter, FileTokenLoader, MaterializedTokenLoader};
+use application_components::{
+    ComponentRenderer, ComponentRendererRegistry, ComponentSpecLoader, TokenCatalogSource,
+};
 use application_tokens::TokenLoader;
-use port_inbound::{ComponentSpecSource, TokenSource};
-use port_outbound::{ComponentRenderer, DtcgWriter, FileSink, TokenRenderer};
+use port_inbound::TokenSource;
+use port_outbound::{DtcgWriter, FileSink, TokenRenderer};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -38,8 +40,9 @@ pub struct Container {
     sinks: HashMap<String, Arc<dyn FileSink>>,
     dtcg_writer: Box<dyn DtcgWriter>,
     handlers: domain_tokens::handlers::DomainRegistry,
-    component_sources: HashMap<String, Box<dyn ComponentSpecSource>>,
+    component_sources: HashMap<String, Box<dyn ComponentSpecLoader>>,
     component_renderers: HashMap<String, Box<dyn ComponentRenderer>>,
+    token_catalog_source: Box<dyn TokenCatalogSource>,
 }
 
 impl Container {
@@ -133,6 +136,10 @@ impl Container {
             Box::new(ManifestRenderer::new("json")) as Box<dyn TokenRenderer>,
         );
         renderers.insert(
+            "catalog".to_string(),
+            Box::new(adapter_render_token_catalog::TokenCatalogRenderer) as Box<dyn TokenRenderer>,
+        );
+        renderers.insert(
             "storybook".to_string(),
             Box::new(StorybookRenderer) as Box<dyn TokenRenderer>,
         );
@@ -151,7 +158,7 @@ impl Container {
         component_sources.insert(
             "json".to_string(),
             Box::new(adapter_components_json::JsonAdapter::strict())
-                as Box<dyn ComponentSpecSource>,
+                as Box<dyn ComponentSpecLoader>,
         );
 
         let mut component_renderers = HashMap::new();
@@ -177,6 +184,7 @@ impl Container {
             handlers: initialize_handlers(),
             component_sources,
             component_renderers,
+            token_catalog_source: Box::new(adapter_token_catalog_source::JsonTokenCatalogSource),
         }
     }
 
@@ -230,7 +238,7 @@ impl Container {
     }
 
     /// The component specification source adapter (JSON).
-    pub fn component_spec_source(&self) -> &dyn ComponentSpecSource {
+    pub fn component_spec_source(&self) -> &dyn ComponentSpecLoader {
         self.component_sources
             .get("json")
             .map(|s| s.as_ref())
@@ -245,9 +253,8 @@ impl Container {
             .unwrap_or_else(|| panic!("no component renderer for target '{target}'"))
     }
 
-    /// A token resolver over the given registry (the component↔token boundary).
-    pub fn token_resolver(&self, registry: domain_tokens::TokenRegistry) -> RegistryTokenResolver {
-        RegistryTokenResolver::new(registry)
+    pub fn token_catalog_source(&self) -> &dyn TokenCatalogSource {
+        self.token_catalog_source.as_ref()
     }
 
     /// The available component target names, sorted.
@@ -259,6 +266,14 @@ impl Container {
             .collect();
         names.sort();
         names
+    }
+}
+
+impl ComponentRendererRegistry for Container {
+    fn renderer(&self, target: &str) -> Option<&dyn ComponentRenderer> {
+        self.component_renderers
+            .get(target)
+            .map(|renderer| renderer.as_ref())
     }
 }
 

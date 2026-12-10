@@ -73,7 +73,7 @@ enum Command {
         domain: Option<String>,
 
         /// Override output format
-        #[arg(short, long, value_parser = ["css", "scss", "js", "json", "manifest", "storybook"])]
+        #[arg(short, long, value_parser = ["css", "scss", "js", "json", "manifest", "catalog", "storybook"])]
         format: Option<String>,
 
         /// Print output instead of writing files
@@ -159,13 +159,17 @@ enum Command {
         #[arg(short, long, value_name = "DIR")]
         output: Option<String>,
 
-        /// Target to render (react, handlebars). Omit to validate only.
-        #[arg(short, long, value_parser = ["react", "handlebars"])]
+        /// Target to render (react, handlebars, native-html). Omit to validate only.
+        #[arg(short, long, value_parser = ["react", "handlebars", "native-html"])]
         target: Option<String>,
 
-        /// DTCG token file (JSON or YAML) for design-token resolution
-        #[arg(long = "tokens", value_name = "TOKENS")]
+        /// Token-catalog file or directory emitted by `gecco build --format catalog`
+        #[arg(long = "token-catalog", alias = "tokens", value_name = "PATH")]
         tokens: Option<String>,
+
+        /// Viewport to resolve from responsive token catalogs (defaults to the first viewport)
+        #[arg(long, value_name = "VIEWPORT")]
+        viewport: Option<String>,
 
         /// Suppress success messages
         #[arg(short, long)]
@@ -295,6 +299,7 @@ fn run(container: &container::Container) -> anyhow::Result<()> {
             output,
             target,
             tokens,
+            viewport,
             quiet,
         } => commands::component::execute(
             container,
@@ -303,6 +308,7 @@ fn run(container: &container::Container) -> anyhow::Result<()> {
                 output,
                 target,
                 tokens,
+                viewport,
                 quiet,
             },
         ),

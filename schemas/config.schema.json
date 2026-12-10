@@ -245,7 +245,16 @@
         "formats": {
           "type": "array",
           "items": {
-            "enum": ["css", "scss", "js", "json", "manifest", "storybook", "layout-stage"]
+            "enum": [
+              "css",
+              "scss",
+              "js",
+              "json",
+              "manifest",
+              "catalog",
+              "storybook",
+              "layout-stage"
+            ]
           },
           "default": ["css"],
           "uniqueItems": true

@@ -72,10 +72,21 @@ file → adapter-tokens-file (TokenSource)
 
 Each port is independent; new sources or targets can be added without touching domain logic or existing adapters.
 
+## Component compiler ports
+
+`application-components` owns the driven contracts used by its compile
+workflow: `ComponentSpecLoader`, `TokenCatalogSource`, `TokenResolver`,
+`ComponentRenderer` and `ComponentRendererRegistry`. Artifact delivery uses
+the shared `port-artifacts::FileSink` contract. The token and component
+compilers exchange data through the versioned `token-catalog` contract rather
+than sharing token-domain types.
+
+The token compiler can emit this contract with `gecco build --format catalog`;
+the experimental `gecco component` command accepts a catalog file or directory
+through `--token-catalog`.
+
 ## Future ports (planned)
 
-- `ComponentSpecSource` — parse component specs
-- `ComponentRenderer` — render component code
 - `TokenPublish` — publish to package registries
 - `TokenReport` — generate audit/coverage reports
 

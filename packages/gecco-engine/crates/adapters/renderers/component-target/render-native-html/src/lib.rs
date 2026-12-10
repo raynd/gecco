@@ -7,8 +7,8 @@
 //! for direct inclusion in any HTML page or template engine.
 
 use anyhow::Result;
+use application_components::{ComponentRenderer, RenderedArtifact};
 use domain_components::{CompiledComponent, TargetProfile};
-use port_outbound::{ComponentRenderer, RenderedArtifact};
 
 /// Native HTML component renderer.
 #[derive(Default)]

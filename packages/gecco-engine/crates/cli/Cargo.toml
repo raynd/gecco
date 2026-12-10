@@ -25,13 +25,14 @@ adapter-render-js = { path = "../adapters/renderers/token-output/render-js" }
 adapter-render-json = { path = "../adapters/renderers/token-output/render-json" }
 adapter-render-manifest = { path = "../adapters/renderers/token-output/render-manifest" }
 adapter-render-dtcg = { path = "../adapters/renderers/token-output/render-dtcg" }
+adapter-render-token-catalog = { path = "../adapters/renderers/token-output/render-token-catalog" }
 adapter-render-storybook = { path = "../adapters/renderers/token-output/render-storybook" }
 adapter-render-layout-stage = { path = "../adapters/renderers/tokens/render-layout-stage" }
 adapter-render-colors = { path = "../adapters/renderers/tokens/render-colors" }
 adapter-render-typography = { path = "../adapters/renderers/tokens/render-typography" }
 adapter-render-spacing = { path = "../adapters/renderers/tokens/render-spacing" }
 adapter-components-json = { path = "../adapters/spec-sources/components-json" }
-adapter-token-resolver-registry = { path = "../adapters/resolvers/token-resolver-registry" }
+adapter-token-catalog-source = { path = "../adapters/resolvers/token-catalog-source" }
 adapter-render-react = { path = "../adapters/renderers/component-target/render-react" }
 adapter-render-hbs = { path = "../adapters/renderers/component-target/render-hbs" }
 adapter-render-native-html = { path = "../adapters/renderers/component-target/render-native-html" }

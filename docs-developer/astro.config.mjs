@@ -72,6 +72,10 @@ export default defineConfig({
               label: '0006 — Single Viewport Contract',
               slug: 'decisions/0006-single-viewport-contract',
             },
+            {
+              label: '0007 — Component Compiler Boundary',
+              slug: 'decisions/0007-component-compiler-boundary',
+            },
           ],
         },
         {

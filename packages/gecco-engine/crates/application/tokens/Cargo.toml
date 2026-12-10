@@ -8,6 +8,7 @@ description = "Source-independent token application use cases"
 [dependencies]
 domain-tokens = { path = "../../domain/tokens" }
 port-outbound = { path = "../../ports/outbound" }
+port-artifacts = { path = "../../ports/artifacts" }
 anyhow = "1"
 
 [dev-dependencies]

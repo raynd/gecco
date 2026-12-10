@@ -19,6 +19,10 @@ Use this skill for architecture reviews and changes under `packages/gecco-engine
    ADR 0006 replaces optional breakpoint/axis fallbacks with one `viewports`
    contract; its invariants live in the token domain. Validation loads it through
    non-materializing `ValidationSource`, independently of build loaders.
+   `application-components::compile_project` owns experimental component
+   orchestration; component ports live there and token data crosses the
+   bounded-context boundary through the versioned `token-catalog` contract
+   (ADR 0007).
 2. Separate **data flow** from **dependency direction**. An application-facing
    use-case interface is driving; a source, renderer or sink needed by the
    application is driven, irrespective of the current directory name.
@@ -29,7 +33,9 @@ Use this skill for architecture reviews and changes under `packages/gecco-engine
    may depend inward on application-owned ports, never the reverse.
 4. Introduce a port or crate only for a real boundary. Preserve CLI and config
    compatibility, output order, DTCG materialization and errors unless an
-   intentional change is specified. The component pipeline remains a scaffold.
+   intentional change is specified. Component generation is experimental, not a
+   production support guarantee; keep its application independent of token
+   engine types and expose integration through the catalog contract.
 5. Test domain logic in isolation and use focused integration/contract tests
    for wiring, failures and observable outputs. For crate changes, run
    `cargo test --manifest-path packages/gecco-engine/Cargo.toml -p <crate-name>`;
@@ -37,9 +43,10 @@ Use this skill for architecture reviews and changes under `packages/gecco-engine
    for cross-cutting changes. Use existing formatting and lint checks.
    `crates/application/tokens/tests/architecture.rs` checks actual Cargo
    normal/build declarations (including optional/target edges), the external
-   inner-layer allow-list and thin-token-command reference guards. Preserve the
-   specialized renderer reuse and dev-only contract-test distinctions. These
-   guards do not replace reviewing direct standard-library I/O and runtime calls.
+   inner-layer allow-list and thin token/component command reference guards.
+   Preserve the specialized renderer reuse and dev-only contract-test
+   distinctions. These guards do not replace reviewing direct standard-library
+   I/O and runtime calls.
 6. Update `.github/agent-context/context.md`, `.github/agent-context/codebase-summary.md` and affected
    developer docs when boundaries change. Add an ADR for consequential
    architectural decisions.

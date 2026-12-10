@@ -7,7 +7,8 @@ description = "Source-independent component application use cases"
 
 [dependencies]
 domain-components = { path = "../../domain/components" }
-port-outbound = { path = "../../ports/outbound" }
+port-artifacts = { path = "../../ports/artifacts" }
+token-catalog = { path = "../../contracts/token-catalog" }
 anyhow = "1"
 
 [dev-dependencies]

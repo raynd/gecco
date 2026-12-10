@@ -36,6 +36,7 @@ pub enum OutputFormat {
     Js,
     Json,
     Manifest,
+    Catalog,
     Storybook,
     LayoutStage,
 }
@@ -49,6 +50,7 @@ impl OutputFormat {
     /// - js, javascript, mjs, esm
     /// - json
     /// - manifest
+    /// - catalog
     /// - storybook, stories
     #[allow(clippy::should_implement_trait)]
     pub fn from_str(s: &str) -> Result<Self> {
@@ -58,10 +60,11 @@ impl OutputFormat {
             "js" | "javascript" | "mjs" | "esm" => Ok(Self::Js),
             "json" => Ok(Self::Json),
             "manifest" => Ok(Self::Manifest),
+            "catalog" => Ok(Self::Catalog),
             "storybook" | "stories" => Ok(Self::Storybook),
             "layout-stage" => Ok(Self::LayoutStage),
             _ => bail!(
-                "Unknown format '{}' — supported: css, scss, js, json, manifest, storybook, layout-stage",
+                "Unknown format '{}' — supported: css, scss, js, json, manifest, catalog, storybook, layout-stage",
                 s
             ),
         }
@@ -75,6 +78,7 @@ impl OutputFormat {
             Self::Js => "js",
             Self::Json => "json",
             Self::Manifest => "manifest",
+            Self::Catalog => "catalog",
             Self::Storybook => "storybook",
             Self::LayoutStage => "layout-stage",
         }

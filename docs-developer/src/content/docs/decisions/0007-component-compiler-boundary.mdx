@@ -1,0 +1,61 @@
+---
+title: "ADR 0007: Separate the component compiler boundary"
+description: Keep component compilation independent from the token compiler through a versioned token-catalog artifact.
+---
+
+## Status
+
+Accepted.
+
+## Context
+
+Component compilation belongs to a distinct bounded context: it owns component
+specification validation, target selection and framework output, while token
+compilation owns DTCG ingestion, token semantics and token renderers. Passing
+token-domain objects or file-source configuration into the component
+application would couple the two compilers and make their evolution dependent.
+
+The previous component CLI performed loading, validation, token resolution,
+rendering and file writes itself. Moving only individual functions would leave
+the orchestration and dependency direction in the driving adapter.
+
+## Decision
+
+`application-components::compile_project` owns the component compile workflow.
+Its component-specific loader, token-catalog source/resolver and target renderer
+contracts live with that application. Artifact delivery uses the shared
+`port-artifacts` contracts.
+
+The compilers exchange token data through a neutral, versioned
+`gecco/token-catalog/1` artifact. The token compiler can emit one catalog per
+domain with `--format catalog`; a component build consumes a catalog file or
+merges a directory of catalogs. The catalog contains token paths, type names,
+static and viewport-scoped values. It does not expose either compiler's domain
+types. Values are CSS-oriented string projections for component binding, not a
+lossless DTCG export; composite values remain limited by the experimental
+renderer. The CLI remains the composition root and does not own compile policy.
+
+The canonical component option is `--token-catalog`; `--tokens` remains an
+option-name alias but now expects this catalog artifact, not a raw DTCG source
+file. Component generation is experimental.
+
+## Alternatives considered
+
+- **Make `application-components` depend on `domain-tokens`.** Rejected:
+  it couples separate bounded contexts and exposes token implementation types.
+- **Keep token parsing and component orchestration in the CLI.** Rejected:
+  the driving adapter would continue to own business sequencing and filesystem
+  concerns.
+- **Share a general token registry port.** Rejected: it would make the
+  component compiler depend on token-engine semantics rather than a stable
+  integration contract.
+
+## Consequences
+
+The token and component compilers can evolve and run independently, with the
+versioned artifact as their explicit integration point. Catalog schema changes
+must be versioned. Existing experimental workflows that passed raw DTCG files
+to `gecco component --tokens` must first build a catalog and pass that artifact
+instead. The boundary does not imply production readiness for component
+generation or all target output. Catalog output is not a DTCG round-trip
+substitute.

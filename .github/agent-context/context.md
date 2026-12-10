@@ -32,8 +32,9 @@ spec.
 
 The **tokens domain is fully wired end-to-end**, and the **components pipeline
 works for the Button PoC** — spec JSON → `adapter-components-json` → validation
-→ `application-components::compile_component` (token references resolved via the
-`TokenResolver` port; `Dispatch` bindings expand per enum value in both base and
+→ `application-components::compile_project` (which uses `compile_component`;
+token references resolve from the versioned `gecco/token-catalog/1` artifact via
+application-owned ports; `Dispatch` bindings expand per enum value in both base and
 state contexts) → canonical IR → `render-react` (TSX) / `render-hbs` (Handlebars)
 → `sink-fs`. Both renderers delegate the companion CSS to the shared
 `render-component-css` adapter. Open defects in generated output (missing CSS
@@ -67,15 +68,18 @@ suites to keep stable during application-layer extraction.
   `domain-components` (component AST, props, slots, validation).
 - **Application:** `application-tokens` (project build + preparation;
   owns use-case driven contracts; no CLI/adapter dependencies),
-  `application-components` (compiles a validated component to the canonical
-  IR against an injected `TokenResolver`; same dependency contract).
-- **Ports:** `port-inbound` (`TokenSource`, `ComponentSpecSource`),
-  `port-outbound` (`TokenRenderer`, `FileSink`, `ComponentRenderer`,
-  `TokenSink`/`TokenPublish`/`TokenReport` stubs).
+  `application-components` (owns compile orchestration and component-specific
+  loader, catalog, resolver and renderer ports; depends on `domain-components`,
+  shared `port-artifacts` and neutral `token-catalog`, not `domain-tokens` or
+  `application-tokens`).
+- **Ports:** `port-inbound` (`TokenSource` payload parser),
+  `port-outbound` (token rendering and DTCG contracts),
+  `port-artifacts` (shared file sink, cleanup and probe contracts).
 - **Inbound adapters:** `tokens-file`, `tokens-preset`, `tokens-scale`,
   `tokens-figma` (all live); the component spec parser lives under
-  `adapters/spec-sources/components-json` (driven parser, live for
-  `gecco/component-spec/1`).
+  `adapters/spec-sources/components-json` (component application's driven
+  loader for `gecco/component-spec/1`); the neutral token catalog contract is
+  produced by the token compiler and consumed by the component compiler.
 - **Renderers:** shared _format_ renderers `render-css`, `-scss`, `-js`,
   `-json` (`renderers/token-output/`), plus `-manifest` (thin, domain-agnostic)
   and `-storybook`; per-token-domain renderers `render-colors`,
@@ -85,13 +89,13 @@ suites to keep stable during application-layer extraction.
   `ComponentRenderer` port and delegate the companion CSS to the shared
   `render-component-css` adapter; `render-dtcg` (the `DtcgWriter` port).
   Renderer → shared-renderer is the only permitted adapter → adapter dependency.
-  `token-resolver-registry` provides the component-side `TokenResolver`
-  (`adapters/resolvers/`); `sink-fs` persists artifacts.
+  `render-token-catalog` emits the versioned token handoff; `token-catalog-source`
+  loads/merges it without importing token-engine types; `sink-fs` persists artifacts.
 - **CLI:** `crates/cli` (cargo package `gecco-cli`, binary `gecco`) —
   composition root with Container-based DI.
 
 Output formats: CSS, SCSS, JavaScript, JSON, Manifest, Storybook, Layout-Stage
-(grid-container CSS) (+ component renderers). Storybook is manifest-driven (no
+(grid-container CSS), and the versioned token `catalog` handoff (+ component renderers). Storybook is manifest-driven (no
 hardcoded token values); the `@raynd/gecco-storybook-addons` specimen package
 (`TypeSpecimen`, `ColorPalette`, `SpacingScale`, `StageSpecimen`,
 `ViewportSpecimen`) makes types/colors/spacing/layout stage and the viewport
@@ -103,15 +107,16 @@ active ranges and iframe dimensions reuse the shared viewport provider.
 - `packages/gecco-engine/` (Rust workspace, hexagonal layout)
   - `crates/cli/` → composition root, DI container, commands
   - `crates/application/tokens/` → project build, preparation, viewport/output policies
+  - `crates/application/components/` → component compiler workflow and driven contracts
   - `crates/domain/{tokens,components}/`
-  - `crates/ports/{inbound,outbound}/`
+  - `crates/ports/{inbound,outbound,artifacts}/` and `crates/contracts/token-catalog/`
   - `crates/adapters/inbound/{tokens-file,tokens-preset,tokens-scale,tokens-figma}/`
   - `crates/adapters/spec-sources/components-json/`
   - `crates/adapters/renderers/token-output/{render-css,render-scss,render-js,render-json,render-manifest,render-storybook,render-dtcg}/`
   - `crates/adapters/renderers/tokens/{render-colors,render-typography,render-spacing,render-layout-stage}/`
   - `crates/adapters/renderers/component-target/{render-react,render-hbs}/`
   - `crates/adapters/renderers/component-css/render-component-css/`
-  - `crates/adapters/resolvers/token-resolver-registry/`, `crates/adapters/sinks/sink-fs/`
+  - `crates/adapters/resolvers/token-catalog-source/`, `crates/adapters/sinks/sink-fs/`
 - `examples/storybook-figma/` — live Figma source (colors/typography/spacing/
   viewports; `FIGMA_PAT`; commits materialized DTCG artifacts; live-verified
   2026-08-31)
@@ -151,10 +156,10 @@ Build retrieval uses configured `TokenLoader` implementations. `TokenSource`
 remains the lower-level payload parser; the materializing loader composes
 an upstream loader and `DtcgWriter`, without importing concrete adapters.
 
-**Component domain pipeline** _(Button PoC works end to end; see above for open
+**Component domain pipeline** _(experimental Button PoC; see above for open
 generated-output defects):_
-`parse (ComponentSpecSource) → validate → compile (TokenResolver) → render
-(ComponentRenderer) → sink`.
+`parse (ComponentSpecLoader) → validate → read token-catalog/1
+(TokenCatalogSource) → compile → render (ComponentRenderer) → FileSink`.
 The compiled IR is target-independent; the per-target renderers emit markup and
 event wiring, and the shared `render-component-css` adapter emits the identical
 companion CSS for every target (conformance: same IR → same CSS bytes).
@@ -167,14 +172,14 @@ companion CSS for every target (conformance: same IR → same CSS bytes).
   the CLI or concrete adapters. Build I/O uses injected contracts; the inner
   dependency allow-list is enforced in `tests/architecture.rs`.
 - Ports have **no concrete implementations** (interface definitions only).
-- Adapters depend on ports and, where needed, domain types; source loaders
-  depend on the application crate for its owned retrieval port. One
+- Adapters depend on ports and, where needed, domain types; source loaders and
+  component adapters depend on their owning application ports. One
   deliberate exception: per-domain renderers may also depend on the shared
   _format_ renderer crates (`render-css`/`-scss`/`-js`) as formatting building
   blocks.
 - CLI has **application + port + adapter dependencies** (composition root).
-  Build translates config to a plan and presents application events. Other
-  commands still contain concrete helpers. `TokenSource` is a driven parser
+  Build translates config to a plan and presents application events; component
+  is a thin application invocation. `TokenSource` is a driven parser
   despite its historical inbound name.
 - No other adapter → adapter dependencies (all go through ports/domains; no
   adapter depends on `cli`).

@@ -5,8 +5,8 @@
 //! L2 structure, and event wiring from the L1 interaction contract.
 
 use anyhow::Result;
+use application_components::{ComponentRenderer, RenderedArtifact};
 use domain_components::{CompiledComponent, TargetProfile};
-use port_outbound::{ComponentRenderer, RenderedArtifact};
 
 /// React/TSX component renderer.
 #[derive(Default)]

@@ -1,10 +1,11 @@
 # Active Task & Roadmap
 
-> **Status:** All five existing token commands use application orchestration
-> under ADRs 0002-0005; the CLI composes dependencies and presents results.
-> Latest Gecco workspace run: 269 passed, 1 intentionally ignored
-> doc-test; CLI/addon/scaffolder builds, both
-> docs/rustdoc builds, all three example typechecks and Storybook builds pass.
+> **Status:** All five token commands use application orchestration under ADRs
+> 0002-0005. The component compiler now has its own application workflow and a
+> versioned token-catalog handoff; it remains experimental.
+> Latest workspace tests passed, including the architecture-policy checks and
+> the component catalog CLI integration test. Consumer/developer documentation
+> and generated rustdoc builds pass.
 > All example token builds/validation pass offline (Figma through its committed
 > snapshot), as does sandbox token build/validation. Workspace Clippy completes
 > with existing warnings; strict workspace Clippy remains blocked by them.
@@ -15,12 +16,28 @@
 > rejected, and JSON mixed font/typography roots fail validation. Rust CLI init
 > also leaves Handlebars output-path sections unresolved. These pre-existing
 > template issues are not repaired by the rename. No live Figma build was run.
-> The existing v2.0.0 release and successful Release workflow are confirmed;
-> its historic binary assets retain their original release identity. The Gecco
-> source migration is not committed, published or released.
+> Strict Clippy remains blocked by pre-existing warnings. The existing
+> release/version history is separate from this uncommitted architecture change;
+> no live Figma build was run. The Gecco source migration is not yet committed,
+> published or released.
 > `examples/storybook-figma` requires `FIGMA_PAT`; file-based examples and
 > local mock/in-process fixtures work offline. Detailed history lives in git
 > log / commit messages; this file tracks current state only.
+
+## Current architecture refactor
+
+The component compiler orchestration is moving from the CLI into
+`application-components::compile_project`. Component-specific ports are owned
+by that application; shared artifact delivery contracts live in
+`port-artifacts`. The independent compiler handoff is the versioned
+`token-catalog` contract emitted with `gecco build --format catalog` and read
+by `--token-catalog` (with `--tokens` retained as an alias). The old
+token-resolver-registry adapter is removed. Workspace tests and architecture
+policy checks pass for this boundary change, including the end-to-end catalog
+handoff test. Related documentation is updated. This remains an experimental
+component pipeline, not a production support claim. Catalog values are
+CSS-oriented string projections, not a lossless DTCG export; composite-token
+formatting remains limited.
 
 ## Roadmap
 
@@ -57,8 +74,8 @@ slots rendered inside the root element (after opening tag + attrs). Engine
 workspace: all test suites pass, 0 failures; both e2e runs exit 0 (54 tokens
 resolved, 0 unresolved). All six known output defects are fixed and verified:
 `adapter-render-component-css::declaration()`owns the declaration-terminating
-semicolon (exactly one per declaration);`token-resolver-registry::
-token_value_to_css`formats Duration/Transition values (no literal`"transition"`); the React renderer wraps its body in `return (…)`, maps JSX
+semicolon (exactly one per declaration); the token-catalog renderer formats
+Duration/Transition values (no literal`"transition"`); the React renderer wraps its body in `return (…)`, maps JSX
 attribute names (`class`→`className`, `for`→`htmlFor`, `tabindex`→`tabIndex`,
 `readonly`→`readOnly`) and feeds a slot from an explicit optional `SlotRef.prop`binding (falling back to the camelCase slot name) — button.json now binds`content`→`label`, and validation rejects slot bindings to undeclared
 properties. Handlebars helpers are pushed as plain literals (the `format!`brace-escape hazard is gone): dispatch attributes use triple stashes`{{{prop}}}`, state flags render as conditional attributes `{{#if prop}}

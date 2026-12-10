@@ -5,8 +5,8 @@
 //! CSS is target-independent and identical to the one emitted by other targets.
 
 use anyhow::Result;
+use application_components::{ComponentRenderer, RenderedArtifact};
 use domain_components::{CompiledComponent, TargetProfile};
-use port_outbound::{ComponentRenderer, RenderedArtifact};
 
 /// Handlebars template component renderer.
 #[derive(Default)]

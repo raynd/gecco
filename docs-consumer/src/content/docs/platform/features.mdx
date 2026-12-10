@@ -27,7 +27,7 @@ all flags.
 | `gecco clean [DOMAIN]` | Remove generated output for one or all domains. | <Badge text="Working" variant="success" /> |
 | `gecco convert <in> [out]` | Convert token files between JSON and YAML (`--format`, `--stdout`). | <Badge text="Working" variant="success" /> |
 | `gecco generate [DOMAIN]` | Generate DTCG tokens from a scale preset. Currently **typography only**. | <Badge text="Experimental" variant="caution" /> |
-| `gecco component <in> [out]` | Render a component spec to TSX/Handlebars. Parser is still a stub — no code is emitted yet. | <Badge text="In progress" variant="danger" /> |
+| `gecco component <in>` | Validate a component spec and optionally compile it for React, Handlebars or native HTML using a token catalog. Experimental. | <Badge text="Experimental" variant="caution" /> |
 
 Full reference: [CLI Commands](/cli/commands/).
 
@@ -56,6 +56,7 @@ A domain can emit any combination of these in one build via `output.formats`.
 | `js` | JavaScript / CSS-in-JS consumption. | <Badge text="Working" variant="success" /> |
 | `json` | Structured data for tooling. | <Badge text="Working" variant="success" /> |
 | `manifest` | The stable, versioned consumer contract. | <Badge text="Working" variant="success" /> |
+| `catalog` | Versioned token artifact consumed by the experimental component compiler. | <Badge text="Experimental" variant="caution" /> |
 | `storybook` | Manifest-driven Storybook specimens. | <Badge text="Working" variant="success" /> |
 
 ```bash
@@ -112,11 +113,14 @@ domains:
 Full field reference: [CLI Configuration](/cli/configuration/) and
 [Gecco Config](/platform/gecco-config/).
 
-## Component generation <Badge text="In progress" variant="danger" />
+## Component generation <Badge text="Experimental" variant="caution" />
 
-The component domain and its React (TSX) and Handlebars + Zag.js renderers
-exist, but the `gecco component` CLI command still uses a stub parser and does
-not emit code yet. Track it on the [Roadmap](/platform/roadmap/).
+The component compiler has its own application boundary and consumes the
+versioned token catalog emitted by `gecco build --format catalog`. It can
+validate a component spec or compile it for React, Handlebars or native HTML.
+This is an experimental pipeline, not a production support guarantee. See
+[CLI Commands](/cli/commands/) for flags and the [Roadmap](/platform/roadmap/)
+for remaining work.
 
 ## Where to go next
 

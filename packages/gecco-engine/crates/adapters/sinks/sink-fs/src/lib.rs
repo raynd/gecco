@@ -3,8 +3,7 @@
 //! Implements the `FileSink` port to write generated artifacts to the local disk.
 
 use anyhow::{Context, Result};
-use application_tokens::ports::{ArtifactRemover, DirectoryProbe, RemovalKind};
-use port_outbound::FileSink;
+use port_artifacts::{ArtifactRemover, DirectoryProbe, FileSink, RemovalKind};
 use std::fs;
 use std::path::{Path, PathBuf};
 

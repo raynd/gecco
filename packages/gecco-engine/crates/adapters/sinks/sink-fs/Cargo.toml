@@ -5,6 +5,6 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-application-tokens = { path = "../../../application/tokens" }
 anyhow = "1"
+port-artifacts = { path = "../../../ports/artifacts" }
 port-outbound = { path = "../../../ports/outbound" }

@@ -5,7 +5,7 @@ description: Current hexagonal workspace structure using ports & adapters.
 
 import { Badge } from "@astrojs/starlight/components";
 
-> **Status:** Token command application boundaries and dependency checks implemented
+> **Status:** Token and component application boundaries with dependency checks implemented
 >
 > **Last verified:** 2026-11-11
 >
@@ -22,31 +22,27 @@ command boundaries, following the project build extraction in ADR 0004.
 packages/gecco-engine/crates/
 ├── cli/                          → gecco-cli (composition root)
 ├── application/tokens/           → application-tokens (token use cases + preparation)
+├── application/components/       → application-components (component compiler use case)
 ├── domain/tokens/                → domain-tokens (DTCG domain)
 ├── domain/components/            → domain-components (component domain)
 ├── ports/inbound/                → port-inbound (source traits)
 ├── ports/outbound/               → port-outbound (render + sink traits)
+├── ports/artifacts/              → port-artifacts (shared artifact I/O)
+├── contracts/token-catalog/      → token-catalog (versioned compiler boundary)
 └── adapters/
     ├── inbound/
     │   ├── tokens-file/          → adapter-tokens-file
     │   ├── tokens-preset/        → adapter-tokens-preset
     │   ├── tokens-scale/         → adapter-tokens-scale
     │   ├── tokens-figma/         → adapter-tokens-figma
-    │   └── components-json/      → adapter-components-json
-    └── outbound/
-        ├── render-css/           → adapter-render-css
-        ├── render-scss/          → adapter-render-scss
-        ├── render-js/            → adapter-render-js
-        ├── render-json/          → adapter-render-json
-        ├── render-manifest/      → adapter-render-manifest
-        ├── render-dtcg/          → adapter-render-dtcg
-        ├── render-storybook/     → adapter-render-storybook
-        ├── render-colors/        → adapter-render-colors
-        ├── render-typography/    → adapter-render-typography
-        ├── render-spacing/       → adapter-render-spacing
-        ├── render-layout-stage/  → adapter-render-layout-stage
-        ├── render-react/         → adapter-render-react (planned)
-        ├── render-hbs/           → adapter-render-hbs (planned)
+    │   ├── components-json/      → adapter-components-json
+    │   └── token-catalog-source/ → adapter-token-catalog-source
+    ├── renderers/
+    │   ├── token-output/         → token output format adapters, including catalog
+    │   ├── tokens/               → domain-specific token renderers
+    │   ├── component-target/     → React, Handlebars and native HTML renderers
+    │   └── component-css/        → shared component CSS renderer
+    └── sinks/
         └── sink-fs/              → adapter-sink-fs
 ```
 
@@ -55,14 +51,18 @@ packages/gecco-engine/crates/
 - **Domains** have no dependencies on application, ports, adapters or CLI;
   general-purpose dependencies such as `serde` and `anyhow` are allowed.
 - **Application** depends on domain types and required driven contracts, never
-  CLI or concrete adapters. The token application uses `domain-tokens`,
-  `port-outbound` and `anyhow`; its metadata-test JSON dependency is dev-only.
+  CLI or concrete adapters. `application-components` depends on
+  `domain-components`, `port-artifacts` and the neutral `token-catalog`
+  contract—not on the token domain or token application.
 - **Ports** depend on domain types and general-purpose libraries, not adapters.
-- **Adapters** depend on ports and domain types. Source loaders implement the
-  application-owned `TokenLoader`, so they also depend inward on the application
-  crate. Specialized renderers reuse shared format adapters.
+  `port-artifacts` contains shared artifact delivery/removal/probe contracts;
+  component-specific ports live with `application-components`.
+- **Adapters** depend on ports and domain types. Source adapters implement
+  application-owned contracts, so they also depend inward on the relevant
+  application crate. Specialized renderers reuse shared format adapters, and
+  component target renderers share the target-independent component CSS adapter.
 - **CLI** composes concrete dependencies and calls application use cases.
-  Build, validate, generate, convert and clean are thin driving adapters.
+  Build, validate, generate, convert, clean and component are driving adapters.
 
 `application/tokens/tests/architecture.rs` checks these rules against Cargo's
 normal/build declarations, including optional and target-specific edges. Inner
@@ -97,6 +97,14 @@ loaders; `ValidationCheck` supports configured and auxiliary checks.
 Single-document use cases return `ArtifactOutput`; validation and cleanup stream
 typed events so earlier progress survives later failures.
 
+### `application-components` <Badge text="Application" variant="caution" />
+
+Owns `compile_project`: loading and validating a component spec, selecting a
+target, resolving token references from the neutral catalog contract, compiling
+canonical component IR, rendering through an injected target adapter and
+delivering artifacts through `FileSink`. It has no dependency on token-domain
+types or token application use cases.
+
 ## Domain crates
 
 ### `domain-tokens` <Badge text="Domain" variant="success" />
@@ -123,17 +131,20 @@ UI component AST and validation.
 Historically named inbound; `TokenSource` is a driven parsing dependency:
 
 - `TokenSource` — parse token sources
-- `ComponentSpecSource` (planned)
 
 ### `port-outbound` <Badge text="Contract" variant="tip" />
 
 Outbound adapter traits:
 
 - `TokenRenderer` — render tokens to output formats
-- `ComponentRenderer` (planned)
-- `FileSink` — persist artifacts
+- `FileSink` — persist artifacts (re-exported from `port-artifacts`)
 - `DtcgWriter` — materialize registries as DTCG source files
 - `TokenPublish`, `TokenReport` (future)
+
+Component loader, resolver and renderer ports are owned by
+`application-components`. The shared `token-catalog` contract is a versioned
+data format, not a domain crate: `adapter-render-token-catalog` emits it and
+`adapter-token-catalog-source` consumes it.
 
 ## Adapter crates
 
@@ -149,7 +160,10 @@ Outbound adapter traits:
 - **`adapter-tokens-figma`** — Figma Variables API ingestion through a
   configured `FigmaTokenLoader`, non-materializing validation retrieval and
   existing payload/transform APIs
-- **`adapter-components-json`** — component spec parsing
+- **`adapter-components-json`** — component spec loading through the
+  component application's `ComponentSpecLoader` port
+- **`adapter-token-catalog-source`** — reads and merges versioned
+  `*.token-catalog.json` artifacts for the component compiler
 
 The Figma adapter exposes the unchanged `transform::FigmaTransformer` API through
 `src/transform/mod.rs`. Foundation-specific Figma rules live in private modules:
@@ -179,8 +193,11 @@ introduce a transformer-selection setting or change the public API.
 - **`adapter-render-json`** — JSON output
 - **`adapter-render-manifest`** — versioned manifest contract
 - **`adapter-render-storybook`** — manifest-driven stories
-- **`adapter-render-react`** (planned) — React TSX components
-- **`adapter-render-hbs`** (planned) — Handlebars templates
+- **`adapter-render-token-catalog`** — emits versioned token catalogs
+- **`adapter-render-react`** — React TSX components
+- **`adapter-render-hbs`** — Handlebars templates
+- **`adapter-render-native-html`** — native HTML fragments
+- **`adapter-render-component-css`** — shared target-independent component CSS
 - **`adapter-sink-fs`** — filesystem writer, artifact removal and writability probes
 
 ### `gecco-cli` <Badge text="Driving adapter" variant="caution" />
@@ -188,12 +205,14 @@ introduce a transformer-selection setting or change the public API.
 Composition root and command presentation.
 
 - Container-based dependency injection
-- Commands: `build`, `generate`, `convert`, `validate`, `init`, `clean`
+- Commands: `build`, `generate`, `convert`, `validate`, `init`, `clean`, `component`
 - Config loading, path/adapter-option translation and terminal presentation
 - `container/build.rs` composes `BuildProject`; `commands/build/mod.rs` invokes it
 - `container/commands.rs` composes the other token use-case dependencies
-- Delegates all five token commands to `application-tokens`
-- Initialization remains template scaffolding; components remain unimplemented
+- Delegates token commands to `application-tokens` and component compilation to
+  `application-components`
+- Component generation remains experimental; the application boundary and
+  catalog handoff are implemented, not a production support guarantee
 
 ## Naming convention
 

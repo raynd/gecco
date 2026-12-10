@@ -1,6 +1,6 @@
 ---
 title: CLI Commands
-description: Command reference for Gecco build, convert, generate, validate, init, and clean.
+description: Command reference for Gecco token and component compiler commands.
 ---
 
 > **Status:** Stable Spec  
@@ -34,7 +34,7 @@ Builds one domain or all configured domains.
 
 Flags:
 
-- `--format <css|scss|js|json|manifest|storybook>`
+- `--format <css|scss|js|json|manifest|catalog|storybook>`
 - `--dry-run`
 - `--quiet`
 
@@ -47,6 +47,14 @@ gecco build --format css
 gecco build --format manifest
 gecco build --format storybook
 gecco build --dry-run
+```
+
+Use `catalog` to emit the versioned token artifact consumed by the component
+compiler:
+
+```bash
+gecco build --format catalog
+gecco component components/button.json --token-catalog build --target react
 ```
 
 ---
@@ -115,3 +123,26 @@ gecco clean [DOMAIN]
 ```
 
 Removes generated output directories/files for one domain or all configured domains.
+
+---
+
+## `gecco component`
+
+```bash
+gecco component <input> [--target <react|handlebars|native-html>]
+```
+
+Validates a component specification and, when a target is selected, compiles
+and writes its artifacts. Use `--token-catalog <file-or-directory>` to resolve
+token references from `gecco build --format catalog`; `--tokens` is retained as
+an option-name alias and also expects a catalog (not a raw DTCG file).
+`--viewport <name>` selects a responsive catalog scope. Without a
+target, the command validates the specification only.
+
+```bash
+gecco component components/button.json
+gecco component components/button.json --token-catalog build --viewport vpm --target react
+```
+
+Component generation is experimental; supported targets and emitted artifacts
+may evolve.

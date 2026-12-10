@@ -20,7 +20,8 @@ See [ADR 0004](/decisions/0004-project-build-use-case/), following
 [ADR 0003](/decisions/0003-configured-token-loading/).
 [ADR 0005](/decisions/0005-token-command-use-cases/) completes validation,
 conversion, standalone generation and cleanup. Initialization remains outer
-scaffolding; the component pipeline is not implemented.
+scaffolding. Component compilation is a separate application and consumes the
+token compiler's versioned catalog artifact rather than token-engine types.
 
 ## Current boundaries
 
@@ -47,6 +48,13 @@ scaffolding; the component pipeline is not implemented.
     sources, generation, renderers and sinks. It emits events without printing
     and performs no direct infrastructure I/O or YAML configuration parsing.
     Validation, conversion, standalone generation and cleanup follow the same boundary.
+  </Card>
+  <Card title="Independent component compiler" icon="puzzle">
+    `application-components` owns component validation, token-catalog lookup,
+    target selection and artifact delivery through its own ports. The token
+    compiler exports the versioned `gecco/token-catalog/1` contract; the
+    component compiler does not depend on `domain-tokens` or
+    `application-tokens`.
   </Card>
 </CardGrid>
 
@@ -117,6 +125,30 @@ projects can omit it. See the [viewport model](/architecture/viewport-model/).
 | `generate::generate_tokens` | A scale adapter supplies the fixed four-step typography demo. A document serializer retains its nested dimension-object representation, distinct from configured project generation and conversion. Uses `FileSink` without creating missing parents. |
 | `clean::clean_project` | `RendererRegistry` supplies output metadata; `ArtifactRemover` performs removal. No path overrides means whole-directory removal; otherwise only configured primary files are removed, leaving sidecars. Later errors do not roll back earlier removals. |
 
+## Component compiler boundary
+
+The component compiler is a separate bounded context, not another token
+renderer. Its application flow is:
+
+```text
+component JSON → ComponentSpecLoader → domain validation
+  → token-catalog/1 lookup → canonical component IR
+  → target ComponentRenderer → FileSink
+```
+
+`adapter-render-token-catalog` produces a versioned catalog with token paths,
+types, static values and viewport-scoped values. `adapter-token-catalog-source`
+loads a catalog file or merges catalogs under a directory, rejecting
+conflicting values and incompatible viewport contracts. Values are
+CSS-oriented string projections for component bindings, not a lossless DTCG
+export; composite token support follows the experimental renderer's current
+projection. The token compiler
+does not know about component specs or render targets; the component
+application knows neither token-domain types nor token-source configuration.
+`gecco component INPUT --token-catalog PATH --target react` runs the workflow;
+without a target it validates the component spec only. This pipeline is
+experimental and is not a claim that component generation is production-ready.
+
 ### Known gaps, not desired contracts
 
 <Aside type="caution" title="Refactor without silently changing behavior">
@@ -171,8 +203,9 @@ do not rebuild or overwrite the live Figma example's tracked token files.
 
 Existing token command coordination and declared-dependency enforcement are complete.
 Validation's distinct selected-domain Figma behavior is not replaced by a build
-loader that would introduce materialization writes. Component implementation
-and intentional policy changes remain separate work.
+loader that would introduce materialization writes. Component generation remains
+experimental; its separate application boundary is implemented, but broader
+target conformance and consumer-facing guarantees remain future work.
 
 ## Format support
 

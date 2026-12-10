@@ -58,7 +58,7 @@ domains:
     output:
       directory: typography
       filename: tokens
-      formats: [css, scss, js, json, manifest, storybook]
+      formats: [css, scss, js, json, manifest, catalog, storybook]
       paths:
         css: ./src/styles/tokens.css
         manifest: ./src/data/typography.manifest.json
@@ -213,8 +213,15 @@ When present, generation runs before parse/resolve/build.
 |---|---|---|
 | `directory` | Yes | Domain output directory relative to `settings.output` |
 | `filename` | No | Base file name (default `tokens`) |
-| `formats` | Yes | Any of `css`, `scss`, `js`, `json`, `manifest`, `storybook` |
-| `paths` | No | Per-format explicit file overrides (for example `css`, `manifest`, `storybook`) |
+| `formats` | Yes | Any of `css`, `scss`, `js`, `json`, `manifest`, `catalog`, `storybook` |
+| `paths` | No | Per-format explicit file overrides (for example `css`, `manifest`, `catalog`, `storybook`) |
+
+The optional `catalog` format writes a versioned `gecco/token-catalog/1`
+artifact alongside a domain's other outputs. The independent component compiler
+can consume one catalog file or recursively merge catalogs from a directory.
+The artifact preserves token paths, types and viewport scopes, with
+CSS-oriented string values for component bindings; it is not a lossless DTCG
+export.
 
 ## Naming fields
 

@@ -4,7 +4,8 @@ use anyhow::Result;
 use domain_tokens::TokenRegistry;
 use port_outbound::TokenRenderer;
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+
+pub use port_artifacts::{ArtifactRemover, DirectoryProbe, RemovalKind};
 
 #[derive(Clone, Copy)]
 pub enum DocumentFormat {
@@ -31,21 +32,6 @@ impl<F: Fn() -> Result<()> + Send + Sync> ValidationCheck for F {
 pub trait ValidationSource: Send + Sync {
     fn preflight(&self) -> Result<()>;
     fn load(&self, viewport_order: &[String]) -> Result<Option<TokenRegistry>>;
-}
-
-pub trait DirectoryProbe: Send + Sync {
-    fn ensure_writable(&self, directory: &Path) -> Result<()>;
-}
-
-#[derive(Clone, Copy)]
-pub enum RemovalKind {
-    Directory,
-    File,
-}
-
-pub trait ArtifactRemover {
-    /// Return the display path after removal, or `None` when absent.
-    fn remove(&self, path: &Path, kind: RemovalKind) -> Result<Option<PathBuf>>;
 }
 
 /// Retrieve tokens from an already configured source.

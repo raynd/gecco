@@ -7,8 +7,8 @@ name = "adapter-components-json"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "application-components",
  "domain-components",
- "port-inbound",
  "serde",
  "serde_json",
 ]
@@ -61,8 +61,8 @@ version = "0.1.0"
 dependencies = [
  "adapter-render-component-css",
  "anyhow",
+ "application-components",
  "domain-components",
- "port-outbound",
 ]
 
 [[package]]
@@ -112,8 +112,8 @@ version = "0.1.0"
 dependencies = [
  "adapter-render-component-css",
  "anyhow",
+ "application-components",
  "domain-components",
- "port-outbound",
 ]
 
 [[package]]
@@ -122,8 +122,8 @@ version = "0.1.0"
 dependencies = [
  "adapter-render-component-css",
  "anyhow",
+ "application-components",
  "domain-components",
- "port-outbound",
 ]
 
 [[package]]
@@ -157,6 +157,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "adapter-render-token-catalog"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "domain-tokens",
+ "port-outbound",
+ "serde_json",
+ "token-catalog",
+]
+
+[[package]]
 name = "adapter-render-typography"
 version = "0.1.0"
 dependencies = [
@@ -173,18 +184,18 @@ name = "adapter-sink-fs"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "application-tokens",
+ "port-artifacts",
  "port-outbound",
 ]
 
 [[package]]
-name = "adapter-token-resolver-registry"
+name = "adapter-token-catalog-source"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "domain-components",
- "domain-tokens",
- "port-outbound",
+ "application-components",
+ "serde_json",
+ "token-catalog",
 ]
 
 [[package]]
@@ -320,8 +331,9 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "domain-components",
- "port-outbound",
+ "port-artifacts",
  "serde_json",
+ "token-catalog",
 ]
 
 [[package]]
@@ -330,6 +342,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "domain-tokens",
+ "port-artifacts",
  "port-outbound",
  "serde_json",
 ]
@@ -643,9 +656,10 @@ dependencies = [
  "adapter-render-scss",
  "adapter-render-spacing",
  "adapter-render-storybook",
+ "adapter-render-token-catalog",
  "adapter-render-typography",
  "adapter-sink-fs",
- "adapter-token-resolver-registry",
+ "adapter-token-catalog-source",
  "adapter-tokens-figma",
  "adapter-tokens-file",
  "adapter-tokens-scale",
@@ -1153,11 +1167,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
 
 [[package]]
+name = "port-artifacts"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+]
+
+[[package]]
 name = "port-inbound"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "domain-components",
  "domain-tokens",
 ]
 
@@ -1166,8 +1186,8 @@ name = "port-outbound"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "domain-components",
  "domain-tokens",
+ "port-artifacts",
 ]
 
 [[package]]
@@ -1712,6 +1732,13 @@ name = "tinyvec_macros"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1f3ccbac311fea05f86f61904b462b55fb3df8837a366dfc601a0161d0532f20"
+
+[[package]]
+name = "token-catalog"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
 
 [[package]]
 name = "tokio"
