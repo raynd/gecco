@@ -35,15 +35,13 @@ works for the Button PoC** — spec JSON → `adapter-components-json` → valid
 → `application-components::compile_project` (which uses `compile_component`;
 token references resolve from the versioned `gecco/token-catalog/1` artifact via
 application-owned ports; `Dispatch` bindings expand per enum value in both base and
-state contexts) → canonical IR → `render-react` (TSX) / `render-hbs` (Handlebars)
-→ `sink-fs`. Both renderers delegate the companion CSS to the shared
-`render-component-css` adapter. Open defects in generated output (missing CSS
-declaration semicolons, `Transition` tokens render as the literal string
-`"transition"`, missing `return` in TSX, `content` slot renders undeclared
-`props.content`, `class` instead of `className`, Handlebars dispatch/state
-attributes missing the opening `{{`) are tracked in
-[`active-task.md`](./active-task.md); the native HTML target is planned but not
-implemented.
+state contexts) → canonical IR → `render-react` (TSX), `render-hbs`
+(Handlebars), or `render-native-html` → `sink-fs`. Target adapters delegate the
+companion CSS to the shared `render-component-css` adapter. The previously
+tracked output defects are fixed; see [`active-task.md`](./active-task.md) for
+current generated-output and parser status. `gecco/component-spec/1` is an
+experimental Rust/Serde contract with domain validation, not a published JSON
+Schema or general-purpose component-platform guarantee.
 
 The application workspace tests
 enforce declared normal/build dependency rules; Cargo alone is not that policy.
@@ -156,8 +154,7 @@ Build retrieval uses configured `TokenLoader` implementations. `TokenSource`
 remains the lower-level payload parser; the materializing loader composes
 an upstream loader and `DtcgWriter`, without importing concrete adapters.
 
-**Component domain pipeline** _(experimental Button PoC; see above for open
-generated-output defects):_
+**Component domain pipeline** _(experimental Button compiler):_
 `parse (ComponentSpecLoader) → validate → read token-catalog/1
 (TokenCatalogSource) → compile → render (ComponentRenderer) → FileSink`.
 The compiled IR is target-independent; the per-target renderers emit markup and
@@ -168,15 +165,13 @@ companion CSS for every target (conformance: same IR → same CSS bytes).
 
 - Domains should remain independent of infrastructure; they currently use
   general-purpose dependencies including `serde` and `anyhow`.
-- Application use cases depend inward on domains and required contracts, not
-  the CLI or concrete adapters. Build I/O uses injected contracts; the inner
-  dependency allow-list is enforced in `tests/architecture.rs`.
+- Application use cases depend on their own domains and explicit driven
+  contracts, not other applications, the CLI or concrete adapters. Exact
+  workspace dependency allow-lists are enforced in `tests/architecture.rs`.
 - Ports have **no concrete implementations** (interface definitions only).
-- Adapters depend on ports and, where needed, domain types; source loaders and
-  component adapters depend on their owning application ports. One
-  deliberate exception: per-domain renderers may also depend on the shared
-  _format_ renderer crates (`render-css`/`-scss`/`-js`) as formatting building
-  blocks.
+- Adapters use crate-specific allow-lists; only adapters implementing an
+  application-owned contract depend on that application. The only adapter-to-
+  adapter edges are deliberate shared-renderer dependencies.
 - CLI has **application + port + adapter dependencies** (composition root).
   Build translates config to a plan and presents application events; component
   is a thin application invocation. `TokenSource` is a driven parser
@@ -224,11 +219,11 @@ Config file: `gecco.config.yaml` (`version: 1`).
 - `crates/adapters/renderers/token-output/render-manifest/src/lib.rs` — manifest contract
 - `crates/adapters/renderers/token-output/render-storybook/src/lib.rs` — Storybook generation
 
-**Component domain:** _(Button PoC works; open generated-output defects tracked in `active-task.md`)_
+**Component domain:** _(experimental Button compiler; prior output defects fixed, current gaps tracked in `active-task.md`)_
 
 - `crates/domain/components/src/lib.rs` — component AST (types + validation)
 - `crates/adapters/spec-sources/components-json/src/lib.rs` — spec JSON parsing
-- `crates/adapters/renderers/component-target/render-{react,hbs}/src/lib.rs` — component rendering (delegates CSS to `render-component-css`)
+- `crates/adapters/renderers/component-target/render-{react,hbs,native-html}/src/lib.rs` — component rendering (delegates CSS to `render-component-css`)
 
 **CLI composition:**
 

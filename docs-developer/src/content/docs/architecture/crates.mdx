@@ -50,26 +50,31 @@ packages/gecco-engine/crates/
 
 - **Domains** have no dependencies on application, ports, adapters or CLI;
   general-purpose dependencies such as `serde` and `anyhow` are allowed.
-- **Application** depends on domain types and required driven contracts, never
-  CLI or concrete adapters. `application-components` depends on
+- **Applications** have explicit dependency allow-lists; they cannot depend on
+  another application. `application-tokens` depends on `domain-tokens` and its
+  token/artifact contracts. `application-components` depends on
   `domain-components`, `port-artifacts` and the neutral `token-catalog`
   contract—not on the token domain or token application.
 - **Ports** depend on domain types and general-purpose libraries, not adapters.
-  `port-artifacts` contains shared artifact delivery/removal/probe contracts;
-  component-specific ports live with `application-components`.
-- **Adapters** depend on ports and domain types. Source adapters implement
-  application-owned contracts, so they also depend inward on the relevant
-  application crate. Specialized renderers reuse shared format adapters, and
-  component target renderers share the target-independent component CSS adapter.
+  Their workspace dependencies are allow-listed too: inbound/outbound token
+  contracts use `domain-tokens`, while `port-outbound` re-exports
+  `port-artifacts`. Component-specific ports live with
+  `application-components`.
+- **Adapters** have crate-specific dependency allow-lists. A source or target
+  adapter may depend on the application contract it implements, but cannot
+  depend on an unrelated application. Specialized token renderers reuse only
+  the shared format renderers; component targets share the
+  target-independent component CSS adapter.
 - **CLI** composes concrete dependencies and calls application use cases.
   Build, validate, generate, convert, clean and component are driving adapters.
 
 `application/tokens/tests/architecture.rs` checks these rules against Cargo's
-normal/build declarations, including optional and target-specific edges. Inner
-external dependencies are allow-listed; dev-only dependencies are separate.
-It also guards concrete adapter and common direct-I/O references in all five
-token command modules.
-The existing workspace test CI runs these checks; no new runner is required.
+normal/build declarations, including optional and target-specific edges. Its
+negative cases prevent application-to-application and cross-domain coupling,
+and adapter policy is checked against named, permitted edges. Inner external
+dependencies are allow-listed; dev-only dependencies remain separate. The test
+also guards concrete-adapter and common direct-I/O references in token command
+modules and the component command. Existing workspace test CI runs these checks.
 
 ## Application crate
 
@@ -104,6 +109,24 @@ target, resolving token references from the neutral catalog contract, compiling
 canonical component IR, rendering through an injected target adapter and
 delivering artifacts through `FileSink`. It has no dependency on token-domain
 types or token application use cases.
+
+The component and token applications are **logical boundaries inside one
+Rust workspace**, not independently published or deployed products today.
+Their dependency allow-lists and the versioned token-catalog handoff make
+extraction feasible, but extraction still requires publishing or relocating
+the shared contract and artifact port, selecting the component adapters to
+move, and adding a standalone composition root. The CLI currently owns the
+composition of all adapters.
+
+`gecco/component-spec/1` is currently a versioned Rust/Serde model with domain
+validation; it is not yet a published JSON Schema. The JSON adapter rejects
+unknown root and component fields, but does not claim complete recursive
+schema-level validation. The component pipeline remains a Button-focused
+experiment, not a supported general-purpose component platform.
+Target renderers validate structural names and escape literal markup values.
+Handlebars dispatch values use its HTML-escaped interpolation; native HTML
+placeholders use double braces for consumers with an autoescaping template
+engine, not raw HTML interpolation.
 
 ## Domain crates
 

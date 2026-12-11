@@ -50,52 +50,30 @@ fn permitted(
     if let Some(to) = to {
         match from {
             Layer::Domain => false,
-            Layer::Application if from_name == "application-components" => matches!(
-                (to, to_name),
-                (Layer::Domain, "domain-components")
-                    | (Layer::Port, "port-artifacts")
-                    | (Layer::Contract, "token-catalog")
-            ),
-            Layer::Application => matches!(
-                to,
-                Layer::Domain | Layer::Port | Layer::Application | Layer::Contract
-            ),
-            Layer::Port => matches!(to, Layer::Domain | Layer::Port),
-            Layer::Contract => false,
-            Layer::Adapter if is_component_adapter(from_name) => {
-                matches!(
+            Layer::Application => match from_name {
+                "application-tokens" => matches!(
+                    (to, to_name),
+                    (Layer::Domain, "domain-tokens")
+                        | (Layer::Port, "port-outbound" | "port-artifacts")
+                ),
+                "application-components" => matches!(
                     (to, to_name),
                     (Layer::Domain, "domain-components")
-                        | (Layer::Application, "application-components")
                         | (Layer::Port, "port-artifacts")
                         | (Layer::Contract, "token-catalog")
-                        | (Layer::Adapter, "adapter-render-component-css")
-                )
-            }
-            Layer::Adapter => {
-                matches!(
-                    to,
-                    Layer::Domain | Layer::Application | Layer::Port | Layer::Contract
-                )
-                    || (matches!(
-                        from_name,
-                        "adapter-render-colors"
-                            | "adapter-render-typography"
-                            | "adapter-render-spacing"
-                            | "adapter-render-layout-stage"
-                    ) && matches!(
-                        to_name,
-                        "adapter-render-css" | "adapter-render-scss" | "adapter-render-js"
-                    ))
-                    // Component targets share the target-independent companion
-                    // CSS adapter (one implementation, every framework).
-                    || (matches!(
-                        from_name,
-                        "adapter-render-react"
-                            | "adapter-render-hbs"
-                            | "adapter-render-native-html"
-                    ) && matches!(to_name, "adapter-render-component-css"))
-            }
+                ),
+                _ => false,
+            },
+            Layer::Port => matches!(
+                (from_name, to, to_name),
+                (
+                    "port-inbound" | "port-outbound",
+                    Layer::Domain,
+                    "domain-tokens"
+                ) | ("port-outbound", Layer::Port, "port-artifacts")
+            ),
+            Layer::Contract => false,
+            Layer::Adapter => adapter_dependency_permitted(from_name, to_name, to),
             Layer::Cli => true,
         }
     } else {
@@ -115,6 +93,100 @@ fn is_component_adapter(name: &str) -> bool {
         || name.starts_with("adapter-render-react")
         || name.starts_with("adapter-render-hbs")
         || name.starts_with("adapter-render-native-html")
+}
+
+fn adapter_dependency_permitted(from_name: &str, to_name: &str, to: Layer) -> bool {
+    match (from_name, to, to_name) {
+        ("adapter-components-json", Layer::Domain, "domain-components")
+        | ("adapter-components-json", Layer::Application, "application-components")
+        | ("adapter-token-catalog-source", Layer::Application, "application-components")
+        | ("adapter-token-catalog-source", Layer::Contract, "token-catalog")
+        | ("adapter-render-component-css", Layer::Domain, "domain-components")
+        | (
+            "adapter-render-react" | "adapter-render-hbs" | "adapter-render-native-html",
+            Layer::Domain,
+            "domain-components",
+        )
+        | (
+            "adapter-render-react" | "adapter-render-hbs" | "adapter-render-native-html",
+            Layer::Application,
+            "application-components",
+        )
+        | (
+            "adapter-render-react" | "adapter-render-hbs" | "adapter-render-native-html",
+            Layer::Adapter,
+            "adapter-render-component-css",
+        ) => true,
+        _ if is_component_adapter(from_name) => false,
+        _ => token_adapter_dependency_permitted(from_name, to_name, to),
+    }
+}
+
+fn token_adapter_dependency_permitted(from_name: &str, to_name: &str, to: Layer) -> bool {
+    match (from_name, to, to_name) {
+        (
+            "adapter-tokens-file"
+            | "adapter-tokens-figma"
+            | "adapter-tokens-preset"
+            | "adapter-tokens-scale"
+            | "adapter-render-colors"
+            | "adapter-render-css"
+            | "adapter-render-dtcg"
+            | "adapter-render-js"
+            | "adapter-render-json"
+            | "adapter-render-layout-stage"
+            | "adapter-render-manifest"
+            | "adapter-render-scss"
+            | "adapter-render-spacing"
+            | "adapter-render-storybook"
+            | "adapter-render-token-catalog"
+            | "adapter-render-typography",
+            Layer::Domain,
+            "domain-tokens",
+        )
+        | (
+            "adapter-tokens-file" | "adapter-tokens-figma" | "adapter-tokens-scale",
+            Layer::Application,
+            "application-tokens",
+        )
+        | (
+            "adapter-tokens-file"
+            | "adapter-tokens-figma"
+            | "adapter-tokens-scale"
+            | "adapter-tokens-preset",
+            Layer::Port,
+            "port-inbound",
+        )
+        | (
+            "adapter-tokens-file"
+            | "adapter-tokens-scale"
+            | "adapter-render-css"
+            | "adapter-render-scss"
+            | "adapter-render-js"
+            | "adapter-render-json"
+            | "adapter-render-manifest"
+            | "adapter-render-storybook"
+            | "adapter-render-dtcg"
+            | "adapter-render-token-catalog"
+            | "adapter-render-colors"
+            | "adapter-render-typography"
+            | "adapter-render-spacing"
+            | "adapter-render-layout-stage",
+            Layer::Port,
+            "port-outbound",
+        )
+        | ("adapter-sink-fs", Layer::Port, "port-artifacts" | "port-outbound")
+        | ("adapter-render-token-catalog", Layer::Contract, "token-catalog") => true,
+        (
+            "adapter-render-colors"
+            | "adapter-render-typography"
+            | "adapter-render-spacing"
+            | "adapter-render-layout-stage",
+            Layer::Adapter,
+            "adapter-render-css" | "adapter-render-scss" | "adapter-render-js",
+        ) => true,
+        _ => false,
+    }
 }
 
 fn workspace() -> PathBuf {
@@ -225,10 +297,31 @@ fn policy_rejects_outward_edges_without_blocking_dev_contract_tests() {
             kind
         ));
         assert!(!permitted(
+            "application-tokens",
+            Layer::Application,
+            "application-components",
+            Some(Layer::Application),
+            kind
+        ));
+        assert!(!permitted(
+            "application-tokens",
+            Layer::Application,
+            "domain-components",
+            Some(Layer::Domain),
+            kind
+        ));
+        assert!(!permitted(
             "adapter-token-catalog-source",
             Layer::Adapter,
             "domain-tokens",
             Some(Layer::Domain),
+            kind
+        ));
+        assert!(!permitted(
+            "adapter-tokens-file",
+            Layer::Adapter,
+            "application-components",
+            Some(Layer::Application),
             kind
         ));
         assert!(!permitted(
@@ -252,6 +345,20 @@ fn policy_rejects_outward_edges_without_blocking_dev_contract_tests() {
         "adapter-tokens-file",
         Some(Layer::Adapter),
         Some("dev")
+    ));
+    assert!(permitted(
+        "application-components",
+        Layer::Application,
+        "token-catalog",
+        Some(Layer::Contract),
+        None
+    ));
+    assert!(permitted(
+        "adapter-token-catalog-source",
+        Layer::Adapter,
+        "application-components",
+        Some(Layer::Application),
+        None
     ));
 }
 

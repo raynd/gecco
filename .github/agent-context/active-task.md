@@ -28,7 +28,7 @@
 
 ## Current architecture refactor
 
-The component compiler orchestration is moving from the CLI into
+The component compiler orchestration has moved from the CLI into
 `application-components::compile_project`. Component-specific ports are owned
 by that application; shared artifact delivery contracts live in
 `port-artifacts`. The independent compiler handoff is the versioned
@@ -37,9 +37,18 @@ by `--token-catalog` (with `--tokens` retained as an alias). The old
 token-resolver-registry adapter is removed. Workspace tests and architecture
 policy checks pass for this boundary change, including the end-to-end catalog
 handoff test. Related documentation is updated. This remains an experimental
-component pipeline, not a production support claim. Catalog values are
+component pipeline, not a production support claim. Target renderers reject
+unsafe component markup names and escape literal attribute/text values;
+Handlebars and native HTML placeholders use escaped double braces. Catalog values are
 CSS-oriented string projections, not a lossless DTCG export; composite-token
 formatting remains limited.
+
+The security review's reported issues are addressed: the engine package now
+uses `tar` 8.1.7 and extracts only the root regular `gecco` archive entry;
+component targets reject unsafe structural names and escape generated markup,
+and dynamic Handlebars/native HTML values use escaped interpolation. The Rust
+workspace tests and both docs builds pass. Workspace-wide `pnpm audit` still
+reports unrelated advisories and does not isolate the engine package.
 
 ## Roadmap
 
@@ -71,7 +80,7 @@ with the cascade base < variant < states (state declaration order in the
 interaction contract is ascending priority — `Interaction::state_names()`is now
 declaration order).`render-react`, `render-hbs`and`render-native-html`implement the`ComponentRenderer`port and delegate CSS to the shared adapter.
 The native HTML target emits a plain`<button>`fragment with`data-gecco` scope,
-prop-bound placeholders (`{{{prop}}}`), dispatch/state/event attributes, and
+prop-bound placeholders (`{{prop}}`), dispatch/state/event attributes, and
 slots rendered inside the root element (after opening tag + attrs). Engine
 workspace: all test suites pass, 0 failures; both e2e runs exit 0 (54 tokens
 resolved, 0 unresolved). All six known output defects are fixed and verified:
@@ -80,7 +89,7 @@ semicolon (exactly one per declaration); the token-catalog renderer formats
 Duration/Transition values (no literal`"transition"`); the React renderer wraps its body in `return (…)`, maps JSX
 attribute names (`class`→`className`, `for`→`htmlFor`, `tabindex`→`tabIndex`,
 `readonly`→`readOnly`) and feeds a slot from an explicit optional `SlotRef.prop`binding (falling back to the camelCase slot name) — button.json now binds`content`→`label`, and validation rejects slot bindings to undeclared
-properties. Handlebars helpers are pushed as plain literals (the `format!`brace-escape hazard is gone): dispatch attributes use triple stashes`{{{prop}}}`, state flags render as conditional attributes `{{#if prop}}
+properties. Handlebars helpers are pushed as plain literals (the `format!`brace-escape hazard is gone): dispatch attributes use escaped double stashes`{{prop}}`, state flags render as conditional attributes `{{#if prop}}
 attr=""{{/if}}`, and the `data-gecco`marker uses the styling scope, matching
 React, native HTML and the shared CSS. **One newly discovered open defect (investigated,
 not yet implemented):**`tokens-file`'s parsers (`json_parser.rs::

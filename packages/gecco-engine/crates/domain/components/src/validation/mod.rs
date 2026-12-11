@@ -71,12 +71,9 @@ fn validate_identity(component: &Component, diags: &mut Vec<Diagnostic>) {
         );
     } else if !is_kebab_case(&component.id) {
         diags.push(
-            Diagnostic::warning(
-                "id-not-kebab-case",
-                format!(
-                    "component id {:?} is not kebab-case; stable ids should be",
-                    component.id
-                ),
+            Diagnostic::error(
+                "invalid-component-id",
+                format!("component id {:?} must be kebab-case", component.id),
             )
             .at_path(format!("{base}/id")),
         );
@@ -125,6 +122,15 @@ fn validate_properties(component: &Component, diags: &mut Vec<Diagnostic>) {
 
     for (name, property) in &component.properties {
         let path = format!("{base}/{name}");
+        if !is_safe_identifier(name) {
+            diags.push(
+                Diagnostic::error(
+                    "invalid-property-name",
+                    format!("property name {name:?} must be a safe identifier"),
+                )
+                .at_path(path.clone()),
+            );
+        }
 
         // Level 3: default value must match the declared type.
         if let Some(default) = &property.default {
@@ -215,6 +221,14 @@ fn check_element_props(
                     Diagnostic::error("empty-slot-name", "slot name must not be empty")
                         .at_path(format!("{base}/slot")),
                 );
+            } else if !is_safe_identifier(&slot.name) {
+                diags.push(
+                    Diagnostic::error(
+                        "invalid-slot-name",
+                        format!("slot name {:?} must be a safe identifier", slot.name),
+                    )
+                    .at_path(format!("{base}/slot")),
+                );
             }
             // An explicit slot→property binding must reference a declared
             // property (renderers emit `props.<prop>` for it — an undeclared
@@ -224,38 +238,33 @@ fn check_element_props(
             }
         }
         crate::ElementNode::Element(element) => {
-            if element.element.is_empty() {
+            if !is_safe_element_name(&element.element) {
                 diags.push(
-                    Diagnostic::error("empty-element", "element tag must not be empty")
-                        .at_path(format!("{base}/element")),
+                    Diagnostic::error(
+                        "invalid-element-name",
+                        format!("element tag {:?} is not a safe HTML name", element.element),
+                    )
+                    .at_path(format!("{base}/element")),
                 );
             }
 
             for (attr_name, value) in &element.attributes {
+                validate_attribute_name(attr_name, base, diags);
+                if let Some(literal) = value.as_literal() {
+                    validate_attribute_value(attr_name, literal, base, diags);
+                }
                 if let Some(prop) = value.bound_prop() {
                     check_prop_reference(component_id, base, prop, properties, diags);
-                } else if attr_name.is_empty() {
-                    diags.push(
-                        Diagnostic::error(
-                            "empty-attribute-name",
-                            "attribute name must not be empty",
-                        )
-                        .at_path(format!("{base}/attributes/{attr_name}")),
-                    );
                 }
             }
 
             for (aria_name, value) in &element.aria {
+                validate_attribute_name(aria_name, base, diags);
+                if let Some(literal) = value.as_literal() {
+                    validate_attribute_value(aria_name, literal, base, diags);
+                }
                 if let Some(prop) = value.bound_prop() {
                     check_prop_reference(component_id, base, prop, properties, diags);
-                } else if aria_name.is_empty() {
-                    diags.push(
-                        Diagnostic::error(
-                            "empty-aria-name",
-                            "aria attribute name must not be empty",
-                        )
-                        .at_path(format!("{base}/aria/{aria_name}")),
-                    );
                 }
             }
 
@@ -296,6 +305,15 @@ fn validate_interaction(component: &Component, diags: &mut Vec<Diagnostic>) {
     // State names must be unique.
     let mut seen: std::collections::BTreeSet<&str> = std::collections::BTreeSet::new();
     for state in &interaction.states {
+        if !is_kebab_case(&state.name) {
+            diags.push(
+                Diagnostic::error(
+                    "invalid-state-name",
+                    format!("interaction state {:?} must be kebab-case", state.name),
+                )
+                .at_path(format!("{base}/states")),
+            );
+        }
         if !seen.insert(state.name.as_str()) {
             diags.push(
                 Diagnostic::error(
@@ -307,6 +325,10 @@ fn validate_interaction(component: &Component, diags: &mut Vec<Diagnostic>) {
                 )
                 .at_path(format!("{base}/states")),
             );
+        }
+
+        if let Some(attribute) = state.effective_attribute() {
+            validate_attribute_name(&attribute, &format!("{base}/states"), diags);
         }
 
         // Attribute-sourced states must name a declared property.
@@ -343,6 +365,15 @@ fn validate_interaction(component: &Component, diags: &mut Vec<Diagnostic>) {
     let state_names: std::collections::BTreeSet<&str> =
         interaction.states.iter().map(|s| s.name.as_str()).collect();
     for event in &interaction.events {
+        if !is_kebab_case(&event.name) {
+            diags.push(
+                Diagnostic::error(
+                    "invalid-event-name",
+                    format!("event name {:?} must be kebab-case", event.name),
+                )
+                .at_path(format!("{base}/events")),
+            );
+        }
         if let Some(condition) = &event.condition {
             for state in &condition.states {
                 if !state_names.contains(state.as_str()) {
@@ -417,10 +448,13 @@ fn validate_styling(component: &Component, diags: &mut Vec<Diagnostic>) {
 
     let base = format!("/components/{}/styling", component.id);
 
-    if styling.scope.is_empty() {
+    if !is_kebab_case(&styling.scope) {
         diags.push(
-            Diagnostic::error("empty-scope", "styling scope must not be empty")
-                .at_path(format!("{base}/scope")),
+            Diagnostic::error(
+                "invalid-scope",
+                format!("styling scope {:?} must be kebab-case", styling.scope),
+            )
+            .at_path(format!("{base}/scope")),
         );
     }
 
@@ -980,6 +1014,67 @@ fn is_kebab_case(value: &str) -> bool {
     })
 }
 
+fn is_safe_identifier(value: &str) -> bool {
+    let mut chars = value.chars();
+    matches!(
+        chars.next(),
+        Some(c) if c.is_ascii_alphabetic() || c == '_'
+    ) && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+fn is_safe_element_name(value: &str) -> bool {
+    let mut chars = value.chars();
+    matches!(chars.next(), Some(c) if c.is_ascii_lowercase())
+        && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+fn is_safe_attribute_name(value: &str) -> bool {
+    let mut chars = value.chars();
+    let valid_syntax = matches!(chars.next(), Some(c) if c.is_ascii_alphabetic() || c == ':')
+        && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | ':' | '.'));
+    let normalized = value.to_ascii_lowercase();
+    valid_syntax
+        && !normalized.starts_with("on")
+        && normalized != "dangerouslysetinnerhtml"
+        && normalized != "srcdoc"
+}
+
+fn validate_attribute_name(name: &str, base: &str, diags: &mut Vec<Diagnostic>) {
+    if !is_safe_attribute_name(name) {
+        diags.push(
+            Diagnostic::error(
+                "invalid-attribute-name",
+                format!("attribute name {name:?} is not safe for generated markup"),
+            )
+            .at_path(format!("{base}/attributes/{name}")),
+        );
+    }
+}
+
+fn validate_attribute_value(name: &str, value: &str, base: &str, diags: &mut Vec<Diagnostic>) {
+    if !matches!(
+        name.to_ascii_lowercase().as_str(),
+        "href" | "src" | "action" | "formaction" | "xlink:href"
+    ) {
+        return;
+    }
+
+    let normalized: String = value
+        .chars()
+        .filter(|c| !c.is_ascii_control() && !c.is_ascii_whitespace())
+        .flat_map(char::to_lowercase)
+        .collect();
+    if normalized.starts_with("javascript:") || normalized.starts_with("data:text/html") {
+        diags.push(
+            Diagnostic::error(
+                "unsafe-url-attribute",
+                format!("attribute {name:?} contains an executable URL"),
+            )
+            .at_path(format!("{base}/attributes/{name}")),
+        );
+    }
+}
+
 /// Whether a string looks like `MAJOR.MINOR.PATCH` (pre-release/build suffixes allowed).
 fn is_semver_like(value: &str) -> bool {
     let core = value.split(['-', '+']).next().unwrap_or(value);
@@ -1112,6 +1207,48 @@ mod tests {
         });
         let diags = validate_component(&component);
         assert!(diags.iter().any(|d| d.code == "unknown-prop-reference"));
+    }
+
+    #[test]
+    fn rejects_markup_names_that_could_inject_code() {
+        let mut component = valid_button();
+        component.structure = Some(Structure {
+            root: ElementNode::Element(
+                Element::new("button><script")
+                    .with_attribute("onerror", "alert(1)")
+                    .with_child(ElementNode::Slot(SlotRef::new("content"))),
+            ),
+        });
+        component
+            .properties
+            .insert("label;alert".into(), Property::string());
+
+        let diags = validate_component(&component);
+        assert!(diags.iter().any(|d| d.code == "invalid-element-name"));
+        assert!(diags.iter().any(|d| d.code == "invalid-attribute-name"));
+        assert!(diags.iter().any(|d| d.code == "invalid-property-name"));
+    }
+
+    #[test]
+    fn rejects_executable_url_attributes() {
+        let mut component = valid_button();
+        component.structure = Some(Structure {
+            root: ElementNode::Element(
+                Element::new("a").with_attribute("href", "java\nscript:alert(1)"),
+            ),
+        });
+
+        let diags = validate_component(&component);
+        assert!(diags.iter().any(|d| d.code == "unsafe-url-attribute"));
+    }
+
+    #[test]
+    fn rejects_unsafe_styling_scope_names() {
+        let mut component = valid_button();
+        component.styling = Some(Styling::new("button\"]{color:red}"));
+
+        let diags = validate_component(&component);
+        assert!(diags.iter().any(|d| d.code == "invalid-scope"));
     }
 
     #[test]

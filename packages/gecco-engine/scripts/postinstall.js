@@ -229,25 +229,38 @@ async function downloadBinary() {
             resolve();
           });
         } else {
-          // For Unix, extract tar.gz then rename to gecco-bin
+          // Extract only the expected regular binary into an isolated directory.
+          const extractionDir = fs.mkdtempSync(path.join(binDir, '.gecco-extract-'));
           const gunzip = zlib.createGunzip();
-          const extract = tar.extract({ cwd: binDir, strip: 0 });
+          const extract = tar.extract({
+            cwd: extractionDir,
+            filter: (entryPath, entry) => entryPath === 'gecco' && entry.type === 'File',
+          });
 
           response.pipe(gunzip).pipe(extract);
 
           extract.on('finish', () => {
-            // Rename extracted 'gecco' to 'gecco-bin'
-            const extractedPath = path.join(binDir, 'gecco');
-            if (fs.existsSync(extractedPath) && extractedPath !== targetPath) {
+            try {
+              const extractedPath = path.join(extractionDir, 'gecco');
+              const extractedStat = fs.lstatSync(extractedPath);
+              if (!extractedStat.isFile() || extractedStat.isSymbolicLink()) {
+                throw new Error('Release archive did not contain a regular gecco binary');
+              }
               fs.renameSync(extractedPath, targetPath);
+              fs.chmodSync(targetPath, 0o755);
+              console.log(`✓ Installed gecco to ${targetPath}`);
+              resolve();
+            } catch (error) {
+              reject(error);
+            } finally {
+              fs.rmSync(extractionDir, { recursive: true, force: true });
             }
-            // Make binary executable
-            fs.chmodSync(targetPath, 0o755);
-            console.log(`✓ Installed gecco to ${targetPath}`);
-            resolve();
           });
 
-          extract.on('error', reject);
+          extract.on('error', (error) => {
+            fs.rmSync(extractionDir, { recursive: true, force: true });
+            reject(error);
+          });
         }
       } catch (err) {
         reject(err);

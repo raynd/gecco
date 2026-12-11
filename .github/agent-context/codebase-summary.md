@@ -77,22 +77,23 @@ The intended model is **ports-and-adapters** with two independent domains:
 
 1. Domains must not depend on application, ports, adapters or infrastructure; they do have
    general-purpose external dependencies.
-2. Ports depend on their domain(s) and general-purpose libraries, not adapters.
-3. Adapters depend on ports and domain types; source loaders depend inward on
-   the application-owned retrieval port. Per-domain renderers may
-   additionally depend on the shared _format_ renderer crates (`render-css`/`-scss`/`-js`) as
-   formatting building blocks. No other normal adapter → adapter edge exists,
-   and no adapter depends on `cli` (`render-dtcg` uses `tokens-file` in tests).
-4. Application depends on domains and required driven contracts, never CLI or
-   concrete adapters. The build uses shared renderer/sink contracts.
+2. Ports depend only on explicitly allowed domain and port contracts, not
+   adapters.
+3. Adapters have crate-specific dependency allow-lists. Source/target adapters
+   may depend on the application contract they implement; token domain
+   renderers reuse shared format renderers, and component targets reuse
+   `render-component-css`. No adapter depends on `cli`.
+4. Applications depend only on their own domain and explicit driven contracts;
+   they cannot depend on another application, CLI or concrete adapters.
 5. CLI composes concrete adapters and presents events. Project/output
    orchestration for all five token commands is in the application.
    Initialization stays outer scaffolding. Component generation is
    experimental; its orchestration and artifact boundary are implemented.
 
-The dependency policy is checked against Cargo normal/build declarations by
-`application/tokens/tests/architecture.rs`, including optional/target edges and
-an inner external-library allow-list; dev-only dependencies are separate.
+The dependency policy is checked against explicit Cargo normal/build
+allow-lists by `application/tokens/tests/architecture.rs`, including
+optional/target edges, negative application-coupling cases and an inner
+external-library allow-list; dev-only dependencies are separate.
 `TokenSource` lives in the current `inbound` crate, but as a
 source contract used to retrieve data it is driven in conventional hexagonal
 terminology. Distinguish code dependencies from runtime data flow.
@@ -193,7 +194,8 @@ target-specific `ComponentRenderer` (React/TSX, Handlebars or native HTML) →
 `render-component-css` adapter. The token compiler emits catalog artifacts
 with `--format catalog`; component `--token-catalog` accepts a file or
 directory, and `--viewport` selects responsive values. This boundary does not
-make component generation a production feature.
+make component generation a production feature. `gecco/component-spec/1` is
+currently a Rust/Serde model and domain validator, not a published JSON Schema.
 
 Supported token output formats: css, scss, js, json, manifest, storybook,
 catalog, layout-stage.
@@ -297,9 +299,9 @@ the same kind (the seam for future grid-specific rendering logic).
 `render-manifest` is a thin, domain-agnostic serializer (its former `wcag`
 contrast module was removed; accessibility now belongs to the colors domain —
 `ColorToken.accessibility`). DTCG materialization `render-dtcg`; component
-targets `render-react` (TSX) / `render-hbs` (Handlebars) emit framework code
-from the compiled IR (Button PoC; open generated-output defects tracked in
-`active-task.md`) and share their companion CSS with the `render-component-css`
+targets `render-react` (TSX), `render-hbs` (Handlebars) and `render-native-html`
+emit target output from the compiled IR (experimental Button compiler; prior
+output defects fixed) and share companion CSS with the `render-component-css`
 adapter; persistence `sink-fs`. No adapter → adapter dependency exists outside
 the renderer → shared-renderer edges (per-domain token renderers → format
 renderers; component targets → `render-component-css`).

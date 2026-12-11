@@ -151,7 +151,8 @@ are independently usable and exchange token values through
 <Aside type="tip">
 Dependency direction is the key, not the folder label. Domain and application
 code must not import concrete adapters; adapters may depend on domain types and
-the contracts they implement. Cargo metadata policy tests enforce declared
-normal/build edges, with explicit renderer-reuse and dev-test exceptions.
-They do not prove every runtime call or standard-library I/O boundary.
+only their explicit application/port contracts. Cargo metadata policy tests
+enforce crate-specific normal/build allow-lists, including renderer reuse and
+dev-test exceptions. They do not prove every runtime call or standard-library
+I/O boundary.
 </Aside>

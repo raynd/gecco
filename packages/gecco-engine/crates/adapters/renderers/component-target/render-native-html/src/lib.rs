@@ -6,7 +6,7 @@
 //! other targets. This renderer produces framework-agnostic markup suitable
 //! for direct inclusion in any HTML page or template engine.
 
-use anyhow::Result;
+use anyhow::{anyhow, Result};
 use application_components::{ComponentRenderer, RenderedArtifact};
 use domain_components::{CompiledComponent, TargetProfile};
 
@@ -47,6 +47,10 @@ impl ComponentRenderer for NativeHtmlRenderer {
         compiled: &CompiledComponent,
         _target: &TargetProfile,
     ) -> Result<RenderedArtifact> {
+        compiled
+            .component
+            .validate_or_err()
+            .map_err(|error| anyhow!("invalid component for native HTML rendering: {error}"))?;
         let mut artifact = RenderedArtifact::new(render_html(compiled));
 
         if self.config.emit_css {
@@ -96,7 +100,7 @@ fn render_html(compiled: &CompiledComponent) -> String {
     let scope = compiled.scope().unwrap_or(&component.id);
 
     // Collect all attributes for the root element.
-    let mut attrs: Vec<String> = vec![format!("data-gecco=\"{scope}\"")];
+    let mut attrs: Vec<String> = vec![format!("data-gecco=\"{}\"", escape_html_attribute(scope))];
 
     // Collect slots and nested elements to render inside the root element.
     let mut inner_html = String::new();
@@ -111,9 +115,12 @@ fn render_html(compiled: &CompiledComponent) -> String {
                     // consumer replaces with the actual value. The companion
                     // CSS selects on concrete `[data-<prop>=\"<value>\"]`, so
                     // the consumer must set these attributes at runtime.
-                    attrs.push(format!("{attr_name}=\"{{{{{{{prop}}}}}}}\""));
+                    attrs.push(format!("{attr_name}=\"{{{{{prop}}}}}\""));
                 } else if let Some(literal) = value.as_literal() {
-                    attrs.push(format!("{attr_name}=\"{literal}\""));
+                    attrs.push(format!(
+                        "{attr_name}=\"{}\"",
+                        escape_html_attribute(literal)
+                    ));
                 }
             }
 
@@ -123,7 +130,7 @@ fn render_html(compiled: &CompiledComponent) -> String {
                 if slot.required {
                     inner_html.push_str(&format!(
                         "  <span data-part=\"{name}\">{placeholder}</span>\n",
-                        name = slot.name,
+                        name = escape_html_attribute(&slot.name),
                         placeholder = if slot.name == "content" {
                             "Content goes here".to_string()
                         } else {
@@ -133,7 +140,7 @@ fn render_html(compiled: &CompiledComponent) -> String {
                 } else {
                     inner_html.push_str(&format!(
                         "  <!-- Optional slot: {name} -->\n",
-                        name = slot.name
+                        name = escape_html_attribute(&slot.name)
                     ));
                 }
             }
@@ -153,9 +160,12 @@ fn render_html(compiled: &CompiledComponent) -> String {
                     let mut nested_attrs: Vec<String> = Vec::new();
                     for (attr_name, value) in &nested.attributes {
                         if let Some(prop) = value.bound_prop() {
-                            nested_attrs.push(format!("{attr_name}=\"{{{{{{{prop}}}}}}}\""));
+                            nested_attrs.push(format!("{attr_name}=\"{{{{{prop}}}}}\""));
                         } else if let Some(literal) = value.as_literal() {
-                            nested_attrs.push(format!("{attr_name}=\"{literal}\""));
+                            nested_attrs.push(format!(
+                                "{attr_name}=\"{}\"",
+                                escape_html_attribute(literal)
+                            ));
                         }
                     }
                     let attrs_str = if nested_attrs.is_empty() {
@@ -170,7 +180,7 @@ fn render_html(compiled: &CompiledComponent) -> String {
                         if let domain_components::ElementNode::Slot(slot) = grandchild {
                             body.push_str(&format!(
                                 "<span data-part=\"{name}\">{placeholder}</span>",
-                                name = slot.name,
+                                name = escape_html_attribute(&slot.name),
                                 placeholder = if slot.name == "content" {
                                     "Content goes here".to_string()
                                 } else {
@@ -211,7 +221,7 @@ fn render_html(compiled: &CompiledComponent) -> String {
         if !component.properties.contains_key(prop) {
             continue;
         }
-        attrs.push(format!("data-{prop}=\"{{{{{{{prop}}}}}}}\""));
+        attrs.push(format!("data-{prop}=\"{{{{{prop}}}}}\""));
     }
 
     // State attributes from the L1 contract: emitted when the driving prop is
@@ -223,7 +233,7 @@ fn render_html(compiled: &CompiledComponent) -> String {
                 let attr = state
                     .effective_attribute()
                     .unwrap_or_else(|| format!("data-{}", state.name));
-                attrs.push(format!("{attr}=\"{{{{{{{prop}}}}}}}\""));
+                attrs.push(format!("{attr}=\"{{{{{prop}}}}}\""));
             }
         }
     }
@@ -235,7 +245,7 @@ fn render_html(compiled: &CompiledComponent) -> String {
         for event in &interaction.events {
             let handler_name = format!("on{}", pascal_case(&event.name));
             attrs.push(format!(
-                "data-on-{name}=\"{{{{{{{handler}}}}}}}\"",
+                "data-on-{name}=\"{{{{{handler}}}}}\"",
                 name = event.name,
                 handler = handler_name
             ));
@@ -246,10 +256,7 @@ fn render_html(compiled: &CompiledComponent) -> String {
     // inner content (slots/nested elements), closing tag.
     let mut out = String::new();
     out.push_str("<!-- Generated by GECCO — do not edit. -->\n");
-    out.push_str(&format!(
-        "<!-- Source: {} v{} (spec {}) -->\n",
-        component.id, component.version, compiled.spec_schema
-    ));
+    out.push_str("<!-- Generated component markup. -->\n");
     out.push_str(&format!("<{root_tag}\n"));
     for attr in &attrs {
         out.push_str(&format!("  {attr}\n"));
@@ -272,7 +279,7 @@ fn render_event_wiring_note(compiled: &CompiledComponent) -> String {
 
     let mut out = String::new();
     out.push_str("# Event Wiring for ");
-    out.push_str(&component.name);
+    out.push_str(&escape_markdown_text(&component.name));
     out.push('\n');
     out.push_str("\nThis component is framework-agnostic HTML. Events are marked with `data-on-*` attributes containing placeholder values that the consumer must replace with actual handler references.\n");
 
@@ -293,13 +300,14 @@ fn render_event_wiring_note(compiled: &CompiledComponent) -> String {
             // Show a wiring example.
             out.push_str("Example (vanilla JS):\n\n");
             out.push_str("```javascript\n");
+            let selector = format!("[data-gecco=\"{}\"]", component.id);
             out.push_str(&format!(
-                "const el = document.querySelector('[data-gecco=\"{}\"];\n",
-                component.id
+                "const el = document.querySelector({});\n",
+                js_string_literal(&selector)
             ));
             out.push_str(&format!(
-                "el.addEventListener('{event}', (e) => {{\n",
-                event = native_event_name(&event.name)
+                "el.addEventListener({}, (e) => {{\n",
+                js_string_literal(&native_event_name(&event.name))
             ));
             out.push_str("  // Handle the event\n");
             out.push_str(&format!("  console.log('{handler_name} triggered', e);\n"));
@@ -344,7 +352,11 @@ fn render_event_wiring_note(compiled: &CompiledComponent) -> String {
             if let Some(property) = component.properties.get(prop) {
                 if let Some(values) = &property.values {
                     for value in values.iter().filter_map(|v| v.as_str()) {
-                        out.push_str(&format!("el.setAttribute('data-{prop}', '{value}');\n"));
+                        out.push_str(&format!(
+                            "el.setAttribute({}, {});\n",
+                            js_string_literal(&format!("data-{prop}")),
+                            js_string_literal(value)
+                        ));
                     }
                 }
             }
@@ -369,7 +381,8 @@ fn render_event_wiring_note(compiled: &CompiledComponent) -> String {
                 out.push_str("\n");
                 out.push_str("```javascript\n");
                 out.push_str(&format!(
-                    "el.setAttribute('{attr}', props.{prop} ? '' : null);\n"
+                    "el.setAttribute({}, props.{prop} ? '' : null);\n",
+                    js_string_literal(&attr)
                 ));
                 out.push_str("```\n");
             }
@@ -433,6 +446,57 @@ fn pascal_case(name: &str) -> String {
             }
         })
         .collect()
+}
+
+fn escape_html_attribute(value: &str) -> String {
+    let mut escaped = String::new();
+    for character in value.chars() {
+        match character {
+            '&' => escaped.push_str("&amp;"),
+            '"' => escaped.push_str("&quot;"),
+            '\'' => escaped.push_str("&#39;"),
+            '<' => escaped.push_str("&lt;"),
+            '>' => escaped.push_str("&gt;"),
+            '{' => escaped.push_str("&#123;"),
+            '}' => escaped.push_str("&#125;"),
+            '\n' => escaped.push_str("&#10;"),
+            '\r' => escaped.push_str("&#13;"),
+            character if character.is_control() => {
+                escaped.push_str(&format!("&#{};", character as u32))
+            }
+            character => escaped.push(character),
+        }
+    }
+    escaped
+}
+
+fn escape_markdown_text(value: &str) -> String {
+    value
+        .replace(['\r', '\n', '\u{2028}', '\u{2029}'], " ")
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('`', "\\`")
+}
+
+fn js_string_literal(value: &str) -> String {
+    let mut escaped = String::from("'");
+    for character in value.chars() {
+        match character {
+            '\'' => escaped.push_str("\\'"),
+            '\\' => escaped.push_str("\\\\"),
+            '\n' => escaped.push_str("\\n"),
+            '\r' => escaped.push_str("\\r"),
+            '\u{2028}' => escaped.push_str("\\u2028"),
+            '\u{2029}' => escaped.push_str("\\u2029"),
+            character if character.is_control() => {
+                escaped.push_str(&format!("\\u{:04x}", character as u32))
+            }
+            character => escaped.push(character),
+        }
+    }
+    escaped.push('\'');
+    escaped
 }
 
 #[cfg(test)]
@@ -517,6 +581,34 @@ mod tests {
     }
 
     #[test]
+    fn escapes_literal_attribute_values_and_uses_escaped_placeholders() {
+        let mut compiled = sample_compiled();
+        if let Some(domain_components::ElementNode::Element(root)) = compiled
+            .component
+            .structure
+            .as_mut()
+            .map(|structure| &mut structure.root)
+        {
+            root.attributes.insert(
+                "title".into(),
+                domain_components::AttributeValue::Literal(
+                    r#"" onmouseover="alert(1)"<script>{{danger}}"#.into(),
+                ),
+            );
+        }
+
+        let artifact = NativeHtmlRenderer::default()
+            .render_component(&compiled, &TargetProfile::native_html())
+            .unwrap();
+        assert!(artifact.code.contains(
+            r#"title="&quot; onmouseover=&quot;alert(1)&quot;&lt;script&gt;&#123;&#123;danger&#125;&#125;""#
+        ));
+        assert!(!artifact.code.contains("{{danger}}"));
+        assert!(artifact.code.contains(r#"data-variant="{{variant}}""#));
+        assert!(!artifact.code.contains("{{{"));
+    }
+
+    #[test]
     fn dispatch_attributes_use_placeholder_syntax() {
         let renderer = NativeHtmlRenderer::new(NativeHtmlConfig::default());
         let target = TargetProfile::native_html();
@@ -524,8 +616,8 @@ mod tests {
             .render_component(&sample_compiled(), &target)
             .unwrap();
 
-        // Dispatch attributes use triple-brace placeholder (consumer replaces at runtime).
-        assert!(artifact.code.contains(r#"data-variant="{{{variant}}}"#));
+        // Double-brace placeholders use HTML escaping in template engines.
+        assert!(artifact.code.contains(r#"data-variant="{{variant}}"#));
     }
 
     #[test]
@@ -537,7 +629,7 @@ mod tests {
             .unwrap();
 
         // State attributes use placeholder (consumer sets at runtime).
-        assert!(artifact.code.contains(r#"data-disabled="{{{disabled}}}"#));
+        assert!(artifact.code.contains(r#"data-disabled="{{disabled}}"#));
     }
 
     #[test]
@@ -549,7 +641,7 @@ mod tests {
             .unwrap();
 
         // Events are marked with data-on-* attributes.
-        assert!(artifact.code.contains(r#"data-on-press="{{{onPress}}}"#));
+        assert!(artifact.code.contains(r#"data-on-press="{{onPress}}"#));
     }
 
     #[test]
