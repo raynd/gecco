@@ -1,14 +1,14 @@
 # Codebase & Architecture Summary
 
 > Deep architecture reference. For current status/history, see
-> [`active-task.md`](./active-task.md); for the condensed onboarding jump-in,
-> see [`context.md`](./context.md).
+> [`active-task.md`](active-task.md); for the condensed onboarding jump-in,
+> see [`context.md`](context.md).
 
 ## 1 — System overview
 
 Gecco (Generative Component Compiler), inspired by the adaptable gecko, is a
 Rust-first, standards-based, framework-agnostic platform centered on a
-CLI (binary `gecco`; cargo package `gecco-cli` in `apps/gecco-cli`). It transforms design inputs into production outputs across two
+CLI (binary `gecco`; cargo package `gecco-cli` in `rust/apps/gecco-cli`). It transforms design inputs into production outputs across two
 independent domains:
 
 1. **Design tokens** — ingest DTCG sources/presets/Figma, resolve + evaluate, and
@@ -19,14 +19,15 @@ independent domains:
    boundary through a versioned token-catalog artifact; the component
    application does not depend on token-engine types.
 
-Core products: `packages/gecco-engine` (Rust engine + CLI), `packages/gecco-typography`
-(modular-scale presets), `packages/gecco-create` (TS scaffolder),
-`integrations/storybook` (shared specimens), `docs-consumer/` +
-`docs-developer/` (Astro/Starlight, split by audience — see ADR 0001),
-`examples/storybook-*` (consumers), `research-discovery/*` (approach-phase
-prototypes, e.g. `components-sandbox`).
+Core products: `rust/apps/gecco-cli` (native executable), `rust/engines/` (Rust compilers),
+`nodejs/packages/gecco-engine` (npm launcher/installer), `nodejs/packages/gecco-typography`
+(modular-scale presets), `nodejs/packages/gecco-create` (TS scaffolder),
+`nodejs/packages/gecco-storybook-addons` (shared specimens), `nodejs/apps/docs-consumer/` +
+`nodejs/apps/docs-developer/` (Astro/Starlight, split by audience — see ADR 0001),
+`examples/storybook-*` (consumers), `nodejs/apps/components-sandbox`
+(standalone Button prototype).
 
-Primary lifecycle: **ingest** (inbound adapters) → **construct** a pure domain
+Primary lifecycle: **ingest** (driven source adapters) → **construct** a pure domain
 value → **process** source-agnostically (resolve, evaluate, validate) → **render +
 persist** (outbound adapters) → **consume** in apps/docs/component systems.
 
@@ -36,7 +37,7 @@ review; application integration tests now enforce declared dependency policy.
 Cargo compilation alone is not architectural enforcement.
 
 **Direction (not yet built, shapes today's design):** GECCO targets a
-tech-agnostic design-system compiler. Inbound adapters (Figma, file today)
+tech-agnostic design-system compiler. Source adapters (Figma, file today)
 converge on one DTCG-grounded domain model; outbound renderers turn it into
 whatever a consumer needs (CSS today; CSS-in-JS/other JSON shapes planned).
 Component generation is meant to grow the same way — one spec/AST compiling
@@ -49,10 +50,10 @@ toward") and `.notes/ai-native-vision.md` for the full picture.
 
 The intended model is **ports-and-adapters** with two independent domains:
 
-- **Domains** (`engines/*/domain`): domain logic + types, intended to stay
+- **Domains** (`rust/engines/*/crates/domain-*`): domain logic + types, intended to stay
   infrastructure-independent; they already use general-purpose dependencies
   including `serde` and `anyhow`.
-- **Application** (`engines/*/application`): `application-tokens`'s
+- **Application** (`rust/engines/*/crates/application-*`): `application-tokens`'s
   `build::build_project` owns
   project ordering, contract/viewport policy and generation/render/delivery
   through injected contracts (ADR 0004). `prepare_tokens` sequences alias
@@ -63,13 +64,13 @@ The intended model is **ports-and-adapters** with two independent domains:
   and build-report events. `application-components::compile_project` owns
   component spec loading, validation, catalog lookup, target rendering and
   output delivery through component-specific ports.
-- **Ports** (engine-owned ports and `contracts/artifact-ports`): shared contracts; component-specific contracts
+- **Ports** (engine-owned ports and `rust/contracts/artifact-ports`): shared contracts; component-specific contracts
   are owned by `application-components`.
-- **Inbound adapters** (`engines/design-token-engine/adapters/outbound/*`): read external input → domain values.
-- **Outbound adapters** (`engines/design-token-engine/adapters/outbound/*`): domain values → rendered/persisted output.
-- **CLI** (`apps/gecco-cli`): composition root and driving adapter for project builds.
-  `composition/build.rs` maps config to application plans; `adapters/inbound/build.rs`
-  invokes the use case and presents events. `composition/commands.rs` composes
+- **Driven source adapters** (`crates/adapters/outbound/sources/` in each engine): load or generate token inputs, or read component specs and catalogs.
+- **Output adapters** (`crates/adapters/outbound/outputs/` in each engine): render target artifacts or materialize DTCG. The shared filesystem sink stays in `rust/infrastructure/filesystem-artifacts`.
+- **CLI** (`rust/apps/gecco-cli`): driving adapter for both engines.
+  `composition-tokens/src/build.rs` maps config to application plans; `adapters/inbound/build.rs`
+  invokes the use case and presents events. `composition-tokens/src/commands.rs` composes
   validate/generate/convert/clean dependencies; those commands also delegate
   orchestration to application use cases (ADR 0005).
 
@@ -87,18 +88,17 @@ The intended model is **ports-and-adapters** with two independent domains:
    `render-component-css`. No adapter depends on `cli`.
 4. Applications depend only on their own domain and explicit driven contracts;
    they cannot depend on another application, CLI or concrete adapters.
-5. CLI composes concrete adapters and presents events. Project/output
+5. CLI calls only configured engine APIs and presents events. Project/output
    orchestration for all five token commands is in the application.
    Initialization stays outer scaffolding. Component generation is
    experimental; its orchestration and artifact boundary are implemented.
 
 The dependency policy is checked against explicit Cargo normal/build
-allow-lists by `engines/design-token-engine/application/tests/architecture.rs`, including
+allow-lists by `rust/engines/design-token-engine/crates/application-tokens/tests/architecture.rs`, including
 optional/target edges, negative application-coupling cases and an inner
 external-library allow-list; dev-only dependencies are separate.
-`TokenSource` lives in the current `inbound` crate, but as a
-source contract used to retrieve data it is driven in conventional hexagonal
-terminology. Distinguish code dependencies from runtime data flow.
+`TokenSource` in `port-token-parser` is a driven payload parser; `TokenLoader`
+retrieves data. Distinguish code dependencies from runtime data flow.
 
 Design rules: core should not read files or make network calls; new
 formats/sources/frameworks should use adapters implementing ports where the
@@ -148,11 +148,11 @@ application `build_project` → generation/contract/viewport policy → ingest b
 resolution + expression evaluation + injected handlers → outbound renderers
 (shared `render-css`/`-scss`/`-js`/`-json`,
 per-domain `render-colors`/`-typography`/`-spacing`/`-layout-stage`,
-`render-manifest`/`-storybook`) → `sink-fs` persists. The container registers
+`render-manifest`/`-storybook`) → `sink-fs` persists. Token engine composition registers
 domain renderers under both `domain|format` keys (e.g. `colors|css`) and bare
 names; today the build resolves by **bare** format name (open item: wire
 domain-aware selection — see `active-task.md`).
-`Container::token_loader` selects a configured `FileTokenLoader`, or a
+Token engine composition selects a configured `FileTokenLoader`, or a
 `MaterializedTokenLoader` wrapping `FigmaTokenLoader` and an injected
 `DtcgWriter`. Build and breakpoint ingestion call the application-owned port;
 file/resolver/fetch details reside in the adapters. Payload parsing still uses
@@ -207,24 +207,24 @@ Manifest is the stable consumer contract; Storybook is manifest-driven.
 
 ## 4 — Crate map
 
-Physical ownership (Cargo workspace rooted at the repository):
+Physical ownership (Cargo workspace rooted at `rust/`):
+
+Node-based build and distribution tools use the separate `nodejs/` workspace;
+neither package manager has a forwarding manifest in the Git root.
 
 ```text
-apps/gecco-cli/                   # executable and composition root
-  src/adapters/inbound/            # CLI commands
-  src/composition/                 # real adapters wired to engine ports
-engines/design-token-engine/       # DTCG processing and outputs
-  domain/   application/           # application/src/ports/{inbound,outbound}.rs
-  ports/outbound/                  # token-parser and token-output crates
-  adapters/outbound/               # file, Figma, scale, renderers
-engines/ui-component-generator/    # spec validation and component compilation
-  domain/   application/           # application/src/ports/{inbound,outbound}.rs
-  adapters/outbound/               # component spec, token catalog, CSS and targets
-  examples/button/
-contracts/                         # token-catalog, component-spec, artifact-ports
-infrastructure/filesystem-artifacts/ # shared implementation of artifact ports
-integrations/storybook/            # optional npm integration
-packages/                          # npm CLI distribution, scaffolder, typography presets
+rust/apps/gecco-cli/src/adapters/inbound/     # CLI commands and presentation
+rust/engines/design-token-engine/crates/       # domain, use cases, ports, adapters, composition-tokens
+rust/engines/ui-component-generator/crates/    # domain, use cases, adapters, composition-components
+rust/contracts/                           # catalog wire types and artifact ports
+contracts/                                # language-neutral component specification
+rust/infrastructure/filesystem-artifacts/      # shared filesystem implementation
+nodejs/packages/                      # npm launcher, scaffolder, Storybook addon, 8 scales
+nodejs/apps/                          # private docs sites and standalone Button sandbox
+docs/                                     # architecture, decisions and specifications
+examples/                                 # independent DTCG, Figma and modular-scale Storybooks
+schemas/                                  # public project and manifest schemas
+scripts/                                  # development and release tools
 ```
 
 ## 5 — Adapters and contracts
@@ -237,8 +237,8 @@ ports own spec loading, token-catalog retrieval/resolution and target render
 contracts. It uses the neutral, versioned `token-catalog` data contract rather
 than importing token-domain types.
 
-**Inbound adapters:** `tokens-file` (DTCG JSON/YAML + 2025.10 resolver),
-`tokens-preset` / `tokens-scale` (modular-scale generation), `tokens-figma`
+**Driven source adapters:** `adapter-tokens-file` (JSON/YAML syntax, shared typed DTCG decoding and 2025.10 resolver),
+`adapter-tokens-scale` (generation/delivery using domain scale rules), `adapter-tokens-figma`
 (Figma Variables API), and `components-json` (component spec loader for
 `gecco/component-spec/1`). `token-catalog-source` loads and merges catalog files
 for the component compiler. All _token_ sources converge on a pure domain
@@ -305,7 +305,7 @@ runs crate build/test gates plus type-checked Storybook builds for DTCG, Figma
 package workflows + platform binary strategy.
 
 **Documentation:** `.github/agent-context/codebase-summary.md` is the internal source of truth;
-`docs-consumer/` (usage) and `docs-developer/` (architecture, ADRs, rustdoc)
+`nodejs/apps/docs-consumer/` (usage) and `nodejs/apps/docs-developer/` (architecture, ADRs, rustdoc)
 pages are maintained from these references; `.github/agent-context/context.md` and
 `active-task.md` provide LLM task grounding.
 
@@ -318,7 +318,7 @@ behavior.
 contracts, CI/release behavior, or crate topology / the naming convention must
 update this summary + `.github/agent-context/context.md`.
 
-**Boundary enforcement:** `engines/design-token-engine/application/tests/architecture.rs` enforces
+**Boundary enforcement:** `rust/engines/design-token-engine/crates/application-tokens/tests/architecture.rs` enforces
 declared normal/build edges in the existing Cargo test CI, with negative-policy
 cases and a lexical concrete-adapter guard on the CLI build module. This is not
 a proof of every runtime call or standard-library I/O boundary; inspect those

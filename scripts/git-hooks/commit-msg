@@ -1,0 +1,4 @@
+repo=$(git rev-parse --show-toplevel) || exit 1
+# Git supplies the message path relative to the worktree, not the Node workspace.
+case "$1" in /*) message=$1 ;; *) message="$repo/$1" ;; esac
+pnpm --dir "$repo/nodejs" exec commitlint --edit "$message"

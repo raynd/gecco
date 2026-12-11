@@ -9,9 +9,6 @@ dist/
 build/
 **/build/
 
-# The build command module lives under a `build/` dir — keep it tracked.
-!**/src/commands/build/
-
 # Reference source (hand-authored grid system; not part of any build)
 /layout-container/
 
@@ -19,7 +16,6 @@ build/
 .astro/
 
 # Rust / Cargo
-bin/gecco/target/
 target/
 
 # OS

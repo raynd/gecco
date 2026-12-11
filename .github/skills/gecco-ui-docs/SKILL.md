@@ -5,9 +5,9 @@ description: Build or review Gecco UI components, Storybook specimens, frontend 
 
 # Gecco UI and documentation
 
-1. Identify the audience and surface: `docs-consumer` explains usage;
-   `docs-developer` explains architecture; `research-discovery` contains
-   prototypes; Storybook examples consume generated artifacts.
+1. Identify the audience and surface: `nodejs/apps/docs-consumer` explains usage;
+   `nodejs/apps/docs-developer` explains architecture; `nodejs/apps/components-sandbox`
+   is a prototype; Storybook examples consume generated artifacts.
 2. Use semantic HTML, accessible interaction and token-driven styling. Prefer
    small composable components, scoped styles, and existing conventions over
    prop-heavy abstractions. Respect keyboard, focus, disabled and loading states.

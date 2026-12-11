@@ -12,7 +12,7 @@ from the generated manifest — nothing is hardcoded.
 This example presents the same content as `examples/storybook-dtcg` and
 `examples/storybook-figma` (same three Foundation stories, same shared
 `@raynd/gecco-storybook-addons` components/toolbar addons) — the only
-difference across all three is the token inbound source: DTCG JSON files
+difference across all three is the token source: DTCG JSON files
 (`storybook-dtcg`), a live Figma file (`storybook-figma`), or gecco's
 modular-scale generator preset for typography (this example).
 
@@ -22,7 +22,7 @@ modular-scale generator preset for typography (this example).
 
 | Tool                                | Version              |
 | ----------------------------------- | -------------------- |
-| [gecco CLI](../../packages/gecco-engine) | built from workspace |
+| [gecco CLI](../../nodejs/packages/gecco-engine) | built from workspace |
 | Node.js                             | >= 20                |
 | pnpm                                | >= 10                |
 
@@ -61,12 +61,12 @@ gecco.config.yaml (+ generator) -+                build/typography/manifest/typo
                                                   preview.tsx imports generated CSS
 ```
 
-**Inbound adapters** (configured in `gecco.config.yaml`):
+**Token sources** (configured in `gecco.config.yaml`):
 
 - File source — `tokens/<set>/*.json` DTCG-compliant token files (colors, spacing)
 - Generator preset — golden-ratio modular scale for typography (no source file needed)
 
-**Outbound adapters**:
+**Output formats**:
 
 - `css` — CSS custom properties with responsive media queries
 - `manifest` — structured JSON consumed by Storybook stories

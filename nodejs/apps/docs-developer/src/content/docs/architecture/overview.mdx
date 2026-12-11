@@ -1,0 +1,217 @@
+---
+title: Architecture Overview
+description: Current token build flow, dependency boundaries, and the regression baseline for architecture refactoring.
+---
+
+import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+
+> **Status:** Existing token commands extracted; dependency policy enforced
+>
+> **Behavior baseline:** v1.3.2
+>
+> **Owner:** Core maintainers
+
+The token build runs through `application-tokens::build::build_project`,
+independently of the CLI and concrete adapters. The CLI supplies configured
+dependencies and presents events; the application owns project sequencing,
+breakpoint/viewport policy, preparation and artifact delivery through ports.
+See [ADR 0004](/decisions/0004-project-build-use-case/), following
+[ADR 0002](/decisions/0002-token-application-boundary/) and
+[ADR 0003](/decisions/0003-configured-token-loading/).
+[ADR 0005](/decisions/0005-token-command-use-cases/) completes validation,
+conversion, standalone generation and cleanup. Initialization remains outer
+scaffolding. Component compilation is a separate application and consumes the
+token compiler's versioned catalog artifact rather than token-engine types.
+
+## Current boundaries
+
+<CardGrid>
+  <Card title="Domain rules" icon="open-book">
+    `domain-tokens` owns token types, alias/expression resolution and domain
+    handlers. Domain crates have no port or adapter dependencies, but do use
+    general-purpose libraries such as `serde` and `anyhow`.
+  </Card>
+  <Card title="Port contracts" icon="puzzle">
+    `TokenSource` parses payloads; application-owned `TokenLoader` retrieves
+    configured sources. `TokenRenderer`, `DtcgWriter` and `FileSink` cover
+    rendering, DTCG materialization and final artifact writes.
+  </Card>
+  <Card title="Adapter wiring" icon="seti:rust">
+    `rust/engines/design-token-engine/crates/composition-tokens/src/lib.rs` constructs adapters and the handler registry.
+    It composes file or Figma loaders, with a materializing wrapper for Figma.
+    `composition-tokens/src/build.rs` maps resolved CLI config to the application build plan.
+    `composition-tokens/src/commands.rs` composes validation, document loaders/serializers
+    and cleanup dependencies; command modules only invoke and present use cases.
+  </Card>
+  <Card title="Application use cases" icon="document">
+    `application-tokens` sequences the complete project build, using injected
+    sources, generation, renderers and sinks. It emits events without printing
+    and performs no direct infrastructure I/O or YAML configuration parsing.
+    Validation, conversion, standalone generation and cleanup follow the same boundary.
+  </Card>
+  <Card title="Independent component compiler" icon="puzzle">
+    `application-components` owns component validation, token-catalog lookup,
+    target selection and artifact delivery through its own ports. The token
+    compiler exports the versioned `gecco/token-catalog/1` contract; the
+    component compiler does not depend on `domain-tokens` or
+    `application-tokens`.
+  </Card>
+</CardGrid>
+
+The CLI is a **driving adapter**. Source retrieval, rendering and persistence are
+**driven dependencies** of the build use case. `TokenSource` in `port-token-parser`
+parses a supplied payload; it is not an application entry point.
+`DomainHandler` is an internal token-domain contract,
+not an external integration port.
+
+The application depends on domain types and shared driven contracts, never
+concrete adapters. Ports depend on domain types; source/generation adapters
+depend inward on the application-owned contracts. Specialized renderers reuse
+shared format adapters. The workspace's `architecture.rs` test checks declared
+normal/build dependencies, with separate allowances for dev-only contract tests.
+
+## Token data flow
+
+This diagram shows **data flow**, not dependency direction. The application coordinates
+these stages; not every arrow represents a port.
+
+```mermaid
+flowchart TD
+    Preset["TokenGenerator<br/>optional preset/scale generation"]
+    subgraph Loading["Driven source: TokenLoader"]
+      Figma["FigmaTokenLoader<br/>fetch + transform"]
+      DTCG["MaterializedTokenLoader<br/>DtcgWriter + file re-ingestion"]
+      File["FileTokenLoader<br/>resolver or file + overrides"]
+      Figma --> DTCG
+    end
+    Registry["TokenRegistry<br/>application canonicalizes scopes"]
+    subgraph Application["Application: prepare_tokens"]
+      Resolve["Resolve aliases + evaluate expressions"]
+      Handler["DomainHandler<br/>ProcessedTokens + typed warnings"]
+    end
+    Render["TokenRenderer<br/>selected by bare format"]
+    Output["stdout in dry-run<br/>or FileSink + filesystem adapter"]
+
+    Preset -->|generated source file| File
+    DTCG --> Registry
+    File --> Registry --> Resolve --> Handler --> Render --> Output
+```
+
+### Runtime trace
+
+Paths below are relative to the repository root.
+
+| Stage | Current implementation |
+| --- | --- |
+| Entry and wiring | `rust/apps/gecco-cli/src/main.rs` parses arguments and loads configuration; `composition-tokens/src/build.rs` composes the application plan. `adapters/inbound/build.rs` calls the use case and presents events. |
+| Build selection | `rust/engines/design-token-engine/crates/application-tokens/src/build.rs::build_project` loads the `viewports` contract first, then builds selected domains in sorted order. The contract registry is reused for its own domain. |
+| Generation and viewports | `TokenGenerator` delivers generated tokens through `FileSink`. Domain `ViewportContract` validates names, pixel widths and scopes; thresholds determine order. There are no fallback sources or configured axes. |
+| Source ingestion | Composition supplies deferred loaders using the same factory as Token engine composition. `FileTokenLoader` prefers the resolver over plain-file parsing and ordered overrides. For Figma, `MaterializedTokenLoader` calls the injected fetcher, writes through `DtcgWriter`, then re-ingests. Build and breakpoint-contract loading invoke only `TokenLoader::load`. |
+| Token preparation | The application validates responsive scopes against the contract, then calls `prepare_tokens`: aliases, expressions and the injected handler. Resolution errors propagate with context. |
+| Handlers and context | Composition selects the handler by name. Preparation retains the pre-handler registry for planning/empty checks. The application builds `RenderContext`; the CLI presents warning events. |
+| Rendering and output | Application `OutputFormat` normalizes each format just before `RendererRegistry` lookup by bare format. Each result becomes a preview event or an immediate `FileSink` write, followed by auxiliary files. |
+
+The single `domains.viewports` contract contains `viewport.<name>` tokens.
+Names are lowercase; widths are distinct non-negative pixel dimensions including
+a `0px` base. An unavailable or invalid declared contract fails. Static-only
+projects can omit it. See the [viewport model](/architecture/viewport-model/).
+
+### Other token commands
+
+| Use case | Driven dependencies and retained behavior |
+| --- | --- |
+| `validate::validate_project` | `ValidationSource` loads the viewport contract first without generation or materialization. The application then orders generation checks, preflight, scope validation, resolution and auxiliary checks, aggregating dependent-domain failures. |
+| `convert::convert_tokens` | `TokenLoader`, `TokenSerializer` and `FileSink` export the resolved registry structure as JSON/YAML, not nested DTCG. Returns preview content or a written-path receipt; missing parents are not created. |
+| `generate::generate_tokens` | A scale adapter supplies the fixed four-step typography demo. A document serializer retains its nested dimension-object representation, distinct from configured project generation and conversion. Uses `FileSink` without creating missing parents. |
+| `clean::clean_project` | `RendererRegistry` supplies output metadata; `ArtifactRemover` performs removal. No path overrides means whole-directory removal; otherwise only configured primary files are removed, leaving sidecars. Later errors do not roll back earlier removals. |
+
+## Component compiler boundary
+
+The component compiler is a separate bounded context, not another token
+renderer. Its application flow is:
+
+```text
+component JSON → ComponentSpecLoader → domain validation
+  → token-catalog/1 lookup → canonical component IR
+  → target ComponentRenderer → FileSink
+```
+
+`adapter-render-token-catalog` produces a versioned catalog with token paths,
+types, static values and viewport-scoped values. `adapter-token-catalog-source`
+loads a catalog file or merges catalogs under a directory, rejecting
+conflicting values and incompatible viewport contracts. Values are
+CSS-oriented string projections for component bindings, not a lossless DTCG
+export; composite token support follows the experimental renderer's current
+projection. The token compiler
+does not know about component specs or render targets; the component
+application knows neither token-domain types nor token-source configuration.
+`gecco component INPUT --token-catalog PATH --target react` runs the workflow;
+without a target it validates the component spec only. This pipeline is
+experimental and is not a claim that component generation is production-ready.
+
+### Known gaps, not desired contracts
+
+<Aside type="caution" title="Refactor without silently changing behavior">
+  These limitations describe the baseline, not guarantees to institutionalize.
+  Correcting them requires an explicit behavior decision and focused regression
+  coverage, separate from moving code.
+</Aside>
+
+| Limitation | Observable behavior today |
+| --- | --- |
+| Fail-open handlers | The application returns processing/validation warnings and continues with generic resolved or handler-processed tokens. The CLI suppresses warning presentation under `--quiet`. This compatibility policy differs from fatal parsing, alias, expression and sink errors. |
+| Renderer registration versus selection | `colors\|css`, `typography\|css` and other qualified keys are registered but not requested by `gecco build`. Bare `css` uses the shared renderer; bare `layout-stage` selects its specialized renderer. Default selection is by exact format key. |
+| Dry-run side effects | `--dry-run` skips final artifact writes, but optional generation and Figma DTCG materialization can still write source files, including during breakpoint-contract loading. |
+| Partial writes | Domains and formats are processed sequentially. A later failure does not roll back earlier artifacts or source materialization. |
+| Time-dependent manifest | `generatedAt` changes on each render. Compare semantic content after removing only that field, not raw bytes across invocations. |
+
+## Offline regression baseline
+
+Observable-output checks are not exhaustive historical parity. CLI tests live
+under `rust/apps/gecco-cli/tests/`; application unit/integration tests
+live in `rust/engines/design-token-engine/crates/application-tokens/`. Dependency checks complement runtime tests,
+not replace review of actual calls.
+
+| Suite | Coverage |
+| --- | --- |
+| `application-tokens` unit tests | Resolution before handlers, fatal error causes, unchanged pre-handler registry, generic domains and explicitly returned handler warnings. No CLI, files or concrete adapters are required. |
+| Application `tests/build.rs` | In-memory domain ordering, one contract load, preserved generation timing, viewport/metadata propagation, preview events, fallback diagnostics and partial failures across generation/source/render/sink stages. Also covers document serialization boundaries, validation preflight/resolution ordering and partial cleanup. |
+| Application `tests/architecture.rs` | Actual Cargo normal/build dependency declarations, including optional/target edges; negative-policy examples; lexical adapter/direct-infrastructure guards on all five token command modules. Runs in existing Rust CI. |
+| `tokens-file::source` unit tests | Missing source configuration fails; failed retrieval never invokes the writer; writer failures propagate before re-ingestion. |
+| `build_integration.rs` | Exact CSS ordering/bytes (`build_colors_css_matches_expected`); CSS/SCSS/JS/JSON dry-run versus file equality, format override and repeated-render stability (`selected_format_writes_identical_bytes_and_no_other_formats`); plain-file overrides before alias resolution. |
+| `build_integration.rs` | Manifest content equality excluding `generatedAt`, plus the exact local schema sidecar; malformed source/missing alias preserve existing output; sink failures return nonzero even with `--quiet`. These checks do not imply whole-build atomicity. |
+| `build_integration.rs` | Legacy handler warnings still reach the CLI unless `--quiet` is set; warning presentation does not change rendered bytes. |
+| `build_integration.rs` | Generated sources exist before breakpoint reads even during dry-run; scale metadata/guard errors survive extraction. Multi-format separators, late-format partial writes and missing optional/required breakpoint-file behavior are preserved. |
+| `build_integration.rs` | Axis order/canonical names, inheritance, legacy-equivalent axis bytes and unclaimed-scope failure. Materialized-loader round trips preserve responsive values and contract order; resolvers take precedence over plain files/overrides. An in-process Figma fixture covers color transformation through rendering. |
+| `figma_collections.rs` | Local mock HTTP responses exercise successful loading/materialization (also during dry-run), successful non-materializing selected-domain validation, preservation of a pre-existing `.write-probe`, missing-collection build/validate errors and preservation of existing artifacts. No live API or real credential is needed. |
+| `commands_integration.rs` | Conversion registry shape and alias resolution; demo generation shape; stdout/file equality; missing-parent failures; validation aggregation, optional generated sources and root guards; cleanup sidecars and partial failure order. |
+| `output_parity.rs` | File-example CSS/conversion smoke checks and structural parity of materialized responsive typography with the committed DTCG example, including re-ingestion equivalence. The smoke checks do not assert historical byte parity. |
+
+Run from the repository root:
+
+```sh
+cargo test --manifest-path rust/Cargo.toml -p application-tokens
+cargo test --manifest-path rust/Cargo.toml -p adapter-tokens-file
+cargo test --manifest-path rust/Cargo.toml -p gecco-cli \
+  --test build_integration --test commands_integration --test figma_collections --test output_parity
+```
+
+Binary-spawning tests use Cargo's `CARGO_BIN_EXE_gecco`, not a hardcoded debug
+binary that might be stale. The mock HTTP suite logs a skip if local sockets
+cannot be bound; inspect that output in restricted environments. These suites
+do not rebuild or overwrite the live Figma example's tracked token files.
+
+Existing token command coordination and declared-dependency enforcement are complete.
+Validation's distinct selected-domain Figma behavior is not replaced by a build
+loader that would introduce materialization writes. Component generation remains
+experimental; its separate application boundary is implemented, but broader
+target conformance and consumer-facing guarantees remain future work.
+
+## Format support
+
+- **Implemented input:** DTCG JSON/YAML, resolver composition, generated presets,
+  Figma API normalization.
+- **Implemented output:** CSS, SCSS, JavaScript, JSON, manifest, Storybook,
+  layout-stage CSS.
+- **Not implemented end to end:** component outputs (React/Handlebars), Penpot,
+  token publishing and an agent-facing API.

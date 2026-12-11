@@ -1,0 +1,30 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.5.11/schema.json",
+  "extends": ["./biome.base.json"],
+  "files": {
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/dist",
+      "!**/build",
+      "!**/.astro",
+      "!**/target",
+      "!**/pnpm-lock.yaml",
+      "!**/contracts/component-spec/v1.schema.json",
+      "!**/*.min.js",
+      "!**/*.min.css",
+      "!**/examples/storybook-*",
+      "!**/apps/components-sandbox",
+      "!**/apps/docs-consumer",
+      "!**/apps/docs-developer",
+      "!**/packages/gecco-create",
+      "!**/packages/gecco-storybook-addons"
+    ]
+  },
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true,
+    "root": ".."
+  }
+}

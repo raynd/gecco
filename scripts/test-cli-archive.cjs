@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
-const { installArchive } = require('../packages/gecco-engine/scripts/postinstall.js');
+const { installArchive } = require('../nodejs/packages/gecco-engine/scripts/postinstall.js');
 
 test('install only the platform binary and preserve it if the next archive is incomplete', async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gecco archive-'));

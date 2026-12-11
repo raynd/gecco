@@ -4,12 +4,12 @@
  * Release Script for Gecco
  *
  * Usage:
- *   pnpm release                        # Interactive release
- *   pnpm release 0.4.0                  # Release specific version
- *   pnpm release --patch                # Bump patch version
- *   pnpm release --minor                # Bump minor version
- *   pnpm release --major                # Bump major version
- *   pnpm release --patch --notes "..."  # Skip the interactive notes prompt
+ *   pnpm --dir nodejs release                        # Interactive release
+ *   pnpm --dir nodejs release 0.4.0                  # Release specific version
+ *   pnpm --dir nodejs release --patch                # Bump patch version
+ *   pnpm --dir nodejs release --minor                # Bump minor version
+ *   pnpm --dir nodejs release --major                # Bump major version
+ *   pnpm --dir nodejs release --patch --notes "..."  # Skip the interactive notes prompt
  *
  * The interactive release-notes prompt is terminated by typing END on its
  * own line (not Ctrl+D/Ctrl+Z — EOF handling is inconsistent across shells
@@ -36,10 +36,10 @@ function getFlagValue(flag) {
  * package.json files to update (JSON `"version": "..."` field)
  */
 const PACKAGE_FILES = [
-  'package.json',
-  'packages/gecco-engine/package.json',
-  'packages/gecco-create/package.json',
-  'integrations/storybook/package.json',
+  'nodejs/package.json',
+  'nodejs/packages/gecco-engine/package.json',
+  'nodejs/packages/gecco-create/package.json',
+  'nodejs/packages/gecco-storybook-addons/package.json',
 ];
 
 /**
@@ -50,7 +50,7 @@ const PACKAGE_FILES = [
  * workspace crates are internal-only (never published to crates.io) and
  * intentionally not bumped.
  */
-const CARGO_FILES = ['apps/gecco-cli/Cargo.toml'];
+const CARGO_FILES = ['rust/apps/gecco-cli/Cargo.toml'];
 
 /**
  * Parse version string into [major, minor, patch]
@@ -96,7 +96,7 @@ function incrementVersion(currentVersion, type) {
  * Get current version from root package.json
  */
 function getCurrentVersion() {
-  const pkgPath = path.join(PROJECT_ROOT, 'package.json');
+  const pkgPath = path.join(PROJECT_ROOT, 'nodejs/package.json');
   const pkg = JSON.parse(readFileSync(pkgPath, 'utf-8'));
   return pkg.version;
 }
@@ -191,7 +191,7 @@ async function release() {
       console.error('  2. Create PR to merge into main');
       console.error('  3. Switch to main: git checkout main');
       console.error('  4. Pull latest: git pull origin main');
-      console.error('  5. Run release: pnpm release\n');
+      console.error('  5. Run release: pnpm --dir nodejs release\n');
       process.exit(1);
     }
 
@@ -206,17 +206,16 @@ async function release() {
 
     // Check that main is up to date with remote
     exec('git fetch origin');
-    const behind = exec('git rev-list --left-only --count origin/main...HEAD').trim();
-    if (!/^0\s+0$/.test(behind)) {
-      console.error('❌ Error: main branch is behind origin/main');
-      console.error('Please pull latest: git pull origin main\n');
+    const divergence = exec('git rev-list --left-right --count origin/main...HEAD').trim();
+    if (!/^0\s+0$/.test(divergence)) {
+      console.error('❌ Error: main and origin/main must point to the same commit before release.');
       process.exit(1);
     }
 
     // Run formatter
     console.log('💅 Running formatter...');
     try {
-      exec('pnpm format');
+      exec('pnpm --dir nodejs format');
       console.log('  ✓ Formatting applied\n');
     } catch (_error) {
       console.error('❌ Formatter failed. Please fix issues and try again.');
@@ -226,7 +225,7 @@ async function release() {
     // Run linter
     console.log('🔍 Running linter...');
     try {
-      exec('pnpm lint');
+      exec('pnpm --dir nodejs lint');
       console.log('  ✓ Linter passed\n');
     } catch (_error) {
       console.error('❌ Linter failed. Please fix issues and try again.');
@@ -236,7 +235,7 @@ async function release() {
     // Run tests
     console.log('🧪 Running tests...');
     try {
-      exec('pnpm test');
+      exec('pnpm --dir nodejs test');
       console.log('  ✓ Tests passed\n');
     } catch (_error) {
       console.error('❌ Tests failed. Please fix issues and try again.');
@@ -348,14 +347,12 @@ async function release() {
 
     // Keep the release build's locked workspace in sync with the CLI.
     console.log('\n🔄 Refreshing Cargo.lock...');
-    exec('cargo check -p gecco-cli');
+    exec('cargo check --manifest-path rust/Cargo.toml -p gecco-cli');
     console.log('  ✓ Cargo.lock refreshed');
 
     // Create commit
     console.log('\n📌 Creating release commit...');
-    exec(
-      'git add packages/gecco-engine/package.json packages/gecco-create/package.json integrations/storybook/package.json package.json apps/gecco-cli/Cargo.toml Cargo.lock',
-    );
+    exec(`git add -- ${[...PACKAGE_FILES, ...CARGO_FILES, 'rust/Cargo.lock'].join(' ')}`);
     exec(`git commit -m "chore: bump version to ${newVersion}"`);
     console.log('  ✓ Commit created');
 

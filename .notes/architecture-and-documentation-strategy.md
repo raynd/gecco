@@ -2,11 +2,11 @@
 
 > **Status (2026-09-01):** the core recommendation of this memo — split
 > consumer vs. engineering documentation, keep rustdoc for the Rust API, use
-> diagrams-as-code — is **implemented**. `docs-consumer/` (Starlight) and
-> `docs-developer/` (Starlight: architecture, ADRs, contributing, rustdoc
+> diagrams-as-code — is **implemented**. `nodejs/apps/docs-consumer/` (Starlight) and
+> `nodejs/apps/docs-developer/` (Starlight: architecture, ADRs, contributing, rustdoc
 > under `/rustdoc/`) exist and are split by audience per
-> [ADR 0001](../docs-developer/src/content/docs/decisions/0001-two-documentation-apps.mdx).
-> Mermaid is in use inline (`docs-developer/.../architecture/overview.mdx`).
+> [ADR 0001](../nodejs/apps/docs-developer/src/content/docs/decisions/0001-two-documentation-apps.mdx).
+> Mermaid is in use inline (`nodejs/apps/docs-developer/.../architecture/overview.mdx`).
 > **Not yet done:** a dedicated Structurizr/PlantUML architecture model — see
 > §6 below for what that would add.
 
@@ -38,16 +38,16 @@ Each layer answers a different question and has a different reader:
 
 | Layer | Question | Implementation |
 | --- | --- | --- |
-| Consumer docs | "How do I use GECCO?" | `docs-consumer/` (Starlight) |
-| Rust API docs | "What does this type/function/module do?" | `cargo doc`, symlinked into `docs-developer/rustdoc/` |
-| Engineering docs | "How does the system work, and why was it designed this way?" | `docs-developer/` (architecture, concepts, ADRs, diagrams, contributing) |
+| Consumer docs | "How do I use GECCO?" | `nodejs/apps/docs-consumer/` (Starlight) |
+| Rust API docs | "What does this type/function/module do?" | `cargo doc`, symlinked into `nodejs/apps/docs-developer/rustdoc/` |
+| Engineering docs | "How does the system work, and why was it designed this way?" | `nodejs/apps/docs-developer/` (architecture, concepts, ADRs, diagrams, contributing) |
 
 Starlight (consumer) should stay focused on getting-started, CLI/config
 reference, token sources/presets, output targets, and troubleshooting — it
 should not become an internal architecture wiki. Rustdoc should explain API
 *behavior*, not the whole system's architecture; write meaningful doc-comments
 on public and architecturally significant types (see example in
-`docs-developer/.../contributing/rust-guide.mdx`). mdBook was considered and
+`nodejs/apps/docs-developer/.../contributing/rust-guide.mdx`). mdBook was considered and
 rejected — Starlight already covers long-form docs, so a second Rust-native
 doc tool would be redundant.
 
@@ -60,7 +60,7 @@ Document architecture at multiple zoom levels, mapping cleanly onto the repo:
 2. **Containers** — CLI, domain, ports, adapters.
 3. **Domain** — tokens (Token/Collection/Mode/Alias/Value), components
    (Component/Variant/State/Property).
-4. **Modules** — maps directly to Rust crates (`docs-developer/.../architecture/crates.mdx`).
+4. **Modules** — maps directly to Rust crates (`nodejs/apps/docs-developer/.../architecture/crates.mdx`).
 
 ## 4. Diagrams as code
 
@@ -83,7 +83,7 @@ PlantUML/Mermaid, so it doesn't compete with the others.
 ## 5. Architecture Decision Records
 
 Significant decisions live as ADRs in
-`docs-developer/src/content/docs/decisions/` (numbered,
+`nodejs/apps/docs-developer/src/content/docs/decisions/` (numbered,
 `000N-title.mdx`, Status/Context/Decision/Consequences). ADR 0001 (two
 documentation apps) is the first. ADRs matter especially for AI-assisted
 development: they capture *why*, not just *what exists* — a plain

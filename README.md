@@ -12,11 +12,11 @@ output (a project scaffolder and shared Storybook addons).
 The token build follows **hexagonal architecture (ports & adapters)**:
 `application-tokens::build::build_project` coordinates configured sources,
 generation, domain processing and artifact delivery through injected contracts.
-The CLI composes adapters and presents events; Cargo tests enforce dependency
+The two engines compose their own adapters; the CLI presents events. Cargo tests enforce dependency
 rules. Validation, conversion, standalone generation and cleanup also use
-application use cases; initialization stays outer scaffolding and components
-remain a scaffold. See [ADR 0005](docs-developer/src/content/docs/decisions/0005-token-command-use-cases.mdx)
-and the [runtime overview](docs-developer/src/content/docs/architecture/overview.mdx).
+application use cases; initialization stays outer scaffolding. Component
+generation is experimental and consumes the compiled token catalog. See [ADR 0010](docs/decisions/0010-engine-assembly.md)
+and the [runtime overview](nodejs/apps/docs-developer/src/content/docs/architecture/overview.mdx).
 
 ## Naming and migration
 
@@ -34,9 +34,9 @@ renames should not change these internal names or data contracts.
 
 The GitHub repository is [`raynd/gecco`](https://github.com/raynd/gecco).
 The source migration does not publish packages or replace existing release
-assets. Before distribution, publish the renamed packages and matching binary
-assets, and deploy the documentation sites. Existing Figma file IDs and domain
-collection names are unchanged; rename any branded Figma file titles separately.
+assets. The migration keeps the package names and binary archive conventions
+from `v4.0.3`. A future release must publish matching launcher and native
+binary versions. Existing Figma file IDs and collection names are unchanged.
 
 ## Tech stack
 
@@ -45,56 +45,41 @@ collection names are unchanged; rename any branded Figma file titles separately.
 | CLI engine          | Rust (Cargo workspace, 2021 edition)                            |
 | TypeScript packages | pnpm workspaces, TypeScript, Biome (per-package lint configs)   |
 | Docs (both apps)    | Astro + Starlight                                               |
-| Storybook examples  | Storybook 8/9, Vite, React                                      |
+| Storybook examples  | Storybook, Vite, React                                          |
 | CI                  | GitHub Actions (Rust tests, TS lint/build, Storybook builds ×3) |
 | API reference       | rustdoc, generated on demand                                    |
 
 ## Repository layout
 
 ```text
-apps/gecco-cli/                   # executable and composition root
-  src/adapters/inbound/            # CLI commands
-  src/composition/                 # real adapters wired to engine ports
-engines/design-token-engine/       # DTCG processing and outputs
-  domain/   application/           # application/src/ports/{inbound,outbound}.rs
-  ports/outbound/                  # token-parser and token-output crates
-  adapters/outbound/               # file, Figma, scale, renderers
-engines/ui-component-generator/    # spec validation and component compilation
-  domain/   application/           # application/src/ports/{inbound,outbound}.rs
-  adapters/outbound/               # component spec, token catalog, CSS and targets
-  examples/button/
-contracts/                         # token-catalog, component-spec, artifact-ports
-infrastructure/filesystem-artifacts/ # shared implementation of artifact ports
-integrations/storybook/            # optional npm integration
-packages/                          # npm CLI distribution, scaffolder, typography presets
-
-examples/
-├── storybook-dtcg/            # hand-authored file/resolver token pipeline
-├── storybook-figma/           # live Figma Variables API adapter
-└── storybook-modular-scale/   # generated modular-scale tokens
-
-docs-consumer/    # Astro Starlight — how to use Gecco (install, config, tokens)
-docs-developer/   # Astro Starlight — how Gecco works (architecture, ADRs, rustdoc)
-
-schemas/    # JSON Schemas for config, scales, typography, viewports
-scripts/    # release automation
+rust/apps/gecco-cli/src/adapters/inbound/     # CLI commands and presentation
+rust/engines/design-token-engine/crates/       # domain, use cases, ports, adapters, composition-tokens
+rust/engines/ui-component-generator/crates/    # domain, use cases, adapters, composition-components
+rust/contracts/                           # catalog wire types and artifact ports
+contracts/                                # language-neutral component specification
+rust/infrastructure/filesystem-artifacts/      # shared filesystem implementation
+nodejs/packages/                      # npm launcher, scaffolder, Storybook addon, 8 scales
+nodejs/apps/                          # private docs sites and standalone Button sandbox
+docs/                                     # architecture, decisions and specifications
+examples/                                 # independent DTCG, Figma and modular-scale Storybooks
+schemas/                                  # public project and manifest schemas
+scripts/                                  # development and release tools
 ```
 
-See [`docs-developer/.../architecture/crates.mdx`](docs-developer/src/content/docs/architecture/crates.mdx)
-for the full crate dependency graph and naming convention
-(`<layer>-<role>-<subject>`).
+The CLI commands drive the engines. Each engine calls the readers in
+`crates/adapters/outbound/sources/` and the renderers or writers in
+`crates/adapters/outbound/outputs/`. See the [repository map](docs/architecture/repository-structure.md), [dependency graphs](docs/architecture/dependency-architecture.md), [technology migration matrix](docs/architecture/technology-migration.md) and [verification record](docs/architecture/technology-verification.md).
 
 ## Getting started
 
 Requires **Node ≥24**, **pnpm ≥10.29**, and a stable **Rust** toolchain.
+The Git root is not a package-manager workspace. From there, use:
 
 ```bash
-pnpm install                 # installs all TypeScript workspaces
-cargo build --workspace \
-  --manifest-path Cargo.toml   # builds the CLI
-
-pnpm cli -- --help            # run the CLI via cargo (dev loop)
-cargo test --workspace --manifest-path Cargo.toml
+pnpm --dir nodejs install --frozen-lockfile
+pnpm --dir nodejs build       # native release CLI, npm scaffolder and Storybook addon
+pnpm --dir nodejs cli --help
+cargo test --manifest-path rust/Cargo.toml --locked --workspace
 ```
 
 Try it against an example:
@@ -102,7 +87,7 @@ Try it against an example:
 ```bash
 cd examples/storybook-dtcg
 pnpm install
-../../packages/gecco-engine/target/release/gecco build   # or debug/ if not --release
+../../rust/target/release/gecco build
 pnpm build-storybook
 ```
 
@@ -112,30 +97,30 @@ Copy `.env.example` to `.env` (gitignored) and fill in real values — `gecco`
 auto-loads `.env` at startup (searched in the current directory and its
 ancestors), without ever overriding a variable already set in the
 environment (CI secrets always win). Currently used for `FIGMA_PAT` (see
-[the Figma adapter docs](docs-consumer/src/content/docs/adapters/figma.mdx)
+[the Figma adapter docs](nodejs/apps/docs-consumer/src/content/docs/adapters/figma.mdx)
 for setup/rotation).
 
 ## Documentation
 
 Documentation is split by audience — see
-[ADR 0001](docs-developer/src/content/docs/decisions/0001-two-documentation-apps.mdx)
+[ADR 0001](nodejs/apps/docs-developer/src/content/docs/decisions/0001-two-documentation-apps.mdx)
 for why:
 
-- **[Consumer docs](docs-consumer/)** (`@raynd/gecco-docs-consumer`) — install,
+- **[Consumer docs](nodejs/apps/docs-consumer/)** (`@raynd/gecco-docs-consumer`) — install,
   configure, author tokens, use renderers. _"How do I use Gecco?"_
   ```bash
-  pnpm --filter @raynd/gecco-docs-consumer dev
+  pnpm --dir nodejs --filter @raynd/gecco-docs-consumer dev
   ```
-- **[Developer docs](docs-developer/)** (`@raynd/gecco-docs-developer`) —
+- **[Developer docs](nodejs/apps/docs-developer/)** (`@raynd/gecco-docs-developer`) —
   hexagonal architecture, crate structure, ADRs, contributing guide, and a
   generated Rust API reference. _"How does Gecco work, and why?"_
   ```bash
-  pnpm --filter @raynd/gecco-docs-developer run rustdoc       # cargo doc --workspace
-  pnpm --filter @raynd/gecco-docs-developer dev                # served at /rustdoc/
+  pnpm --dir nodejs --filter @raynd/gecco-docs-developer run rustdoc       # cargo doc --workspace
+  pnpm --dir nodejs --filter @raynd/gecco-docs-developer dev                # served at /rustdoc/
   ```
 
 Rustdoc output is never copied into the repo — `rustdoc:link` symlinks
-`docs-developer/public/rustdoc` straight at `packages/gecco-engine/target/doc`, so
+`nodejs/apps/docs-developer/public/rustdoc` straight at `rust/target/doc`, so
 it's always in sync with the last `cargo doc` run.
 
 ## AI-driven development
@@ -177,28 +162,28 @@ into a model.
 brew install code2prompt   # or: cargo install code2prompt
 
 # Visualize where the tokens are before dumping anything into context
-code2prompt --token-map packages/gecco-engine
+code2prompt --token-map rust
 
 # Build a lightweight structural prompt (signatures/manifests only, no bodies)
 code2prompt -i "**/Cargo.toml" -i "**/lib.rs" --full-directory-tree \
-  packages/gecco-engine -O /tmp/gecco-cli-tree.md
+  rust -O /tmp/gecco-rust-tree.md
 
 # Full prompt for a single crate, ready to paste into a chat
-code2prompt engines/design-token-engine/domain -O -
+code2prompt rust/engines/design-token-engine/crates/domain-tokens -O -
 ```
 
 ## Workspace scripts
 
-Run from the repo root:
+Run from `nodejs/`, or prefix the script with `pnpm --dir nodejs` from the Git root:
 
 | Command                   | Does                                                                                                                                           |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm build`              | Builds the CLI, scaffolder, and Storybook addons                                                                                               |
 | `pnpm lint`               | Biome (root) + every package's own lint script + workflow YAML                                                                                 |
 | `pnpm lint:workflows`     | Lints `.github/workflows/*.yml` with [actionlint](https://github.com/rhysd/actionlint) (skips locally if not installed; always enforced in CI) |
-| `pnpm typecheck:examples` | Type checks all 3 Storybook examples (skips any not `pnpm install`-ed locally; always enforced in CI)                                          |
-| `pnpm test`               | Runs the Rust CLI test suite                                                                                                                   |
-| `pnpm cli -- <args>`      | Runs the CLI via `cargo run`                                                                                                                   |
+| `pnpm typecheck:examples` | Type checks the three Storybooks and the research sandbox (skips projects not installed locally; CI installs them) |
+| `pnpm test`               | Runs the Rust workspace test suite |
+| `pnpm cli <args>`         | Runs the CLI via `cargo run`                                                                                                                   |
 | `pnpm release`            | Cuts a release via `scripts/release.mjs`                                                                                                       |
 
 To retry a release, run the **Release** workflow on `main` with the existing
@@ -207,41 +192,35 @@ binary assets are replaced; package versions already published are skipped.
 Other publishing errors fail the workflow. A successful skip confirms only
 that the version exists, not that its contents match the current build.
 
-Each TypeScript package (`docs-consumer`, `docs-developer`, `gecco-create`,
-`gecco-storybook-addons`, and every example) owns its **own** `biome.json`
-extending the shared `biome.base.json` — the root Biome config only lints
-root-level files and delegates the rest, so no package fights over one shared
-linter config.
+The docs apps, sandbox, scaffolder, Storybook addon and examples each extend
+`nodejs/biome.base.json` from their own `biome.json`. The workspace config covers the
+remaining files, including the npm launcher and typography distributions.
 
 ## Code quality & linting
 
 Each language/ecosystem in this repo is linted with its own native tool —
 nothing is funneled through a one-size-fits-all runner. All of the below are
 enforced in CI (`.github/workflows/ci.yml` / `release.yml`) and, where
-possible, re-run locally as git hooks (`.husky/`) so issues are caught before
+possible, re-run locally as git hooks (`scripts/git-hooks/`) so issues are caught before
 a PR even opens.
 
 | Area                           | Tool                                                                                                                                                                 | Where it runs                                                                                                                             |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| TypeScript/JS/JSON/CSS/Astro   | [Biome](https://biomejs.dev) — one shared `biome.base.json`, extended by each package's own `biome.json`                                                             | `pnpm lint` (root + every package); `lint-staged` on staged files in the `pre-commit` hook                                                |
+| TypeScript/JS/JSON/CSS/Astro   | [Biome](https://biomejs.dev) — one shared `nodejs/biome.base.json`, extended by each package's own `biome.json`                                                             | `pnpm lint` (root + every package); `lint-staged` on staged files in the `pre-commit` hook                                                |
 | GitHub Actions workflows       | [actionlint](https://github.com/rhysd/actionlint)                                                                                                                    | `pnpm lint:workflows` (`scripts/lint-workflows.sh`, skips locally if not installed); unconditionally in CI via `raven-actions/actionlint` |
-| Rust (`packages/gecco-engine`) | Stable toolchain (`dtolnay/rust-toolchain@stable`); `cargo test --workspace` + `cargo build --release` in CI. No `clippy`/`rustfmt` step is wired in yet — see below | `pnpm test` (`cargo test --workspace`); CI `test-rust` job                                                                                |
-| Commit messages                | [commitlint](https://commitlint.js.org) (`@commitlint/config-conventional`, conventional-commit types only, 100-char header limit)                                   | `.husky/commit-msg` hook                                                                                                                  |
+| Rust (`rust/` Cargo workspace) | `cargo fmt --all --check`, workspace Clippy, locked tests and native release build | CI `test-rust`; `pnpm test` runs the Rust workspace tests |
+| Commit messages                | [commitlint](https://commitlint.js.org) (`@commitlint/config-conventional`, conventional-commit types only, 100-char header limit)                                   | `scripts/git-hooks/commit-msg` hook                                                                                                                  |
 | Storybook examples             | `tsc` (`pnpm typecheck` per example)                                                                                                                                 | `pnpm typecheck:examples`; CI `build-storybook*` jobs                                                                                     |
 
-Git hooks (`.husky/`), run non-interactively (`CI=true`) so they behave the
+Git hooks (`scripts/git-hooks/`), run non-interactively (`CI=true`) so they behave the
 same locally and in CI-like environments without a TTY:
 
 - **`pre-commit`** — Biome via `lint-staged` on staged files, `actionlint` if
-  a workflow file is staged, `tsc` on any touched Storybook example, and
+  a workflow file is staged, `tsc` on affected standalone projects, and
   `cargo test --workspace`.
 - **`commit-msg`** — commitlint against the commit message.
 - **`pre-push`** — the full `pnpm lint` (Biome + every package + examples +
   workflows).
-
-**Known gap:** Rust currently has no `clippy` or `rustfmt --check` step in CI
-or the hooks — only `cargo test`/`cargo build`. Worth adding if stricter Rust
-style/lint enforcement becomes a priority.
 
 ## License
 

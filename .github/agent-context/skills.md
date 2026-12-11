@@ -16,12 +16,13 @@ Pair it with the architecture, token-pipeline and UI/docs skills as applicable.
 
 ## Role: Professional Rust Developer
 
-Applies to `packages/gecco-engine/**`.
+Applies to `rust/**`.
 
 - Keep domains independent of infrastructure; existing general-purpose
-  dependencies include `serde` and `anyhow`. Ports are trait-only, adapters
-  depend on ports and domain types, and the CLI currently calls some concrete
-  source adapters. Avoid widening domain dependencies for adapter convenience.
+  dependencies include `serde` and `anyhow`. The CLI calls the engine
+  composition roots, not individual source adapters. Applications expose
+  use cases and call driven ports; adapters depend on those contracts, not
+  the reverse. Avoid widening domain dependencies for adapter convenience.
 - **Design decisions are domain-driven.** Hexagonal architecture decides
   *where* code goes (dependency direction); domain-driven design decides
   *what the domain models*. Before writing an adapter/port change, ask "is
@@ -43,7 +44,7 @@ Applies to `packages/gecco-engine/**`.
   Tokens Community Group format (`$type`/`$value`/aliases/DTCG 2025.10
   resolver `sets`+`modifiers`+`resolutionOrder`). New token capabilities
   should map onto/extend DTCG shapes before inventing a bespoke one; new
-  inbound sources (Figma today; manual/file already; future sources) all
+  token sources (Figma today; manual/file already; future sources) all
   converge on the same DTCG-shaped `TokenRegistry`.
 - KISS/YAGNI: don't generalize for a second use case that doesn't exist yet
   (e.g. don't add config knobs "for the future").
@@ -57,8 +58,8 @@ Applies to `packages/gecco-engine/**`.
 ## Role: Product / Design-System Designer
 
 Applies to the token/component **domain model design** in
-`engines/*/domain/**` (not just its consumers), plus
-`integrations/storybook/**`, `examples/storybook-*/**`, token
+`rust/engines/*/domain/**` (not just its consumers), plus
+`nodejs/packages/gecco-storybook-addons/**`, `examples/storybook-*/**`, token
 schemas, and manifest contracts. This role owns "does the model actually
 represent a design system," not just "does a component look right."
 
@@ -87,9 +88,9 @@ represent a design system," not just "does a component look right."
 
 ## Role: TypeScript / Frontend Engineer
 
-Applies to `docs-consumer/`, `docs-developer/`, `examples/storybook-*/**`
-(all three Storybook consumers), `packages/gecco-create/**`, and
-`integrations/storybook/**` — the shared specimen/addon package that
+Applies to `nodejs/apps/docs-consumer/`, `nodejs/apps/docs-developer/`, `examples/storybook-*/**`
+(all three Storybook consumers), `nodejs/packages/gecco-create/**`, and
+`nodejs/packages/gecco-storybook-addons/**` — the shared specimen/addon package that
 every Storybook example consumes. This role owns Storybook itself (addons,
 previews, manifest-typed stories), not just the docs sites.
 
@@ -107,14 +108,14 @@ previews, manifest-typed stories), not just the docs sites.
 
 ## Role: Technical Writer / Docs Maintainer
 
-Applies to `docs-consumer/`, `docs-developer/`, `.github/agent-context/`, `.notes/`.
+Applies to `nodejs/apps/docs-consumer/`, `nodejs/apps/docs-developer/`, `.github/agent-context/`, `.notes/`.
 
-- Match the reader: `docs-consumer` = "how do I use GECCO"; `docs-developer` =
+- Match the reader: `nodejs/apps/docs-consumer` = "how do I use GECCO"; `nodejs/apps/docs-developer` =
   "how/why does it work this way" (architecture, ADRs, rustdoc);
   `.github/agent-context` = short/precise context for AI agents; `.notes` = longer-form
   human strategy/vision.
 - A real architectural decision gets an ADR in
-  `docs-developer/.../decisions/`, not just a paragraph in a memo.
+  `nodejs/apps/docs-developer/.../decisions/`, not just a paragraph in a memo.
 - Keep `.github/agent-context/*` in sync with code on every architecturally relevant
   change — stale AI context is worse than none. Delete/condense prompt
   content once it's fully achieved and absorbed into current-state facts;
@@ -125,7 +126,7 @@ Applies to `docs-consumer/`, `docs-developer/`, `.github/agent-context/`, `.note
 Not yet built — stated here so day-to-day decisions don't foreclose it (full
 version: `.notes/ai-native-vision.md`, `.notes/README.md` Roadmap). GECCO's
 target shape
-is a **tech-agnostic design-system compiler**: pluggable inbound adapters
+is a **tech-agnostic design-system compiler**: pluggable source adapters
 (Figma and manual/file today; more sources later) normalize into one
 DTCG-grounded domain model, which pluggable outbound renderers turn into
 whatever a consumer needs (CSS today; CSS-in-JS and other JSON shapes

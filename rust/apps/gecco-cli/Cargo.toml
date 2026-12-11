@@ -1,0 +1,30 @@
+[package]
+name = "gecco-cli"
+publish = false
+version = "4.0.3"
+edition = "2021"
+description = "Gecco — Generative Component Compiler and design-token CLI"
+
+[[bin]]
+name = "gecco"
+path = "src/main.rs"
+
+[dependencies]
+composition-components = { path = "../../engines/ui-component-generator/crates/composition-components" }
+composition-tokens = { path = "../../engines/design-token-engine/crates/composition-tokens" }
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+anyhow = "1"
+dotenvy = "0.15"
+
+[dev-dependencies]
+adapter-render-css = { path = "../../engines/design-token-engine/crates/adapters/outbound/outputs/render-css" }
+adapter-render-dtcg = { path = "../../engines/design-token-engine/crates/adapters/outbound/outputs/render-dtcg" }
+adapter-render-manifest = { path = "../../engines/design-token-engine/crates/adapters/outbound/outputs/render-manifest" }
+application-tokens = { path = "../../engines/design-token-engine/crates/application-tokens" }
+domain-tokens = { path = "../../engines/design-token-engine/crates/domain-tokens" }
+port-outbound = { path = "../../engines/design-token-engine/crates/ports/outbound/token-output" }
+adapter-tokens-file = { path = "../../engines/design-token-engine/crates/adapters/outbound/sources/tokens-file" }
+adapter-tokens-figma = { path = "../../engines/design-token-engine/crates/adapters/outbound/sources/tokens-figma" }

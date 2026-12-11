@@ -1,0 +1,160 @@
+---
+title: Hexagonal Architecture
+description: Ports-and-adapters with separate token and component domains.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+> **Status:** Token and component compiler use cases have separate application boundaries
+>
+> **Last verified:** 2026-11-11
+>
+> **Owner:** Core maintainers
+
+Gecco targets ports-and-adapters with infrastructure-independent domains and
+application use cases. The token application now coordinates the project build
+through configured sources, generation, renderer and sink contracts. Each
+engine composes its adapters; the CLI invokes the engine and presents events. See
+[ADR 0005](/decisions/0005-token-command-use-cases/) and the
+[runtime overview](/architecture/overview/) for what actually runs.
+Validation, conversion, standalone generation and cleanup also use application
+entry points. Initialization remains outer scaffolding; component generation
+is experimental. Its application boundary and token-catalog handoff are
+implemented separately from the token compiler.
+
+## Architecture layers
+
+### Domains (core logic)
+
+- **`domain-tokens`** — DTCG token model, resolution, handlers
+- **`domain-components`** — UI component AST, props, validation
+
+### Application (use cases)
+
+- **`application-tokens`** — `build::build_project`: domain/format ordering,
+  breakpoint/viewport policy, generation, preparation and artifact delivery
+  through injected contracts. `prepare_tokens` remains independently reusable.
+- **`application-components`** — `compile_project`: component spec loading,
+  validation, versioned token-catalog lookup, canonical IR compilation, target
+  rendering and artifact delivery through its own injected ports.
+- The component application depends on `domain-components`, shared artifact
+  ports and the neutral `token-catalog` contract; it does not depend on the
+  token domain or token application.
+- **Validation, conversion, standalone generation and cleanup** have separate
+  use cases with injected retrieval, serialization, checking and removal ports.
+- Public use-case functions are driving entry points. A separate trait is unnecessary
+  until multiple use-case implementations need substitution.
+
+### Ports (contracts)
+
+- **`port-token-parser`** — `TokenSource` parses a payload supplied by its caller;
+  it is not a driving application entry point.
+- **`port-outbound`** — token `TokenRenderer` and `DtcgWriter` contracts.
+- **`port-artifacts`** — shared `FileSink`, artifact removal and directory probe.
+- **`application-components::ports`** — `ComponentSpecLoader`,
+  `TokenCatalogSource`, `TokenResolver`, `ComponentRenderer` and renderer
+  registry; component contracts stay with the use case that drives them.
+- **`token-catalog`** — neutral, versioned artifact contract shared between
+  token and component compilers; it contains no domain-specific types.
+- **`DomainHandler`** remains an internal domain contract, not an I/O port.
+- **`application-tokens::ports::TokenLoader`** retrieves a configured source;
+  transport, paths and source materialization stay in adapters. See
+  [ADR 0003](/decisions/0003-configured-token-loading/).
+- **Application-owned `TokenGenerator`, `RendererRegistry`**
+  isolate configured generation and format lookup. The viewport contract loads
+  through `TokenLoader`; its invariants belong to the token domain (ADR 0006).
+  `report::BuildReporter` streams events without application terminal I/O.
+- **`ValidationSource`, `ValidationCheck`, `DirectoryProbe`, `TokenSerializer`,
+  `ArtifactRemover`** separate validation retrieval/checks, filesystem probes,
+  document formatting and artifact removal from use-case sequencing.
+
+### Adapters (I/O implementations)
+
+**Driving adapter:** the CLI translates commands/configuration, invokes the
+engine composition APIs and presents results. All existing token command orchestration is
+in the application; configuration and template scaffolding remain outside.
+
+**Outbound source adapters** (under each engine’s `crates/adapters/outbound/sources/`):
+- `adapter-tokens-file` — parser, file/resolver loader and a composable
+  materializing loader using an injected `DtcgWriter`
+- `adapter-tokens-scale` — configured scale generation and source delivery
+- `adapter-tokens-figma` — Figma API normalization
+- `adapter-components-json` — component spec loader
+- `adapter-token-catalog-source` — loads/merges token catalog files
+
+**Outbound output adapters** (under each engine’s `crates/adapters/outbound/outputs/`):
+- `adapter-render-css`, `-scss`, `-js`, `-json` — format renderers
+- `adapter-render-manifest` — versioned manifest contract
+- `adapter-render-storybook` — manifest-driven stories
+- `adapter-render-token-catalog` — emits the token compiler's versioned handoff
+- `adapter-render-dtcg` — materializes DTCG source files for re-ingestion
+- `adapter-render-react`, `adapter-render-hbs`, `adapter-render-native-html` —
+  component targets sharing `adapter-render-component-css`
+
+The shared `adapter-sink-fs` lives under `rust/infrastructure/filesystem-artifacts/`.
+It implements filesystem writing, artifact removal and exclusive writability probes.
+
+## Port contract example
+
+```rust
+pub trait TokenRenderer {
+    fn render(
+        &self,
+        tokens: &ProcessedTokens,
+        naming: &TokenNaming,
+        context: &RenderContext,
+    ) -> Result<String>;
+    fn extension(&self) -> &str;
+    fn output_subdir(&self) -> &str;
+}
+```
+
+This excerpt omits the default `auxiliary_files` method. Adapters legitimately
+use domain types as well as ports. Infrastructure-specific transformation lives
+in adapters; domain rules must not depend on them.
+
+## Token pipeline
+
+```text
+CLI config → configured BuildProject → application build_project → events → CLI
+                                      │
+               generation / source / renderer / sink contracts
+                                      │
+                                driven adapters
+```
+
+With optional generation:
+
+```text
+TokenGenerator → tokens-scale::preset → source file → TokenLoader
+               (injected FileSink)
+```
+
+## Component pipeline (experimental)
+
+```text
+spec file → load/validate → catalog lookup → canonical IR → target renderer → FileSink
+             ComponentSpecLoader  TokenCatalogSource   application-components
+token build --format catalog ────────────────────────┘
+```
+
+`gecco component INPUT --token-catalog PATH --target react` runs this workflow;
+without a target it validates only. The token compiler and component compiler
+are independently usable and exchange token values through
+`gecco/token-catalog/1`, not through shared token-domain internals.
+
+## Why this helps
+
+1. Domains stay independent of source transport and output infrastructure.
+2. Application use cases can run in memory with injected dependencies.
+3. Token and component domains evolve independently
+4. Domain invariants stay separate from transport/configuration validation.
+
+<Aside type="tip">
+Dependency direction is the key, not the folder label. Domain and application
+code must not import concrete adapters; adapters may depend on domain types and
+only their explicit application/port contracts. Cargo metadata policy tests
+enforce crate-specific normal/build allow-lists, including renderer reuse and
+dev-test exceptions. They do not prove every runtime call or standard-library
+I/O boundary.
+</Aside>

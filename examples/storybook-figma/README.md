@@ -65,7 +65,7 @@ pnpm gecco:build
 pnpm gecco:build:typography
 
 # Validate configuration + connectivity without writing output
-../../packages/gecco-engine/target/release/gecco validate
+../../rust/target/release/gecco validate
 
 # Run Storybook against the generated build/ output
 pnpm storybook

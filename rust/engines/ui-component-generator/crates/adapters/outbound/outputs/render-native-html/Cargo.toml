@@ -1,0 +1,11 @@
+[package]
+name = "adapter-render-native-html"
+publish = false
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+anyhow = { version = "1.0", features = ["backtrace"] }
+application-components = { path = "../../../../application-components" }
+domain-components = { path = "../../../../domain-components" }
+adapter-render-component-css = { path = "../render-component-css" }

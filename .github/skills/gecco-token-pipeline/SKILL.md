@@ -9,8 +9,8 @@ description: Change or investigate Gecco DTCG tokens, Figma or file ingestion, a
    expression resolution, domain handler, renderer selection and output sink.
    See `.github/agent-context/context.md` for source and viewport details; verify in code.
    Project sequencing, viewport policy, preparation and artifact delivery run
-   through `application-tokens::build::build_project`. The CLI composes its
-   dependencies and presents events; it does not coordinate these stages.
+   through `application-tokens::build::build_project`. `composition-tokens` wires
+   dependencies; the CLI presents events and does not coordinate these stages.
 2. Preserve DTCG types, naming, deterministic ordering, resolver behavior,
    viewport ordering and the single viewport contract. Prefer domain-neutral models
    and do not hardcode a framework or output format into domain behavior.
@@ -35,7 +35,7 @@ description: Change or investigate Gecco DTCG tokens, Figma or file ingestion, a
    selects by bare format name, not `domain|format`. Test actual selection and
    output, not merely registration.
 5. Add focused tests for the changed behavior and boundary failures. Reuse
-   `apps/gecco-cli/tests/build_integration.rs` and
+   `rust/apps/gecco-cli/tests/build_integration.rs` and
    `commands_integration.rs` and `output_parity.rs` where applicable;
    application `tests/build.rs` uses
    in-memory dependencies and `tests/architecture.rs` enforces declared edges.

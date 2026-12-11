@@ -1,0 +1,117 @@
+#!/bin/sh
+set -e
+
+# ============================================================
+# Pre-commit checks
+# ============================================================
+
+echo ""
+echo "Running pre-commit checks..."
+echo ""
+
+# ============================================================
+# 1. Lint staged files
+# ============================================================
+
+echo "[1/4] Linting staged files..."
+
+# CI=true keeps pnpm non-interactive here. Without it, pnpm's
+# dependency status check can try to prompt to purge node_modules
+# and abort with ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY.
+repo=$(git rev-parse --show-toplevel)
+CI=true pnpm --dir nodejs exec lint-staged --cwd "$repo" --config "$repo/nodejs/lint-staged.config.mjs" --quiet || {
+  echo ""
+  echo "[FAIL] Linting failed"
+  exit 1
+}
+
+echo "[OK] Linting passed"
+echo ""
+
+# ============================================================
+# 2. Lint GitHub Actions workflows
+# ============================================================
+
+if git diff --cached --name-only | grep -q '^\.github/workflows/.*\.ya\?ml$'; then
+  echo "[2/4] Linting GitHub Actions workflows..."
+
+  workflow_files=$(
+    git diff --cached --name-only -- \
+      '.github/workflows/*.yml' \
+      '.github/workflows/*.yaml'
+  )
+
+  sh scripts/lint-workflows.sh $workflow_files || {
+    echo ""
+    echo "[FAIL] Workflow linting failed"
+    exit 1
+  }
+
+  echo "[OK] Workflow linting passed"
+  echo ""
+else
+  echo "[2/4] GitHub Actions workflows: skipped"
+  echo ""
+fi
+
+# ============================================================
+# 3. Type check affected standalone projects
+# ============================================================
+
+staged=$(git diff --cached --name-only)
+
+if echo "$staged" | grep -q '^nodejs/packages/gecco-storybook-addons/'; then
+  changed_examples="
+    examples/storybook-dtcg
+    examples/storybook-figma
+    examples/storybook-modular-scale
+  "
+else
+  changed_examples=$(
+    echo "$staged" |
+      grep -oE '^examples/[^/]+/' | sed 's:/$::' |
+      sort -u |
+      tr '\n' ' '
+  )
+fi
+if echo "$staged" | grep -q '^nodejs/apps/components-sandbox/'; then
+  changed_examples="$changed_examples nodejs/apps/components-sandbox"
+fi
+
+if [ -n "$changed_examples" ]; then
+  echo "[3/4] Type checking standalone projects..."
+
+  sh scripts/typecheck-examples.sh $changed_examples || {
+    echo ""
+    echo "[FAIL] Type checking failed"
+    exit 1
+  }
+
+  echo "[OK] Type checking passed"
+  echo ""
+else
+  echo "[3/4] Standalone project type checking: skipped"
+  echo ""
+fi
+
+# ============================================================
+# 4. Run Rust tests
+# ============================================================
+
+echo "[4/4] Running Rust tests..."
+
+cargo test --manifest-path rust/Cargo.toml --locked --workspace --quiet || {
+  echo ""
+  echo "[FAIL] Rust tests failed"
+  exit 1
+}
+
+echo "[OK] Rust tests passed"
+echo ""
+
+# ============================================================
+# Complete
+# ============================================================
+
+echo "All pre-commit checks passed."
+echo ""

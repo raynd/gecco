@@ -1,0 +1,17 @@
+---
+title: Development Setup
+description: Current local setup guidance for Gecco contributors.
+---
+
+Common setup:
+
+```bash
+pnpm --dir nodejs install --frozen-lockfile
+pnpm --dir nodejs test:cli
+```
+
+Run Cargo from `rust/` and pnpm from `nodejs/`. Native CLI code
+lives in `rust/apps/gecco-cli` and engine code in `rust/engines`. The
+`nodejs/packages/gecco-engine` package installs the binary; it does not
+implement either engine. The two Starlight sites live in `nodejs/apps`;
+root `docs/` contains architecture records and specifications.

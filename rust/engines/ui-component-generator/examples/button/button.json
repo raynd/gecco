@@ -1,0 +1,309 @@
+{
+  "$schema": "gecco/component-spec/1",
+  "metadata": {
+    "source": "gecco-components initiative — first reference component",
+    "maintainer": "gecco-components"
+  },
+  "components": [
+    {
+      "id": "button",
+      "name": "Button",
+      "version": "1.0.0",
+      "description": "Triggers an action when activated. Native button semantics with design-token-driven appearance.",
+      "category": "action",
+      "structure": {
+        "root": {
+          "element": "button",
+          "attributes": {
+            "type": "button"
+          },
+          "children": [
+            { "slot": "icon", "required": false, "position": "start" },
+            { "slot": "content", "required": true, "prop": "label" }
+          ]
+        }
+      },
+      "properties": {
+        "label": {
+          "type": "String",
+          "required": true,
+          "description": "Visible text label. Required for every composition; provides the accessible name together with the content slot."
+        },
+        "variant": {
+          "type": "Enum",
+          "values": ["primary", "secondary", "tertiary", "outline", "destructive"],
+          "default": "primary",
+          "description": "Visual variant. Closed set — agents and validation rely on the values being exhaustive."
+        },
+        "size": {
+          "type": "Enum",
+          "values": ["sm", "md", "lg"],
+          "default": "md",
+          "description": "Size scale. Selects the spacing and typography dispatch."
+        },
+        "disabled": {
+          "type": "Boolean",
+          "default": false,
+          "description": "Disables activation. Emits the native disabled attribute and the data-disabled attribute; the press event is suppressed."
+        },
+        "loading": {
+          "type": "Boolean",
+          "default": false,
+          "description": "Loading state. The button is non-interactive (aria-busy) and the press event is suppressed; announced for screen readers."
+        },
+        "icon": {
+          "type": "TokenReference",
+          "nullable": true,
+          "description": "Icon reference (icon path or design-token path). Only present in the icon compositions."
+        },
+        "iconPosition": {
+          "type": "Enum",
+          "values": ["start", "end"],
+          "default": "start",
+          "description": "Icon placement relative to the label. Only meaningful when icon is present."
+        }
+      },
+      "interaction": {
+        "activation": "native",
+        "states": [
+          {
+            "name": "hover",
+            "source": "CssNative",
+            "description": "Pointer hover — pure CSS, no runtime."
+          },
+          {
+            "name": "focus-visible",
+            "source": "CssNative",
+            "description": "Keyboard focus — pure CSS :focus-visible."
+          },
+          {
+            "name": "active",
+            "source": "CssNative",
+            "description": "Pointer or key press-down — pure CSS :active."
+          },
+          {
+            "name": "disabled",
+            "source": "Attribute",
+            "prop": "disabled",
+            "attribute": "data-disabled",
+            "description": "Driven by the disabled property; the native disabled attribute is also emitted."
+          },
+          {
+            "name": "loading",
+            "source": "Attribute",
+            "prop": "loading",
+            "attribute": "data-loading",
+            "description": "Driven by the loading property; announced politely for screen readers."
+          }
+        ],
+        "events": [
+          {
+            "name": "press",
+            "condition": {
+              "not_states": ["disabled", "loading"]
+            },
+            "description": "Emitted on user activation (click, Enter or Space on the focused button) unless the button is disabled or loading."
+          }
+        ],
+        "keyboard": {
+          "activation_keys": ["Enter", "Space"]
+        },
+        "focus": {
+          "visible": true,
+          "policy": "native"
+        }
+      },
+      "accessibility": {
+        "role": "native",
+        "accessible_name": {
+          "sources": ["label"]
+        },
+        "announcements": [
+          {
+            "state": "loading",
+            "message": "Loading $prop:label",
+            "politeness": "polite"
+          }
+        ],
+        "constraints": [
+          {
+            "id": "content-requires-label",
+            "rule": {
+              "when": {
+                "slots": ["content"]
+              },
+              "require": {
+                "prop": "label"
+              }
+            },
+            "message": "A filled content slot requires the label property (accessible naming)."
+          },
+          {
+            "id": "icon-only-requires-label",
+            "rule": {
+              "when": {
+                "props": ["icon"],
+                "not_slots": ["content"]
+              },
+              "require": {
+                "prop": "label"
+              }
+            },
+            "message": "An icon-only button must provide label as its accessible name."
+          }
+        ]
+      },
+      "styling": {
+        "scope": "button",
+        "base": {
+          "font-family": { "$token": "typography.fontFamily.sans" },
+          "font-size": {
+            "$prop": "size",
+            "$token": "typography.button-{value}.font-size"
+          },
+          "line-height": { "$token": "typography.button-md.line-height" },
+          "font-weight": { "$token": "typography.button-md.font-weight" },
+          "padding-block": {
+            "$prop": "size",
+            "$token": "spacing.button-{value}.padding-y"
+          },
+          "padding-inline": {
+            "$prop": "size",
+            "$token": "spacing.button-{value}.padding-x"
+          },
+          "border-radius": {
+            "$prop": "size",
+            "$token": "radius.button.{value}"
+          },
+          "border-width": { "$token": "dimensions.button.border-width" },
+          "border-style": { "$value": "solid" },
+          "border-color": {
+            "$prop": "variant",
+            "$token": "colors.button.{value}.border"
+          },
+          "cursor": { "$value": "pointer" },
+          "transition": { "$token": "motion.button" }
+        },
+        "variants": {
+          "variant": {
+            "primary": {
+              "background-color": { "$token": "colors.button.primary.bg" },
+              "color": { "$token": "colors.button.primary.fg" }
+            },
+            "secondary": {
+              "background-color": { "$token": "colors.button.secondary.bg" },
+              "color": { "$token": "colors.button.secondary.fg" }
+            },
+            "tertiary": {
+              "background-color": { "$token": "colors.button.tertiary.bg" },
+              "color": { "$token": "colors.button.tertiary.fg" }
+            },
+            "outline": {
+              "background-color": { "$token": "colors.button.outline.bg" },
+              "color": { "$token": "colors.button.outline.fg" }
+            },
+            "destructive": {
+              "background-color": { "$token": "colors.button.destructive.bg" },
+              "color": { "$token": "colors.button.destructive.fg" }
+            }
+          }
+        },
+        "states": {
+          "hover": {
+            "background-color": {
+              "$prop": "variant",
+              "$token": "colors.button.{value}.hover"
+            },
+            "border-color": {
+              "$prop": "variant",
+              "$token": "colors.button.{value}.hover-border"
+            }
+          },
+          "focus-visible": {
+            "outline-width": { "$token": "focus.outline.width" },
+            "outline-color": { "$token": "focus.outline.color" }
+          },
+          "active": {
+            "background-color": {
+              "$prop": "variant",
+              "$token": "colors.button.{value}.active"
+            }
+          },
+          "disabled": {
+            "opacity": { "$token": "opacity.disabled" },
+            "cursor": { "$value": "not-allowed" },
+            "pointer-events": { "$value": "none" }
+          },
+          "loading": {
+            "opacity": { "$token": "opacity.loading" },
+            "cursor": { "$value": "wait" },
+            "pointer-events": { "$value": "none" }
+          }
+        }
+      },
+      "compositions": [
+        {
+          "id": "button-with-text",
+          "description": "Label-only button. Content slot filled, icon slot hidden.",
+          "slots": {
+            "content": { "required": true },
+            "icon": { "required": false, "allowed": false }
+          },
+          "constraints": ["content-requires-label"]
+        },
+        {
+          "id": "button-with-icon",
+          "description": "Icon-only button. Icon slot filled, content slot hidden. Label is required as the accessible name.",
+          "slots": {
+            "icon": { "required": true },
+            "content": { "required": false, "allowed": false }
+          },
+          "constraints": ["icon-only-requires-label"],
+          "defaults": {
+            "iconPosition": "start"
+          }
+        },
+        {
+          "id": "button-with-text-and-icon",
+          "description": "Label and icon button. Both slots filled; the icon precedes the label (iconPosition).",
+          "slots": {
+            "content": { "required": true },
+            "icon": { "required": true }
+          },
+          "constraints": ["content-requires-label"]
+        }
+      ],
+      "targets": [
+        {
+          "name": "react",
+          "capabilities": [
+            "events",
+            "slots",
+            "css-native-states",
+            "attribute-states",
+            "js-states",
+            "focus-management",
+            "announcements"
+          ]
+        },
+        {
+          "name": "handlebars",
+          "capabilities": ["events", "slots", "css-native-states", "attribute-states"],
+          "fallbacks": [
+            {
+              "capability": "js-states",
+              "strategy": "attribute-state",
+              "note": "JS-driven states are emitted as data-attributes; a consumer-side script is required for runtime transitions."
+            }
+          ]
+        }
+      ],
+      "agent": {
+        "instantiable": true,
+        "required_props": ["label"],
+        "allowed_actions": ["press"],
+        "guidance": "Use for triggering actions. Provide label for every composition; icon-only usage is allowed but label remains the accessible name. variant and size come from a closed set — do not invent values."
+      }
+    }
+  ]
+}

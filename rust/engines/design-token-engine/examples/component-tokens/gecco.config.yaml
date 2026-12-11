@@ -1,0 +1,9 @@
+domains:
+  components:
+    source:
+      type: file
+      config: ./button.tokens.json
+    output:
+      directory: ./build
+      filename: components
+      formats: [catalog]

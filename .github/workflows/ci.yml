@@ -19,11 +19,11 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
-          version: 10.34.4
+          package_json_file: nodejs/package.json
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: "24"
-      - run: pnpm --filter "@raynd/gecco-engine" install --frozen-lockfile --ignore-scripts
+      - run: pnpm --dir nodejs --filter "@raynd/gecco-engine" install --frozen-lockfile --ignore-scripts
       - run: node --test scripts/test-cli-archive.cjs
 
   lint-workflows:
@@ -55,18 +55,27 @@ jobs:
             ~/.cargo/registry/index/
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
-            packages/gecco-engine/target/
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+            rust/target/
+          key: ${{ runner.os }}-cargo-${{ hashFiles('rust/Cargo.lock') }}
 
       - name: Run tests
+        working-directory: rust
         run: cargo test --locked --workspace
 
+      - name: Check formatting and all targets
+        working-directory: rust
+        run: |
+          cargo fmt --all --check
+          cargo clippy --locked --workspace --all-targets
+
       - name: Audit Rust dependencies
+        working-directory: rust
         run: |
           cargo install cargo-audit --version 0.23.0 --locked
           cargo audit
 
       - name: Build release
+        working-directory: rust
         run: cargo build --locked --release -p gecco-cli
 
   test-typescript:
@@ -78,32 +87,39 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
-          version: 10.34.4
+          package_json_file: nodejs/package.json
 
       - name: Setup Node.js
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: "24"
           cache: "pnpm"
+          cache-dependency-path: nodejs/pnpm-lock.yaml
 
       - name: Test release workflow
         run: node --test scripts/test-release-workflow.mjs
 
       - name: Install dependencies
-        run: pnpm install
+        working-directory: nodejs
+        run: pnpm install --frozen-lockfile
 
       - name: Audit workspace dependencies
+        working-directory: nodejs
         run: pnpm audit
 
+      - name: Verify repository dependency graphs
+        run: node scripts/dependency-architecture.mjs --check
+
       - name: Build gecco-create
-        working-directory: packages/gecco-create
+        working-directory: nodejs/packages/gecco-create
         run: pnpm build
 
       - name: Build Storybook addons
-        working-directory: integrations/storybook
+        working-directory: nodejs/packages/gecco-storybook-addons
         run: pnpm build
 
       - name: Lint
+        working-directory: nodejs
         run: pnpm lint
 
   build-storybook:
@@ -123,29 +139,36 @@ jobs:
             ~/.cargo/registry/index/
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
-            packages/gecco-engine/target/
-          key: ${{ runner.os }}-cargo-storybook-${{ hashFiles('**/Cargo.lock') }}
+            rust/target/
+          key: ${{ runner.os }}-cargo-storybook-${{ hashFiles('rust/Cargo.lock') }}
 
       - name: Build gecco CLI
+        working-directory: rust
         run: cargo build --locked --release -p gecco-cli
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
-          version: 10
+          package_json_file: nodejs/package.json
 
       - name: Setup Node.js
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: "24"
           cache: "pnpm"
-          cache-dependency-path: pnpm-lock.yaml
+          cache-dependency-path: |
+            nodejs/pnpm-lock.yaml
+            examples/storybook-dtcg/pnpm-lock.yaml
 
       - name: Install workspace dependencies
+        working-directory: nodejs
         run: pnpm install --frozen-lockfile
 
       - name: Build Storybook addons
-        run: pnpm --filter @raynd/gecco-storybook-addons build
+        run: pnpm --dir nodejs --filter @raynd/gecco-storybook-addons build
+
+      - name: Compile reference component artifacts
+        run: node --test scripts/test-component-artifacts.mjs
 
       - name: Install storybook dependencies
         working-directory: examples/storybook-dtcg
@@ -153,7 +176,7 @@ jobs:
 
       - name: Run gecco build
         working-directory: examples/storybook-dtcg
-        run: ../../packages/gecco-engine/target/release/gecco build
+        run: ../../rust/target/release/gecco build
 
       - name: Type check Storybook
         working-directory: examples/storybook-dtcg
@@ -210,16 +233,17 @@ jobs:
             ~/.cargo/registry/index/
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
-            packages/gecco-engine/target/
-          key: ${{ runner.os }}-cargo-figma-${{ hashFiles('**/Cargo.lock') }}
+            rust/target/
+          key: ${{ runner.os }}-cargo-figma-${{ hashFiles('rust/Cargo.lock') }}
 
       - name: Build gecco CLI
+        working-directory: rust
         run: cargo build --locked --release -p gecco-cli
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
-          version: 10
+          package_json_file: nodejs/package.json
 
       - name: Setup Node.js
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
@@ -227,14 +251,15 @@ jobs:
           node-version: "24"
           cache: "pnpm"
           cache-dependency-path: |
-            pnpm-lock.yaml
+            nodejs/pnpm-lock.yaml
             examples/storybook-figma/pnpm-lock.yaml
 
       - name: Install workspace dependencies
+        working-directory: nodejs
         run: pnpm install --frozen-lockfile
 
       - name: Build Storybook addons
-        run: pnpm --filter @raynd/gecco-storybook-addons build
+        run: pnpm --dir nodejs --filter @raynd/gecco-storybook-addons build
 
       - name: Install storybook-figma dependencies
         working-directory: examples/storybook-figma
@@ -247,7 +272,7 @@ jobs:
         env:
           FIGMA_PAT: ${{ secrets.FIGMA_PAT }}
         working-directory: examples/storybook-figma
-        run: ../../packages/gecco-engine/target/release/gecco build
+        run: ../../rust/target/release/gecco build
 
       - name: Type check Storybook
         working-directory: examples/storybook-figma
@@ -281,16 +306,17 @@ jobs:
             ~/.cargo/registry/index/
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
-            packages/gecco-engine/target/
-          key: ${{ runner.os }}-cargo-storybook-modular-scale-${{ hashFiles('**/Cargo.lock') }}
+            rust/target/
+          key: ${{ runner.os }}-cargo-storybook-modular-scale-${{ hashFiles('rust/Cargo.lock') }}
 
       - name: Build gecco CLI
+        working-directory: rust
         run: cargo build --locked --release -p gecco-cli
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
-          version: 10
+          package_json_file: nodejs/package.json
 
       - name: Setup Node.js
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
@@ -298,14 +324,15 @@ jobs:
           node-version: "24"
           cache: "pnpm"
           cache-dependency-path: |
-            pnpm-lock.yaml
+            nodejs/pnpm-lock.yaml
             examples/storybook-modular-scale/pnpm-lock.yaml
 
       - name: Install workspace dependencies
+        working-directory: nodejs
         run: pnpm install --frozen-lockfile
 
       - name: Build Storybook addons
-        run: pnpm --filter @raynd/gecco-storybook-addons build
+        run: pnpm --dir nodejs --filter @raynd/gecco-storybook-addons build
 
       - name: Install modular-scale Storybook dependencies
         working-directory: examples/storybook-modular-scale
@@ -313,7 +340,7 @@ jobs:
 
       - name: Run gecco build
         working-directory: examples/storybook-modular-scale
-        run: ../../packages/gecco-engine/target/release/gecco build
+        run: ../../rust/target/release/gecco build
 
       - name: Type check Storybook
         working-directory: examples/storybook-modular-scale
@@ -347,51 +374,52 @@ jobs:
             ~/.cargo/registry/index/
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
-            packages/gecco-engine/target/
-          key: ${{ runner.os }}-cargo-components-sandbox-${{ hashFiles('**/Cargo.lock') }}
+            rust/target/
+          key: ${{ runner.os }}-cargo-components-sandbox-${{ hashFiles('rust/Cargo.lock') }}
 
       - name: Build gecco CLI
+        working-directory: rust
         run: cargo build --locked --release -p gecco-cli
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
-          version: 10
+          package_json_file: nodejs/package.json
 
       - name: Setup Node.js
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: "24"
           cache: "pnpm"
-          cache-dependency-path: research-discovery/components-sandbox/pnpm-lock.yaml
+          cache-dependency-path: nodejs/apps/components-sandbox/pnpm-lock.yaml
 
       - name: Install components sandbox dependencies
-        working-directory: research-discovery/components-sandbox
+        working-directory: nodejs/apps/components-sandbox
         run: pnpm install --frozen-lockfile
 
       - name: Lint
-        working-directory: research-discovery/components-sandbox
+        working-directory: nodejs/apps/components-sandbox
         run: pnpm lint
 
       - name: Type check
-        working-directory: research-discovery/components-sandbox
+        working-directory: nodejs/apps/components-sandbox
         run: pnpm typecheck
 
       - name: Unit tests
-        working-directory: research-discovery/components-sandbox
+        working-directory: nodejs/apps/components-sandbox
         run: pnpm test
 
       - name: Run gecco build
-        working-directory: research-discovery/components-sandbox
-        run: ../../packages/gecco-engine/target/release/gecco build
+        working-directory: nodejs/apps/components-sandbox
+        run: ../../../rust/target/release/gecco build
 
       - name: Build preview
-        working-directory: research-discovery/components-sandbox
+        working-directory: nodejs/apps/components-sandbox
         run: pnpm build
 
       - name: Upload preview artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: components-sandbox-dist
-          path: research-discovery/components-sandbox/dist/
+          path: nodejs/apps/components-sandbox/dist/
           retention-days: 7

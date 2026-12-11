@@ -1,0 +1,32 @@
+---
+title: CLI Internals
+description: How the current CLI orchestrates generation, parsing, resolution, and rendering.
+---
+
+> **Status:** Current State
+> **Last verified:** 2026-07-10
+> **Owner:** Core maintainers
+
+The CLI is implemented in `rust/apps/gecco-cli/src/`.
+
+## Current flow
+
+`config -> optional generate -> parse -> resolve -> bridge -> render -> write`
+
+## Current modules
+
+- `config.rs` loads and resolves `gecco.config.yaml`
+- `adapters/inbound/` maps flags to engine requests and presents results.
+- `composition-tokens` wires file, Figma, scale, rendering and delivery adapters.
+- `application-tokens` orchestrates build, validate, generate, convert and clean.
+- `composition-components` drives the component compiler with its own sources and targets.
+
+## Stability note
+
+The bridge between DTCG-native data and renderer-facing data exists so the runtime can evolve without forcing every renderer to change at once.
+
+See also:
+
+- [Architecture Overview](https://raynd.github.io/gecco-developer/architecture/overview/)
+- [Hexagonal Architecture](https://raynd.github.io/gecco-developer/architecture/hexagonal/)
+- [Viewport Model](https://raynd.github.io/gecco-developer/architecture/viewport-model/)

@@ -1,0 +1,130 @@
+---
+title: Contributing
+description: Contribute to Gecco development, releases, and documentation.
+---
+
+import { Steps, Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+
+> **Status:** Current State
+> **Last verified:** 2026-07-10
+> **Owner:** Docs maintainers
+
+This section is intentionally brief while the docs structure settles.
+Use the more specific pages for setup, testing, and conventions:
+
+- [Development Setup](development)
+- [Testing](testing)
+- [Code Conventions](conventions)
+- [Rust Guide](rust-guide)
+
+## Binary Distribution
+
+Gecco binaries are distributed automatically via GitHub Actions:
+
+### How It Works
+
+1. Release tag (e.g., `v0.5.0`) is pushed
+2. GitHub Actions workflow `.github/workflows/release.yml` triggers
+3. Builds native binaries for:
+   - **macOS**: arm64 (Apple Silicon), x64
+   - **Linux**: x64, arm64
+   - **Windows**: x64
+4. Creates GitHub Release with attached binaries
+5. Users download via npm's postinstall script
+
+### postinstall Script
+
+The `@raynd/gecco-engine` package includes a postinstall script that:
+- Detects your platform
+- Downloads the correct binary
+- Installs `bin/gecco-bin` (`bin/gecco-bin.exe` on Windows) inside the npm
+  package; the public `gecco` launcher invokes it.
+
+If the download fails, helpful error messages guide troubleshooting.
+
+## Building Binaries Locally
+
+For testing or development:
+
+```bash
+# macOS (native)
+cargo build --manifest-path rust/Cargo.toml --release
+
+# Linux (native)
+cargo build --manifest-path rust/Cargo.toml --release
+
+# Cross-compile (requires cross tool)
+cross build --release --target aarch64-unknown-linux-gnu
+```
+
+Binaries are placed in `rust/target/release/gecco`.
+
+## Code Quality
+
+### Testing
+
+```bash
+# Run all tests
+pnpm --dir nodejs test
+
+# Run CLI tests only
+pnpm --dir nodejs test:cli
+```
+
+See [Testing Guide](testing) for detailed information.
+
+### Linting & Formatting
+
+```bash
+# Check code
+pnpm --dir nodejs lint
+
+# Auto-fix issues
+pnpm --dir nodejs lint:fix
+
+# Format code
+pnpm --dir nodejs format
+```
+
+<Aside type="note">
+  Pre-commit hooks automatically run linting and formatting before commits. Some fixes may require the `--unsafe` flag.
+</Aside>
+
+## Documentation
+
+Gecco has two documentation apps:
+
+- **Consumer docs** (`nodejs/apps/docs-consumer/`) — how to use Gecco: installation,
+  configuration, token authoring, renderers.
+  ```bash
+  pnpm --dir nodejs --filter @raynd/gecco-docs-consumer build
+  pnpm --dir nodejs --filter @raynd/gecco-docs-consumer dev   # Live preview
+  ```
+- **Developer docs** (`nodejs/apps/docs-developer/`, this site) — architecture, ADRs,
+  contributing guides, and generated rustdoc API reference.
+  ```bash
+  pnpm --dir nodejs --filter @raynd/gecco-docs-developer build
+  pnpm --dir nodejs --filter @raynd/gecco-docs-developer dev   # Live preview
+  ```
+
+See [ADR 0001](/decisions/0001-two-documentation-apps/) for why the docs are split this way.
+
+### Writing Guides
+
+- Keep examples simple and executable
+- Update version numbers when changing behavior
+- Link to related documentation
+- Add `Prerequisites` section for new features
+- Include `Troubleshooting` for complex topics
+
+## Code Organization
+
+See [Rust Guide](rust-guide) for crate structure and architecture.
+
+## Questions?
+
+- Check [Development Guide](development) for setup issues
+- Open an issue on [GitHub](https://github.com/raynd/gecco/issues)
+- Start a discussion in [GitHub Discussions](https://github.com/raynd/gecco/discussions)
+
+Thank you for contributing! 🎉

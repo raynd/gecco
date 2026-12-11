@@ -1,0 +1,10 @@
+[package]
+name = "port-outbound"
+publish = false
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+anyhow = "1"
+domain-tokens = { path = "../../../domain-tokens" }
+port-artifacts = { path = "../../../../../../contracts/artifact-ports" }

@@ -1,0 +1,15 @@
+[package]
+name = "composition-components"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+adapter-components-json = { path = "../adapters/outbound/sources/components-json" }
+adapter-render-hbs = { path = "../adapters/outbound/outputs/render-hbs" }
+adapter-render-native-html = { path = "../adapters/outbound/outputs/render-native-html" }
+adapter-render-react = { path = "../adapters/outbound/outputs/render-react" }
+adapter-token-catalog-source = { path = "../adapters/outbound/sources/token-catalog-source" }
+application-components = { path = "../application-components" }
+anyhow = "1"
+adapter-sink-fs = { path = "../../../../infrastructure/filesystem-artifacts" }

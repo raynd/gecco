@@ -1,0 +1,15 @@
+---
+title: Testing Guide
+description: Current testing guidance for Gecco.
+---
+
+> **Status:** Current State  
+> **Last verified:** 2026-07-10  
+> **Owner:** Core maintainers
+
+Testing is still mostly Rust-focused:
+
+- `pnpm --dir nodejs test:cli`
+- `cargo test --manifest-path rust/Cargo.toml --locked --workspace` at the repository root
+
+Use per-crate tests for focused adapter or core work.

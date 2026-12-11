@@ -1,7 +1,8 @@
 # Phase 2: Architecture & Specification Design
 
 > Deliverable for **Phase 2** of `gecco-components-prompt.md` §15.
-> All work extends the existing Rust workspace at `packages/gecco-engine/crates/`.
+> Historical design, written for the former `packages/gecco-engine/crates/`
+> workspace. For current locations see the [repository map](../../../docs/architecture/repository-structure.md).
 > The four parallel `packages/gecco-*` scaffolds have been removed.
 
 ---
@@ -454,10 +455,10 @@ beyond the a11y constraint.
 |---|---|
 | `.github/agent-context/components/ARCHITECTURE.md` | Rewrite around the five-layer model + Rust workspace mapping (replaces our earlier generic version) |
 | `.github/agent-context/components/SPECIFICATION.md` | Replace with the §1.3 canonical spec design (replaces our earlier draft) |
-| `.github/agent-context/components/TOKEN_SYSTEM.md` | Trim to the component-relevant view: token binding syntax, resolution via `TokenResolver`, CSS cascade strategy. The full token system is documented in `docs-developer` (no duplication). |
+| `.github/agent-context/components/TOKEN_SYSTEM.md` | Trim to the component-relevant view: token binding syntax, resolution via `TokenResolver`, CSS cascade strategy. The full token system is documented in `nodejs/apps/docs-developer` (no duplication). |
 | `.github/agent-context/components/README.md` | Update: point at the Rust workspace, note npm distribution is a later deliverable. |
 | `.github/skills/gecco-ui-architecture/SKILL.md` | Add five-layer reference; keep three-artifact view. |
-| `docs-developer/.../decisions/` | New ADR: "Component specification schema v1 + IR" (per skill: record durable schema/IR decisions in an ADR). |
+| `nodejs/apps/docs-developer/.../decisions/` | New ADR: "Component specification schema v1 + IR" (per skill: record durable schema/IR decisions in an ADR). |
 | `.github/agent-context/context.md` + `active-task.md` | Update component-domain status from "scaffold" to reflect Phase 2/3 progress. |
 
 ---

@@ -1,0 +1,98 @@
+---
+title: Scale Computation
+description: Typography scale math in the token domain.
+---
+
+> **Status:** Stable Spec  
+> **Last verified:** 2026-08-11  
+> **Owner:** Core maintainers
+
+Typography computation is implemented in `domain-tokens/src/scale/mod.rs`.
+
+## Formula
+
+```text
+fontSize[viewport] = base × ratio^step × responsive_multiplier[viewport]
+```
+
+Where:
+
+- `base` is `ScaleConfig.base`
+- `ratio` is `ScaleConfig.ratio`
+- `step` is each entry in `ScaleConfig.steps`
+- `responsive_multiplier[viewport]` is from `ScaleConfig.responsive` or per-step override
+
+## Core Types
+
+### `ScaleConfig`
+
+Defines generation inputs:
+
+- `ratio: f64`
+- `base: DimensionValue`
+- `steps: HashMap<String, f64>` — minimum 8 steps required for typography
+- optional `viewports`, `responsive`
+- optional `step_responsive`, `font_weights`, `line_heights`, `font_family`
+
+### `ScaleGenerator`
+
+`ScaleGenerator::generate()` computes responsive/static values and returns `ResolvedTokenBatch`.
+
+Enforces:
+- Minimum 8 step validation (for typography scales)
+- Modular scale mathematical consistency
+- Viewport responsiveness
+
+### `TypographyGenerator`
+
+Provides preset helpers (e.g. major-third ratio) used by generation workflows.
+Includes preset ratio constants and validation hooks.
+
+## Example
+
+```rust
+use std::collections::HashMap;
+use domain_tokens::ast::DimensionValue;
+use domain_tokens::scale::{ScaleConfig, ScaleGenerator};
+
+let mut steps = HashMap::new();
+steps.insert("caption".to_string(), -2.0);
+steps.insert("body".to_string(), 0.0);
+steps.insert("heading".to_string(), 2.0);
+
+let config = ScaleConfig {
+    ratio: 1.25,
+    base: DimensionValue { value: 1.0, unit: "rem".into() },
+    steps,
+    font_family: None,
+    font_weights: None,
+    line_heights: None,
+    viewports: Some(vec!["sm".into(), "md".into(), "lg".into()]),
+    responsive: Some(HashMap::from([
+        ("sm".to_string(), 1.0),
+        ("md".to_string(), 1.067),
+        ("lg".to_string(), 1.15),
+    ])),
+        step_responsive: None,
+};
+
+let batch = ScaleGenerator::new(config).generate()?;
+```
+
+## Mobile-first behavior
+
+Viewports are processed in order (`sm → md → lg → ...`).  
+Generated values are later rendered into static and responsive layers by renderers.
+
+## Preset Ratios
+
+| Name | Ratio |
+|---|---|
+| Minor Second | 1.067 |
+| Major Second | 1.125 |
+| Minor Third | 1.200 |
+| Major Third | 1.250 |
+| Perfect Fourth | 1.333 |
+| Augmented Fourth | 1.414 |
+| Perfect Fifth | 1.500 |
+| Golden Ratio | 1.618 |

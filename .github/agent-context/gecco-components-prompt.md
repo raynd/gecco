@@ -1,5 +1,7 @@
 # KERNEL PROMPT — GECCO Specification-Driven, Multi-Target UI Component Compiler
 
+> Historical design brief, not the current source inventory. The [repository map](../../docs/architecture/repository-structure.md) identifies today's engine and package owners.
+
 ## 1. ROLE AND MISSION
 
 Act as a principal software architect, senior Rust engineer, compiler engineer, design-systems architect, and AI interoperability specialist.
@@ -67,7 +69,6 @@ The following structure has been identified:
 - `.github/agent-context/components/SPECIFICATION.md`
 - `.github/agent-context/components/TOKEN_SYSTEM.md`
 - `packages/gecco-adapter-react`
-- `packages/gecco-engine`
 - `packages/gecco-engine`
 - `packages/gecco-spec`
 - `packages/gecco-tokens`
@@ -1205,7 +1206,7 @@ Before changing code:
 3. Read the existing component documentation.
 4. Inspect `packages/gecco-spec`.
 5. Inspect `packages/gecco-engine`.
-6. Inspect `packages/gecco-engine`.
+6. Inspect the component application.
 7. Inspect `packages/gecco-adapter-react`.
 8. Inspect `packages/gecco-tokens`.
 9. Inspect relevant schemas and tests.

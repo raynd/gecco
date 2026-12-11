@@ -5,9 +5,9 @@ for the short, precise context AI coding agents load, see `.github/agent-context
 
 | File | Answers | Status |
 | --- | --- | --- |
-| [`architecture-and-documentation-strategy.md`](./architecture-and-documentation-strategy.md) | How should GECCO's docs and architecture model evolve (Starlight, rustdoc, ADRs, diagrams-as-code)? | Partially implemented — see status box in the file |
-| [`ai-native-vision.md`](./ai-native-vision.md) | Where could GECCO go long-term as a design-system compiler with an AI/agent-facing capability layer? | Aspirational — not started |
-| [`figma-api-reference.md`](./figma-api-reference.md) | What Figma REST API endpoints, `jq` filters, and Figma→DTCG field mappings does the Figma inbound adapter rely on? | Working reference, kept in sync with the adapter as needed |
+| [`architecture-and-documentation-strategy.md`](architecture-and-documentation-strategy.md) | How should GECCO's docs and architecture model evolve (Starlight, rustdoc, ADRs, diagrams-as-code)? | Partially implemented — see status box in the file |
+| [`ai-native-vision.md`](ai-native-vision.md) | Where could GECCO go long-term as a design-system compiler with an AI/agent-facing capability layer? | Aspirational — not started |
+| [`figma-api-reference.md`](figma-api-reference.md) | What Figma REST API endpoints, `jq` filters, and Figma→DTCG field mappings does the Figma source adapter rely on? | Working reference, kept in sync with the adapter as needed |
 
 ## Relationship to other docs
 
@@ -16,7 +16,7 @@ for the short, precise context AI coding agents load, see `.github/agent-context
   2026-09-01 since it was fully duplicative of this section and having two
   roadmap files invited drift. The memos in this folder are the deeper
   *why* behind roadmap items; the roadmap is the *what/when*.
-- **`docs-developer/.../decisions/`** holds accepted architecture decisions
+- **`nodejs/apps/docs-developer/.../decisions/`** holds accepted architecture decisions
   (ADRs) once a proposal in these memos is actually adopted. A memo idea
   graduates into an ADR when it's decided, not before.
 - **`.github/agent-context/`** is the condensed, AI-oriented counterpart of this folder.
@@ -35,14 +35,14 @@ Nunjucks, Handlebars), and CMS platforms (e.g. AEM).
       plus `.github/agent-context/README.md` (AI-facing context split from human-facing
       strategy) and `.github/agent-context/skills.md` (role-based best practices).
 - [x] Split documentation by audience: **consumer docs**
-      (`docs-consumer/`, `@raynd/gecco-docs-consumer` — overview, setup,
-      usage guides) and **developer docs** (`docs-developer/`,
+      (`nodejs/apps/docs-consumer/`, `@raynd/gecco-docs-consumer` — overview, setup,
+      usage guides) and **developer docs** (`nodejs/apps/docs-developer/`,
       `@raynd/gecco-docs-developer` — architecture, ADRs, contributor
       workflows, Mermaid diagrams). See ADR
-      `docs-developer/.../decisions/0001-two-documentation-apps.mdx`.
+      `nodejs/apps/docs-developer/.../decisions/0001-two-documentation-apps.mdx`.
 - [x] **API documentation:** rustdoc, generated via `pnpm --filter
       @raynd/gecco-docs-developer run rustdoc` (`cargo doc --workspace
-      --no-deps`) into `packages/gecco-engine/target/doc`, linked (not copied)
+      --no-deps`) into `rust/target/doc`, linked (not copied)
       into the developer docs at `/rustdoc/` via a symlink.
 
 ### Phase 1 — Repository hygiene & governance
@@ -101,7 +101,7 @@ Framework-agnostic kickstarter templates and application accelerators for:
   and the flat `RUST-files.md` crate-file listing were dropped during this
   consolidation: the draft had no content not already in the English memo
   (confirmed by diff), and the file listing is superseded by
-  `docs-developer/src/content/docs/architecture/crates.mdx`. Both are still
+  `nodejs/apps/docs-developer/src/content/docs/architecture/crates.mdx`. Both are still
   recoverable from git history if needed.
 - Root-level `NEXT_STEPS.md` was merged into the "Roadmap" section above
   (2026-09-01) and removed — its content is fully preserved here, nothing

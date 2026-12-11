@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@raynd/gecco-storybook-addons':
-        specifier: link:../../integrations/storybook
-        version: link:../../integrations/storybook
+        specifier: link:../../nodejs/packages/gecco-storybook-addons
+        version: link:../../nodejs/packages/gecco-storybook-addons
       react:
         specifier: ^18.3.1
         version: 18.3.1

@@ -1,0 +1,246 @@
+---
+title: Crate Structure
+description: Current hexagonal workspace structure using ports & adapters.
+---
+
+import { Badge } from "@astrojs/starlight/components";
+
+> **Status:** Token and component application boundaries with dependency checks implemented
+>
+> **Last verified:** 2026-11-11
+>
+> **Owner:** Core maintainers
+
+Gecco is a Cargo workspace organized into domains, application use cases,
+ports, adapters and engine-specific composition roots. The extraction described in
+[ADR 0005](/decisions/0005-token-command-use-cases/) completes the existing token
+command boundaries, following the project build extraction in ADR 0004.
+
+## Workspace tree
+
+```text
+rust/apps/gecco-cli/src/adapters/inbound/     # CLI commands and presentation
+rust/engines/design-token-engine/crates/       # domain, use cases, ports, adapters, composition-tokens
+rust/engines/ui-component-generator/crates/    # domain, use cases, adapters, composition-components
+rust/contracts/                           # catalog wire types and artifact ports
+contracts/                                # language-neutral component specification
+rust/infrastructure/filesystem-artifacts/      # shared filesystem implementation
+nodejs/packages/                      # npm launcher, scaffolder, Storybook addon, 8 scales
+nodejs/apps/                          # private docs sites and standalone Button sandbox
+docs/                                     # architecture, decisions and specifications
+examples/                                 # independent DTCG, Figma and modular-scale Storybooks
+schemas/                                  # public project and manifest schemas
+scripts/                                  # development and release tools
+```
+
+See [ADR 0009](/decisions/0009-engine-owned-workspace/) for the initial move and
+[ADR 0010](https://github.com/raynd/gecco/blob/main/docs/decisions/0010-engine-assembly.md)
+for the subsequent migration of the actual engine assemblies.
+Both engines group their driven adapters in `crates/adapters/outbound/sources/`
+and `crates/adapters/outbound/outputs/`. For example, `adapter-render-css`
+is the Cargo name of `outputs/render-css`. Neither engine contains a CLI adapter.
+
+## Dependency rules
+
+- **Domains** have no dependencies on application, ports, adapters or CLI;
+  general-purpose dependencies such as `serde` and `anyhow` are allowed.
+- **Applications** have explicit dependency allow-lists; they cannot depend on
+  another application. `application-tokens` depends on `domain-tokens` and its
+  token/artifact contracts. `application-components` depends on
+  `domain-components`, `port-artifacts` and the neutral `token-catalog`
+  contract—not on the token domain or token application.
+- **Ports** depend on domain types and general-purpose libraries, not adapters.
+  Their workspace dependencies are allow-listed too: the two outbound token
+  port crates use `domain-tokens`, while `port-outbound` re-exports
+  `port-artifacts`. Component-specific ports live with
+  `application-components`.
+- **Adapters** have crate-specific dependency allow-lists. A source or target
+  adapter may depend on the application contract it implements, but cannot
+  depend on an unrelated application. Specialized token renderers reuse only
+  the shared format renderers; component targets share the
+  target-independent component CSS adapter.
+- **CLI** invokes the configured engines; it cannot import concrete dependencies.
+  Build, validate, generate, convert, clean and component are driving adapters.
+
+`rust/engines/design-token-engine/crates/application-tokens/tests/architecture.rs` checks these rules against Cargo's
+normal/build declarations, including optional and target-specific edges. Its
+negative cases prevent application-to-application and cross-domain coupling,
+and adapter policy is checked against named, permitted edges. Inner external
+dependencies are allow-listed; dev-only dependencies remain separate. The test
+also guards concrete-adapter and common direct-I/O references in token command
+modules and the component command. Existing workspace test CI runs these checks.
+
+## Application crate
+
+### `application-tokens` <Badge text="Application" variant="caution" />
+
+`prepare_tokens` resolves aliases and expressions, then processes and validates
+through an injected `DomainHandler`. It returns processed tokens, the original
+resolved registry and typed warnings. It does not import CLI configuration,
+parse files, call the network, write artifacts or print messages.
+Its `ports` module owns the driven `TokenLoader` retrieval contract, implemented
+by configured source adapters (see [ADR 0003](/decisions/0003-configured-token-loading/)).
+
+`build::build_project` owns project sequencing, breakpoint/viewport policy,
+rendering and primary/auxiliary delivery. `TokenGenerator`
+and `RendererRegistry` complete its driven dependencies; `BuildReporter` carries
+events to the driver. `domain-tokens/src/viewports.rs` owns contract invariants;
+application `output.rs` owns artifact plans.
+The application has no CLI configuration, concrete adapters or direct I/O.
+
+`validate`, `convert`, `generate` and `clean` own the remaining token command
+use cases. `ValidationSource` keeps validation separate from materializing
+loaders; `ValidationCheck` supports configured and auxiliary checks.
+`TokenSerializer` retains the distinct conversion/demo document shapes.
+`DirectoryProbe` and `ArtifactRemover` are implemented by the filesystem adapter.
+Single-document use cases return `ArtifactOutput`; validation and cleanup stream
+typed events so earlier progress survives later failures.
+
+### `application-components` <Badge text="Application" variant="caution" />
+
+Owns `compile_project`: loading and validating a component spec, selecting a
+target, resolving token references from the neutral catalog contract, compiling
+canonical component IR, rendering through an injected target adapter and
+delivering artifacts through `FileSink`. It has no dependency on token-domain
+types or token application use cases.
+
+The component and token applications are **logical boundaries inside one
+Rust workspace**, not independently published or deployed products today.
+Their dependency allow-lists and the versioned token-catalog handoff make
+extraction feasible, but extraction still requires publishing or relocating
+the shared contract and artifact port. Each engine owns its default adapter
+assembly including the filesystem sink; the CLI supplies resolved project configuration.
+
+`gecco/component-spec/1` is a versioned Rust/Serde model with domain
+validation and a generated JSON Schema at
+`contracts/component-spec/v1.schema.json`
+([ADR 0008](/decisions/0008-component-spec-json-schema/)).
+Strict JSON loading validates against the schema and rejects unknown fields
+recursively; the explicit lenient option bypasses that check. The component
+pipeline remains a Button-focused experiment, not a supported general-purpose
+component platform.
+Target renderers validate structural names and escape literal markup values.
+Handlebars dispatch values use its HTML-escaped interpolation; native HTML
+placeholders use double braces for consumers with an autoescaping template
+engine, not raw HTML interpolation.
+
+## Domain crates
+
+### `domain-tokens` <Badge text="Domain" variant="success" />
+
+DTCG token model and processing.
+
+- AST: token types, registry, resolved tokens
+- Resolution: alias chasing, expression evaluation
+- Handlers: typography, colors, spacing processing
+- Naming: configurable token naming patterns
+
+### `domain-components` <Badge text="Domain" variant="success" />
+
+UI component AST and validation.
+
+- Component specs: props, states, slots, variants
+- Token bindings: references to resolved tokens
+- No direct dependency on the tokens domain
+
+## Port crates
+
+### `port-token-parser` <Badge text="Contract" variant="tip" />
+
+`TokenSource` is a driven parsing dependency:
+
+- `TokenSource` — parse token sources
+
+### `port-outbound` <Badge text="Contract" variant="tip" />
+
+Outbound adapter traits:
+
+- `TokenRenderer` — render tokens to output formats
+- `FileSink` — persist artifacts (re-exported from `port-artifacts`)
+- `DtcgWriter` — materialize registries as DTCG source files
+
+Component loader, resolver and renderer ports are owned by
+`application-components`. The shared `token-catalog` contract is a versioned
+data format, not a domain crate: `adapter-render-token-catalog` emits it and
+`adapter-token-catalog-source` consumes it.
+
+## Adapter crates
+
+### Driven source adapters
+
+- **`adapter-tokens-file`** — JSON/YAML parsing, configured file/resolver
+  loading and materialization/re-ingestion via injected loader/writer ports;
+  validation retrieval and document serialization profiles
+- **`adapter-tokens-scale`** — `preset::PresetTokenGenerator`,
+  source-file generation/delivery using `domain_tokens::scale` rules
+  and the standalone demo loader
+- **`adapter-tokens-figma`** — Figma Variables API ingestion through a
+  configured `FigmaTokenLoader`, non-materializing validation retrieval and
+  existing payload/transform APIs
+- **`adapter-components-json`** — component spec loading through the
+  component application's `ComponentSpecLoader` port
+- **`adapter-token-catalog-source`** — reads and merges versioned
+  `*.token-catalog.json` artifacts for the component compiler
+
+The Figma adapter exposes the unchanged `transform::FigmaTransformer` API through
+`src/transform/mod.rs`. Foundation-specific Figma rules live in private modules:
+
+- `foundation/colors.rs`: color type mapping, RGBA parsing, and hex conversion.
+- `foundation/typography.rs`: typography scope/type mappings and font conversion.
+- `foundation/spacing.rs`: spacing and gap mappings to dimensions.
+- `foundation/breakpoints.rs`: explicit viewport mappings to dimensions; Figma has
+  no breakpoint-specific scope.
+
+`numeric.rs` shares dimension/number conversion and rounding across foundations.
+`mapping.rs` owns selection precedence and generic type fallbacks; `aliases.rs`
+resolves excluded targets before dispatching literal conversion. Collection
+filtering, naming, and theme/viewport handling remain shared. Domain validation
+and the DTCG materialization/resolver pipeline are unchanged. Tests are grouped
+under `src/transform/tests/`.
+
+Consumers continue selecting collections with `source.figma.collection` or
+`collections`, with optional `types` mappings. Module organization does not
+introduce a transformer-selection setting or change the public API.
+
+### Outbound output adapters
+
+- **`adapter-render-css`** — CSS custom properties
+- **`adapter-render-scss`** — SCSS variables
+- **`adapter-render-js`** — JavaScript modules
+- **`adapter-render-json`** — JSON output
+- **`adapter-render-colors`, `adapter-render-typography`, `adapter-render-spacing`,
+  `adapter-render-layout-stage`** — domain-specific rendering using shared format renderers
+- **`adapter-render-dtcg`** — materializes registries as DTCG source files via `DtcgWriter`
+- **`adapter-render-manifest`** — versioned manifest contract
+- **`adapter-render-storybook`** — manifest-driven stories
+- **`adapter-render-token-catalog`** — emits versioned token catalogs
+- **`adapter-render-react`** — React TSX components
+- **`adapter-render-hbs`** — Handlebars templates
+- **`adapter-render-native-html`** — native HTML fragments
+- **`adapter-render-component-css`** — shared target-independent component CSS
+
+The shared filesystem writer, artifact removal and writability probes belong to
+**`adapter-sink-fs`** under `rust/infrastructure/filesystem-artifacts/`, outside both engines.
+
+### `gecco-cli` <Badge text="Driving adapter" variant="caution" />
+
+Command-line driving adapters and presentation.
+
+- Uses `composition_tokens::TokenEngine` and `composition_components::ComponentEngine`
+- Commands: `build`, `generate`, `convert`, `validate`, `init`, `clean`, `component`
+- Config loading, path/adapter-option translation and terminal presentation
+- `composition-tokens/src/build.rs` composes `BuildProject`; `adapters/inbound/build.rs` invokes it
+- `composition-tokens/src/commands.rs` composes the other token use-case dependencies
+- Delegates token commands to `application-tokens` and component compilation to
+  `application-components`
+- Component generation remains experimental; the application boundary and
+  catalog handoff are implemented, not a production support guarantee
+
+## Naming convention
+
+Names follow `<layer>-<role>-<subject>` where applicable, with shorter
+domain/application names and per-engine composition crates:
+
+- **layer**: `domain`, `application`, `port`, `adapter`, (implicit for `cli`)
+- **role**: `tokens`, `components`, `render`, `sink`
+- **subject**: target technology (`css`, `js`, `react`, `hbs`, etc.)

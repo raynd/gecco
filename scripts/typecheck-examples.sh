@@ -1,5 +1,5 @@
 #!/bin/sh
-# Type-checks every example and research-discovery prototype (each is its own
+# Type-checks every example and the standalone components sandbox (each is its own
 # isolated pnpm project, excluded from the root workspace, so this can't be a
 # root-level `tsc` invocation).
 #
@@ -13,13 +13,13 @@
 # CI is the enforced backstop either way.
 #
 # Usage: typecheck-examples.sh [project-dir ...]
-#   (defaults to all examples/* plus research-discovery/*)
+#   (defaults to the three Storybooks and nodejs/apps/components-sandbox)
 set -e
 
 if [ "$#" -gt 0 ]; then
 	examples="$*"
 else
-	examples="examples/storybook-dtcg examples/storybook-figma examples/storybook-modular-scale research-discovery/components-sandbox"
+	examples="examples/storybook-dtcg examples/storybook-figma examples/storybook-modular-scale nodejs/apps/components-sandbox"
 fi
 
 status=0

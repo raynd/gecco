@@ -1,0 +1,363 @@
+---
+title: Storybook Integration
+description: How to use gecco to generate CSS custom properties and manifest JSON for a Storybook design system showcase.
+---
+
+import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+> **Status:** Current State  
+> **Last verified:** 2026-07-10  
+> **Owner:** Docs maintainers
+
+The `examples/storybook-dtcg` project demonstrates the file-backed token pipeline
+with [Storybook](https://storybook.js.org/). It shows how to:
+
+- Generate CSS custom properties and a manifest JSON from DTCG token files and presets
+- Import the manifest into Storybook stories (zero hardcoded values)
+- Build neutral UI components that consume gecco CSS variables
+- Run `gecco build` as part of a CI pipeline before the Storybook build
+
+<Aside type="note">
+`examples/storybook-modular-scale` and `examples/storybook-figma` use generated
+scales and live Figma variables respectively. Each has its own lockfile; all
+three use `@raynd/gecco-storybook-addons` for their specimens.
+See also the [Manifest Renderer](/adapters/manifest-renderer) adapter documentation.
+</Aside>
+
+---
+
+## Architecture
+
+```
+tokens/colors.json          ┐
+tokens/spacing.json         ├─► gecco build ─► build/typography/css/typography.css
+tokens/viewports.json     │               ─► build/colors/css/colors.css
+                            │               ─► build/spacing/css/spacing.css
+gecco.config.yaml ───────────┘               ─► */manifest/*.manifest.json
+                                                         │
+                              .storybook/preview.ts ◄────┤  (CSS imports)
+                              Foundation stories   ◄────┘  (manifest imports)
+                              Component stories            (use CSS vars)
+```
+
+**Hexagonal boundary**: the manifest is produced from `ProcessedTokens` — it carries no
+memory of whether tokens came from a DTCG file, a generator preset, or the Figma adapter.
+Stories are fully decoupled from token sources.
+
+---
+
+## Setup
+
+<Steps>
+
+1. **Install the workspace and build the CLI and addon** (from the repository root):
+
+   ```bash
+   pnpm install --frozen-lockfile
+   pnpm build
+   ```
+
+2. **Install JS dependencies**:
+
+   ```bash
+   cd examples/storybook-dtcg
+   pnpm install --frozen-lockfile
+   ```
+
+3. **Generate tokens**:
+
+   ```bash
+   ../../rust/target/release/gecco build
+   # produces build/{typography,colors,spacing}/{css,manifest}/
+   ```
+
+4. **Start Storybook**:
+
+   ```bash
+   pnpm storybook
+   # http://localhost:6006
+   ```
+
+</Steps>
+
+---
+
+## gecco.config.yaml
+
+The offline example reads `gecco.config.yaml` in `examples/storybook-dtcg`.
+For example, its colors domain selects a file, an output directory and two
+formats. The spacing and typography domains select resolver files instead:
+
+```yaml
+domains:
+  colors:
+    source:
+      type: file
+      config: ./src/tokens/colors/colors.json
+    output:
+      directory: colors
+      filename: colors
+      formats: [css, manifest]
+    subject: color
+```
+
+Change any value, run `gecco build`, and every story updates automatically.
+
+---
+
+## Token sources
+
+### Typography — generator preset
+
+For generated rather than authored typography, see `examples/storybook-modular-scale`.
+For illustration, a golden-ratio scale with a 1 rem base has these values:
+
+| Step       | Scale | vpm value  |
+|------------|-------|------------|
+| `caption`  | −1    | 0.618 rem  |
+| `body`     | 0     | 1.000 rem  |
+| `subheading` | 1  | 1.618 rem  |
+| `h3`       | 2     | 2.618 rem  |
+| `h2`       | 3     | 4.236 rem  |
+| `h1`       | 4     | 6.854 rem  |
+
+### Colors — DTCG JSON
+
+`src/tokens/colors/colors.json` uses DTCG `$type`/`$value` leaves. An example of that format:
+
+```json
+{
+  "colors": {
+    "ink": {
+      "700": {
+        "$type": "color",
+        "$value": "#25408F",
+        "$description": "Ink 700 — brand primary"
+      }
+    }
+  }
+}
+```
+
+### Spacing — DTCG JSON
+
+The spacing resolver in `src/tokens/spacing/` loads dimension values, for example:
+
+```json
+{
+  "spacing": {
+    "4": { "$type": "dimension", "$value": "1rem", "$description": "Space 4 — 16px" }
+  }
+}
+```
+
+---
+
+## CSS output
+
+`gecco build` generates CSS custom properties with a **two-layer pattern**:
+
+```css
+/* Layer 1 — static viewport-specific values */
+:root {
+  --ds-type-h1-font-size-vps: 5.826rem;
+  --ds-type-h1-font-size-vpm: 6.854rem;
+  --ds-color-ink-700: #25408f;
+  --ds-space-4-value: 1rem;
+}
+
+/* Layer 2 — working variables (responsive, switch via media query) */
+:root { --ds-type-h1-font-size: var(--ds-type-h1-font-size-vps); }
+
+@media (min-width: 768px) {
+  :root { --ds-type-h1-font-size: var(--ds-type-h1-font-size-vpm); }
+}
+```
+
+Import the generated styles into the Storybook preview, for example:
+
+```ts
+import '@build/typography/css/typography.css';
+import '@build/colors/css/colors.css';
+import '@build/spacing/css/spacing.css';
+```
+
+---
+
+## Manifest-driven stories
+
+Stories import the manifest JSON and pass it to generic display components.
+**No token value is hardcoded.**
+
+```ts
+// Foundation/Typography story
+import typographyManifest from '@build/typography/manifest/typography.manifest.json';
+import { TypeSpecimen, type TypeSpecimenManifest } from '@raynd/gecco-storybook-addons';
+
+export const GoldenRatioScale: Story = {
+  args: { manifest: typographyManifest as TypeSpecimenManifest },
+};
+```
+
+The `TypeSpecimen` component reads the manifest and uses CSS variables for rendering:
+
+```tsx
+// The font-size is the responsive CSS variable — set by media queries
+<div style={{ fontSize: `var(${token.properties['font-size'].cssVar})` }}>
+  {sampleText}
+</div>
+
+// The values grid reads from the manifest
+{fsSizes.map(({ vp, value, px }) => (
+  <div key={vp}>
+    <span>{vp}</span>
+    <span>{value}</span>   {/* e.g. "6.854rem" */}
+    <span>{px}</span>      {/* e.g. "109.66px" */}
+  </div>
+))}
+```
+
+### Inspection controls
+
+`@raynd/gecco-storybook-addons` also exports Storybook-version-agnostic toolbar
+descriptors and a canvas overlay. Configure them in the consumer preview:
+
+```tsx
+import {
+  parseVerticalGridSize,
+  typographyTextBoxGlobalType,
+  verticalGridGlobalType,
+  VerticalGridOverlay,
+} from '@raynd/gecco-storybook-addons';
+
+const preview: Preview = {
+  globalTypes: {
+    typographyTextBox: typographyTextBoxGlobalType,
+    verticalGrid: verticalGridGlobalType,
+  },
+  decorators: [
+    (Story, context) => (
+      <VerticalGridOverlay size={parseVerticalGridSize(context.globals.verticalGrid)}>
+        <Story />
+      </VerticalGridOverlay>
+    ),
+  ],
+};
+```
+
+Use `isTextBoxFitEnabled(context.globals.typographyTextBox)` when passing the
+text-box-fit state to `TypeSpecimen`. The package owns the reusable controls;
+each Storybook consumer owns its preview configuration.
+
+---
+
+## Component stories (Phase 5)
+
+The following are illustrative consumers of generated properties, not
+implementations shipped by the addon or targets generated by the token engine:
+
+<Tabs>
+<TabItem label="Button">
+```scss
+/* Button.module.scss — 100% gecco CSS vars */
+.primary {
+  background:   var(--ds-color-ink-700);
+  border-color: var(--ds-color-ink-700);
+  color: #fff;
+  padding: var(--ds-space-2-value) var(--ds-space-5-value);
+  font-family: var(--ds-type-font-family-sans);
+
+  &:hover { background: var(--ds-color-ink-800); }
+}
+```
+</TabItem>
+<TabItem label="Badge">
+```scss
+/* Badge.module.scss */
+.brand {
+  background:   var(--ds-color-ink-50);
+  color:        var(--ds-color-ink-700);
+  border-color: var(--ds-color-ink-200);
+}
+.accent {
+  background:   var(--ds-color-gold-100);
+  color:        var(--ds-color-gold-700);
+  border-color: var(--ds-color-gold-200);
+}
+```
+</TabItem>
+<TabItem label="Card">
+```scss
+/* Card.module.scss */
+.elevated {
+  border:     1px solid var(--ds-color-neutral-100);
+  box-shadow: 0 4px 16px rgba(10, 10, 20, 0.06);
+}
+.body {
+  padding: var(--ds-space-6-value);  /* 1.5rem = 24px */
+}
+```
+</TabItem>
+</Tabs>
+
+---
+
+## CI integration
+
+The `build-storybook` job in `.github/workflows/ci.yml` builds the DTCG example
+on pushes and pull requests to `main`. After installing dependencies, it runs:
+
+```yaml
+- name: Build gecco CLI
+  run: cargo build --manifest-path rust/Cargo.toml --locked --release -p gecco-cli
+
+- name: Run gecco build
+  working-directory: examples/storybook-dtcg
+  run: ../../rust/target/release/gecco build
+
+- name: Build Storybook
+  working-directory: examples/storybook-dtcg
+  run: pnpm build-storybook
+```
+
+`gecco build` always runs before `build-storybook` — the manifest and CSS files are
+always freshly generated from the committed token sources.
+
+---
+
+## Storybook renderer (`renderer-storybook`)
+
+`renderer-storybook` now generates `.stories.tsx` files automatically as part of `gecco build`:
+
+```bash
+gecco build --format storybook
+```
+
+This renderer lives in:
+`rust/engines/design-token-engine/crates/adapters/outbound/outputs/render-storybook/`.
+
+Output shape:
+
+```text
+build/{domain}/storybook/{domain}.stories.tsx
+```
+
+Generated stories are manifest-driven and import:
+
+```text
+../manifest/{domain}.manifest.json
+```
+
+Use `storybook` together with `manifest` in `output.formats`:
+
+```yaml
+formats: [css, manifest, storybook]
+```
+
+---
+
+## See also
+
+- [Manifest Renderer](/adapters/manifest-renderer) — the outbound adapter producing the manifest
+- [Output Formats](/cli/output-formats) — all supported output formats
+- [DTCG Specification](/tokens/dtcg) — token source format

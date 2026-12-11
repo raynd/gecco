@@ -1,0 +1,3 @@
+# Run non-interactively so pnpm's deps status check doesn't prompt
+# (git hooks have no TTY, which otherwise triggers ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY).
+CI=true pnpm --dir nodejs lint

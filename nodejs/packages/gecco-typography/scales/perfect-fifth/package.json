@@ -1,0 +1,40 @@
+{
+  "name": "@gecco/typography-scale-perfect-fifth",
+  "version": "0.1.0",
+  "description": "Perfect Fifth (1.500) — Powerful consonant interval",
+  "keywords": [
+    "design-tokens",
+    "dtcg",
+    "typography",
+    "modular-scale",
+    "perfect-fifth",
+    "gecco"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/raynd/gecco.git",
+    "directory": "nodejs/packages/gecco-typography/scales/perfect-fifth"
+  },
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./scale.json": "./scale.json",
+    "./tokens/typography.resolver.json": "./tokens/typography.resolver.json",
+    "./tokens/*": "./tokens/*"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "scale.json",
+    "tokens"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

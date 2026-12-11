@@ -1,0 +1,14 @@
+packages:
+  - "packages/gecco-engine"
+  - "packages/gecco-create"
+  - "packages/gecco-storybook-addons"
+  - "packages/gecco-typography/scales/*"
+  - "apps/docs-consumer"
+  - "apps/docs-developer"
+  - '!apps/components-sandbox'
+allowBuilds:
+  "@biomejs/biome": set this to true or false
+  esbuild: true
+  sharp: true
+overrides:
+  css-what: ^8.1.0

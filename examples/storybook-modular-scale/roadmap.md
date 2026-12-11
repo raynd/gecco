@@ -42,7 +42,7 @@ Non-negotiable constraints from the skill:
 
 ## Core architecture decision
 
-1. `examples/storybook` is the source of truth for UI implementation
+1. `nodejs/packages/gecco-storybook-addons` owns shared specimens; example projects own stories and preview configuration
 2. Components are organized by domain folders, not by package boundaries
 3. All components consume gecco token outputs (CSS + manifest)
 4. Storybook is both dev environment and documentation surface

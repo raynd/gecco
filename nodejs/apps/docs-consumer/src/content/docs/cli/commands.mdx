@@ -1,0 +1,161 @@
+---
+title: CLI Commands
+description: Command reference for Gecco token and component compiler commands.
+---
+
+> **Status:** Stable Spec  
+> **Last verified:** 2026-07-10  
+> **Owner:** Core maintainers
+
+## `gecco init`
+
+```bash
+gecco init [DIRECTORY]
+```
+
+Scaffolds a new project.
+
+Common flags:
+
+- `--template <default|minimal>`
+- `--prefix <prefix>`
+- `--force`
+- `--quiet`
+
+---
+
+## `gecco build`
+
+```bash
+gecco build [DOMAIN]
+```
+
+Builds one domain or all configured domains.
+
+Flags:
+
+- `--format <css|scss|js|json|manifest|catalog|storybook>`
+- `--dry-run`
+- `--quiet`
+
+Examples:
+
+```bash
+gecco build
+gecco build typography
+gecco build --format css
+gecco build --format manifest
+gecco build --format storybook
+gecco build --dry-run
+```
+
+Use `catalog` to emit the versioned token artifact consumed by the component
+compiler:
+
+```bash
+gecco build --format catalog
+gecco component components/button.json --token-catalog build --target react
+```
+
+---
+
+## `gecco convert`
+
+```bash
+gecco convert <input> [output]
+```
+
+Converts token files between JSON and YAML.
+
+Flags:
+
+- `--format <json|yaml>` (target format)
+- `--stdout`
+- `--quiet`
+
+Examples:
+
+```bash
+gecco convert tokens.yaml tokens.json
+gecco convert tokens.json --format yaml --stdout
+```
+
+---
+
+## `gecco generate`
+
+```bash
+gecco generate [domain]
+```
+
+Generates DTCG token files from scale/preset configuration.
+
+Flags:
+
+- `--format <json|yaml>` (default: `yaml`)
+- `--stdout`
+- `--quiet`
+
+Examples:
+
+```bash
+gecco generate typography
+gecco generate typography --format json
+gecco generate typography --stdout
+```
+
+---
+
+## `gecco validate`
+
+```bash
+gecco validate [DOMAIN]
+```
+
+Validates configuration and token sources.
+
+---
+
+## `gecco clean`
+
+```bash
+gecco clean [DOMAIN]
+```
+
+Removes generated output directories/files for one domain or all configured domains.
+
+---
+
+## `gecco component`
+
+```bash
+gecco component <input> [--target <react|handlebars|native-html>]
+```
+
+Validates a component specification and, when a target is selected, compiles
+and writes its artifacts. Use `--token-catalog <file-or-directory>` to resolve
+token references from `gecco build --format catalog`; `--tokens` is retained as
+an option-name alias and also expects a catalog (not a raw DTCG file).
+`--viewport <name>` selects a responsive catalog scope. Without a
+target, the command validates the specification only.
+
+```bash
+gecco component components/button.json
+gecco component components/button.json --token-catalog build --viewport vpm --target react
+```
+
+Component generation is experimental; supported targets and emitted artifacts
+may evolve.
+
+For a working offline example, change to
+`rust/engines/design-token-engine/examples/component-tokens` in the repository:
+
+```bash
+gecco build components --format catalog
+gecco component ../../../ui-component-generator/examples/button/button.json \
+  --token-catalog build/catalog/components.token-catalog.json --target react --output build/ui
+```
+
+`button.tokens.json` supplies Button and Input design values; only the Button
+has a component specification. Inspect `build/ui/button.css` to see the resolved
+values. Bind individual font properties, not a compound typography token.

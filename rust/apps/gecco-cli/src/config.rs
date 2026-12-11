@@ -1,0 +1,705 @@
+//! Configuration loading and parsing.
+//!
+//! Handles the new `gecco.config.yaml` format with multi-domain support.
+//!
+//! # Config Format
+//!
+//! ```yaml
+//! # Gecco Configuration
+//! # See: https://github.com/raynd/gecco
+//!
+//! version: 1
+//!
+//! settings:
+//!   prefix: "ds"
+//!
+//!
+//! domains:
+//!   typography:
+//!     source:
+//!       type: file
+//!       config: ./tokens/typography.tokens.yaml
+//!       scales: ./tokens/scales.yaml
+//!     output:
+//!       directory: typography
+//!       filename: tokens
+//!       formats: [css, scss, js, json]
+//!       paths:
+//!         css: ./src/styles/tokens.css
+//!     naming:
+//!       static: "{prefix}-type-{name}-{property}-{viewport}"
+//!       working: "{prefix}-type-{name}-{property}"
+//!     subject: type
+//! ```
+
+use anyhow::{Context, Result};
+use serde::Deserialize;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+const CONFIG_FILENAME: &str = "gecco.config.yaml";
+const CURRENT_CONFIG_VERSION: u32 = 1;
+
+/// Raw config as deserialized from YAML (before path resolution).
+#[derive(Debug, Deserialize)]
+struct RawConfig {
+    version: Option<u32>,
+
+    #[serde(rename = "$schema")]
+    #[allow(dead_code)]
+    schema: Option<String>,
+
+    settings: Option<RawSettings>,
+    domains: Option<HashMap<String, RawDomain>>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawSettings {
+    prefix: Option<String>,
+    output: Option<PathBuf>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawDomain {
+    generate: Option<RawGenerate>,
+    source: RawSource,
+    output: RawOutput,
+    naming: Option<RawNaming>,
+    subject: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawGenerate {
+    strategy: String,
+    scale: String,
+    base: RawBase,
+    steps: HashMap<String, f64>,
+    font_family: Option<Vec<String>>,
+    responsive: Option<HashMap<String, f64>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawBase {
+    value: f64,
+    unit: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawSource {
+    #[serde(rename = "type")]
+    source_type: String,
+    config: Option<PathBuf>,
+    scales: Option<PathBuf>,
+    overrides: Option<Vec<PathBuf>>,
+    resolver: Option<PathBuf>,
+    viewport_modifier: Option<String>,
+    figma: Option<RawFigmaSource>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawFigmaSource {
+    file_key: Option<String>,
+    pat_env: Option<String>,
+    #[serde(default)]
+    collections: Vec<String>,
+    #[serde(default)]
+    scope_filter: Vec<String>,
+    #[serde(default)]
+    published_only: bool,
+    /// Optional canonical mode/theme name (e.g. "light"/"dark") to select for
+    /// this domain. When omitted, the collection default mode is used.
+    mode: Option<String>,
+    /// Figma REST API base URL override (proxy/enterprise endpoint
+    /// or test server). Defaults to the public Figma API when omitted.
+    base_url: Option<String>,
+
+    // ─── Phase 9: agnostic collection discovery ──────────────────────────────
+    /// Single collection name to discover (e.g. "Typography"). Mutually
+    /// usable with `collections`; `collection` is a singular convenience
+    /// alias that is appended to `collections` during resolution.
+    collection: Option<String>,
+    /// Explicit type mappings for the domain. Each entry maps a Figma variable
+    /// scope (e.g. "FONT_SIZE") and/or a normalized-path name pattern
+    /// (e.g. `*font-size`) to an Gecco DTCG domain type (e.g. "fontSize").
+    /// When omitted, the Phase 1–6 scope-driven defaults apply.
+    #[serde(default)]
+    types: Vec<RawFigmaTypeMapping>,
+    /// Directory (relative to the config base) where the Figma adapter's
+    /// normalized DTCG schema files are written before the file/resolver
+    /// ingest path reads them back. Defaults to `src/tokens/<domain>/`
+    /// when omitted.
+    tokens_dir: Option<String>,
+}
+
+/// Raw `types` entry in the Figma source block — maps a Figma variable scope
+/// and/or normalized-path name pattern to an Gecco DTCG domain type.
+#[derive(Debug, Deserialize, Clone)]
+pub struct RawFigmaTypeMapping {
+    /// Figma variable scope (e.g. "FONT_SIZE", "GAP", "CORNER_RADIUS").
+    /// Optional when `name` is given (name patterns are the discriminator for
+    /// `ALL_SCOPES` variables).
+    pub scope: Option<String>,
+    /// Normalized-path tail pattern (e.g. `*font-size`): dot-separated
+    /// segments, `*` matches any single segment. See
+    /// `adapter_tokens_figma::transform::FigmaTypeMapping`.
+    pub name: Option<String>,
+    /// Target Gecco/DTCG domain type (e.g. "fontSize", "spacing", "viewport").
+    pub domain_type: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawOutput {
+    directory: PathBuf,
+    filename: Option<String>,
+    formats: Option<Vec<String>>,
+    paths: Option<HashMap<String, PathBuf>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawNaming {
+    #[serde(rename = "static")]
+    static_pattern: Option<String>,
+    working: Option<String>,
+}
+
+/// Fully resolved configuration with absolute paths.
+#[derive(Debug, Clone)]
+pub struct Config {
+    /// Base directory containing gecco.config.yaml
+    #[allow(dead_code)]
+    pub base_dir: PathBuf,
+
+    /// Config schema version (0 for legacy configs).
+    #[allow(dead_code)]
+    pub version: u32,
+
+    /// Global settings
+    pub settings: Settings,
+
+    /// Domain configurations (e.g., "typography", "colors")
+    pub domains: HashMap<String, DomainConfig>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Settings {
+    pub prefix: String,
+    #[allow(dead_code)]
+    pub output: Option<PathBuf>,
+}
+
+pub use composition_tokens::config::{
+    DomainConfig, FigmaSourceConfig, FigmaTypeMapping, GenerateConfig, NamingConfig, OutputConfig,
+    SourceConfig, SourceType,
+};
+
+/// Locates and loads the configuration file.
+///
+/// Searches from the current directory upward for `gecco.config.yaml`.
+pub fn load() -> Result<Config> {
+    let (raw, base_dir) = find_and_parse()?;
+    resolve(raw, &base_dir)
+}
+
+/// Loads config from a specific path.
+#[allow(dead_code)]
+pub fn load_from(path: &Path) -> Result<Config> {
+    let contents = std::fs::read_to_string(path)
+        .with_context(|| format!("Failed to read config: {}", path.display()))?;
+
+    let raw: RawConfig = serde_yaml::from_str(&contents)
+        .with_context(|| format!("Failed to parse config: {}", path.display()))?;
+
+    let base_dir = path.parent().unwrap_or(Path::new(".")).to_path_buf();
+    resolve(raw, &base_dir)
+}
+
+/// Find and parse config file, walking up directories.
+fn find_and_parse() -> Result<(RawConfig, PathBuf)> {
+    let mut dir = std::env::current_dir().context("Failed to get current directory")?;
+
+    loop {
+        let candidate = dir.join(CONFIG_FILENAME);
+        if candidate.exists() {
+            let contents = std::fs::read_to_string(&candidate)
+                .with_context(|| format!("Failed to read config: {}", candidate.display()))?;
+
+            let raw: RawConfig = serde_yaml::from_str(&contents)
+                .with_context(|| format!("Failed to parse config: {}", candidate.display()))?;
+
+            return Ok((raw, dir));
+        }
+
+        if !dir.pop() {
+            anyhow::bail!(
+                "No {} found in current directory or any parent directory",
+                CONFIG_FILENAME
+            );
+        }
+    }
+}
+
+/// Resolves raw config into fully resolved config with absolute paths.
+fn resolve(raw: RawConfig, base_dir: &Path) -> Result<Config> {
+    let version = raw.version.unwrap_or(0);
+    if version > CURRENT_CONFIG_VERSION {
+        anyhow::bail!(
+            "Unsupported config version {}. Supported versions: 0..={}",
+            version,
+            CURRENT_CONFIG_VERSION
+        );
+    }
+
+    let settings = Settings {
+        prefix: raw
+            .settings
+            .as_ref()
+            .and_then(|s| s.prefix.clone())
+            .unwrap_or_else(|| "ds".to_string()),
+        output: raw
+            .settings
+            .as_ref()
+            .and_then(|s| s.output.as_ref().map(|p| base_dir.join(p))),
+    };
+
+    let mut domains = HashMap::new();
+
+    // Handle new format: domains section
+    if let Some(raw_domains) = raw.domains {
+        for (name, raw_domain) in raw_domains {
+            if name == "breakpoints" {
+                anyhow::bail!("domains.breakpoints has been replaced by domains.viewports; rename tokens to viewport.<name>");
+            }
+            let domain = resolve_domain(&name, raw_domain, base_dir, &settings)?;
+            domains.insert(name, domain);
+        }
+    }
+
+    Ok(Config {
+        base_dir: base_dir.to_path_buf(),
+        version,
+        settings,
+        domains,
+    })
+}
+
+fn resolve_domain(
+    name: &str,
+    raw: RawDomain,
+    base_dir: &Path,
+    settings: &Settings,
+) -> Result<DomainConfig> {
+    let source_type = match raw.source.source_type.as_str() {
+        "figma" => SourceType::Figma,
+        _ => SourceType::File,
+    };
+
+    let figma = match (source_type, raw.source.figma) {
+        (SourceType::Figma, Some(raw_figma)) => {
+            let file_key = raw_figma.file_key.ok_or_else(|| {
+                anyhow::anyhow!(
+                    "Domain '{}': source.figma.file_key is required for figma sources",
+                    name
+                )
+            })?;
+            let pat_env = raw_figma.pat_env.ok_or_else(|| {
+                anyhow::anyhow!(
+                    "Domain '{}': source.figma.pat_env is required for figma sources",
+                    name
+                )
+            })?;
+            Some(FigmaSourceConfig {
+                file_key,
+                pat_env,
+                collections: {
+                    // Phase 9: singular `collection` is an alias for `collections`
+                    let mut cols = raw_figma.collections;
+                    if let Some(c) = raw_figma.collection {
+                        if !cols.contains(&c) {
+                            cols.push(c);
+                        }
+                    }
+                    cols
+                },
+                scope_filter: raw_figma.scope_filter,
+                published_only: raw_figma.published_only,
+                mode: raw_figma.mode,
+                base_url: raw_figma.base_url.unwrap_or_default(),
+                types: raw_figma
+                    .types
+                    .into_iter()
+                    .map(|t| FigmaTypeMapping {
+                        scope: t.scope,
+                        name: t.name,
+                        domain_type: t.domain_type,
+                    })
+                    .collect(),
+                // Default `tokens_dir` to `src/tokens/<domain>/` (mirrors the
+                // hand-authored DTCG examples); absolute values are used as-is.
+                tokens_dir: raw_figma
+                    .tokens_dir
+                    .map(|p| base_dir.join(p))
+                    .unwrap_or_else(|| base_dir.join("src").join("tokens").join(name)),
+            })
+        }
+        (SourceType::Figma, None) => {
+            anyhow::bail!(
+                "Domain '{}': source.type is 'figma' but source.figma config block is missing",
+                name
+            );
+        }
+        (SourceType::File, _) => None,
+    };
+
+    let generate = raw.generate.map(|g| GenerateConfig {
+        strategy: g.strategy,
+        scale: g.scale,
+        base_value: g.base.value,
+        base_unit: g.base.unit,
+        steps: g.steps,
+        font_family: g.font_family,
+        responsive: g.responsive,
+    });
+
+    Ok(DomainConfig {
+        generate,
+        // Domain output directories are resolved relative to the shared output root
+        // when one is configured; otherwise they fall back to the config file's base.
+        source: SourceConfig {
+            source_type,
+            config: raw.source.config.map(|p| base_dir.join(p)),
+            scales: raw.source.scales.map(|p| base_dir.join(p)),
+            overrides: raw
+                .source
+                .overrides
+                .unwrap_or_default()
+                .into_iter()
+                .map(|p| base_dir.join(p))
+                .collect(),
+            resolver: raw.source.resolver.map(|p| base_dir.join(p)),
+            viewport_modifier: raw
+                .source
+                .viewport_modifier
+                .unwrap_or_else(|| "viewport".to_string()),
+            figma,
+        },
+        output: OutputConfig {
+            directory: if raw.output.directory.is_absolute() {
+                raw.output.directory
+            } else {
+                let output_root = settings
+                    .output
+                    .as_ref()
+                    .cloned()
+                    .unwrap_or_else(|| base_dir.to_path_buf());
+                output_root.join(raw.output.directory)
+            },
+            filename: raw.output.filename.unwrap_or_else(|| "tokens".to_string()),
+            formats: raw
+                .output
+                .formats
+                .unwrap_or_else(|| vec!["css".to_string()]),
+            paths: raw
+                .output
+                .paths
+                .unwrap_or_default()
+                .into_iter()
+                .map(|(format, path)| (format, base_dir.join(path)))
+                .collect(),
+        },
+        naming: NamingConfig {
+            static_pattern: raw.naming.as_ref().and_then(|n| n.static_pattern.clone()),
+            working_pattern: raw.naming.as_ref().and_then(|n| n.working.clone()),
+        },
+        subject: raw.subject.unwrap_or_else(|| infer_subject(name)),
+    })
+}
+
+/// Infers the subject name from domain name.
+fn infer_subject(domain_name: &str) -> String {
+    match domain_name {
+        "typography" => "type".to_string(),
+        "colors" | "colour" | "color" => "color".to_string(),
+        "spacing" => "space".to_string(),
+        _ => domain_name.to_string(),
+    }
+}
+
+impl Config {
+    /// Gets a domain by name.
+    #[allow(dead_code)]
+    pub fn get_domain(&self, name: &str) -> Option<&DomainConfig> {
+        self.domains.get(name)
+    }
+
+    /// Returns all domain names.
+    pub fn domain_names(&self) -> Vec<&str> {
+        self.domains.keys().map(|s| s.as_str()).collect()
+    }
+
+    /// Checks if a domain exists.
+    #[allow(dead_code)]
+    pub fn has_domain(&self, name: &str) -> bool {
+        self.domains.contains_key(name)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolves_output_paths_and_version() {
+        let raw: RawConfig = serde_yaml::from_str(
+            r#"
+version: 1
+settings:
+  prefix: ds
+  output: ./build
+domains:
+  typography:
+    source:
+      type: file
+      config: ./tokens/typography.tokens.yaml
+      overrides:
+        - ./tokens/typography.desktop.tokens.yaml
+        - ./tokens/typography.wide.tokens.yaml
+    output:
+      directory: typography
+      filename: tokens
+      formats: [css, json]
+      paths:
+        css: ./src/styles/tokens.css
+    subject: type
+"#,
+        )
+        .expect("config should parse");
+
+        let config = resolve(raw, Path::new("/repo")).expect("config should resolve");
+        assert_eq!(config.version, 1);
+        let domain = config.domains.get("typography").expect("domain exists");
+        assert_eq!(
+            domain.output.paths.get("css").map(PathBuf::as_path),
+            Some(Path::new("/repo/src/styles/tokens.css"))
+        );
+        assert_eq!(domain.output.paths.get("json").map(PathBuf::as_path), None);
+
+        assert_eq!(
+            domain.output.output_path_for("css", "css", "css"),
+            PathBuf::from("/repo/src/styles/tokens.css")
+        );
+        assert_eq!(
+            domain.output.output_path_for("json", "json", "json"),
+            PathBuf::from("/repo/build/typography/json/tokens.json")
+        );
+        assert_eq!(
+            domain.output.directory,
+            PathBuf::from("/repo/build/typography")
+        );
+        assert_eq!(
+            domain.source.overrides,
+            vec![
+                PathBuf::from("/repo/tokens/typography.desktop.tokens.yaml"),
+                PathBuf::from("/repo/tokens/typography.wide.tokens.yaml"),
+            ]
+        );
+    }
+
+    #[test]
+    fn rejects_removed_viewport_configuration_instead_of_ignoring_it() {
+        for field in [
+            "viewports: []",
+            "viewport_aliases: {}",
+            "breakpoints: ./old.json",
+        ] {
+            let yaml = format!("settings:\n  {field}\ndomains: {{}}");
+            let error = serde_yaml::from_str::<RawConfig>(&yaml).unwrap_err();
+            assert!(error.to_string().contains("unknown field"), "{error}");
+        }
+        let error = serde_yaml::from_str::<RawFigmaSource>(
+            "file_key: example\npat_env: FIGMA_PAT\nmode_map: {Mobile: vpxs}",
+        )
+        .unwrap_err();
+        assert!(error.to_string().contains("mode_map"));
+        let error = serde_yaml::from_str::<RawSource>(
+            "type: file\nconfig: tokens.json\nbreakpoints: old.json",
+        )
+        .unwrap_err();
+        assert!(error.to_string().contains("breakpoints"));
+    }
+
+    #[test]
+    fn rejects_unsupported_config_versions() {
+        let raw: RawConfig = serde_yaml::from_str(
+            r#"
+version: 2
+domains: {}
+"#,
+        )
+        .expect("config should parse");
+
+        let error = resolve(raw, Path::new("/repo")).expect_err("version 2 should be rejected");
+        assert!(error.to_string().contains("Unsupported config version 2"));
+    }
+
+    #[test]
+    fn resolves_figma_source_config_with_base_url_override() {
+        let raw: RawConfig = serde_yaml::from_str(
+            r#"
+version: 1
+domains:
+  colors:
+    source:
+      type: figma
+      figma:
+        file_key: "abc123"
+        pat_env: "FIGMA_PAT"
+        base_url: "https://figma.internal.example.com/v1/"
+        mode: dark
+    output:
+      directory: colors
+      formats: [css]
+"#,
+        )
+        .expect("config should parse");
+
+        let config = resolve(raw, Path::new("/repo")).expect("config should resolve");
+        let domain = config.domains.get("colors").expect("domain exists");
+        assert_eq!(domain.source.source_type, SourceType::Figma);
+        let figma = domain.source.figma.as_ref().expect("figma config present");
+        assert_eq!(figma.file_key, "abc123");
+        assert_eq!(figma.pat_env, "FIGMA_PAT");
+        assert_eq!(figma.base_url, "https://figma.internal.example.com/v1/");
+        assert_eq!(figma.mode.as_deref(), Some("dark"));
+    }
+
+    #[test]
+    fn figma_source_defaults_base_url_to_empty_when_omitted() {
+        let raw: RawConfig = serde_yaml::from_str(
+            r#"
+version: 1
+domains:
+  colors:
+    source:
+      type: figma
+      figma:
+        file_key: "abc123"
+        pat_env: "FIGMA_PAT"
+    output:
+      directory: colors
+      formats: [css]
+"#,
+        )
+        .expect("config should parse");
+
+        let config = resolve(raw, Path::new("/repo")).expect("config should resolve");
+        let figma = config.domains["colors"]
+            .source
+            .figma
+            .as_ref()
+            .expect("figma config present");
+        assert_eq!(figma.base_url, "");
+    }
+
+    #[test]
+    fn figma_source_missing_required_fields_fails_with_actionable_error() {
+        let raw: RawConfig = serde_yaml::from_str(
+            r#"
+version: 1
+domains:
+  colors:
+    source:
+      type: figma
+      figma:
+        pat_env: "FIGMA_PAT"
+    output:
+      directory: colors
+      formats: [css]
+"#,
+        )
+        .expect("config should parse");
+
+        let error = resolve(raw, Path::new("/repo")).expect_err("missing file_key should fail");
+        assert!(error.to_string().contains("source.figma.file_key"));
+    }
+
+    #[test]
+    fn phase9_collection_and_types_parse_correctly() {
+        let raw: RawConfig = serde_yaml::from_str(
+            r#"
+version: 1
+domains:
+  typography:
+    source:
+      type: figma
+      figma:
+        file_key: "abc123"
+        pat_env: "FIGMA_PAT"
+        collection: "Typography"
+        types:
+          - scope: "FONT_SIZE"
+            domain_type: "fontSize"
+          - scope: "LINE_HEIGHT"
+            domain_type: "dimension"
+    output:
+      directory: typography
+      formats: [css]
+"#,
+        )
+        .expect("config should parse");
+
+        let config = resolve(raw, Path::new("/repo")).expect("config should resolve");
+        let figma = config.domains["typography"]
+            .source
+            .figma
+            .as_ref()
+            .expect("figma config present");
+
+        // `collection` singular is merged into `collections`
+        assert_eq!(figma.collections, vec!["Typography"]);
+        assert_eq!(figma.types.len(), 2);
+        assert_eq!(figma.types[0].scope.as_deref(), Some("FONT_SIZE"));
+        assert_eq!(figma.types[0].domain_type, "fontSize");
+        assert_eq!(figma.types[1].scope.as_deref(), Some("LINE_HEIGHT"));
+        assert_eq!(figma.types[1].domain_type, "dimension");
+    }
+
+    #[test]
+    fn resolves_figma_theme_selection_without_mode_translation() {
+        let raw: RawConfig = serde_yaml::from_str(
+            r#"
+version: 1
+domains:
+  colors:
+    source:
+      type: figma
+      figma:
+        file_key: "xyz"
+        pat_env: "FIGMA_PAT"
+        collections: ["Color Semantic"]
+        scope_filter: ["COLOR"]
+        mode: "light"
+    output:
+      directory: colors
+      formats: [css]
+"#,
+        )
+        .expect("config should parse");
+
+        let config = resolve(raw, Path::new("/repo")).expect("config should resolve");
+        let figma = config.domains["colors"]
+            .source
+            .figma
+            .as_ref()
+            .expect("figma config present");
+
+        assert_eq!(figma.collections, vec!["Color Semantic"]);
+        assert_eq!(figma.scope_filter, vec!["COLOR"]);
+        assert_eq!(figma.mode.as_deref(), Some("light"));
+        // Phase 9 fields default to empty
+        assert!(figma.types.is_empty());
+    }
+}

@@ -2,7 +2,8 @@
 
 > This document is the deliverable for **Phase 1 — Repository and Architecture Discovery**
 > as defined in `gecco-components-prompt.md` §15. It reports what already exists,
-> what is missing, and the smallest coherent implementation plan.
+> what was missing, and the proposed implementation plan **at that time**.
+> For the current implementation see the [repository map](../../../docs/architecture/repository-structure.md).
 
 ---
 

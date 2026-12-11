@@ -104,23 +104,20 @@ jobs:
           sudo apt-get install -y gcc-aarch64-linux-gnu
 
       - name: Build
+        # Manual releases may check out a tag from before the workspace split.
+        working-directory: ${{ hashFiles('rust/Cargo.toml') != '' && 'rust' || '.' }}
         run: cargo build --locked --release -p gecco-cli --target ${{ matrix.target }}
         env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/rust/target
           CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
 
       - name: Package binary (Unix)
         if: runner.os != 'Windows'
-        run: |
-          cd packages/gecco-engine/target/${{ matrix.target }}/release
-          tar -czvf ../../../../../${{ matrix.name }}.tar.gz gecco
-          cd ../../../../..
+        run: tar -czf ${{ matrix.name }}.tar.gz -C rust/target/${{ matrix.target }}/release gecco
 
       - name: Package binary (Windows)
         if: runner.os == 'Windows'
-        run: |
-          cd packages/gecco-engine/target/${{ matrix.target }}/release
-          Compress-Archive -Path gecco.exe -DestinationPath ../../../../../${{ matrix.name }}.zip
-          cd ../../../../..
+        run: Compress-Archive -LiteralPath rust/target/${{ matrix.target }}/release/gecco.exe -DestinationPath ${{ matrix.name }}.zip
 
       - name: Upload artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -169,6 +166,8 @@ jobs:
 
   publish-cli:
     name: Publish @raynd/gecco-engine to GitHub Packages
+    env:
+      PUBLISH_PACKAGE: "@raynd/gecco-engine"
     needs: [resolve-tag, release]
     runs-on: ubuntu-latest
     permissions:
@@ -186,23 +185,44 @@ jobs:
           registry-url: "https://npm.pkg.github.com"
           scope: "@raynd"
 
-      - name: Setup pnpm
+      # Use the tag's packageManager pin. Older tags such as v4.0.3 have none.
+      - &tag_pnpm_fallback
+        name: Check tagged package manager
+        id: tag-pnpm
+        run: |
+          workspace=.
+          if [ -f nodejs/pnpm-workspace.yaml ]; then workspace=nodejs; fi
+          echo "workspace=$workspace" >> "$GITHUB_OUTPUT"
+          cd "$workspace"
+          node -e "if (!require('./package.json').packageManager) console.log('version=10.34.4')" >> "$GITHUB_OUTPUT"
+
+      - &setup_tag_pnpm
+        name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
-          version: 10
+          version: ${{ steps.tag-pnpm.outputs.version }}
+          package_json_file: ${{ steps.tag-pnpm.outputs.workspace }}/package.json
 
-      - name: Install dependencies
-        run: pnpm install
+      - &install_tagged_workspace
+        name: Install dependencies
+        working-directory: ${{ steps.tag-pnpm.outputs.workspace }}
+        run: pnpm install --frozen-lockfile
         env:
           GECCO_SKIP_POSTINSTALL: "1"
 
-      - name: Update version from tag
-        run: |
-          cd packages/gecco-engine
-          npm version "${{ needs.resolve-tag.outputs.version }}" --no-git-tag-version --allow-same-version
+      - &locate_package
+        name: Locate distribution in tagged workspace
+        id: owner
+        working-directory: ${{ steps.tag-pnpm.outputs.workspace }}
+        run: pnpm --silent --filter "$PUBLISH_PACKAGE" --fail-if-no-match exec node -e "console.log('path=' + process.cwd())" >> "$GITHUB_OUTPUT"
+
+      - &tag_version
+        name: Update version from tag
+        working-directory: ${{ steps.owner.outputs.path }}
+        run: npm version "${{ needs.resolve-tag.outputs.version }}" --no-git-tag-version --allow-same-version
 
       - name: Publish to GitHub Packages
-        working-directory: packages/gecco-engine
+        working-directory: ${{ steps.owner.outputs.path }}
         shell: bash
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -224,6 +244,8 @@ jobs:
 
   publish-create:
     name: Publish @raynd/gecco-create to GitHub Packages
+    env:
+      PUBLISH_PACKAGE: "@raynd/gecco-create"
     needs: [resolve-tag, release]
     runs-on: ubuntu-latest
     permissions:
@@ -241,33 +263,26 @@ jobs:
           registry-url: "https://npm.pkg.github.com"
           scope: "@raynd"
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-        with:
-          version: 10
+      - *tag_pnpm_fallback
+      - *setup_tag_pnpm
 
-      - name: Install dependencies
-        run: pnpm install
-        env:
-          GECCO_SKIP_POSTINSTALL: "1"
+      - *install_tagged_workspace
 
+      - *locate_package
       - name: Build
-        working-directory: packages/gecco-create
+        working-directory: ${{ steps.owner.outputs.path }}
         run: |
           pnpm build
           chmod +x dist/index.js
 
       - name: Verify build
-        working-directory: packages/gecco-create
+        working-directory: ${{ steps.owner.outputs.path }}
         run: ls -la dist/
 
-      - name: Update version from tag
-        run: |
-          cd packages/gecco-create
-          npm version "${{ needs.resolve-tag.outputs.version }}" --no-git-tag-version --allow-same-version
+      - *tag_version
 
       - name: Publish to GitHub Packages
-        working-directory: packages/gecco-create
+        working-directory: ${{ steps.owner.outputs.path }}
         shell: bash
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -275,6 +290,8 @@ jobs:
 
   publish-storybook-addons:
     name: Publish @raynd/gecco-storybook-addons to GitHub Packages
+    env:
+      PUBLISH_PACKAGE: "@raynd/gecco-storybook-addons"
     needs: [resolve-tag, release]
     runs-on: ubuntu-latest
     permissions:
@@ -292,27 +309,21 @@ jobs:
           registry-url: "https://npm.pkg.github.com"
           scope: "@raynd"
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-        with:
-          version: 10
+      - *tag_pnpm_fallback
+      - *setup_tag_pnpm
 
-      - name: Install dependencies
-        run: pnpm install
-        env:
-          GECCO_SKIP_POSTINSTALL: "1"
+      - *install_tagged_workspace
+
+      - *locate_package
 
       - name: Build
-        working-directory: integrations/storybook
+        working-directory: ${{ steps.owner.outputs.path }}
         run: pnpm build
 
-      - name: Update version from tag
-        run: |
-          cd integrations/storybook
-          npm version "${{ needs.resolve-tag.outputs.version }}" --no-git-tag-version --allow-same-version
+      - *tag_version
 
       - name: Publish to GitHub Packages
-        working-directory: integrations/storybook
+        working-directory: ${{ steps.owner.outputs.path }}
         shell: bash
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

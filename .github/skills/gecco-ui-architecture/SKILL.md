@@ -19,12 +19,12 @@ template language, plugin system, or multi-framework runtime in anticipation.
 Before changing anything, read:
 
 - `.github/agent-context/context.md` and `active-task.md`.
-- `engines/ui-component-generator/domain/src/lib.rs`.
+- `rust/engines/ui-component-generator/crates/domain-components/src/lib.rs`.
 - The component ports and the `components-json` (spec source), `render-react`/
   `render-hbs` (targets) and `render-component-css` (shared companion CSS)
   adapters — the `gecco component` pipeline works for the Button PoC; read
   `active-task.md` for the known generated-output defects before building on it.
-- `research-discovery/components-sandbox/README.md` and relevant Button code.
+- `nodejs/apps/components-sandbox/README.md` and relevant Button code.
   The hand-authored sandbox is prior art, not generated output. Its token values
   are provisional; do not copy its large variant matrix into the first spec.
 
@@ -77,7 +77,7 @@ component specification + token contracts
 - **Application:** use-case sequencing and cross-contract validation through
   injected dependencies. No filesystem, network, CLI or framework code.
 - **Adapters:** parse external formats, translate framework conventions, render
-  target syntax and write artifacts. Compose them in the CLI container.
+  target syntax and deliver artifacts through ports. Wire them in `composition-components`.
 
 Do not treat directory names as dependency direction. Reuse an existing port
 only if its contract fits; evolve scaffold ports deliberately instead of
@@ -155,7 +155,7 @@ accessibility and interaction verification.
    Icon-only, loading, links and large variant sets require later use cases.
 3. Produce the smallest end-to-end Rust CLI experiment for one target, preferably
    native HTML plus shared layered CSS. Add runtime code only if genuinely
-   required. Keep provisional files in `research-discovery/components-sandbox`
+   required. Keep provisional files in `nodejs/apps/components-sandbox`
    and do not overwrite existing Button experiments or change token CLI behavior.
 4. Prove a second target from the same semantic contract before describing the
    design as demonstrated multi-target generation. React is a candidate, not an

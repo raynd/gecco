@@ -1,5 +1,8 @@
 # Tasks todo
 
+Historical task notes. For the implemented crate layout and the distinction
+between inputs and inbound adapters, see [ADR 0011](docs/decisions/0011-port-and-adapter-directions.md).
+
 Read the following instructions carefully and investigate in the implementation - if feasable and pragmatic. If something is not clear, reach out to the user. make proosal when wver necessary.
 
 ## Role & Persona
@@ -173,7 +176,7 @@ And again, we shrink now the codebase to a MVP -
 
 ### Completed in this session
 
-1. **Broken DTCG format URL fixed** — `https://www.designtokens.org/dtcg/schema.json` is a 404. Replaced with the official published schema `https://www.designtokens.org/schemas/2025.10/format.json` in all 86 DTCG token files (`examples/*/src/tokens`, `packages/gecco-typography/scales`) **and** in the root cause: `render-dtcg` adapter (`packages/gecco-engine/crates/adapters/outbound/render-dtcg/src/lib.rs`) which wrote the dead URL into every generated file. Verified against the DTCG 2025.10 TR (stable, published 28 Oct 2025): format files → `format.json`, resolvers → `resolver.json` (the 13 resolver files were already correct, all with `version: "2025.10"`). TR doc links (`/tr/2025.10/format|resolver/`) also verified live — keep those.
+1. **Broken DTCG format URL fixed** — `https://www.designtokens.org/dtcg/schema.json` is a 404. Replaced with the official published schema `https://www.designtokens.org/schemas/2025.10/format.json` in all 86 DTCG token files (`examples/*/src/tokens`, `nodejs/packages/gecco-typography/scales`) **and** in the root cause: `render-dtcg` adapter (`rust/engines/design-token-engine/crates/adapters/outbound/outputs/render-dtcg/src/lib.rs`) which wrote the dead URL into every generated file. Verified against the DTCG 2025.10 TR (stable, published 28 Oct 2025): format files → `format.json`, resolvers → `resolver.json` (the 13 resolver files were already correct, all with `version: "2025.10"`). TR doc links (`/tr/2025.10/format|resolver/`) also verified live — keep those.
 2. **Fake manifest schema URL replaced** — `https://gecco.dev/schemas/manifest/v1.json` does not exist (404). New approach: canonical `schemas/manifest.schema.json` at repo root; `TokenRenderer::auxiliary_files()` (new trait method, default empty) makes the build ship a copy of `manifest.schema.json` next to each manifest; `$schema` is now `./manifest.schema.json` → offline editor validation, works in scaffolded projects and monorepo examples alike.
 3. **Updated** all 13 generated manifests in `examples/*/build/`, docs (`manifest-renderer.mdx`), and the modular-scale README.
 4. **Verified**: `cargo check --workspace` clean; tests all green — render-dtcg 4/4, render-manifest 3/3, build_integration 8/8, output_parity 9/9; real end-to-end `gecco build` in `examples/storybook-dtcg` succeeds and emits the schema next to each manifest.

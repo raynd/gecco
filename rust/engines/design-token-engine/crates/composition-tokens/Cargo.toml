@@ -1,0 +1,28 @@
+[package]
+name = "composition-tokens"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+adapter-render-colors = { path = "../adapters/outbound/outputs/render-colors" }
+adapter-render-css = { path = "../adapters/outbound/outputs/render-css" }
+adapter-render-dtcg = { path = "../adapters/outbound/outputs/render-dtcg" }
+adapter-render-js = { path = "../adapters/outbound/outputs/render-js" }
+adapter-render-json = { path = "../adapters/outbound/outputs/render-json" }
+adapter-render-layout-stage = { path = "../adapters/outbound/outputs/render-layout-stage" }
+adapter-render-manifest = { path = "../adapters/outbound/outputs/render-manifest" }
+adapter-render-scss = { path = "../adapters/outbound/outputs/render-scss" }
+adapter-render-spacing = { path = "../adapters/outbound/outputs/render-spacing" }
+adapter-render-storybook = { path = "../adapters/outbound/outputs/render-storybook" }
+adapter-render-token-catalog = { path = "../adapters/outbound/outputs/render-token-catalog" }
+adapter-render-typography = { path = "../adapters/outbound/outputs/render-typography" }
+adapter-tokens-figma = { path = "../adapters/outbound/sources/tokens-figma" }
+adapter-tokens-file = { path = "../adapters/outbound/sources/tokens-file" }
+domain-tokens = { path = "../domain-tokens" }
+port-outbound = { path = "../ports/outbound/token-output" }
+port-token-parser = { path = "../ports/outbound/token-parser" }
+anyhow = "1"
+adapter-sink-fs = { path = "../../../../infrastructure/filesystem-artifacts" }
+application-tokens = { path = "../application-tokens" }
+adapter-tokens-scale = { path = "../adapters/outbound/sources/tokens-scale" }

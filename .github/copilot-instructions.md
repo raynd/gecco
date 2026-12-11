@@ -26,9 +26,8 @@ implemented behavior from architectural goals and prototypes.
   breakpoint/viewport policy, preparation and artifact delivery through ports
   (ADR 0004). `prepare_tokens` remains reusable (ADR 0002).
   `TokenLoader` is the driven retrieval contract (ADR 0003); configured
-  file/Figma loaders, generation and output dependencies are composed in `Container`.
-  Existing names do not prove dependency direction: `TokenSource` is currently
-  in an `inbound` crate, but is a driven parser. Keep raw CLI configuration and
+  file/Figma loaders, generation and output dependencies are composed in `composition-tokens`.
+  `TokenSource` in `port-token-parser` is a driven parser. Keep raw CLI configuration and
   direct filesystem/network/environment/terminal I/O out of application code.
   Validation, conversion, standalone generation and cleanup also use application
   entry points (ADR 0005). Keep validation's `ValidationSource` distinct from

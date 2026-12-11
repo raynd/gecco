@@ -1,0 +1,12 @@
+[package]
+name = "adapter-tokens-scale"
+publish = false
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+application-tokens = { path = "../../../../application-tokens" }
+domain-tokens = { path = "../../../../domain-tokens" }
+port-outbound = { path = "../../../../ports/outbound/token-output" }
+anyhow = "1"
+serde_yaml = "0.9"

@@ -1,14 +1,13 @@
 # Figma Variables REST API — Reference Notes
 
-> **Status:** working reference for building/debugging the Figma inbound
-> adapter (`crates/adapters/inbound/tokens-figma`). Not a spec — the
+> **Status:** working reference for the [Figma source adapter](../rust/engines/design-token-engine/crates/adapters/outbound/sources/tokens-figma). Not a spec — the
 > authoritative shape is whatever `api.figma.com` actually returns; this is
 > a cheat sheet of the endpoints, `jq` filters, and DTCG-mapping notes that
 > came up while building the adapter. Consolidated from the former
 > `.figma/api.md` and `.figma/figma-variables-rest-api-reference.md`
 > (2026-09-01). The `.figma/` folder (including the `gecco.jam` FigJam
 > board export it was originally modeled against) has since been removed
-> entirely — architectural diagrams now live in `docs-developer`.
+> entirely — architectural diagrams now live in `nodejs/apps/docs-developer`.
 
 > ⚠️ **Never hardcode a Figma Personal Access Token (PAT) or file key in
 > this file or anywhere in git.** The examples below use `$FIGMA_PAT` /
@@ -30,7 +29,7 @@ All requests require the PAT via the `X-Figma-Token` header.
 
 **Base URL:** `https://api.figma.com/v1` (overridable in GECCO via
 `source.figma.base_url`, for enterprise/proxy Figma deployments — see
-`docs-consumer/.../adapters/figma.mdx`).
+`nodejs/apps/docs-consumer/.../adapters/figma.mdx`).
 
 ## Core endpoints
 

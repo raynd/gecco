@@ -1,9 +1,0 @@
-[package]
-name = "port-token-parser"
-publish = false
-version = "0.1.0"
-edition = "2021"
-
-[dependencies]
-anyhow = "1"
-domain-tokens = { path = "../../../domain" }
