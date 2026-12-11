@@ -5,11 +5,13 @@
 //! the canonical specification. This section carries only what is NOT
 //! structurally derivable: instantiation policy and action allowlists.
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// Agent-facing capability metadata for a component.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct AgentCapabilities {
     /// Whether an agent may instantiate this component at all.
     #[serde(default = "default_true")]

@@ -11,3 +11,5 @@ allowBuilds:
   "@biomejs/biome": set this to true or false
   esbuild: true
   sharp: true
+overrides:
+  css-what: ^8.1.0

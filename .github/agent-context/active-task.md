@@ -16,12 +16,10 @@
 > rejected, and JSON mixed font/typography roots fail validation. Rust CLI init
 > also leaves Handlebars output-path sections unresolved. These pre-existing
 > template issues are not repaired by the rename. No live Figma build was run.
-> Strict Clippy remains blocked by pre-existing warnings. The existing
-> release/version history is separate from the architecture change. Commit
-> `fb94d81` is pushed to `main`; release metadata is `4.0.0`, and tag `v4.0.0`
-> is pushed. The tag-triggered workflow should publish the release, but GitHub
-> CLI API access returns 404, so its completion could not be verified. No live
-> Figma build was run.
+> Strict Clippy remains blocked by pre-existing warnings. The latest completed
+> release is `v4.0.1` (`759463a` on `main`); its release workflow completed
+> successfully. The component-schema/security follow-up is detailed below.
+> No live Figma build was run.
 > `examples/storybook-figma` requires `FIGMA_PAT`; file-based examples and
 > local mock/in-process fixtures work offline. Detailed history lives in git
 > log / commit messages; this file tracks current state only.
@@ -47,8 +45,18 @@ The security review's reported issues are addressed: the engine package now
 uses `tar` 8.1.7 and extracts only the root regular `gecco` archive entry;
 component targets reject unsafe structural names and escape generated markup,
 and dynamic Handlebars/native HTML values use escaped interpolation. The Rust
-workspace tests and both docs builds pass. Workspace-wide `pnpm audit` still
-reports unrelated advisories and does not isolate the engine package.
+workspace tests and both docs builds pass. The workspace-wide `pnpm audit` is
+clean; `cargo audit` reports only unmaintained-crate warnings.
+
+The component contract/security follow-up publishes
+`gecco/component-spec/1` as a generated JSON Schema with strict recursive
+validation, including untagged object variants. The shared component CSS
+renderer escapes selector data and rejects declaration-boundary characters
+with explicit errors. Astro/Starlight/sharp and Mermaid/KaTeX dependencies
+were updated, and a `css-what` patched-version override clears `pnpm audit`.
+Cargo advisory updates remove vulnerable crate versions; `cargo audit` now
+reports only the unmaintained `chrono` and `unsafe-libyaml` warnings. The
+user-provided untracked `Prompt.md` remains untouched.
 
 ## Roadmap
 

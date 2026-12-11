@@ -35,13 +35,13 @@
   },
   "dependencies": {
     "@clack/prompts": "^0.7.0",
-    "handlebars": "^4.7.8",
-    "picocolors": "^1.0.0"
+    "handlebars": "^4.7.10",
+    "picocolors": "^1.1.1"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.11",
-    "@types/node": "^20.0.0",
-    "typescript": "^5.7.0"
+    "@types/node": "^20.19.43",
+    "typescript": "^5.9.3"
   },
   "engines": {
     "node": ">=24.0.0"

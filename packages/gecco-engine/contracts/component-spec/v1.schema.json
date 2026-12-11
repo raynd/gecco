@@ -1,0 +1,1142 @@
+{
+  "$defs": {
+    "A11yCondition": {
+      "additionalProperties": false,
+      "description": "A condition over properties and slots.",
+      "properties": {
+        "not_props": {
+          "default": [],
+          "description": "Properties that must be absent (empty).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "not_slots": {
+          "default": [],
+          "description": "Slots that must be empty.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "props": {
+          "default": [],
+          "description": "Properties that must be present (non-empty).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "slots": {
+          "default": [],
+          "description": "Slots that must be filled.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "A11yConstraint": {
+      "additionalProperties": false,
+      "description": "A machine-readable accessibility constraint.",
+      "properties": {
+        "id": {
+          "description": "Stable constraint identifier (referenced by compositions).",
+          "type": "string"
+        },
+        "message": {
+          "description": "Human/agent-readable explanation (used in diagnostics).",
+          "type": "string"
+        },
+        "rule": {
+          "$ref": "#/$defs/A11yRule",
+          "description": "The rule body."
+        }
+      },
+      "required": [
+        "id",
+        "rule",
+        "message"
+      ],
+      "type": "object"
+    },
+    "A11yRequirement": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "description": "An attribute must be present (e.g. `aria-label`).",
+          "properties": {
+            "attr": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "attr"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A property must be present (e.g. `label`).",
+          "properties": {
+            "prop": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "prop"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A slot must be filled.",
+          "properties": {
+            "slot": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "slot"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "A requirement that must hold."
+    },
+    "A11yRule": {
+      "additionalProperties": false,
+      "description": "The body of an accessibility rule.",
+      "properties": {
+        "require": {
+          "$ref": "#/$defs/A11yRequirement",
+          "description": "What must hold when the condition matches."
+        },
+        "when": {
+          "$ref": "#/$defs/A11yCondition",
+          "description": "The condition under which the rule applies."
+        }
+      },
+      "required": [
+        "when",
+        "require"
+      ],
+      "type": "object"
+    },
+    "Accessibility": {
+      "additionalProperties": false,
+      "description": "The accessibility contract of a component.",
+      "properties": {
+        "accessible_description": {
+          "default": null,
+          "description": "Accessible description source, if any.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "accessible_name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AccessibleName"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How the accessible name is derived. Sources are tried in order;\nthe first non-empty wins."
+        },
+        "announcements": {
+          "default": [],
+          "description": "State announcements (e.g. loading progress for screen readers).",
+          "items": {
+            "$ref": "#/$defs/Announcement"
+          },
+          "type": "array"
+        },
+        "constraints": {
+          "default": [],
+          "description": "Machine-readable accessibility constraints, enforceable by validation.",
+          "items": {
+            "$ref": "#/$defs/A11yConstraint"
+          },
+          "type": "array"
+        },
+        "role": {
+          "default": "native",
+          "description": "The semantic role. `\"native\"` means the platform element's built-in\nsemantics apply (no ARIA role override). Otherwise an ARIA role name.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "AccessibleName": {
+      "additionalProperties": false,
+      "description": "How the accessible name is derived, in priority order.",
+      "properties": {
+        "sources": {
+          "description": "Ordered sources: property names or `\"content\"`. The first non-empty\nsource provides the accessible name.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "sources"
+      ],
+      "type": "object"
+    },
+    "AgentCapabilities": {
+      "additionalProperties": false,
+      "description": "Agent-facing capability metadata for a component.",
+      "properties": {
+        "allowed_actions": {
+          "default": [],
+          "description": "Actions an agent is permitted to trigger. Must reference declared events\nor interaction states (validated). Empty = no actions permitted.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "extensions": {
+          "additionalProperties": true,
+          "default": {},
+          "description": "Additional machine-readable metadata for protocol adapters.",
+          "type": "object"
+        },
+        "guidance": {
+          "default": null,
+          "description": "Free-form agent guidance (e.g. usage notes for LLM context).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "instantiable": {
+          "default": true,
+          "description": "Whether an agent may instantiate this component at all.",
+          "type": "boolean"
+        },
+        "required_props": {
+          "default": [],
+          "description": "Properties an agent must always provide (subset of required properties;\nderived from the contract when omitted).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "Announcement": {
+      "additionalProperties": false,
+      "description": "A state announcement for assistive technology.",
+      "properties": {
+        "message": {
+          "description": "What is announced (may reference a property via `$prop`).",
+          "type": "string"
+        },
+        "politeness": {
+          "default": "polite",
+          "description": "Politeness level (WAI-ARIA live region semantics).",
+          "type": "string"
+        },
+        "state": {
+          "description": "The interaction state that triggers the announcement.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "state",
+        "message"
+      ],
+      "type": "object"
+    },
+    "AttributeValue": {
+      "anyOf": [
+        {
+          "description": "A static literal value.",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Bound to a declared property (resolved at runtime).",
+          "properties": {
+            "$prop": {
+              "description": "The property name this attribute tracks.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "$prop"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "An attribute value: either a static literal or bound to a property."
+    },
+    "Component": {
+      "additionalProperties": false,
+      "description": "A single canonical component definition.",
+      "properties": {
+        "accessibility": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Accessibility"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AgentCapabilities"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "category": {
+          "default": null,
+          "description": "Catalog grouping (e.g. `\"action\"`, `\"input\"`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "compositions": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Composition"
+          },
+          "type": "array"
+        },
+        "deprecated": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Deprecation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Deprecation metadata, if the component is deprecated."
+        },
+        "description": {
+          "default": null,
+          "description": "Human/agent-readable purpose description.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Stable, kebab-case identifier (e.g. `\"button\"`).",
+          "type": "string"
+        },
+        "interaction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Interaction"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "name": {
+          "description": "Display name (e.g. `\"Button\"`).",
+          "type": "string"
+        },
+        "properties": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Property"
+          },
+          "default": {},
+          "description": "Declared properties, keyed by name (sorted for determinism).",
+          "type": "object"
+        },
+        "structure": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Structure"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "styling": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Styling"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "targets": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/TargetDeclaration"
+          },
+          "type": "array"
+        },
+        "version": {
+          "description": "Semver of the component's public contract.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "version"
+      ],
+      "type": "object"
+    },
+    "Composition": {
+      "additionalProperties": false,
+      "description": "A named composition of a component (Layer 4).",
+      "properties": {
+        "constraints": {
+          "default": [],
+          "description": "Existing accessibility constraint ids that apply to this composition.\nMust reference constraints declared on the base component (validated).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "defaults": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "description": "Property defaults that apply only to this composition (may not\ncontradict the base property's declared type or values).",
+          "type": "object"
+        },
+        "description": {
+          "default": null,
+          "description": "Human/agent-readable description.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Stable composition identifier (e.g. `\"button-with-text\"`).",
+          "type": "string"
+        },
+        "slots": {
+          "additionalProperties": {
+            "$ref": "#/$defs/SlotRequirement"
+          },
+          "default": {},
+          "description": "Slot requirements for this composition, keyed by slot name.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "Deprecation": {
+      "additionalProperties": false,
+      "description": "Deprecation metadata for a component.",
+      "properties": {
+        "replacement": {
+          "default": null,
+          "description": "Replacement component identifier, if any.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "since": {
+          "description": "Version in which the component was deprecated.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "since"
+      ],
+      "type": "object"
+    },
+    "Element": {
+      "additionalProperties": false,
+      "description": "A semantic HTML element in the structure tree.",
+      "properties": {
+        "aria": {
+          "additionalProperties": {
+            "$ref": "#/$defs/AttributeValue"
+          },
+          "default": {},
+          "description": "Explicit accessibility relationships (e.g. `aria-labelledby` bindings).",
+          "type": "object"
+        },
+        "attributes": {
+          "additionalProperties": {
+            "$ref": "#/$defs/AttributeValue"
+          },
+          "default": {},
+          "description": "Static or property-bound attributes.",
+          "type": "object"
+        },
+        "children": {
+          "default": [],
+          "description": "Ordered child nodes (elements and slots).",
+          "items": {
+            "$ref": "#/$defs/ElementNode"
+          },
+          "type": "array"
+        },
+        "element": {
+          "description": "The semantic HTML tag (e.g. `\"button\"`, `\"span\"`). Native-first:\nprefer the platform element that already provides the behavior.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "element"
+      ],
+      "type": "object"
+    },
+    "ElementNode": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Element",
+          "description": "A concrete semantic element."
+        },
+        {
+          "$ref": "#/$defs/SlotRef",
+          "description": "A named content region where consumer/agent-provided content is injected."
+        }
+      ],
+      "description": "A node in the semantic element tree."
+    },
+    "Event": {
+      "additionalProperties": false,
+      "description": "An event the component emits.",
+      "properties": {
+        "condition": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EventCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Guard conditions; the event only fires when all hold."
+        },
+        "description": {
+          "default": null,
+          "description": "Human/agent-readable description.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Stable event name (e.g. `\"press\"`).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "EventCondition": {
+      "additionalProperties": false,
+      "description": "Guard conditions for an event. All listed constraints must hold.",
+      "properties": {
+        "not_states": {
+          "default": [],
+          "description": "States that must all be inactive.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "props": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "description": "Properties that must equal the given values.",
+          "type": "object"
+        },
+        "states": {
+          "default": [],
+          "description": "States that must all be active.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "Fallback": {
+      "additionalProperties": false,
+      "description": "A documented fallback for a capability the target cannot fully provide.",
+      "properties": {
+        "capability": {
+          "$ref": "#/$defs/TargetCapability",
+          "description": "The capability being substituted."
+        },
+        "note": {
+          "description": "Human/agent-readable explanation of the behavioral difference.",
+          "type": "string"
+        },
+        "strategy": {
+          "description": "What the target does instead (must be explicit — never silent).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "capability",
+        "strategy",
+        "note"
+      ],
+      "type": "object"
+    },
+    "Focus": {
+      "additionalProperties": false,
+      "description": "Focus behavior.",
+      "properties": {
+        "policy": {
+          "default": "native",
+          "description": "Focus management policy (e.g. `\"native\"`, `\"trap\"`).",
+          "type": "string"
+        },
+        "visible": {
+          "default": true,
+          "description": "Whether a visible focus indicator is required.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "Interaction": {
+      "additionalProperties": false,
+      "description": "The interaction contract of a component (Layer 1).\n\n`Default` is manual (not derived): a derived `Default` would leave\n`activation` as the empty string, which validation rejects — the intended\ndefault is native platform activation.",
+      "properties": {
+        "activation": {
+          "default": "native",
+          "description": "How the component is activated. `\"native\"` means the platform element's\nbuilt-in activation (no custom click logic). Other values must name a\ndeclared state transition.",
+          "type": "string"
+        },
+        "events": {
+          "default": [],
+          "description": "Events the component emits, with optional guard conditions.",
+          "items": {
+            "$ref": "#/$defs/Event"
+          },
+          "type": "array"
+        },
+        "focus": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Focus"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Focus behavior."
+        },
+        "keyboard": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Keyboard"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Keyboard activation behavior."
+        },
+        "states": {
+          "default": [],
+          "description": "Independent interaction facts. These are NOT mutually exclusive states:\nhover and focus can both be true at once. Styling (L3) reads these;\nJS-driven ones require runtime support in the target.",
+          "items": {
+            "$ref": "#/$defs/InteractionState"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "InteractionState": {
+      "additionalProperties": false,
+      "description": "An independent interaction fact (not a mutually exclusive state).",
+      "properties": {
+        "attribute": {
+          "default": null,
+          "description": "For `Attribute` sources: the attribute name emitted when active\n(defaults to `\"data-<name>\"`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "default": null,
+          "description": "Human/agent-readable description.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Stable state name (e.g. `\"hover\"`, `\"loading\"`).",
+          "type": "string"
+        },
+        "prop": {
+          "default": null,
+          "description": "For `Attribute` sources: the property that drives this state.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/StateSource",
+          "description": "Where this state comes from. Closed set — determines what a target\nmust support to render it."
+        }
+      },
+      "required": [
+        "name",
+        "source"
+      ],
+      "type": "object"
+    },
+    "Keyboard": {
+      "additionalProperties": false,
+      "description": "Keyboard activation behavior.",
+      "properties": {
+        "activation_keys": {
+          "default": [],
+          "description": "Keys that activate the component (e.g. `[\"Enter\", \"Space\"]`).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "keys": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "description": "Other key behaviors (e.g. `\"Escape\"` closes a dialog).",
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "Property": {
+      "additionalProperties": false,
+      "description": "A declared property of a component (a public input).",
+      "properties": {
+        "default": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PropertyValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Default value, applied when the consumer omits the property."
+        },
+        "description": {
+          "default": null,
+          "description": "Human/agent-readable description.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nullable": {
+          "default": false,
+          "description": "Whether `null` is an accepted value.",
+          "type": "boolean"
+        },
+        "required": {
+          "default": false,
+          "description": "Whether the property must be provided (or have a default).",
+          "type": "boolean"
+        },
+        "type": {
+          "$ref": "#/$defs/PropertyType",
+          "description": "The property's value type."
+        },
+        "values": {
+          "default": null,
+          "description": "Allowed values (for `Enum` types). Closed set — agents and validation\nrely on it being exhaustive.",
+          "items": {
+            "$ref": "#/$defs/PropertyValue"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "PropertyType": {
+      "description": "The type of a property value.",
+      "oneOf": [
+        {
+          "const": "String",
+          "description": "Free-form text content.",
+          "type": "string"
+        },
+        {
+          "const": "Number",
+          "description": "Numeric value (dimensions, weights).",
+          "type": "string"
+        },
+        {
+          "const": "Boolean",
+          "description": "Boolean flag.",
+          "type": "string"
+        },
+        {
+          "const": "TokenReference",
+          "description": "A design-token path (resolved against the token registry).",
+          "type": "string"
+        },
+        {
+          "const": "Enum",
+          "description": "Closed set of allowed values (see `Property::values`).",
+          "type": "string"
+        }
+      ]
+    },
+    "PropertyValue": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "format": "double",
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        }
+      ],
+      "description": "A property value in the specification."
+    },
+    "SlotRef": {
+      "additionalProperties": false,
+      "description": "A reference to a named content region (slot) in the structure tree.",
+      "properties": {
+        "position": {
+          "default": null,
+          "description": "Position hint for layout (e.g. `\"start\"`, `\"end\"`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "prop": {
+          "description": "The declared property whose value feeds this slot (e.g. the `label`\nproperty fills a `content` region). Target renderers that bind slot\ncontent to a prop use this binding when present, falling back to a\nproperty with the slot's own name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "required": {
+          "default": false,
+          "description": "Whether content in this slot is required for the composition to be valid.",
+          "type": "boolean"
+        },
+        "slot": {
+          "description": "The slot name (must match a declared composition slot or be implicit).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "slot"
+      ],
+      "type": "object"
+    },
+    "SlotRequirement": {
+      "additionalProperties": false,
+      "description": "How a slot participates in a composition.",
+      "properties": {
+        "allowed": {
+          "default": true,
+          "description": "Whether content may be provided at all (false = slot hidden).",
+          "type": "boolean"
+        },
+        "required": {
+          "default": false,
+          "description": "Whether content must be provided for this slot.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "StateSource": {
+      "description": "Where an interaction state comes from. Closed set.",
+      "oneOf": [
+        {
+          "const": "CssNative",
+          "description": "Pure CSS pseudo-class (`:hover`, `:focus-visible`, `:active`). No JS.",
+          "type": "string"
+        },
+        {
+          "const": "Attribute",
+          "description": "Driven by a property value via an element attribute (`[disabled]`, `[data-loading]`).",
+          "type": "string"
+        },
+        {
+          "const": "Js",
+          "description": "Requires runtime JavaScript (e.g. a JS-managed open/closed state).",
+          "type": "string"
+        }
+      ]
+    },
+    "Structure": {
+      "additionalProperties": false,
+      "description": "The semantic element tree of a component (Layer 2).",
+      "properties": {
+        "root": {
+          "$ref": "#/$defs/ElementNode",
+          "description": "The root element of the component."
+        }
+      },
+      "required": [
+        "root"
+      ],
+      "type": "object"
+    },
+    "StyleBinding": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "description": "A property-dispatched token reference. The declared property's value is\ninterpolated into `template` (e.g. `\"spacing.y.{value}\"`).\n\nDeclared before `Token` because untagged deserialization tries variants\nin order: a serialized dispatch carries both `$prop` and `$token`, so it\nmust be matched before the narrower `Token` shape.",
+          "properties": {
+            "$prop": {
+              "description": "The declared property whose value selects the token.",
+              "type": "string"
+            },
+            "$token": {
+              "description": "Token path template with a single `{value}` placeholder.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "$prop",
+            "$token"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A static token reference (e.g. `\"colors.action.primary\"`).",
+          "properties": {
+            "$token": {
+              "description": "The design-token path (resolved against the token registry).",
+              "type": "string"
+            }
+          },
+          "required": [
+            "$token"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A static literal value (escape hatch for values with no token equivalent,\ne.g. `transparent`, `none`). Must be a valid CSS value; never a token path.",
+          "properties": {
+            "$value": {
+              "description": "The literal CSS value.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "$value"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "A single CSS-property binding to a design token.\n\nThe closed set of binding operators (no executable code):\n- `Token { path }` — a static token reference.\n- `VariantDispatch { property, template }` — the token path is selected by a\n  declared property's value via `{value}` interpolation in `template`."
+    },
+    "Styling": {
+      "additionalProperties": false,
+      "description": "The styling contract of a component (Layer 3).",
+      "properties": {
+        "base": {
+          "additionalProperties": {
+            "$ref": "#/$defs/StyleBinding"
+          },
+          "default": {},
+          "description": "Always-applied token bindings (css-property → binding).",
+          "type": "object"
+        },
+        "scope": {
+          "description": "The CSS scope identifier. Generated selectors are derived from this\n(e.g. `[data-gecco=\"button\"]`). Must be stable across versions.",
+          "type": "string"
+        },
+        "states": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "$ref": "#/$defs/StyleBinding"
+            },
+            "type": "object"
+          },
+          "default": {},
+          "description": "Interaction-state dispatch (L1 × L3 handshake): state name → bindings.",
+          "type": "object"
+        },
+        "variants": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "$ref": "#/$defs/StyleBinding"
+              },
+              "type": "object"
+            },
+            "type": "object"
+          },
+          "default": {},
+          "description": "Variant dispatch: property → value → css-property → binding, merged\nover `base` when the property takes that value.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "scope"
+      ],
+      "type": "object"
+    },
+    "TargetCapability": {
+      "description": "A capability a target may or may not provide. Closed set.",
+      "oneOf": [
+        {
+          "const": "events",
+          "description": "Runtime event emission (e.g. `onPress` handlers).",
+          "type": "string"
+        },
+        {
+          "const": "slots",
+          "description": "Content injection into named slots.",
+          "type": "string"
+        },
+        {
+          "const": "css-native-states",
+          "description": "CSS-native interaction states (`:hover`, `:focus-visible`).",
+          "type": "string"
+        },
+        {
+          "const": "attribute-states",
+          "description": "Attribute-driven states (`[disabled]`, `[data-loading]`).",
+          "type": "string"
+        },
+        {
+          "const": "js-states",
+          "description": "JavaScript-driven states (requires a runtime).",
+          "type": "string"
+        },
+        {
+          "const": "focus-management",
+          "description": "Focus management policies beyond native.",
+          "type": "string"
+        },
+        {
+          "const": "announcements",
+          "description": "Live-region announcements.",
+          "type": "string"
+        }
+      ]
+    },
+    "TargetDeclaration": {
+      "additionalProperties": false,
+      "description": "A declared compilation target for a component.",
+      "properties": {
+        "capabilities": {
+          "default": [],
+          "description": "Capabilities the target is expected to provide for this component.",
+          "items": {
+            "$ref": "#/$defs/TargetCapability"
+          },
+          "type": "array"
+        },
+        "fallbacks": {
+          "default": [],
+          "description": "Documented fallbacks for capabilities the target cannot fully provide.",
+          "items": {
+            "$ref": "#/$defs/Fallback"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "The target name (e.g. `\"react\"`, `\"handlebars\"`).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "urn:gecco:component-spec:1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Root component specification document (the canonical, serialized form).",
+  "properties": {
+    "$schema": {
+      "const": "gecco/component-spec/1",
+      "description": "Version identifier for this component specification.",
+      "type": "string"
+    },
+    "components": {
+      "default": [],
+      "description": "Components defined by this document.",
+      "items": {
+        "$ref": "#/$defs/Component"
+      },
+      "type": "array"
+    },
+    "metadata": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": {},
+      "description": "Free-form document metadata (generator, source provenance).",
+      "type": "object"
+    }
+  },
+  "required": [
+    "$schema"
+  ],
+  "title": "Gecco Component Specification v1",
+  "type": "object"
+}

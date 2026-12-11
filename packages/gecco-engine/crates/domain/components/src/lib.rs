@@ -31,6 +31,7 @@ pub mod styling;
 pub mod target;
 pub mod validation;
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -45,11 +46,15 @@ pub use structure::*;
 pub use styling::*;
 pub use target::*;
 
+pub mod schema;
+pub use schema::component_spec_json_schema;
+
 /// The current component specification schema version.
 pub const SCHEMA_VERSION: &str = "1";
 
 /// Root component specification document (the canonical, serialized form).
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct ComponentSpec {
     /// Schema version discriminator (e.g. `"gecco/component-spec/1"`).
     #[serde(rename = "$schema")]
@@ -99,7 +104,8 @@ impl ComponentSpec {
 }
 
 /// A single canonical component definition.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct Component {
     // ── Identity & metadata ────────────────────────────────────────────────
     /// Stable, kebab-case identifier (e.g. `"button"`).
@@ -170,7 +176,8 @@ impl Component {
 }
 
 /// Deprecation metadata for a component.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct Deprecation {
     /// Version in which the component was deprecated.
     pub since: String,

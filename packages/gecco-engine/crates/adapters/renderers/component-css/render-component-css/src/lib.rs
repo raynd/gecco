@@ -19,19 +19,29 @@
 //!   fill that depends on `variant` becomes one `:hover:where(...)` block
 //!   per variant value.
 
+use anyhow::{bail, ensure, Result};
 use domain_components::{CompiledComponent, Interaction, ResolvedStyle};
 
 /// The target-independent companion CSS for a compiled component.
 ///
 /// Returns an empty string when the component has no resolved styles (a
 /// structure-only component needs none).
-pub fn render_css(compiled: &CompiledComponent) -> String {
+pub fn render_css(compiled: &CompiledComponent) -> Result<String> {
     let scope = compiled.scope().unwrap_or(compiled.id());
+    ensure!(!scope.is_empty(), "CSS component scope cannot be empty");
     let interaction = compiled.interaction();
 
     // Nothing resolved: no CSS (a structure-only component needs none).
     if compiled.styles.is_empty() {
-        return String::new();
+        return Ok(String::new());
+    }
+
+    for style in &compiled.styles {
+        validate_declaration_value(&style.value)?;
+        ensure!(
+            !style.property.is_empty(),
+            "CSS declaration property cannot be empty"
+        );
     }
 
     let mut out = String::new();
@@ -51,34 +61,83 @@ pub fn render_css(compiled: &CompiledComponent) -> String {
             .cloned()
             .collect();
 
-        let mut groups: std::collections::BTreeMap<Option<String>, Vec<&ResolvedStyle>> =
+        let mut groups: std::collections::BTreeMap<Option<(String, String)>, Vec<&ResolvedStyle>> =
             std::collections::BTreeMap::new();
         for rule in &rules {
             let key = rule
                 .dispatch_pair()
-                .map(|(prop, value)| format!("{prop}={value}"));
+                .map(|(prop, value)| (prop.to_string(), value.to_string()));
             groups.entry(key).or_default().push(rule);
         }
 
         let context_selector = context_selector(&context, interaction);
         for (key, group) in &groups {
             out.push_str(&format!(
-                "  [data-gecco=\"{scope}\"]{}{}\n",
+                "  [data-gecco=\"{}\"]{}{}\n",
+                escape_css_string(scope),
                 context_selector,
-                dispatch_suffix(key.as_deref())
+                dispatch_suffix(
+                    key.as_ref()
+                        .map(|(prop, value)| (prop.as_str(), value.as_str()))
+                )
             ));
             out.push_str("  {\n");
             for style in group {
-                // `declaration()` is a complete CSS statement (terminating
-                // semicolon included) — consumers do not add their own.
-                out.push_str(&format!("    {}\n", style.declaration()));
+                out.push_str(&format!(
+                    "    {}: {};\n",
+                    escape_css_ident(&style.property),
+                    style.value
+                ));
             }
             out.push_str("  }\n\n");
         }
     }
 
     out.push_str("}\n");
-    out
+    Ok(out)
+}
+
+fn validate_declaration_value(value: &str) -> Result<()> {
+    if value.chars().any(|character| {
+        matches!(character, ';' | '{' | '}' | '\\') || (character.is_control() && character != '\t')
+    }) || value.contains("/*")
+        || value.contains("*/")
+    {
+        bail!("unsafe character in CSS declaration value");
+    }
+    Ok(())
+}
+
+fn escape_css_ident(value: &str) -> String {
+    let mut escaped = String::new();
+    for (index, character) in value.chars().enumerate() {
+        if (character.is_ascii_alphanumeric() || matches!(character, '_' | '-'))
+            && !(index == 0 && character.is_ascii_digit())
+        {
+            escaped.push(character);
+        } else {
+            escaped.push_str(&format!("\\{:x} ", character as u32));
+        }
+    }
+    escaped
+}
+
+fn escape_css_string(value: &str) -> String {
+    let mut escaped = String::new();
+    for character in value.chars() {
+        match character {
+            '\\' => escaped.push_str("\\\\"),
+            '"' => escaped.push_str("\\\""),
+            '\n' => escaped.push_str("\\a "),
+            '\r' => escaped.push_str("\\d "),
+            '\u{c}' => escaped.push_str("\\c "),
+            character if character.is_control() => {
+                escaped.push_str(&format!("\\{:x} ", character as u32));
+            }
+            character => escaped.push(character),
+        }
+    }
+    escaped
 }
 
 /// Selector contexts in cascade order: `base`, then `variant:*` (sorted),
@@ -135,14 +194,15 @@ fn context_selector(context: &str, interaction: Option<&Interaction>) -> String 
 /// The `:where` suffix for a dispatch value (`"<prop>=<value>"`), zero
 /// specificity. The target renderers emit the matching `data-<prop>="<value>"`
 /// attribute, so the selector matches the markup.
-fn dispatch_suffix(key: Option<&str>) -> String {
-    let Some(key) = key else {
+fn dispatch_suffix(key: Option<(&str, &str)>) -> String {
+    let Some((prop, value)) = key else {
         return String::new();
     };
-    let Some((prop, value)) = key.split_once('=') else {
-        return String::new();
-    };
-    format!(":where([data-{prop}=\"{value}\"])")
+    format!(
+        ":where([data-{}=\"{}\"])",
+        escape_css_ident(prop),
+        escape_css_string(value)
+    )
 }
 
 /// The selector for an interaction state name.
@@ -161,7 +221,7 @@ fn state_selector(name: &str, interaction: Option<&Interaction>) -> String {
         .and_then(|i| i.state(name))
         .and_then(|s| s.effective_attribute())
         .unwrap_or_else(|| format!("data-{name}"));
-    format!("[{attribute}]")
+    format!("[{}]", escape_css_ident(&attribute))
 }
 
 #[cfg(test)]
@@ -241,7 +301,7 @@ mod tests {
 
     #[test]
     fn renders_full_css_with_cascade() {
-        let css = render_css(&button_compiled());
+        let css = render_css(&button_compiled()).unwrap();
 
         // Scope is always present.
         assert!(css.contains("[data-gecco=\"button\"]"));
@@ -257,7 +317,7 @@ mod tests {
 
     #[test]
     fn cascade_order_is_base_variant_state() {
-        let css = render_css(&button_compiled());
+        let css = render_css(&button_compiled()).unwrap();
         let base = css.find("font-family").unwrap();
         let variant = css.find("data-variant=\"primary\"").unwrap();
         let state = css.find(":hover").unwrap();
@@ -270,7 +330,28 @@ mod tests {
         let mut compiled = button_compiled();
         compiled.styles.clear();
         compiled.component.styling = None;
-        assert_eq!(render_css(&compiled), "");
+        assert_eq!(render_css(&compiled).unwrap(), "");
+    }
+
+    #[test]
+    fn rejects_css_declaration_injection() {
+        let compiled = compiled_with_rules(vec![ResolvedStyle::new(
+            "base",
+            "color",
+            "red; } body { background: url(https://attacker.invalid)",
+        )]);
+        assert!(render_css(&compiled).is_err());
+    }
+
+    #[test]
+    fn escapes_scope_and_dispatch_values_in_selectors() {
+        let mut compiled = compiled_with_rules(vec![ResolvedStyle::new("base", "color", "red")
+            .with_dispatch("variant")
+            .with_dispatch_value("primary\"]{}")]);
+        compiled.component.styling = Some(Styling::new("button\"]{}"));
+        let css = render_css(&compiled).unwrap();
+        assert!(css.contains("button\\\"]{}"));
+        assert!(css.contains("primary\\\"]{}"));
     }
 
     /// A compiled component with exactly one rule in each of the given
@@ -309,7 +390,7 @@ mod tests {
     #[test]
     fn dispatch_suffix_is_zero_specificity() {
         assert_eq!(
-            dispatch_suffix(Some("variant=primary")),
+            dispatch_suffix(Some(("variant", "primary"))),
             ":where([data-variant=\"primary\"])"
         );
         assert_eq!(dispatch_suffix(None), "");
@@ -328,7 +409,7 @@ mod tests {
                 .with_dispatch("variant")
                 .with_dispatch_value("primary"),
         ]);
-        let css = render_css(&compiled);
+        let css = render_css(&compiled).unwrap();
         // Both rules of the one group share the combined selector...
         assert!(css.contains("[data-gecco=\"button\"]:hover:where([data-variant=\"primary\"])"));
         // ...and the two rules are grouped under a single block.
@@ -350,7 +431,7 @@ mod tests {
                 .with_state(InteractionState::from_prop("disabled", "disabled"))
                 .with_state(InteractionState::css_native("hover")),
         );
-        let css = render_css(&compiled);
+        let css = render_css(&compiled).unwrap();
         let disabled = css.find("[data-disabled]").unwrap();
         let hover = css.find(":hover").unwrap();
         assert!(
@@ -365,7 +446,7 @@ mod tests {
             ResolvedStyle::new("state:disabled", "opacity", "0.5"),
             ResolvedStyle::new("state:disabled", "pointer-events", "none"),
         ]);
-        let css = render_css(&compiled);
+        let css = render_css(&compiled).unwrap();
         assert!(css.contains("[data-gecco=\"button\"][data-disabled]"));
         assert!(css.contains("opacity: 0.5;\n    pointer-events: none;"));
     }
@@ -385,7 +466,7 @@ mod tests {
                 .with_dispatch("variant")
                 .with_dispatch_value("secondary"),
         ]);
-        let css = render_css(&compiled);
+        let css = render_css(&compiled).unwrap();
         assert!(css.contains("[data-gecco=\"button\"]:where([data-variant=\"primary\"])"));
         assert!(css.contains("background-color: red;\n    color: white;"));
         assert!(css.contains("[data-gecco=\"button\"]:where([data-variant=\"secondary\"])"));

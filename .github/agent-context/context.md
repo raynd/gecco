@@ -39,9 +39,12 @@ state contexts) → canonical IR → `render-react` (TSX), `render-hbs`
 (Handlebars), or `render-native-html` → `sink-fs`. Target adapters delegate the
 companion CSS to the shared `render-component-css` adapter. The previously
 tracked output defects are fixed; see [`active-task.md`](./active-task.md) for
-current generated-output and parser status. `gecco/component-spec/1` is an
-experimental Rust/Serde contract with domain validation, not a published JSON
-Schema or general-purpose component-platform guarantee.
+current generated-output and parser status. `gecco/component-spec/1` is an experimental Rust/Serde contract with domain
+validation and a generated, versioned JSON Schema at
+`packages/gecco-engine/contracts/component-spec/v1.schema.json` (ADR 0008).
+The strict JSON adapter validates against it recursively; its explicit lenient
+mode skips schema validation. This is not a general-purpose component-platform
+guarantee.
 
 The application workspace tests
 enforce declared normal/build dependency rules; Cargo alone is not that policy.
@@ -163,8 +166,10 @@ companion CSS for every target (conformance: same IR → same CSS bytes).
 
 **Architecture guardrails and current boundaries:**
 
-- Domains should remain independent of infrastructure; they currently use
+- Domains should remain independent of infrastructure; they use
   general-purpose dependencies including `serde` and `anyhow`.
+  `domain-components` has a narrow `schemars` allow-list exception for
+  deriving the published JSON Schema from its canonical model.
 - Application use cases depend on their own domains and explicit driven
   contracts, not other applications, the CLI or concrete adapters. Exact
   workspace dependency allow-lists are enforced in `tests/architecture.rs`.

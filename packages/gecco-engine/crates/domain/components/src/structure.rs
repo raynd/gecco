@@ -4,18 +4,20 @@
 //! Must not own design tokens, must not contain business logic, and must
 //! preserve semantic meaning across targets.
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// The semantic element tree of a component (Layer 2).
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct Structure {
     /// The root element of the component.
     pub root: ElementNode,
 }
 
 /// A node in the semantic element tree.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
 pub enum ElementNode {
     /// A concrete semantic element.
@@ -35,7 +37,8 @@ impl ElementNode {
 }
 
 /// A semantic HTML element in the structure tree.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct Element {
     /// The semantic HTML tag (e.g. `"button"`, `"span"`). Native-first:
     /// prefer the platform element that already provides the behavior.
@@ -113,8 +116,9 @@ impl Element {
 }
 
 /// An attribute value: either a static literal or bound to a property.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
+#[schemars(deny_unknown_fields)]
 pub enum AttributeValue {
     /// A static literal value.
     Literal(String),
@@ -157,7 +161,8 @@ impl AttributeValue {
 }
 
 /// A reference to a named content region (slot) in the structure tree.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct SlotRef {
     /// The slot name (must match a declared composition slot or be implicit).
     #[serde(rename = "slot")]

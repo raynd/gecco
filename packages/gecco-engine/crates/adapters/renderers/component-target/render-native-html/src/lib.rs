@@ -54,7 +54,7 @@ impl ComponentRenderer for NativeHtmlRenderer {
         let mut artifact = RenderedArtifact::new(render_html(compiled));
 
         if self.config.emit_css {
-            artifact.css = Some(render_component_css(compiled));
+            artifact.css = Some(render_component_css(compiled)?);
         }
 
         if self.config.emit_event_note {
@@ -430,7 +430,7 @@ fn native_event_name(event: &str) -> String {
 
 /// The target-independent companion CSS for this component (shared with every
 /// other component target — see `adapter-render-component-css`).
-fn render_component_css(compiled: &CompiledComponent) -> String {
+fn render_component_css(compiled: &CompiledComponent) -> Result<String> {
     adapter_render_component_css::render_css(compiled)
 }
 

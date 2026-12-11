@@ -1,0 +1,53 @@
+---
+title: "ADR 0008: Generate the component specification schema from the domain model"
+description: Publish a versioned JSON Schema derived from the canonical component specification types.
+---
+
+## Status
+
+Accepted.
+
+## Context
+
+`gecco/component-spec/1` is the canonical serialized component contract. A
+machine-readable schema is needed for editor tooling and input validation, but
+maintaining a separate schema by hand would let it drift from the Rust model.
+The experimental component pipeline also needs strict recursive validation:
+Serde's default handling of untagged enum variants can ignore unknown object
+fields even when the containing structs reject unknown fields.
+
+## Decision
+
+The component domain derives JSON Schema metadata from its canonical types.
+`domain-components::component_spec_json_schema` generates the v1 schema, and
+`packages/gecco-engine/contracts/component-spec/v1.schema.json` is the
+versioned, checked-in artifact. The export example regenerates it, and a
+domain test compares the checked-in artifact with the generated schema.
+
+The JSON source adapter validates strict input against this schema before
+deserializing it. Strict mode is the default and rejects unknown fields
+recursively, including object alternatives of untagged enums. The existing
+`allow_unknown_fields` option deliberately bypasses schema validation for
+lenient deserialization.
+
+The architecture dependency policy permits `schemars` only for
+`domain-components`, where it generates schema metadata from the canonical
+model; it is not an I/O or runtime-infrastructure dependency.
+
+## Alternatives considered
+
+- **Hand-maintain a JSON Schema.** Rejected because the serialized contract
+  would have two sources of truth.
+- **Duplicate the component model as adapter DTOs.** Rejected because the
+  schema could drift from the domain contract and require repeated mapping.
+- **Rely on Serde alone for strict unknown-field handling.** Rejected because
+  untagged object alternatives can accept extra fields.
+
+## Consequences
+
+The v1 schema is an explicit compatibility artifact and must change only with
+the versioned component contract. Regenerate it when the canonical model
+changes, keep the parity test, and add strict-input regressions for new
+untagged object variants. This schema describes the current experimental Rust
+model; it does not claim complete CEM or DTCG support or production readiness
+for the component compiler.

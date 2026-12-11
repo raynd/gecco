@@ -75,8 +75,10 @@ The intended model is **ports-and-adapters** with two independent domains:
 
 **Dependency guardrails (review against Cargo.toml and actual call paths):**
 
-1. Domains must not depend on application, ports, adapters or infrastructure; they do have
-   general-purpose external dependencies.
+1. Domains must not depend on application, ports, adapters or infrastructure;
+   they do have general-purpose external dependencies. `domain-components`
+   has a narrow `schemars` exception to derive the versioned component JSON
+   Schema from the canonical model.
 2. Ports depend only on explicitly allowed domain and port contracts, not
    adapters.
 3. Adapters have crate-specific dependency allow-lists. Source/target adapters
@@ -195,7 +197,9 @@ target-specific `ComponentRenderer` (React/TSX, Handlebars or native HTML) →
 with `--format catalog`; component `--token-catalog` accepts a file or
 directory, and `--viewport` selects responsive values. This boundary does not
 make component generation a production feature. `gecco/component-spec/1` is
-currently a Rust/Serde model and domain validator, not a published JSON Schema.
+a Rust/Serde model with domain validation and a generated JSON Schema at
+`contracts/component-spec/v1.schema.json`; strict source loading validates
+against it recursively (ADR 0008).
 
 Supported token output formats: css, scss, js, json, manifest, storybook,
 catalog, layout-stage.

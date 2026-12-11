@@ -6,11 +6,13 @@
 //! contract — it may only constrain which slots are filled and reference
 //! existing accessibility constraints.
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// A named composition of a component (Layer 4).
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct Composition {
     /// Stable composition identifier (e.g. `"button-with-text"`).
     pub id: String,
@@ -79,7 +81,8 @@ impl Composition {
 }
 
 /// How a slot participates in a composition.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct SlotRequirement {
     /// Whether content must be provided for this slot.
     #[serde(default)]

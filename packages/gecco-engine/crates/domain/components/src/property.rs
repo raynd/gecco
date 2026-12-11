@@ -1,9 +1,11 @@
 //! Public contract: component properties.
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// A declared property of a component (a public input).
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct Property {
     /// The property's value type.
     #[serde(rename = "type")]
@@ -116,7 +118,7 @@ impl Property {
 }
 
 /// The type of a property value.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub enum PropertyType {
     /// Free-form text content.
     String,
@@ -131,7 +133,7 @@ pub enum PropertyType {
 }
 
 /// A property value in the specification.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
 pub enum PropertyValue {
     String(String),

@@ -76,6 +76,10 @@ export default defineConfig({
               label: '0007 — Component Compiler Boundary',
               slug: 'decisions/0007-component-compiler-boundary',
             },
+            {
+              label: '0008 — Component Spec JSON Schema',
+              slug: 'decisions/0008-component-spec-json-schema',
+            },
           ],
         },
         {

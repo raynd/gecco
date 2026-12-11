@@ -1,9 +1,11 @@
 //! Accessibility contracts: explicit, machine-readable, enforceable.
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// The accessibility contract of a component.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct Accessibility {
     /// The semantic role. `"native"` means the platform element's built-in
     /// semantics apply (no ARIA role override). Otherwise an ARIA role name.
@@ -82,7 +84,8 @@ impl Accessibility {
 }
 
 /// How the accessible name is derived, in priority order.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct AccessibleName {
     /// Ordered sources: property names or `"content"`. The first non-empty
     /// source provides the accessible name.
@@ -90,7 +93,8 @@ pub struct AccessibleName {
 }
 
 /// A state announcement for assistive technology.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct Announcement {
     /// The interaction state that triggers the announcement.
     pub state: String,
@@ -108,7 +112,8 @@ fn default_politeness() -> String {
 }
 
 /// A machine-readable accessibility constraint.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct A11yConstraint {
     /// Stable constraint identifier (referenced by compositions).
     pub id: String,
@@ -121,7 +126,8 @@ pub struct A11yConstraint {
 }
 
 /// The body of an accessibility rule.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct A11yRule {
     /// The condition under which the rule applies.
     pub when: A11yCondition,
@@ -131,7 +137,8 @@ pub struct A11yRule {
 }
 
 /// A condition over properties and slots.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct A11yCondition {
     /// Properties that must be present (non-empty).
     #[serde(default)]
@@ -151,8 +158,9 @@ pub struct A11yCondition {
 }
 
 /// A requirement that must hold.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
+#[schemars(deny_unknown_fields)]
 pub enum A11yRequirement {
     /// An attribute must be present (e.g. `aria-label`).
     Attribute { attr: String },

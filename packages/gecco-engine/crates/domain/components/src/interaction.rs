@@ -4,6 +4,7 @@
 //! independently of visual rendering and framework implementation.
 //! Must be testable without a browser or any rendering target.
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -12,7 +13,8 @@ use std::collections::BTreeMap;
 /// `Default` is manual (not derived): a derived `Default` would leave
 /// `activation` as the empty string, which validation rejects — the intended
 /// default is native platform activation.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct Interaction {
     /// How the component is activated. `"native"` means the platform element's
     /// built-in activation (no custom click logic). Other values must name a
@@ -103,7 +105,8 @@ impl Interaction {
 }
 
 /// An independent interaction fact (not a mutually exclusive state).
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct InteractionState {
     /// Stable state name (e.g. `"hover"`, `"loading"`).
     pub name: String,
@@ -164,7 +167,7 @@ impl InteractionState {
 }
 
 /// Where an interaction state comes from. Closed set.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub enum StateSource {
     /// Pure CSS pseudo-class (`:hover`, `:focus-visible`, `:active`). No JS.
     CssNative,
@@ -175,7 +178,8 @@ pub enum StateSource {
 }
 
 /// An event the component emits.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct Event {
     /// Stable event name (e.g. `"press"`).
     pub name: String,
@@ -221,7 +225,8 @@ impl Event {
 }
 
 /// Guard conditions for an event. All listed constraints must hold.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct EventCondition {
     /// States that must all be active.
     #[serde(default)]
@@ -237,7 +242,8 @@ pub struct EventCondition {
 }
 
 /// Keyboard activation behavior.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct Keyboard {
     /// Keys that activate the component (e.g. `["Enter", "Space"]`).
     #[serde(default)]
@@ -249,7 +255,8 @@ pub struct Keyboard {
 }
 
 /// Focus behavior.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct Focus {
     /// Whether a visible focus indicator is required.
     #[serde(default = "default_true")]

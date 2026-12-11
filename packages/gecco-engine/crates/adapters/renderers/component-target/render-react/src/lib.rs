@@ -52,7 +52,7 @@ impl ComponentRenderer for ReactRenderer {
         let mut artifact = RenderedArtifact::new(render_tsx(compiled, &self.config));
 
         if self.config.emit_css {
-            artifact.css = Some(render_component_css(compiled));
+            artifact.css = Some(render_component_css(compiled)?);
         }
 
         Ok(artifact)
@@ -469,7 +469,7 @@ fn ts_string_literal(value: &str) -> String {
 
 /// The target-independent companion CSS for this component (shared with every
 /// other component target — see `adapter-render-component-css`).
-fn render_component_css(compiled: &CompiledComponent) -> String {
+fn render_component_css(compiled: &CompiledComponent) -> Result<String> {
     adapter_render_component_css::render_css(compiled)
 }
 

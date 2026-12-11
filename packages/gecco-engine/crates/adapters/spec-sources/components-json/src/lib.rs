@@ -8,7 +8,7 @@
 
 use anyhow::{anyhow, Result};
 use application_components::ComponentSpecLoader;
-use domain_components::ComponentSpec;
+use domain_components::{component_spec_json_schema, ComponentSpec};
 use std::fs;
 use std::path::Path;
 
@@ -33,7 +33,7 @@ impl JsonAdapter {
             serde_json::from_str(input).map_err(|e| anyhow!("invalid component spec JSON: {e}"))?;
 
         if !self.config.allow_unknown_fields {
-            reject_unknown_fields(&value)?;
+            validate_json_schema(&value)?;
         }
 
         serde_json::from_value(value).map_err(|e| anyhow!("invalid component spec JSON: {e}"))
@@ -55,51 +55,17 @@ impl Default for JsonConfig {
     }
 }
 
-/// The known fields of the canonical specification shapes.
-const SPEC_FIELDS: &[&str] = &["$schema", "components", "metadata"];
-const COMPONENT_FIELDS: &[&str] = &[
-    "id",
-    "name",
-    "version",
-    "description",
-    "category",
-    "deprecated",
-    "structure",
-    "properties",
-    "interaction",
-    "accessibility",
-    "styling",
-    "compositions",
-    "targets",
-    "agent",
-];
+/// Validate the serialized shape before Serde converts it to the domain model.
+fn validate_json_schema(value: &serde_json::Value) -> Result<()> {
+    let schema = component_spec_json_schema()
+        .map_err(|error| anyhow!("failed to generate component specification schema: {error}"))?;
+    let validator = jsonschema::validator_for(&schema)
+        .map_err(|error| anyhow!("invalid component specification schema: {error}"))?;
 
-/// Reject unknown fields (strict mode) so typos surface as parse errors.
-fn reject_unknown_fields(value: &serde_json::Value) -> Result<()> {
-    let object = value
-        .as_object()
-        .ok_or_else(|| anyhow!("component spec must be a JSON object"))?;
-
-    for key in object.keys() {
-        if !SPEC_FIELDS.contains(&key.as_str()) {
-            return Err(anyhow!(
-                "unknown field {key:?} in component spec (known: $schema, components, metadata)"
-            ));
-        }
-    }
-
-    if let Some(components) = object.get("components") {
-        for component in components.as_array().into_iter().flatten() {
-            if let Some(fields) = component.as_object() {
-                for key in fields.keys() {
-                    if !COMPONENT_FIELDS.contains(&key.as_str()) {
-                        return Err(anyhow!(
-                            "unknown field {key:?} in component (known: id, name, version, description, category, deprecated, structure, properties, interaction, accessibility, styling, compositions, targets, agent)"
-                        ));
-                    }
-                }
-            }
-        }
+    if let Some(error) = validator.iter_errors(value).next() {
+        return Err(anyhow!(
+            "component spec does not match gecco/component-spec/1: {error}"
+        ));
     }
 
     Ok(())
@@ -152,8 +118,47 @@ mod tests {
         let adapter = JsonAdapter::new(JsonConfig {
             allow_unknown_fields: true,
         });
-        let input = r#"{"$schema": "gecco/component-spec/1", "components": [], "bogus": 1}"#;
+        let input = r#"{"$schema": "gecco/component-spec/1", "components": [{"id":"button","name":"Button","version":"1.0.0","bogus":1}], "bogus": 1}"#;
         assert!(adapter.parse(input).is_ok());
+    }
+
+    #[test]
+    fn rejects_unknown_nested_fields_by_default() {
+        let adapter = JsonAdapter::strict();
+        let input = r#"{
+          "$schema": "gecco/component-spec/1",
+          "components": [{
+            "id": "button",
+            "name": "Button",
+            "version": "1.0.0",
+            "properties": {
+              "label": { "type": "String", "mispelled": true }
+            }
+          }]
+        }"#;
+        assert!(adapter.parse(input).is_err());
+    }
+
+    #[test]
+    fn rejects_unknown_fields_in_untagged_object_variants() {
+        let adapter = JsonAdapter::strict();
+        let input = r#"{
+          "$schema": "gecco/component-spec/1",
+          "components": [{
+            "id": "button",
+            "name": "Button",
+            "version": "1.0.0",
+            "structure": {
+              "root": {
+                "element": "button",
+                "attributes": {
+                  "aria-label": { "$prop": "label", "bogus": true }
+                }
+              }
+            }
+          }]
+        }"#;
+        assert!(adapter.parse(input).is_err());
     }
 
     #[test]

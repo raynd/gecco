@@ -1,9 +1,11 @@
 //! Compilation targets and the target capability model.
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// A declared compilation target for a component.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct TargetDeclaration {
     /// The target name (e.g. `"react"`, `"handlebars"`).
     pub name: String,
@@ -18,7 +20,7 @@ pub struct TargetDeclaration {
 }
 
 /// A capability a target may or may not provide. Closed set.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum TargetCapability {
     /// Runtime event emission (e.g. `onPress` handlers).
@@ -53,7 +55,8 @@ impl std::fmt::Display for TargetCapability {
 }
 
 /// A documented fallback for a capability the target cannot fully provide.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct Fallback {
     /// The capability being substituted.
     pub capability: TargetCapability,

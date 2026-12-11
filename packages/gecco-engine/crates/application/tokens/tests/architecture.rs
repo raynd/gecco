@@ -79,6 +79,11 @@ fn permitted(
     } else {
         matches!(from, Layer::Adapter | Layer::Cli)
             || (from == Layer::Contract && to_name == "serde")
+            // The component domain derives its published JSON Schema from
+            // the canonical model; schemars is metadata generation, not I/O.
+            || (from == Layer::Domain
+                && from_name == "domain-components"
+                && to_name == "schemars")
             || matches!(
                 to_name,
                 "anyhow" | "serde" | "serde_json" | "nom" | "thiserror"
@@ -358,6 +363,20 @@ fn policy_rejects_outward_edges_without_blocking_dev_contract_tests() {
         Layer::Adapter,
         "application-components",
         Some(Layer::Application),
+        None
+    ));
+    assert!(permitted(
+        "domain-components",
+        Layer::Domain,
+        "schemars",
+        None,
+        None
+    ));
+    assert!(!permitted(
+        "domain-tokens",
+        Layer::Domain,
+        "schemars",
+        None,
         None
     ));
 }

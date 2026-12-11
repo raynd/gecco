@@ -52,7 +52,7 @@ impl ComponentRenderer for HandlebarsRenderer {
         let mut artifact = RenderedArtifact::new(render_template(compiled));
 
         if self.config.emit_css {
-            artifact.css = Some(render_component_css(compiled));
+            artifact.css = Some(render_component_css(compiled)?);
         }
 
         Ok(artifact)
@@ -214,7 +214,7 @@ fn render_template(compiled: &CompiledComponent) -> String {
 
 /// The target-independent companion CSS for this component (shared with every
 /// other component target — see `adapter-render-component-css`).
-fn render_component_css(compiled: &CompiledComponent) -> String {
+fn render_component_css(compiled: &CompiledComponent) -> Result<String> {
     adapter_render_component_css::render_css(compiled)
 }
 

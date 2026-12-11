@@ -118,11 +118,14 @@ the shared contract and artifact port, selecting the component adapters to
 move, and adding a standalone composition root. The CLI currently owns the
 composition of all adapters.
 
-`gecco/component-spec/1` is currently a versioned Rust/Serde model with domain
-validation; it is not yet a published JSON Schema. The JSON adapter rejects
-unknown root and component fields, but does not claim complete recursive
-schema-level validation. The component pipeline remains a Button-focused
-experiment, not a supported general-purpose component platform.
+`gecco/component-spec/1` is a versioned Rust/Serde model with domain
+validation and a generated JSON Schema at
+`packages/gecco-engine/contracts/component-spec/v1.schema.json`
+([ADR 0008](/decisions/0008-component-spec-json-schema/)).
+Strict JSON loading validates against the schema and rejects unknown fields
+recursively; the explicit lenient option bypasses that check. The component
+pipeline remains a Button-focused experiment, not a supported general-purpose
+component platform.
 Target renderers validate structural names and escape literal markup values.
 Handlebars dispatch values use its HTML-escaped interpolation; native HTML
 placeholders use double braces for consumers with an autoescaping template

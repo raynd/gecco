@@ -5,11 +5,13 @@
 //! properties. No design-system values are hardcoded here; resolution happens
 //! in the application layer against an injected token registry.
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// The styling contract of a component (Layer 3).
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct Styling {
     /// The CSS scope identifier. Generated selectors are derived from this
     /// (e.g. `[data-gecco="button"]`). Must be stable across versions.
@@ -120,8 +122,9 @@ fn collect_paths(bindings: &BTreeMap<String, StyleBinding>, out: &mut Vec<String
 /// - `Token { path }` — a static token reference.
 /// - `VariantDispatch { property, template }` — the token path is selected by a
 ///   declared property's value via `{value}` interpolation in `template`.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
+#[schemars(deny_unknown_fields)]
 pub enum StyleBinding {
     /// A property-dispatched token reference. The declared property's value is
     /// interpolated into `template` (e.g. `"spacing.y.{value}"`).
