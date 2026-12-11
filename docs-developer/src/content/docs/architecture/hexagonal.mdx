@@ -47,7 +47,7 @@ implemented separately from the token compiler.
 
 ### Ports (contracts)
 
-- **`port-inbound`** — `TokenSource` parses a payload; despite the historical
+- **`port-token-parser`** — `TokenSource` parses a payload; despite the historical
   name, it is driven by orchestration, not a driving application entry point.
 - **`port-outbound`** — token `TokenRenderer` and `DtcgWriter` contracts.
 - **`port-artifacts`** — shared `FileSink`, artifact removal and directory probe.
@@ -74,7 +74,7 @@ implemented separately from the token compiler.
 dependencies and presents results. All existing token command orchestration is
 in the application; configuration and template scaffolding remain outside.
 
-**Source adapters** (currently under `adapters/inbound`):
+**Driven source adapters** (under each engine’s `adapters/outbound`):
 - `adapter-tokens-file` — parser, file/resolver loader and a composable
   materializing loader using an injected `DtcgWriter`
 - `adapter-tokens-preset` — scale/preset generator

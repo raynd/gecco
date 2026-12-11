@@ -6,12 +6,12 @@
  * Downloads the appropriate pre-built binary for the user's platform.
  */
 
-const { execSync } = require('node:child_process');
+const { execFileSync } = require('node:child_process');
+const { pipeline } = require('node:stream/promises');
 const fs = require('node:fs');
 const https = require('node:https');
 const path = require('node:path');
 const os = require('node:os');
-const zlib = require('node:zlib');
 const tar = require('tar');
 
 const PACKAGE_VERSION = require('../package.json').version;
@@ -85,7 +85,7 @@ function getBinaryName() {
       arm64: 'gecco-linux-arm64',
     },
     win32: {
-      x64: 'gecco-windows-x64.exe',
+      x64: 'gecco-windows-x64',
     },
   };
 
@@ -199,74 +199,65 @@ async function downloadBinary() {
       if (response.statusCode !== 200) {
         reject(
           new Error(
-            `Failed to download binary (HTTP ${response.statusCode})\n\n✅ Solutions:\n  1. BUILD FROM SOURCE (requires Rust):\n     cd node_modules/@raynd/gecco-engine && cargo build --release\n     mv target/release/gecco bin/gecco-bin\n  2. Check: https://github.com/${GITHUB_REPO}/releases/v${PACKAGE_VERSION}\n`,
+            `Failed to download binary (HTTP ${response.statusCode}). Check https://github.com/${GITHUB_REPO}/releases/tag/v${PACKAGE_VERSION}`,
           ),
         );
         return;
       }
 
       try {
-        if (isWindows) {
-          // For Windows, we need to handle zip files
-          // For simplicity, just save and extract with built-in tools
-          const tempFile = path.join(os.tmpdir(), `gecco-${Date.now()}.zip`);
-          const writeStream = fs.createWriteStream(tempFile);
-          response.pipe(writeStream);
-
-          writeStream.on('finish', () => {
-            // Use PowerShell to extract
-            execSync(
-              `powershell -Command "Expand-Archive -Path '${tempFile}' -DestinationPath '${binDir}' -Force"`,
-              { stdio: 'inherit' },
-            );
-            fs.unlinkSync(tempFile);
-            // Rename extracted gecco.exe to gecco-bin.exe
-            const extractedPath = path.join(binDir, 'gecco.exe');
-            if (fs.existsSync(extractedPath) && extractedPath !== targetPath) {
-              fs.renameSync(extractedPath, targetPath);
-            }
-            console.log(`✓ Installed gecco to ${targetPath}`);
-            resolve();
-          });
-        } else {
-          // Extract only the expected regular binary into an isolated directory.
-          const extractionDir = fs.mkdtempSync(path.join(binDir, '.gecco-extract-'));
-          const gunzip = zlib.createGunzip();
-          const extract = tar.extract({
-            cwd: extractionDir,
-            filter: (entryPath, entry) => entryPath === 'gecco' && entry.type === 'File',
-          });
-
-          response.pipe(gunzip).pipe(extract);
-
-          extract.on('finish', () => {
-            try {
-              const extractedPath = path.join(extractionDir, 'gecco');
-              const extractedStat = fs.lstatSync(extractedPath);
-              if (!extractedStat.isFile() || extractedStat.isSymbolicLink()) {
-                throw new Error('Release archive did not contain a regular gecco binary');
-              }
-              fs.renameSync(extractedPath, targetPath);
-              fs.chmodSync(targetPath, 0o755);
-              console.log(`✓ Installed gecco to ${targetPath}`);
-              resolve();
-            } catch (error) {
-              reject(error);
-            } finally {
-              fs.rmSync(extractionDir, { recursive: true, force: true });
-            }
-          });
-
-          extract.on('error', (error) => {
-            fs.rmSync(extractionDir, { recursive: true, force: true });
-            reject(error);
-          });
-        }
+        await installArchive(response, targetPath);
+        console.log(`✓ Installed gecco to ${targetPath}`);
+        resolve();
       } catch (err) {
         reject(err);
       }
     }
   });
+}
+
+async function installArchive(response, targetPath) {
+  const isWindows = os.platform() === 'win32';
+  const extractionDir = fs.mkdtempSync(path.join(path.dirname(targetPath), '.gecco-extract-'));
+  try {
+    const extractedPath = path.join(extractionDir, isWindows ? 'gecco.exe' : 'gecco');
+    if (isWindows) {
+      const archive = path.join(extractionDir, 'release.zip');
+      await pipeline(response, fs.createWriteStream(archive, { flags: 'wx' }));
+      execFileSync(
+        'powershell.exe',
+        [
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          `
+            $ErrorActionPreference = 'Stop'
+            Add-Type -AssemblyName System.IO.Compression.FileSystem
+            $zip = [IO.Compression.ZipFile]::OpenRead($env:GECCO_ARCHIVE)
+            try {
+              $entries = @($zip.Entries | Where-Object { $_.FullName -ceq 'gecco.exe' })
+              if ($entries.Count -ne 1) { throw 'Expected one gecco.exe entry' }
+              [IO.Compression.ZipFileExtensions]::ExtractToFile($entries[0], $env:GECCO_EXTRACTED)
+            } finally { $zip.Dispose() }
+          `,
+        ],
+        { env: { ...process.env, GECCO_ARCHIVE: archive, GECCO_EXTRACTED: extractedPath } },
+      );
+    } else {
+      await tar.extract({
+        input: response,
+        cwd: extractionDir,
+        filter: (entryPath, entry) => entryPath === 'gecco' && entry.type === 'File',
+      });
+    }
+    if (!fs.lstatSync(extractedPath).isFile()) {
+      throw new Error('Release archive did not contain a regular CLI binary');
+    }
+    if (!isWindows) fs.chmodSync(extractedPath, 0o755);
+    fs.renameSync(extractedPath, targetPath);
+  } finally {
+    fs.rmSync(extractionDir, { recursive: true, force: true });
+  }
 }
 
 /**
@@ -281,7 +272,7 @@ function binaryExists() {
   }
 
   try {
-    execSync(`"${binPath}" --version`, { stdio: 'pipe' });
+    execFileSync(binPath, ['--version'], { stdio: 'pipe' });
     return true;
   } catch {
     return false;
@@ -318,18 +309,16 @@ async function main() {
     console.error('\n💡 QUICK FIX: Build from source');
     console.error('════════════════════════════════════════');
     console.error('1. Install Rust: https://rust-lang.org/install');
-    console.error('2. Build binary:');
-    console.error('   cd node_modules/@raynd/gecco-engine');
-    console.error('   cargo build --release');
-    console.error('   mv target/release/gecco bin/');
-    console.error('   chmod +x bin/gecco  # macOS/Linux only');
-    console.error('\n🔧 ALTERNATIVE: Use earlier version');
-    console.error('════════════════════════════════════════');
-    console.error('   npm install @raynd/gecco-engine@0.1.x\n');
+    console.error(`2. In the Gecco source checkout at v${PACKAGE_VERSION}, run:`);
+    console.error('   cargo build --locked --release -p gecco-cli');
+    const ext = os.platform() === 'win32' ? '.exe' : '';
+    console.error(`3. Copy packages/gecco-engine/target/release/gecco${ext} to:`);
+    console.error(path.join(__dirname, '..', 'bin', `gecco-bin${ext}`));
     console.error('⚠️  The gecco command will NOT work until binary is available!\n');
     // Don't fail the install - the package can still be used
     process.exit(0);
   }
 }
 
-main();
+if (require.main === module) main();
+module.exports = { installArchive };

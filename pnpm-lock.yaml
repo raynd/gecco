@@ -99,7 +99,7 @@ importers:
         specifier: ^8.1.7
         version: 8.1.7
 
-  packages/gecco-storybook-addons:
+  integrations/storybook:
     dependencies:
       clsx:
         specifier: ^2.1.1

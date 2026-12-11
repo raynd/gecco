@@ -1,0 +1,12 @@
+[package]
+name = "adapter-render-token-catalog"
+publish = false
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+domain-tokens = { path = "../../../domain" }
+port-outbound = { path = "../../../ports/outbound/token-output" }
+token-catalog = { path = "../../../../../contracts/token-catalog" }
+anyhow = "1"
+serde_json = "1"

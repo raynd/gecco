@@ -10,7 +10,7 @@
     "lint": "biome check .",
     "preview": "astro preview",
     "astro": "astro",
-    "rustdoc": "cargo doc --workspace --no-deps --manifest-path ../packages/gecco-engine/Cargo.toml",
+    "rustdoc": "cargo doc --workspace --no-deps --manifest-path ../Cargo.toml",
     "rustdoc:link": "mkdir -p public && ln -sfn ../../packages/gecco-engine/target/doc public/rustdoc"
   },
   "dependencies": {

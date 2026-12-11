@@ -80,6 +80,10 @@ export default defineConfig({
               label: '0008 — Component Spec JSON Schema',
               slug: 'decisions/0008-component-spec-json-schema',
             },
+            {
+              label: '0009 — Engine-Owned Workspace',
+              slug: 'decisions/0009-engine-owned-workspace',
+            },
           ],
         },
         {

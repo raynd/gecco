@@ -1,0 +1,3 @@
+[build]
+# Keep the existing binary location used by the npm wrapper, examples and release jobs.
+target-dir = "packages/gecco-engine/target"

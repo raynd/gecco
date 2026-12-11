@@ -160,7 +160,7 @@ The project uses [husky](https://typicode.github.io/husky/) for git hooks and
 2. **actionlint** — only when a `.github/workflows/*.yml` file is staged;
    skipped locally if actionlint isn't installed (CI always runs it)
 3. **Storybook example type checks** — only the example(s) whose files (or
-   the shared `packages/gecco-storybook-addons`) are staged; skipped per
+   the shared `integrations/storybook`) are staged; skipped per
    example if it hasn't been `pnpm install`-ed locally (CI always runs all
    three)
 4. **`cargo test --workspace`** — full Rust test suite

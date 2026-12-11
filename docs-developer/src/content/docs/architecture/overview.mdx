@@ -37,10 +37,10 @@ token compiler's versioned catalog artifact rather than token-engine types.
     rendering, DTCG materialization and final artifact writes.
   </Card>
   <Card title="Adapter wiring" icon="seti:rust">
-    `crates/cli/src/container.rs` constructs adapters and the handler registry.
+    `apps/gecco-cli/src/composition/mod.rs` constructs adapters and the handler registry.
     It composes file or Figma loaders, with a materializing wrapper for Figma.
-    `container/build.rs` maps resolved CLI config to the application build plan.
-    `container/commands.rs` composes validation, document loaders/serializers
+    `composition/build.rs` maps resolved CLI config to the application build plan.
+    `composition/commands.rs` composes validation, document loaders/serializers
     and cleanup dependencies; command modules only invoke and present use cases.
   </Card>
   <Card title="Application use cases" icon="document">
@@ -60,7 +60,7 @@ token compiler's versioned catalog artifact rather than token-engine types.
 
 The CLI is a **driving adapter**. Source retrieval, rendering and persistence are
 **driven dependencies** of the build use case. `TokenSource` currently lives in
-`port-inbound`, despite being called by orchestration rather than exposing
+`port-token-parser`, despite being called by orchestration rather than exposing
 an application entry point. `DomainHandler` is an internal token-domain contract,
 not an external integration port.
 
@@ -99,12 +99,12 @@ flowchart TD
 
 ### Runtime trace
 
-Paths below are relative to `packages/gecco-engine/crates/`.
+Paths below are relative to the repository root.
 
 | Stage | Current implementation |
 | --- | --- |
-| Entry and wiring | `cli/src/main.rs` parses arguments and loads configuration; `container/build.rs` composes the application plan. `commands/build/mod.rs` calls the use case and presents events. |
-| Build selection | `application/tokens/src/build.rs::build_project` loads the `viewports` contract first, then builds selected domains in sorted order. The contract registry is reused for its own domain. |
+| Entry and wiring | `apps/gecco-cli/src/main.rs` parses arguments and loads configuration; `composition/build.rs` composes the application plan. `adapters/inbound/build.rs` calls the use case and presents events. |
+| Build selection | `engines/design-token-engine/application/src/build.rs::build_project` loads the `viewports` contract first, then builds selected domains in sorted order. The contract registry is reused for its own domain. |
 | Generation and viewports | `TokenGenerator` delivers generated tokens through `FileSink`. Domain `ViewportContract` validates names, pixel widths and scopes; thresholds determine order. There are no fallback sources or configured axes. |
 | Source ingestion | Composition supplies deferred loaders using the same factory as `Container::token_loader`. `FileTokenLoader` prefers the resolver over plain-file parsing and ordered overrides. For Figma, `MaterializedTokenLoader` calls the injected fetcher, writes through `DtcgWriter`, then re-ingests. Build and breakpoint-contract loading invoke only `TokenLoader::load`. |
 | Token preparation | The application validates responsive scopes against the contract, then calls `prepare_tokens`: aliases, expressions and the injected handler. Resolution errors propagate with context. |
@@ -168,8 +168,8 @@ experimental and is not a claim that component generation is production-ready.
 ## Offline regression baseline
 
 Observable-output checks are not exhaustive historical parity. CLI tests live
-under `packages/gecco-engine/crates/cli/tests/`; application unit/integration tests
-live in `crates/application/tokens/`. Dependency checks complement runtime tests,
+under `apps/gecco-cli/tests/`; application unit/integration tests
+live in `engines/design-token-engine/application/`. Dependency checks complement runtime tests,
 not replace review of actual calls.
 
 | Suite | Coverage |
@@ -190,9 +190,9 @@ not replace review of actual calls.
 Run from the repository root:
 
 ```sh
-cargo test --manifest-path packages/gecco-engine/Cargo.toml -p application-tokens
-cargo test --manifest-path packages/gecco-engine/Cargo.toml -p adapter-tokens-file
-cargo test --manifest-path packages/gecco-engine/Cargo.toml -p gecco-cli \
+cargo test --manifest-path Cargo.toml -p application-tokens
+cargo test --manifest-path Cargo.toml -p adapter-tokens-file
+cargo test --manifest-path Cargo.toml -p gecco-cli \
   --test build_integration --test commands_integration --test figma_collections --test output_parity
 ```
 

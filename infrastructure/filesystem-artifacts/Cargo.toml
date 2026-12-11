@@ -1,0 +1,9 @@
+[package]
+name = "adapter-sink-fs"
+publish = false
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+anyhow = "1"
+port-artifacts = { path = "../../contracts/artifact-ports" }

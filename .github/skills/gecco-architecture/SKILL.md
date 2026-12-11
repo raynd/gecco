@@ -5,15 +5,15 @@ description: Analyze or change Gecco Rust architecture, application use cases, d
 
 # Gecco architecture
 
-Use this skill for architecture reviews and changes under `packages/gecco-engine`.
+Use this skill for architecture reviews and changes under `apps/gecco-cli` and `engines/`.
 
 1. Trace the actual runtime path and Cargo dependencies before proposing a
    boundary. Read `.github/agent-context/context.md`, then the relevant code and tests.
    `application-tokens::build::build_project` owns build orchestration
    (ADR 0004), reusing preparation (ADR 0002) and `TokenLoader` (ADR 0003).
-   `cli/src/container/build.rs` composes its plan; the build command only drives
+   `cli/src/composition/build.rs` composes its plan; the build command only drives
    it and presents events. ADR 0005 extracts validate/generate/convert/clean;
-   `container/commands.rs` composes their driven dependencies.
+   `composition/commands.rs` composes their driven dependencies.
    `ValidationSource` deliberately differs from materializing `TokenLoader`.
    `TokenSource` is a payload parser, not retrieval.
    ADR 0006 replaces optional breakpoint/axis fallbacks with one `viewports`
@@ -38,10 +38,10 @@ Use this skill for architecture reviews and changes under `packages/gecco-engine
    engine types and expose integration through the catalog contract.
 5. Test domain logic in isolation and use focused integration/contract tests
    for wiring, failures and observable outputs. For crate changes, run
-   `cargo test --manifest-path packages/gecco-engine/Cargo.toml -p <crate-name>`;
-   run `cargo test --manifest-path packages/gecco-engine/Cargo.toml --workspace`
+   `cargo test --manifest-path Cargo.toml -p <crate-name>`;
+   run `cargo test --manifest-path Cargo.toml --workspace`
    for cross-cutting changes. Use existing formatting and lint checks.
-   `crates/application/tokens/tests/architecture.rs` checks actual Cargo
+   `engines/design-token-engine/application/tests/architecture.rs` checks actual Cargo
    normal/build declarations (including optional/target edges), the external
    inner-layer allow-list and thin token/component command reference guards.
    Preserve the specialized renderer reuse and dev-only contract-test

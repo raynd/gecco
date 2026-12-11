@@ -104,8 +104,7 @@ jobs:
           sudo apt-get install -y gcc-aarch64-linux-gnu
 
       - name: Build
-        working-directory: packages/gecco-engine
-        run: cargo build --release --target ${{ matrix.target }}
+        run: cargo build --locked --release -p gecco-cli --target ${{ matrix.target }}
         env:
           CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
 
@@ -304,16 +303,16 @@ jobs:
           GECCO_SKIP_POSTINSTALL: "1"
 
       - name: Build
-        working-directory: packages/gecco-storybook-addons
+        working-directory: integrations/storybook
         run: pnpm build
 
       - name: Update version from tag
         run: |
-          cd packages/gecco-storybook-addons
+          cd integrations/storybook
           npm version "${{ needs.resolve-tag.outputs.version }}" --no-git-tag-version --allow-same-version
 
       - name: Publish to GitHub Packages
-        working-directory: packages/gecco-storybook-addons
+        working-directory: integrations/storybook
         shell: bash
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

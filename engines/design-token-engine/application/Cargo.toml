@@ -1,0 +1,15 @@
+[package]
+name = "application-tokens"
+publish = false
+version = "0.1.0"
+edition = "2021"
+description = "Source-independent token application use cases"
+
+[dependencies]
+domain-tokens = { path = "../domain" }
+port-outbound = { path = "../ports/outbound/token-output" }
+port-artifacts = { path = "../../../contracts/artifact-ports" }
+anyhow = "1"
+
+[dev-dependencies]
+serde_json = "1"

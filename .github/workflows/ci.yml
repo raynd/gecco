@@ -10,6 +10,22 @@ permissions:
   contents: read
 
 jobs:
+  test-cli-installer:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 10.34.4
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: "24"
+      - run: pnpm --filter "@raynd/gecco-engine" install --frozen-lockfile --ignore-scripts
+      - run: node --test scripts/test-cli-archive.cjs
+
   lint-workflows:
     name: Lint workflow files
     # Self-contained (pins its own actionlint binary) so this doesn't require
@@ -43,12 +59,15 @@ jobs:
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Run tests
-        working-directory: packages/gecco-engine
-        run: cargo test --all
+        run: cargo test --locked --workspace
+
+      - name: Audit Rust dependencies
+        run: |
+          cargo install cargo-audit --version 0.23.0 --locked
+          cargo audit
 
       - name: Build release
-        working-directory: packages/gecco-engine
-        run: cargo build --release
+        run: cargo build --locked --release -p gecco-cli
 
   test-typescript:
     name: Test TypeScript Packages
@@ -73,12 +92,15 @@ jobs:
       - name: Install dependencies
         run: pnpm install
 
+      - name: Audit workspace dependencies
+        run: pnpm audit
+
       - name: Build gecco-create
         working-directory: packages/gecco-create
         run: pnpm build
 
       - name: Build Storybook addons
-        working-directory: packages/gecco-storybook-addons
+        working-directory: integrations/storybook
         run: pnpm build
 
       - name: Lint
@@ -105,8 +127,7 @@ jobs:
           key: ${{ runner.os }}-cargo-storybook-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Build gecco CLI
-        working-directory: packages/gecco-engine
-        run: cargo build --release
+        run: cargo build --locked --release -p gecco-cli
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
@@ -193,8 +214,7 @@ jobs:
           key: ${{ runner.os }}-cargo-figma-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Build gecco CLI
-        working-directory: packages/gecco-engine
-        run: cargo build --release
+        run: cargo build --locked --release -p gecco-cli
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
@@ -265,8 +285,7 @@ jobs:
           key: ${{ runner.os }}-cargo-storybook-modular-scale-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Build gecco CLI
-        working-directory: packages/gecco-engine
-        run: cargo build --release
+        run: cargo build --locked --release -p gecco-cli
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
@@ -332,8 +351,7 @@ jobs:
           key: ${{ runner.os }}-cargo-components-sandbox-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Build gecco CLI
-        working-directory: packages/gecco-engine
-        run: cargo build --release
+        run: cargo build --locked --release -p gecco-cli
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6

@@ -19,32 +19,26 @@ command boundaries, following the project build extraction in ADR 0004.
 ## Workspace tree
 
 ```text
-packages/gecco-engine/crates/
-├── cli/                          → gecco-cli (composition root)
-├── application/tokens/           → application-tokens (token use cases + preparation)
-├── application/components/       → application-components (component compiler use case)
-├── domain/tokens/                → domain-tokens (DTCG domain)
-├── domain/components/            → domain-components (component domain)
-├── ports/inbound/                → port-inbound (source traits)
-├── ports/outbound/               → port-outbound (render + sink traits)
-├── ports/artifacts/              → port-artifacts (shared artifact I/O)
-├── contracts/token-catalog/      → token-catalog (versioned compiler boundary)
-└── adapters/
-    ├── inbound/
-    │   ├── tokens-file/          → adapter-tokens-file
-    │   ├── tokens-preset/        → adapter-tokens-preset
-    │   ├── tokens-scale/         → adapter-tokens-scale
-    │   ├── tokens-figma/         → adapter-tokens-figma
-    │   ├── components-json/      → adapter-components-json
-    │   └── token-catalog-source/ → adapter-token-catalog-source
-    ├── renderers/
-    │   ├── token-output/         → token output format adapters, including catalog
-    │   ├── tokens/               → domain-specific token renderers
-    │   ├── component-target/     → React, Handlebars and native HTML renderers
-    │   └── component-css/        → shared component CSS renderer
-    └── sinks/
-        └── sink-fs/              → adapter-sink-fs
+apps/gecco-cli/                   # executable and composition root
+  src/adapters/inbound/            # CLI commands
+  src/composition/                 # real adapters wired to engine ports
+engines/design-token-engine/       # DTCG processing and outputs
+  domain/   application/           # application/src/ports/{inbound,outbound}.rs
+  ports/outbound/                  # token-parser and token-output crates
+  adapters/outbound/               # file, Figma, scale, renderers
+  composition/                     # default token parsers, handlers and renderers
+engines/ui-component-generator/    # spec validation and component compilation
+  domain/   application/           # application/src/ports/{inbound,outbound}.rs
+  adapters/outbound/               # component spec, token catalog, CSS and targets
+  composition/                     # default component sources and targets
+  examples/button/
+contracts/                         # token-catalog, component-spec, artifact-ports
+infrastructure/filesystem-artifacts/ # shared implementation of artifact ports
+integrations/storybook/            # optional npm integration
+packages/                          # npm CLI distribution, scaffolder, typography presets
 ```
+
+See [ADR 0009](/decisions/0009-engine-owned-workspace/) for the ownership matrix, migration and extraction steps.
 
 ## Dependency rules
 
@@ -68,7 +62,7 @@ packages/gecco-engine/crates/
 - **CLI** composes concrete dependencies and calls application use cases.
   Build, validate, generate, convert, clean and component are driving adapters.
 
-`application/tokens/tests/architecture.rs` checks these rules against Cargo's
+`engines/design-token-engine/application/tests/architecture.rs` checks these rules against Cargo's
 normal/build declarations, including optional and target-specific edges. Its
 negative cases prevent application-to-application and cross-domain coupling,
 and adapter policy is checked against named, permitted edges. Inner external
@@ -114,13 +108,12 @@ The component and token applications are **logical boundaries inside one
 Rust workspace**, not independently published or deployed products today.
 Their dependency allow-lists and the versioned token-catalog handoff make
 extraction feasible, but extraction still requires publishing or relocating
-the shared contract and artifact port, selecting the component adapters to
-move, and adding a standalone composition root. The CLI currently owns the
-composition of all adapters.
+the shared contract and artifact port. Each engine owns its default adapter
+registry; the CLI supplies project-specific configuration and the filesystem sink.
 
 `gecco/component-spec/1` is a versioned Rust/Serde model with domain
 validation and a generated JSON Schema at
-`packages/gecco-engine/contracts/component-spec/v1.schema.json`
+`contracts/component-spec/v1.schema.json`
 ([ADR 0008](/decisions/0008-component-spec-json-schema/)).
 Strict JSON loading validates against the schema and rejects unknown fields
 recursively; the explicit lenient option bypasses that check. The component
@@ -152,9 +145,9 @@ UI component AST and validation.
 
 ## Port crates
 
-### `port-inbound` <Badge text="Contract" variant="tip" />
+### `port-token-parser` <Badge text="Contract" variant="tip" />
 
-Historically named inbound; `TokenSource` is a driven parsing dependency:
+`TokenSource` is a driven parsing dependency:
 
 - `TokenSource` — parse token sources
 
@@ -174,7 +167,7 @@ data format, not a domain crate: `adapter-render-token-catalog` emits it and
 
 ## Adapter crates
 
-### Inbound adapters
+### Driven source adapters
 
 - **`adapter-tokens-file`** — JSON/YAML parsing, configured file/resolver
   loading and materialization/re-ingestion via injected loader/writer ports;
@@ -233,8 +226,8 @@ Composition root and command presentation.
 - Container-based dependency injection
 - Commands: `build`, `generate`, `convert`, `validate`, `init`, `clean`, `component`
 - Config loading, path/adapter-option translation and terminal presentation
-- `container/build.rs` composes `BuildProject`; `commands/build/mod.rs` invokes it
-- `container/commands.rs` composes the other token use-case dependencies
+- `composition/build.rs` composes `BuildProject`; `adapters/inbound/build.rs` invokes it
+- `composition/commands.rs` composes the other token use-case dependencies
 - Delegates token commands to `application-tokens` and component compilation to
   `application-components`
 - Component generation remains experimental; the application boundary and

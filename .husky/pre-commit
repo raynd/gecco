@@ -59,7 +59,7 @@ fi
 
 staged=$(git diff --cached --name-only)
 
-if echo "$staged" | grep -q '^packages/gecco-storybook-addons/'; then
+if echo "$staged" | grep -q '^integrations/storybook/'; then
   changed_examples="
     examples/storybook-dtcg
     examples/storybook-figma
@@ -96,16 +96,11 @@ fi
 
 echo "[4/4] Running Rust tests..."
 
-cd packages/gecco-engine
-
 cargo test --workspace --quiet || {
-  cd ../..
   echo ""
   echo "[FAIL] Rust tests failed"
   exit 1
 }
-
-cd ../..
 
 echo "[OK] Rust tests passed"
 echo ""

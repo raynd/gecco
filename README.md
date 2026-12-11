@@ -52,17 +52,21 @@ collection names are unchanged; rename any branded Figma file titles separately.
 ## Repository layout
 
 ```text
-packages/
-├── gecco-engine/             # Rust CLI engine — the core product
-│   └── crates/
-│       ├── application/     # project build + preparation, injected I/O contracts
-│       ├── domain/          # tokens, components — pure business logic
-│       ├── ports/           # inbound/outbound trait contracts
-│       ├── adapters/        # Figma, file, scale, and every renderer
-│       └── cli/             # composition root, command handlers, config
-├── gecco-create/              # `pnpm dlx @raynd/gecco-create` project scaffolder
-├── gecco-storybook-addons/     # shared, manifest-driven Storybook specimens
-└── gecco-typography/scales/*   # modular-scale presets
+apps/gecco-cli/                   # executable and composition root
+  src/adapters/inbound/            # CLI commands
+  src/composition/                 # real adapters wired to engine ports
+engines/design-token-engine/       # DTCG processing and outputs
+  domain/   application/           # application/src/ports/{inbound,outbound}.rs
+  ports/outbound/                  # token-parser and token-output crates
+  adapters/outbound/               # file, Figma, scale, renderers
+engines/ui-component-generator/    # spec validation and component compilation
+  domain/   application/           # application/src/ports/{inbound,outbound}.rs
+  adapters/outbound/               # component spec, token catalog, CSS and targets
+  examples/button/
+contracts/                         # token-catalog, component-spec, artifact-ports
+infrastructure/filesystem-artifacts/ # shared implementation of artifact ports
+integrations/storybook/            # optional npm integration
+packages/                          # npm CLI distribution, scaffolder, typography presets
 
 examples/
 ├── storybook-dtcg/            # hand-authored file/resolver token pipeline
@@ -87,10 +91,10 @@ Requires **Node ≥24**, **pnpm ≥10.29**, and a stable **Rust** toolchain.
 ```bash
 pnpm install                 # installs all TypeScript workspaces
 cargo build --workspace \
-  --manifest-path packages/gecco-engine/Cargo.toml   # builds the CLI
+  --manifest-path Cargo.toml   # builds the CLI
 
 pnpm cli -- --help            # run the CLI via cargo (dev loop)
-cargo test --workspace --manifest-path packages/gecco-engine/Cargo.toml
+cargo test --workspace --manifest-path Cargo.toml
 ```
 
 Try it against an example:
@@ -180,7 +184,7 @@ code2prompt -i "**/Cargo.toml" -i "**/lib.rs" --full-directory-tree \
   packages/gecco-engine -O /tmp/gecco-cli-tree.md
 
 # Full prompt for a single crate, ready to paste into a chat
-code2prompt packages/gecco-engine/crates/domain/tokens -O -
+code2prompt engines/design-token-engine/domain -O -
 ```
 
 ## Workspace scripts

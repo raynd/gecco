@@ -1,6 +1,6 @@
 {
   "name": "gecco",
-  "version": "3.0.0",
+  "version": "4.0.3",
   "private": true,
   "description": "Gecco — Generative Component Compiler and Rust-first design-token tooling",
   "repository": {
@@ -15,7 +15,7 @@
     "build:create": "pnpm --filter @raynd/gecco-create build",
     "build:storybook-addons": "pnpm --filter @raynd/gecco-storybook-addons build",
     "clean": "rm -rf node_modules packages/*/node_modules packages/gecco-engine/target",
-    "cli": "cargo run --manifest-path packages/gecco-engine/Cargo.toml --",
+    "cli": "cargo run --manifest-path Cargo.toml --",
     "format": "biome format --write .",
     "postinstall": "husky",
     "lint": "biome check . && pnpm lint:packages && pnpm lint:examples && pnpm lint:research && pnpm lint:workflows",

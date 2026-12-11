@@ -26,7 +26,7 @@ const PACKAGE_ROOTS = [
   'examples/storybook-figma',
   'examples/storybook-modular-scale',
   'packages/gecco-create',
-  'packages/gecco-storybook-addons',
+  'integrations/storybook',
 ].sort((a, b) => b.length - a.length);
 
 function packageRootFor(absoluteFile) {

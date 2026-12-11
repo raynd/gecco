@@ -96,6 +96,6 @@ Shades were chosen so every label passes WCAG AA (≥ 4.5:1) in the default, hov
   - `tab-top` / `tab-bottom`: rounded on one edge only.
   - `diagonal`: top-left and bottom-right are pill-rounded.
 - **The button typography is hand-materialized.**
-  - The CLI's CSS projection (`crates/domain/tokens/src/ast/render.rs`) reads the third path segment of `type.button.<scale>.<property>` as the viewport, so the five button scales collide.
+  - The CLI's CSS projection (`engines/design-token-engine/domain/src/ast/render.rs`) reads the third path segment of `type.button.<scale>.<property>` as the viewport, so the five button scales collide.
   - The typography block in `button.tokens.css` was generated from the DTCG source in the CLI's exact output shape. It can be replaced once the projection is fixed.
 - **Browser support:** `@scope` needs Chrome/Edge 118+, Safari 17.4+ or Firefox 146+.

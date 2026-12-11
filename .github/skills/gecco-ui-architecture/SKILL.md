@@ -19,7 +19,7 @@ template language, plugin system, or multi-framework runtime in anticipation.
 Before changing anything, read:
 
 - `.github/agent-context/context.md` and `active-task.md`.
-- `packages/gecco-engine/crates/domain/components/src/lib.rs`.
+- `engines/ui-component-generator/domain/src/lib.rs`.
 - The component ports and the `components-json` (spec source), `render-react`/
   `render-hbs` (targets) and `render-component-css` (shared companion CSS)
   adapters — the `gecco component` pipeline works for the Button PoC; read

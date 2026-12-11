@@ -20,7 +20,7 @@
     "typecheck": "tsc -b"
   },
   "dependencies": {
-    "@raynd/gecco-storybook-addons": "link:../../packages/gecco-storybook-addons",
+    "@raynd/gecco-storybook-addons": "link:../../integrations/storybook",
     "react": "^19.2.7",
     "react-dom": "^19.2.7"
   },

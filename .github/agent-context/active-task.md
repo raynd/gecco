@@ -17,8 +17,8 @@
 > also leaves Handlebars output-path sections unresolved. These pre-existing
 > template issues are not repaired by the rename. No live Figma build was run.
 > Strict Clippy remains blocked by pre-existing warnings. The latest completed
-> release is `v4.0.1` (`759463a` on `main`); its release workflow completed
-> successfully. The component-schema/security follow-up is detailed below.
+> release before the physical workspace migration was `v4.0.2` (`ef16983`).
+> ADR 0009 documents the engine-owned layout and shared contracts.
 > No live Figma build was run.
 > `examples/storybook-figma` requires `FIGMA_PAT`; file-based examples and
 > local mock/in-process fixtures work offline. Detailed history lives in git
@@ -62,10 +62,10 @@ user-provided untracked `Prompt.md` remains untouched.
 
 ### ✅ Complete (summary)
 
-Layered crate layout with the `<layer>-<role>-<subject>` naming
+Engine-owned crate layout with the `<layer>-<role>-<subject>` naming
 and port-driven build/validate/generate/convert/clean token use cases;
 the tokens domain with its full adapter set (component crates now live under
-`crates/adapters/{spec-sources,renderers,resolvers}/`; see the component
+`engines/ui-component-generator/adapters/outbound/`; see the component
 compiler PoC entry above for their current state); the
 Figma → DTCG normalization (real API only, on-disk materialization, unified
 viewport resolution shared with the `file` source); the
@@ -105,7 +105,7 @@ convert_token_value`and its yaml twin) fall back to`serde_yaml`string serializat
 transition, shadow, border, gradient, cubicBezier, strokeStyle), producing
 trailing-newline / multi-line string values that leak into generated CSS (e.g.`font-weight: 500\n;`). Pre-existing — the file is byte-identical to the
 committed gecco-cli copy. Safe to fix in place: `token_value_to_css`is the
-only TokenValue→CSS consumer in the engine, and the domain value types live in`crates/domain/tokens/src/ast/token.rs`; fix = typed parse arms for
+only TokenValue→CSS consumer in the engine, and the domain value types live in`engines/design-token-engine/domain/src/ast/token.rs`; fix = typed parse arms for
 FontWeight (number→Number, string→Named), Duration (`"120ms"`or`{value, unit}`) and Transition (`{duration, easing?, delay?}`→
 TransitionValue) in both parsers, plus trimming the fallback's trailing
 newline. Session state: nothing committed;`packages/gecco-engine/`remains untracked
@@ -187,7 +187,7 @@ phase-completion placeholders; its example smoke checks are distinguished
 from real structural parity. No live Figma build is part of this phase.
 
 ADR 0005 extracts `validate_project`, `convert_tokens`, `generate_tokens` and
-`clean_project`. `container/commands.rs` composes their dependencies.
+`clean_project`. `composition/commands.rs` composes their dependencies.
 `ValidationSource` preserves preflight ordering and non-materializing selected
 Figma retrieval; `TokenSerializer` preserves conversion's registry shape and the
 standalone four-step demo's nested shape. `ArtifactRemover` and `DirectoryProbe`
@@ -210,7 +210,7 @@ framework-agnostic state machine, `renderButtonText` / `renderButtonIcon` /
 `renderButtonWithIcon`, Vite preview. Lint, typecheck, Vitest, Vite build and a
 Chromium visual/interaction check pass. Open: component values are provisional
 (Figma Button collections not ingested — needs a valid `FIGMA_PAT`); the CSS
-projection in `crates/domain/tokens/src/ast/render.rs` treats the third segment
+projection in `engines/design-token-engine/domain/src/ast/render.rs` treats the third segment
 of `type.button.<scale>.<prop>` as the viewport, so button typography was
 hand-materialized in the sandbox.
 

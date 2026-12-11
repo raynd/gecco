@@ -71,7 +71,7 @@ The following structure has been identified:
 - `packages/gecco-engine`
 - `packages/gecco-spec`
 - `packages/gecco-tokens`
-- `packages/gecco-storybook-addons`
+- `integrations/storybook`
 - `packages/gecco-create`
 - `schemas/`
 

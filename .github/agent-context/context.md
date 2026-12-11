@@ -8,7 +8,7 @@
 
 Gecco (Generative Component Compiler), named after the adaptable gecko, is a
 Rust-first, hexagonal design-token engine (binary `gecco`; cargo package
-`gecco-cli` in `packages/gecco-engine`) that transforms DTCG sources and
+`gecco-cli` in `apps/gecco-cli`) that transforms DTCG sources and
 generated presets into multi-target outputs, compiles canonical UI component
 specifications into framework implementations, and ships a TypeScript
 scaffolder (`gecco-create`) and docs surfaces for usage and architecture.
@@ -41,7 +41,7 @@ companion CSS to the shared `render-component-css` adapter. The previously
 tracked output defects are fixed; see [`active-task.md`](./active-task.md) for
 current generated-output and parser status. `gecco/component-spec/1` is an experimental Rust/Serde contract with domain
 validation and a generated, versioned JSON Schema at
-`packages/gecco-engine/contracts/component-spec/v1.schema.json` (ADR 0008).
+`contracts/component-spec/v1.schema.json` (ADR 0008).
 The strict JSON adapter validates against it recursively; its explicit lenient
 mode skips schema validation. This is not a general-purpose component-platform
 guarantee.
@@ -57,7 +57,7 @@ cover remaining driven boundaries; no direct infrastructure I/O reaches the
 application. `prepare_tokens` (ADR 0002) remains reusable and returns processed
 tokens, the pre-handler registry and typed warnings. ADR 0005 extracts the
 remaining token commands: validation, conversion, standalone generation and
-cleanup. `container/commands.rs` composes their dependencies; validation's
+cleanup. `composition/commands.rs` composes their dependencies; validation's
 `ValidationSource` keeps selected-domain Figma retrieval non-materializing.
 `TokenSerializer` retains legacy document shapes, and `ArtifactRemover` and
 `DirectoryProbe` keep removal/probes in the filesystem adapter.
@@ -73,7 +73,7 @@ suites to keep stable during application-layer extraction.
   loader, catalog, resolver and renderer ports; depends on `domain-components`,
   shared `port-artifacts` and neutral `token-catalog`, not `domain-tokens` or
   `application-tokens`).
-- **Ports:** `port-inbound` (`TokenSource` payload parser),
+- **Ports:** `port-token-parser` (`TokenSource` payload parser),
   `port-outbound` (token rendering and DTCG contracts),
   `port-artifacts` (shared file sink, cleanup and probe contracts).
 - **Inbound adapters:** `tokens-file`, `tokens-preset`, `tokens-scale`,
@@ -92,7 +92,7 @@ suites to keep stable during application-layer extraction.
   Renderer → shared-renderer is the only permitted adapter → adapter dependency.
   `render-token-catalog` emits the versioned token handoff; `token-catalog-source`
   loads/merges it without importing token-engine types; `sink-fs` persists artifacts.
-- **CLI:** `crates/cli` (cargo package `gecco-cli`, binary `gecco`) —
+- **CLI:** `apps/gecco-cli` (cargo package `gecco-cli`, binary `gecco`) —
   composition root with Container-based DI.
 
 Output formats: CSS, SCSS, JavaScript, JSON, Manifest, Storybook, Layout-Stage
@@ -105,19 +105,24 @@ active ranges and iframe dimensions reuse the shared viewport provider.
 
 ## 3) Repo map (high-value only)
 
-- `packages/gecco-engine/` (Rust workspace, hexagonal layout)
-  - `crates/cli/` → composition root, DI container, commands
-  - `crates/application/tokens/` → project build, preparation, viewport/output policies
-  - `crates/application/components/` → component compiler workflow and driven contracts
-  - `crates/domain/{tokens,components}/`
-  - `crates/ports/{inbound,outbound,artifacts}/` and `crates/contracts/token-catalog/`
-  - `crates/adapters/inbound/{tokens-file,tokens-preset,tokens-scale,tokens-figma}/`
-  - `crates/adapters/spec-sources/components-json/`
-  - `crates/adapters/renderers/token-output/{render-css,render-scss,render-js,render-json,render-manifest,render-storybook,render-dtcg}/`
-  - `crates/adapters/renderers/tokens/{render-colors,render-typography,render-spacing,render-layout-stage}/`
-  - `crates/adapters/renderers/component-target/{render-react,render-hbs}/`
-  - `crates/adapters/renderers/component-css/render-component-css/`
-  - `crates/adapters/resolvers/token-catalog-source/`, `crates/adapters/sinks/sink-fs/`
+```text
+apps/gecco-cli/                   # executable and composition root
+  src/adapters/inbound/            # CLI commands
+  src/composition/                 # real adapters wired to engine ports
+engines/design-token-engine/       # DTCG processing and outputs
+  domain/   application/           # application/src/ports/{inbound,outbound}.rs
+  ports/outbound/                  # token-parser and token-output crates
+  adapters/outbound/               # file, Figma, scale, renderers
+engines/ui-component-generator/    # spec validation and component compilation
+  domain/   application/           # application/src/ports/{inbound,outbound}.rs
+  adapters/outbound/               # component spec, token catalog, CSS and targets
+  examples/button/
+contracts/                         # token-catalog, component-spec, artifact-ports
+infrastructure/filesystem-artifacts/ # shared implementation of artifact ports
+integrations/storybook/            # optional npm integration
+packages/                          # npm CLI distribution, scaffolder, typography presets
+```
+
 - `examples/storybook-figma/` — live Figma source (colors/typography/spacing/
   viewports; `FIGMA_PAT`; commits materialized DTCG artifacts; live-verified
   2026-08-31)
@@ -136,7 +141,7 @@ active ranges and iframe dimensions reuse the shared viewport provider.
 - `docs-developer/` — Astro/Starlight developer docs app (architecture, ADRs,
   contributing, generated rustdoc under `/rustdoc/`)
 - `packages/gecco-create/` — scaffolder CLI + templates
-- `packages/gecco-storybook-addons/` — React 18/19-compatible, manifest-driven
+- `integrations/storybook/` — React 18/19-compatible, manifest-driven
   Storybook specimens and importable inspection controls (no Storybook runtime
   dependency)
 - `biome.base.json` — shared Biome policy; each TypeScript app owns a thin
@@ -211,35 +216,35 @@ Config file: `gecco.config.yaml` (`version: 1`).
 
 **Token domain:**
 
-- `crates/domain/tokens/src/lib.rs` — DTCG model
-- `crates/application/tokens/src/{build,lib,ports,report,output}.rs` — build,
+- `engines/design-token-engine/domain/src/lib.rs` — DTCG model
+- `engines/design-token-engine/application/src/{build,lib,ports,report,output}.rs` — build,
   preparation, driven contracts/events and pure policy/models
-- `crates/application/tokens/tests/{build,architecture}.rs` — in-memory use-case
+- `engines/design-token-engine/application/tests/{build,architecture}.rs` — in-memory use-case
   regressions and Cargo dependency checks
-- `crates/adapters/inbound/tokens-{file,figma}/src/source.rs` — configured loaders
-- `crates/adapters/inbound/tokens-file/src/lib.rs` + `resolver.rs` — parsing + DTCG 2025.10 responsive resolver
-- `crates/adapters/inbound/tokens-figma/src/lib.rs` + `transform/mod.rs` — Figma adapter; `transform/foundation/` separates colors, spacing, typography, and breakpoint mappings/conversions; aliases, numeric conversion, collection selection, and modes stay shared
-- `crates/adapters/outbound/render-dtcg/src/lib.rs` — DTCG materialization (`DtcgWriter`)
-- `crates/adapters/renderers/tokens/render-colors/src/lib.rs` (and `-typography`/`-spacing`/`-layout-stage`) — per-domain renderer template: one crate per domain's "how", delegating syntax output to the shared format renderers
-- `crates/adapters/renderers/token-output/render-manifest/src/lib.rs` — manifest contract
-- `crates/adapters/renderers/token-output/render-storybook/src/lib.rs` — Storybook generation
+- `engines/design-token-engine/adapters/outbound/tokens-{file,figma}/src/source.rs` — configured loaders
+- `engines/design-token-engine/adapters/outbound/tokens-file/src/lib.rs` + `resolver.rs` — parsing + DTCG 2025.10 responsive resolver
+- `engines/design-token-engine/adapters/outbound/tokens-figma/src/lib.rs` + `transform/mod.rs` — Figma adapter; `transform/foundation/` separates colors, spacing, typography, and breakpoint mappings/conversions; aliases, numeric conversion, collection selection, and modes stay shared
+- `engines/design-token-engine/adapters/outbound/render-dtcg/src/lib.rs` — DTCG materialization (`DtcgWriter`)
+- `engines/design-token-engine/adapters/outbound/render-colors/src/lib.rs` (and `-typography`/`-spacing`/`-layout-stage`) — per-domain renderer template: one crate per domain's "how", delegating syntax output to the shared format renderers
+- `engines/design-token-engine/adapters/outbound/render-manifest/src/lib.rs` — manifest contract
+- `engines/design-token-engine/adapters/outbound/render-storybook/src/lib.rs` — Storybook generation
 
 **Component domain:** _(experimental Button compiler; prior output defects fixed, current gaps tracked in `active-task.md`)_
 
-- `crates/domain/components/src/lib.rs` — component AST (types + validation)
-- `crates/adapters/spec-sources/components-json/src/lib.rs` — spec JSON parsing
-- `crates/adapters/renderers/component-target/render-{react,hbs,native-html}/src/lib.rs` — component rendering (delegates CSS to `render-component-css`)
+- `engines/ui-component-generator/domain/src/lib.rs` — component AST (types + validation)
+- `engines/ui-component-generator/adapters/outbound/components-json/src/lib.rs` — spec JSON parsing
+- `engines/ui-component-generator/adapters/outbound/render-{react,hbs,native-html}/src/lib.rs` — component rendering (delegates CSS to `render-component-css`)
 
 **CLI composition:**
 
-- `crates/cli/src/main.rs` — command router (`run_configured` helper)
-- `crates/cli/src/lib.rs` — Container setup + DI
-- `crates/cli/src/container/build.rs` — configured application plan composition
-- `crates/cli/src/commands/build/mod.rs` — driving adapter and event presentation
-- `crates/cli/src/config.rs` — YAML/path translation + `FigmaSourceConfig`;
+- `apps/gecco-cli/src/main.rs` — command router (`run_configured` helper)
+- `apps/gecco-cli/src/lib.rs` — Container setup + DI
+- `apps/gecco-cli/src/composition/build.rs` — configured application plan composition
+- `apps/gecco-cli/src/adapters/inbound/build.rs` — driving adapter and event presentation
+- `apps/gecco-cli/src/config.rs` — YAML/path translation + `FigmaSourceConfig`;
   re-exports application `OutputPlan` and adapter generation options
-- `crates/adapters/inbound/tokens-scale/src/preset.rs` — configured generation/source delivery
-- `crates/domain/tokens/src/viewports.rs` — viewport contract invariants and responsive scope validation
+- `engines/design-token-engine/adapters/outbound/tokens-scale/src/preset.rs` — configured generation/source delivery
+- `engines/design-token-engine/domain/src/viewports.rs` — viewport contract invariants and responsive scope validation
 
 **Planning context:** see `.github/agent-context/README.md` for the full index (context,
 codebase-summary, skills, active-task).
@@ -284,7 +289,8 @@ cd examples/storybook-figma && FIGMA_PAT=... pnpm gecco:build
 - **Keep domains infrastructure-independent** — existing general-purpose
   dependencies include `serde` and `anyhow`; avoid adding filesystem, network
   or adapter coupling.
-- **CLI is the only composition root** — all DI via `Container` in `crates/cli/src/container.rs`.
+- Each engine's `composition/` crate registers its default adapters. `Container`
+  in `apps/gecco-cli/src/composition/mod.rs` combines them with CLI configuration and the filesystem sink.
 - **Ports are zero-implementation** — implementations live in adapter crates.
 - **Per-domain renderers own the "how" for their domain** — put
   domain-specific rendering logic (e.g. contrast grouping, grid structure) in

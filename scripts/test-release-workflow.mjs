@@ -29,10 +29,13 @@ test('Storybook jobs generate manifests before typechecking', () => {
 
 test('all three publish jobs use the shared step', () => {
   assert.equal((workflow.match(/run: \*publish_package/g) || []).length, 2);
-  assert.equal(
-    (workflow.match(/working-directory: packages\/gecco-[^\n]+\n {8}shell: bash/g) || []).length,
-    3,
-  );
+  for (const owner of [
+    'packages/gecco-engine',
+    'packages/gecco-create',
+    'integrations/storybook',
+  ]) {
+    assert.ok(workflow.includes(`working-directory: ${owner}\n        shell: bash`), owner);
+  }
 });
 
 for (const [mode, expectedStatus, expectedMessage] of [

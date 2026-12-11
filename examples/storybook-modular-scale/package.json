@@ -18,7 +18,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@raynd/gecco-storybook-addons": "link:../../packages/gecco-storybook-addons",
+    "@raynd/gecco-storybook-addons": "link:../../integrations/storybook",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

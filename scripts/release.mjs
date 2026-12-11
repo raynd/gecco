@@ -16,7 +16,7 @@
  * and terminals). Prefer --notes for non-interactive/CI use.
  */
 
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import * as readline from 'node:readline';
@@ -39,7 +39,7 @@ const PACKAGE_FILES = [
   'package.json',
   'packages/gecco-engine/package.json',
   'packages/gecco-create/package.json',
-  'packages/gecco-storybook-addons/package.json',
+  'integrations/storybook/package.json',
 ];
 
 /**
@@ -50,7 +50,7 @@ const PACKAGE_FILES = [
  * workspace crates are internal-only (never published to crates.io) and
  * intentionally not bumped.
  */
-const CARGO_FILES = ['packages/gecco-engine/crates/cli/Cargo.toml'];
+const CARGO_FILES = ['apps/gecco-cli/Cargo.toml'];
 
 /**
  * Parse version string into [major, minor, patch]
@@ -207,7 +207,7 @@ async function release() {
     // Check that main is up to date with remote
     exec('git fetch origin');
     const behind = exec('git rev-list --left-only --count origin/main...HEAD').trim();
-    if (behind !== '0') {
+    if (!/^0\s+0$/.test(behind)) {
       console.error('❌ Error: main branch is behind origin/main');
       console.error('Please pull latest: git pull origin main\n');
       process.exit(1);
@@ -346,17 +346,15 @@ async function release() {
     // Update versions
     updateVersions(newVersion);
 
-    // Refresh Cargo.lock so the bumped crate version is reflected there too
-    // (cargo build/test elsewhere never use --locked, so this isn't strictly
-    // required for builds to succeed, but keeps the lockfile honest).
+    // Keep the release build's locked workspace in sync with the CLI.
     console.log('\n🔄 Refreshing Cargo.lock...');
-    exec('cargo check -p gecco-cli', { cwd: path.join(PROJECT_ROOT, 'packages/gecco-engine') });
+    exec('cargo check -p gecco-cli');
     console.log('  ✓ Cargo.lock refreshed');
 
     // Create commit
     console.log('\n📌 Creating release commit...');
     exec(
-      'git add packages/gecco-engine/package.json packages/gecco-create/package.json packages/gecco-storybook-addons/package.json package.json packages/gecco-engine/crates/cli/Cargo.toml packages/gecco-engine/Cargo.lock',
+      'git add packages/gecco-engine/package.json packages/gecco-create/package.json integrations/storybook/package.json package.json apps/gecco-cli/Cargo.toml Cargo.lock',
     );
     exec(`git commit -m "chore: bump version to ${newVersion}"`);
     console.log('  ✓ Commit created');
@@ -364,7 +362,7 @@ async function release() {
     // Create tag
     console.log('\n🏷️  Creating release tag...');
     const tagMessage = `Release v${newVersion}\n\n${releaseNotes}`;
-    exec(`git tag -a v${newVersion} -m "${tagMessage.replace(/"/g, '\\"')}"`);
+    execFileSync('git', ['tag', '-a', `v${newVersion}`, '-m', tagMessage], { cwd: PROJECT_ROOT });
     console.log(`  ✓ Tag v${newVersion} created`);
 
     // Push

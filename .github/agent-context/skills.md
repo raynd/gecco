@@ -57,8 +57,8 @@ Applies to `packages/gecco-engine/**`.
 ## Role: Product / Design-System Designer
 
 Applies to the token/component **domain model design** in
-`packages/gecco-engine/crates/domain/**` (not just its consumers), plus
-`packages/gecco-storybook-addons/**`, `examples/storybook-*/**`, token
+`engines/*/domain/**` (not just its consumers), plus
+`integrations/storybook/**`, `examples/storybook-*/**`, token
 schemas, and manifest contracts. This role owns "does the model actually
 represent a design system," not just "does a component look right."
 
@@ -89,7 +89,7 @@ represent a design system," not just "does a component look right."
 
 Applies to `docs-consumer/`, `docs-developer/`, `examples/storybook-*/**`
 (all three Storybook consumers), `packages/gecco-create/**`, and
-`packages/gecco-storybook-addons/**` — the shared specimen/addon package that
+`integrations/storybook/**` — the shared specimen/addon package that
 every Storybook example consumes. This role owns Storybook itself (addons,
 previews, manifest-typed stories), not just the docs sites.
 
